@@ -676,7 +676,7 @@ function renderStep6() {
 function consentBoxes(consent) {
   return h("div", { class: "stack", style: "gap:10px" },
     h("label", { class: "tick" }, h("input", { type: "checkbox", id: "consent-appointment", checked: S.appointment || null, onchange: (event) => (S.appointment = event.target.checked) }),
-      h("span", { class: "consent" }, consentText(consent.appointment, consent.links))));
+      h("span", { class: "consent" }, consent.heading ? [h("strong", {}, consent.heading), h("br")] : [], consentText(consent.appointment, consent.links))));
 }
 
 // Step 7: review and book ----------------------------------------------------

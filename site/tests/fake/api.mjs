@@ -92,7 +92,8 @@ export const PLACES = {
 };
 
 const CONSENT = {
-  version: "2026-11-18",
+  version: "2026-11-25",
+  heading: "Send my confirmation and reminders by text message.",
   appointment: "I agree to receive text messages from Dixie Detail about my appointment at the number I provided, including confirmations, reminders, arrival updates, payment links, receipts and a review request after the service. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Text Message Terms.",
   links: { privacy_policy: "https://dixiedetail.com/privacy-policy/", text_message_terms: "https://dixiedetail.com/sms-terms/" },
 };
