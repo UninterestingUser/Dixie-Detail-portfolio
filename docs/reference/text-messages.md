@@ -4,7 +4,7 @@ summary: Which automated texts the system sends, the one consent they need, the 
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-21
+updated: 2026-11-25
 tags: [texting, sms, consent, compliance, quo]
 related: [docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
@@ -36,13 +36,14 @@ Each consent is recorded with its date, source (web form or phone) and the wordi
 
 ## Consent wording
 
-The wording below is version 2026-11-18, the current version in [data/consent-wording.yaml](../../data/consent-wording.yaml); the file is the source the website and the server use.
+The wording below is version 2026-11-25, the current version in [data/consent-wording.yaml](../../data/consent-wording.yaml); the file is the source the website and the server use.
 
-**The checkbox:**
+**The checkbox:** a bold first line, a line break, then the consent wording.
 
+> **Send my confirmation and reminders by text message.**\
 > I agree to receive text messages from Dixie Detail about my appointment at the number I provided, including confirmations, reminders, arrival updates, payment links, receipts and a review request after the service. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Text Message Terms.
 
-"Privacy Policy" and "Text Message Terms" link to the two published pages.
+"Privacy Policy" and "Text Message Terms" link to the two published pages. The server records the first line, a line break and the wording together. Version 2026-11-18 had the same wording without the first line; answers given under it keep that version and its words.
 
 **On the phone,** the owner asks this and records the answer in the customer's record:
 

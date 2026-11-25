@@ -43,7 +43,7 @@ class ConfirmationTestCase(ApiTestCase):
             quote = self.quote(vehicle=self.MOTORCYCLE, service=self.motorcycle_detail, place=self.place_token)
         else:
             quote = self.quote(place=self.place_token)
-        consents = {"version": "2026-11-18", "appointment": text_consent}
+        consents = {"version": "2026-11-25", "appointment": text_consent}
         date = day if isinstance(day, datetime.date) else booking_day(day)
         return self.client.post_json(
             "bookings", self.booking_body(quote, eastern(date, hour), mobile=mobile, consents=consents, **changes)

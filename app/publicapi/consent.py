@@ -8,6 +8,10 @@ texts, which also cover the review request after the service. An answer
 sent with version 2026-10-13, such as an offline request held while the
 server was down, may still carry the old follow-up answer; it is accepted
 and not recorded, since follow-up consent is no longer collected.
+
+From version 2026-11-25 the wording has a heading, shown in bold on its own
+line above the appointment words. The recorded wording is the heading, a
+line break and the words, as the customer saw them.
 """
 
 from functools import cache
@@ -30,7 +34,15 @@ def wording():
 def current():
     data = wording()
     version = data["current"]
-    return {"version": version, "appointment": data["versions"][version]["appointment"], "links": data["links"]}
+    words = data["versions"][version]
+    return {"version": version, "heading": words.get("heading", ""), "appointment": words["appointment"], "links": data["links"]}
+
+
+def shown(version):
+    """The words of a version as the form shows them: the heading, if any,
+    on its own line above the appointment words."""
+    words = wording()["versions"][version]
+    return "\n".join(part for part in (words.get("heading"), words["appointment"]) if part)
 
 
 def parse(value, field="consents"):
@@ -48,10 +60,9 @@ def parse(value, field="consents"):
 def record(customer, phone, answers, when=None):
     """One appointment-text Consent row, yes or no, with the words shown."""
     when = when or timezone.now()
-    words = wording()["versions"][answers["version"]]
     return [
         Consent.objects.create(
             customer=customer, kind=Consent.Kind.APPOINTMENT, granted=answers["appointment"], phone=phone,
-            source=Consent.Source.WEB_FORM, wording_version=answers["version"], wording=words["appointment"], recorded_at=when,
+            source=Consent.Source.WEB_FORM, wording_version=answers["version"], wording=shown(answers["version"]), recorded_at=when,
         )
     ]

@@ -74,15 +74,26 @@ class BookingTests(ApiTestCase):
         # One consent, appointment texts, which now covers the review request
         # after the service (decision 0108).
         [row] = Consent.objects.filter(customer=customer)
-        words = wording()["versions"]["2026-11-18"]
+        words = wording()["versions"]["2026-11-25"]
         self.assertEqual((row.kind, row.granted), (Consent.Kind.APPOINTMENT, True))
-        self.assertEqual(row.wording, words["appointment"])
+        # The bold heading, a line break, then the words, as the form shows them.
+        self.assertEqual(row.wording, "Send my confirmation and reminders by text message.\n" + words["appointment"])
+        self.assertTrue(words["appointment"].startswith("I agree to receive text messages from Dixie Detail about my appointment"))
         self.assertIn("a review request after the service", row.wording)
         self.assertEqual(row.source, Consent.Source.WEB_FORM)
-        self.assertEqual(row.wording_version, "2026-11-18")
+        self.assertEqual(row.wording_version, "2026-11-25")
         self.assertEqual(row.phone, "4235550142")
         self.assertIsNotNone(row.recorded_at)
         self.assertTrue(customer.has_consent(Consent.Kind.APPOINTMENT))
+
+    def test_an_answer_under_the_version_before_the_heading_keeps_that_version_and_its_words(self):
+        """A page built before 2026-11-25, or an offline request held from
+        one, sends version 2026-11-18, which had no heading."""
+        _, answer = self.book(consents={"version": "2026-11-18", "appointment": True})
+        [row] = Consent.objects.filter(customer=Appointment.objects.get(reference=answer["reference"]).customer)
+        self.assertEqual(row.wording_version, "2026-11-18")
+        self.assertEqual(row.wording, wording()["versions"]["2026-11-18"]["appointment"])
+        self.assertNotIn("Send my confirmation", row.wording)
 
     def test_an_answer_with_the_old_follow_up_box_is_taken_and_only_appointment_consent_recorded(self):
         """An offline request held from the old page, or a page not rebuilt
@@ -93,7 +104,7 @@ class BookingTests(ApiTestCase):
         self.assertEqual((row.kind, row.granted, row.wording_version), (Consent.Kind.APPOINTMENT, False, "2026-10-13"))
         self.assertEqual(row.wording, wording()["versions"]["2026-10-13"]["appointment"])
         self.assertFalse(Consent.objects.filter(kind=Consent.Kind.FOLLOW_UP).exists())
-        self.book(expect=400, consents={"version": "2026-11-18", "appointment": True, "follow_up": "yes"}, start=eastern(open_day(4), 8))
+        self.book(expect=400, consents={"version": "2026-11-25", "appointment": True, "follow_up": "yes"}, start=eastern(open_day(4), 8))
 
     def test_the_calendar_file_shows_the_total_with_a_dollar_sign(self):
         _, answer = self.book()

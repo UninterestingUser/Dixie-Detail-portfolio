@@ -85,7 +85,10 @@ test("a car, from vehicle to the booked confirmation with its calendar file", as
   await expect(review.locator("dt", { hasText: "Color" })).toHaveCount(0);
   await expect(page.locator("#consent-appointment")).not.toBeChecked();
   await expect(page.locator('#step-7 input[type="checkbox"]')).toHaveCount(1);
-  await expect(page.locator("#consent-appointment + .consent")).toHaveText("I agree to receive text messages from Dixie Detail about my appointment at the number I provided, including confirmations, reminders, arrival updates, payment links, receipts and a review request after the service. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Text Message Terms.");
+  // A bold first line, a line break, then the wording unchanged.
+  await expect(page.locator("#consent-appointment + .consent > strong")).toHaveText("Send my confirmation and reminders by text message.");
+  await expect(page.locator("#consent-appointment + .consent > strong + br")).toHaveCount(1);
+  await expect(page.locator("#consent-appointment + .consent")).toHaveText("Send my confirmation and reminders by text message.I agree to receive text messages from Dixie Detail about my appointment at the number I provided, including confirmations, reminders, arrival updates, payment links, receipts and a review request after the service. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase. See our Privacy Policy and Text Message Terms.");
   await expect(page.locator("#consent-appointment + .consent a")).toHaveText(["Privacy Policy", "Text Message Terms"]);
   await page.locator("#consent-appointment").check();
 
@@ -97,7 +100,7 @@ test("a car, from vehicle to the booked confirmation with its calendar file", as
 
   const booking = (await log(request)).find((entry) => entry.to === "bookings");
   expect(booking.body).toMatchObject({ first_name: "Jordan", mobile: "(423) 555-0142", payment_method: "card", color: "silver", turnstile: "fake-turnstile-token" });
-  expect(booking.body.consents).toEqual({ version: "2026-11-18", appointment: true });
+  expect(booking.body.consents).toEqual({ version: "2026-11-25", appointment: true });
 });
 
 test("each service offers only the add-ons that go with it, and Headlight Restoration is one", async ({ page, request }) => {
@@ -498,6 +501,8 @@ test("a vehicle booked by quote: no class box, a note, and one \"Request quote\"
   await expect(card.getByLabel("Preferred days (optional)")).toHaveAttribute("placeholder", "Such as weekdays, a specific date, etc.");
   // The consent box sits just above "Send my request", unchecked.
   await expect(card.locator("#consent-appointment")).not.toBeChecked();
+  await expect(card.locator("#consent-appointment + .consent > strong")).toHaveText("Send my confirmation and reminders by text message.");
+  await expect(card.locator("#consent-appointment")).not.toHaveAttribute("required");
   const order = await card.evaluate((el) => [...el.querySelectorAll("#consent-appointment, [data-send-request]")].map((node) => node.id || "send"));
   expect(order).toEqual(["consent-appointment", "send"]);
 });
