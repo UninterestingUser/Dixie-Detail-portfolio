@@ -3,19 +3,23 @@
 
 Used by tools/publish-portfolio.sh (decision 0111). Standard library only.
 
-  portfolio_paths.py select REPO REV LIST KEEP
+  portfolio_paths.py select REPO REV LIST KEEP INDEX
       Reads the include list from the file LIST (a copy of
       data/portfolio-include.txt as it is at REV) and every path in every
       commit reachable from REV in the git repository REPO. Writes the paths
       the public copy keeps to KEEP, as a git filter-repo --paths-from-file
       list. Prints how many files at REV are included and lists every file
-      left out by rule.
+      left out by rule. Writes to the folder INDEX the public text of each
+      version of the decision index that changes (see below), each in a file
+      named after the version's blob id.
 
   portfolio_paths.py check REPO REV LIST
       Looks at every path in every commit reachable from REV. Fails (exit 1)
       if any path is not on the include list or is on its exclude list, any
       path is under docs/operations/, or any version of any file is marked
-      visibility: restricted.
+      visibility: restricted. Fails too if any version of the decision index
+      links to, or has a "Record NNNN" sentence about, a decision the history
+      doesn't hold.
 
 The rules:
   - a path is a candidate only if the [include] section lists it, or a
@@ -27,16 +31,25 @@ The rules:
     header is a front matter block (the file starts with a --- line) or, for
     a data file, its top-level meta: block.
 
+The decision index (docs/decisions/README.md) is published without the left
+out decisions, in every version: their rows go, a link to one from another
+row keeps only its number, and a sentence of the introduction that starts
+"Record NNNN" goes if it is about one (decision 0132).
+
 The choice covers every path in the history, not only the files at REV, so
 a file that is renamed or deleted later keeps its earlier commits: the
 public history stays the same from one publish to the next unless a rule
 or the list changes.
 """
+import os
 import re
 import subprocess
 import sys
 
 ALWAYS_LEFT_OUT = "docs/operations/"
+INDEX = "docs/decisions/README.md"
+DECISION = re.compile(r"docs/decisions/((\d{4})-[^/]+\.md)")
+INDEX_LINK = re.compile(r"\[([^\]]*)\]\((\d{4}-[^)#/]+\.md)(?:#[^)]*)?\)")
 RESTRICTED = re.compile(rb"^\s*visibility:\s*['\"]?restricted['\"]?\s*(#.*)?$")
 
 
@@ -83,8 +96,8 @@ def matches(entry, path):
     return path.startswith(entry) if entry.endswith("/") else path == entry
 
 
-def read_blobs(repo, ids):
-    """Return {blob id: first 64 KiB of its content} for the given blob ids."""
+def read_blobs(repo, ids, limit=65536):
+    """Return {blob id: the first bytes of its content, or all with limit None}."""
     ids = sorted(set(ids))
     if not ids:
         return {}
@@ -98,7 +111,7 @@ def read_blobs(repo, ids):
         end = out.index(b"\n", pos)
         oid, kind, size = out[pos:end].split(b" ")
         start = end + 1
-        blobs[oid.decode()] = out[start:start + min(int(size), 65536)]
+        blobs[oid.decode()] = out[start:start + (int(size) if limit is None else min(int(size), limit))]
         pos = start + int(size) + 1
     return blobs
 
@@ -151,12 +164,36 @@ def history(repo, rev):
     return seen
 
 
+def decisions(paths):
+    """Return {file name: number} of the decision records among paths."""
+    return {m[1]: m[2] for m in map(DECISION.fullmatch, paths) if m}
+
+
+def record_sentence(number):
+    """Match a sentence of the index's introduction about one decision."""
+    return re.compile(rf"(?:(?<=\s)|^)Record {number}\b.*?\.(?: |$)", re.MULTILINE)
+
+
+def public_index(text, left_out):
+    """Return the index's text without the decisions in left_out ({file name: number})."""
+    lines = []
+    for line in text.splitlines(keepends=True):
+        row = re.match(r"\| *" + INDEX_LINK.pattern, line)
+        if row and row[2] in left_out:
+            continue
+        lines.append(INDEX_LINK.sub(lambda m: m[1] if m[2] in left_out else m[0], line))
+    text = "".join(lines)
+    for number in sorted(set(left_out.values())):
+        text = re.sub(r"(?m)(?<=\S) +$", "", record_sentence(number).sub("", text))
+    return text
+
+
 def read_list(list_file):
     with open(list_file, encoding="utf-8") as handle:
         return parse_list(handle.read(), "data/portfolio-include.txt")
 
 
-def select(repo, rev, list_file, keep_out):
+def select(repo, rev, list_file, keep_out, index_out):
     include, exclude = read_list(list_file)
     head = tree(repo, rev)
     seen = history(repo, rev)
@@ -185,6 +222,20 @@ def select(repo, rev, list_file, keep_out):
             print(f"  Note: {entry} is on the include list but not in main ({where})")
     with open(keep_out, "w", encoding="utf-8") as out:
         out.writelines(f"literal:{p}\n" for p in kept)
+    gone = decisions(seen)
+    for name in decisions(kept):
+        del gone[name]
+    os.makedirs(index_out, exist_ok=True)
+    versions = read_blobs(repo, seen[INDEX], limit=None) if INDEX in kept else {}
+    changed = 0
+    for oid, content in versions.items():
+        # Bytes that aren't UTF-8 and line endings pass through unchanged.
+        public = public_index(content.decode("utf-8", "surrogateescape"), gone).encode("utf-8", "surrogateescape")
+        if public != content:
+            changed += 1
+            with open(os.path.join(index_out, oid), "wb") as out:
+                out.write(public)
+    print(f"  Decision index: {len(gone)} left-out decision(s) dropped, in {changed} of {len(versions)} versions")
     print(f"  Files included: {sum(p in head for p in kept)} in main "
           f"({len(kept)} paths across the history)")
     print(f"  Files left out by rule: {len(left_out)}")
@@ -202,12 +253,20 @@ def check(repo, rev, list_file):
                      if not any(matches(e, p) for e in include) or any(matches(e, p) for e in exclude))
     operations = sorted(p for p in seen if p.startswith(ALWAYS_LEFT_OUT))
     restricted = sorted(p for p, oids in seen.items() if any(is_restricted(blobs[o]) for o in oids))
+    held = decisions(seen)
+    dead = set()
+    for content in read_blobs(repo, seen.get(INDEX, ()), limit=None).values():
+        text = content.decode("utf-8", "surrogateescape")
+        dead.update(m[2] for m in INDEX_LINK.finditer(text) if m[2] not in held)
+        dead.update(f"Record {n} (in a sentence)" for n in re.findall(r"(?:(?<=\s)|^)Record (\d{4})\b", text)
+                    if n not in held.values())
     problems = 0
     for paths, message in [
         (outside, "paths outside the include list, or on its exclude list, are in the history:"),
         (operations, "paths under docs/operations/ are in the history:"),
         (restricted, "files marked visibility: restricted are in the history "
                      "(a file restricted in an earlier commit goes on the [exclude] list):"),
+        (sorted(dead), f"{INDEX} names decisions the public copy doesn't hold:"),
     ]:
         if paths:
             problems = 1
@@ -220,7 +279,7 @@ def check(repo, rev, list_file):
 
 
 def main(argv):
-    if len(argv) == 5 and argv[0] == "select":
+    if len(argv) == 6 and argv[0] == "select":
         select(*argv[1:])
         return 0
     if len(argv) == 4 and argv[0] == "check":

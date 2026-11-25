@@ -4,7 +4,7 @@ summary: The eight build phases, what each delivers, the test that ends it, and 
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-21
+updated: 2026-11-25
 tags: [roadmap, phases, status]
 related: [data/phases.yaml, docs/operations/phase-0-foundations-runbook.md, docs/operations/phase-1-core-data-runbook.md, docs/operations/phase-2-vehicle-catalog-runbook.md, docs/operations/phase-3-scheduling-and-website-runbook.md, docs/decisions/README.md]
 ---
@@ -63,7 +63,7 @@ Answers and checks only the owner can give, including those carried over from Ph
 | Each vehicle's next visit | Confirm the year of each customer vehicle flagged "year needed", which took its model's newest generation's class (decision 0083) |
 | Phase 4, start now | Register with the carriers through Quo, using the answers in [text-messages.md](../reference/text-messages.md) (one consent checkbox, no promotional texts). The reviewers must see the consent checkbox at the address given, which is the staging site until launch |
 | Phase 4, by 2027-01-15 | The Google Cloud free trial ends about 2027-02-03. Upgrade the account by 2027-01-15 and set the daily quota caps the same day: each free monthly amount divided by 31, so 322 Places autocomplete, 322 Place Details Essentials and 161 Routes. If the trial ends first, the Maps calls stop |
-| Next | Move production to the production host, following [moving-production.md](../operations/moving-production.md): the backup server first, then the build, then the cutover; Google Drive is retired after (decision 0127) |
+| After the launch | Run the power test of the two hosts and the UPS ([building-the-production-host.md](../operations/building-the-production-host.md#13-the-power-test)). The move to the production host is done |
 | Phase 4 | Confirm the Stripe account is in the business's name and run a small Tap to Pay test; confirm the Venmo and Cash App accounts are business profiles ([payments.md](../reference/payments.md)) |
 | Ongoing | Keep the server on the pinned kernel until a newer one passes the test in [updating-the-kernel.md](../operations/updating-the-kernel.md). Filing the Launchpad bug is optional |
 | Before Phase 5 | Ask the accountant about Georgia sales and income tax for the out-of-area customer (decision 0037), and how Tennessee sources sales tax for a mobile service ([sales-tax.md](../reference/sales-tax.md)) |

@@ -7,7 +7,9 @@
 #      that commit and chooses the paths to publish: those on the include
 #      list, less everything under docs/operations/, every file marked
 #      visibility: restricted, and the exclude list.
-#   2. git filter-repo keeps only those paths, in every commit.
+#   2. git filter-repo keeps only those paths, in every commit, and the
+#      decision index loses the rows of the decisions left out (decision
+#      0132).
 #   3. A second git filter-repo pass applies the text replacements and the
 #      commit emails kept in "$HOME/Dixie Detail/github-portfolio".
 # It then checks the result and pushes it to the public repository. The
@@ -36,7 +38,7 @@ for arg in "$@"; do
     --force) force=1 ;;
     --yes) yes=1 ;;
     --dry-run) dry=1 ;;
-    -h | --help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "publish-portfolio: unknown option $arg" >&2; exit 2 ;;
   esac
 done
@@ -69,12 +71,20 @@ commits_before="$(git rev-list --count main)"
 echo "Choosing the files from $include_list"
 git show "main:$include_list" > "$work/include-list.txt" 2> /dev/null \
   || die "$include_list is not in main"
-python3 "$tools_dir/portfolio_paths.py" select . main "$work/include-list.txt" "$work/paths.txt" \
+python3 "$tools_dir/portfolio_paths.py" select . main "$work/include-list.txt" "$work/paths.txt" "$work/index" \
   || die "could not choose the files; see the message above"
 [[ -s $work/paths.txt ]] || die "no file in main is on the include list"
 
-echo "Keeping only those files in every commit"
-git filter-repo --force --paths-from-file "$work/paths.txt" > "$work/filter-repo.log" 2>&1 \
+echo "Keeping only those files in every commit, and the index rows of the decisions among them"
+# select wrote the index's public versions, named after the versions they replace.
+export PORTFOLIO_INDEX="$work/index"
+git filter-repo --force --paths-from-file "$work/paths.txt" --blob-callback '
+  import os
+  public = os.path.join(os.environ["PORTFOLIO_INDEX"], (blob.original_id or b"").decode())
+  if blob.original_id and os.path.isfile(public):
+    with open(public, "rb") as source:
+      blob.data = source.read()
+' > "$work/filter-repo.log" 2>&1 \
   || { cat "$work/filter-repo.log" >&2; die "git filter-repo failed"; }
 
 echo "Replacing text and commit emails in every commit"
@@ -123,7 +133,8 @@ if grep -v -E '(@users\.noreply\.github\.com|^noreply@github\.com)$' "$work/emai
 fi
 
 # 4. Every path in every commit is on the include list; none is under
-#    docs/operations/; no version of any file is marked visibility: restricted.
+#    docs/operations/; no version of any file is marked visibility: restricted;
+#    no version of the decision index names a decision that isn't in the copy.
 python3 "$tools_dir/portfolio_paths.py" check . main "$work/include-list.txt" || problems=1
 
 # 5. For review: email addresses and phone numbers in file content.
