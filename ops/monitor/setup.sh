@@ -35,8 +35,9 @@ if ! id "$ACCOUNT" >/dev/null 2>&1; then
 fi
 # No password at all: key only.
 passwd --lock "$ACCOUNT" >/dev/null
+groups=$(id -nG "$ACCOUNT")
 for group in sudo admin docker adm lxd; do
-	if id -nG "$ACCOUNT" | tr ' ' '\n' | grep -qx "$group"; then gpasswd --delete "$ACCOUNT" "$group" >/dev/null; fi
+	if [[ " $groups " == *" $group "* ]]; then gpasswd --delete "$ACCOUNT" "$group" >/dev/null; fi
 done
 
 install -d -m 0755 -o root -g root "$KEYS_DIR"
@@ -65,6 +66,9 @@ CONF
 chmod 0644 "$SSHD_DIR/50-dixie-monitor.conf"
 sshd -t || fail "sshd rejects the configuration; nothing reloaded"
 systemctl reload ssh.service
-sshd -T -C "user=$ACCOUNT,host=check,addr=100.64.0.1" | grep -qi "^forcecommand $STATUS$" ||
+# Captured first: with pipefail, grep -q leaving at the first match would stop
+# sshd mid-write and fail the pipeline although the setting is in place.
+effective=$(sshd -T -C "user=$ACCOUNT,host=check,addr=100.64.0.1") || fail "sshd can't show its configuration for $ACCOUNT"
+grep -qixF "forcecommand $STATUS" <<<"$effective" ||
 	fail "sshd doesn't force the status command for $ACCOUNT"
 echo "monitor: the $ACCOUNT account can sign in with $(ssh-keygen -lf "$key_file" | cut -d' ' -f2) and only print the status report"

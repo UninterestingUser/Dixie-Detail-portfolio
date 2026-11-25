@@ -137,6 +137,21 @@ grep -qx "Match User monitor" "$drop" && grep -q "ForceCommand /srv/dixie-detail
 	grep -q "AuthenticationMethods publickey" "$drop" && grep -q "PermitTTY no" "$drop" && [[ $(tail -1 "$drop") == "Match all" ]] &&
 	pass "sshd forces the same command, key only, no terminal, and ends its Match block" || fail "drop-in: $(cat "$drop")"
 grep -q "^sshd -t" "$FAKE_LOG" && grep -q "^systemctl reload ssh.service" "$FAKE_LOG" && pass "sshd checks the configuration before reloading" || fail "log: $(cat "$FAKE_LOG")"
+# The real sshd -T prints a hundred lines with forcecommand early; a check
+# that stops reading there would kill sshd and, with pipefail, report failure.
+cp "$work/bin/sshd" "$work/sshd-short"
+cat >"$work/bin/sshd" <<'FAKE'
+#!/usr/bin/env bash
+[[ $1 == -T ]] || exit 0
+echo "forcecommand /srv/dixie-detail/ops/monitor/status.sh"
+for ((i = 0; i < 20000; i++)); do echo "acceptenv SOME_SETTING_$i" || exit 1; done
+FAKE
+setup "$work/key.pub" && grep -q "only print the status report" "$work/out" &&
+	pass "sshd's long output with the setting in place passes" || fail "a false failure: $(cat "$work/out")"
+printf '#!/usr/bin/env bash\n[[ $1 == -T ]] && echo "forcecommand none"\nexit 0\n' >"$work/bin/sshd"
+setup "$work/key.pub" && fail "a missing forced command passed" ||
+	{ grep -q "sshd doesn't force the status command for monitor" "$work/out" && pass "a missing forced command still fails"; } || fail "said: $(cat "$work/out")"
+cp "$work/sshd-short" "$work/bin/sshd"
 setup "$work/key" && fail "a private key was accepted" || pass "a private key is refused"
 # The report, with fakes for what it reads.
 cat >"$work/bin/apt" <<'FAKE'

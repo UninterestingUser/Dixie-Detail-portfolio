@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-11-24
+  updated: 2026-11-25
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -26,7 +26,7 @@ settings:
     purpose: Database user, for the db container and the app
     phase: 0
   - name: DJANGO_ALLOWED_HOSTS
-    example: server.example-tailnet.ts.net,api.dixiedetail.com,127.0.0.1,localhost
+    example: dixie-detail-server.your-tailnet.ts.net,api.dixiedetail.com,127.0.0.1,localhost
     format: Bare host names separated by commas; no https:// and no spaces
     note: The app always accepts localhost as well, for its own health check. Each name except localhost and 127.0.0.1 is also trusted, as https://NAME, as an origin for sign-in and other forms (decision 0068)
     phase: 0
@@ -232,7 +232,7 @@ secrets:
   - name: RCLONE_CONFIG_PASS
     purpose: Decrypted rclone's config, which held the Google Drive sign-in
     used_by: only the one-time copy of the Drive history (docs/operations/backups-and-restore.md); no script
-    status: retiring; delete it from Bitwarden when Google Drive is retired (decision 0127)
+    status: retired with the Google Drive copy (decision 0127); delete it from Bitwarden if it is still there
     phase: 0
   - name: BACKUP_REST_PASSWORD
     purpose: The production host's password for the backup server (rest-server user dixie-detail)
@@ -252,7 +252,7 @@ secrets:
     note: Optional; without it the backup runs with no pings
     phase: 0
   - name: HEALTHCHECKS_OFFSITE_URL
-    purpose: Ping address for the offsite backup check (the nightly copy to Backblaze B2, and failures of the weekly B2 prune)
+    purpose: Ping address for the offsite backup check (the nightly copy to Backblaze B2, and failures of the weekly B2 prune); cron 45 2 * * *, America/New_York, grace 3 hours
     used_by: ops/backup.sh (nightly), ops/offsite-prune.sh
     note: Optional; without it the runs go on with no pings
     phase: 0

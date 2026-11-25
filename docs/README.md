@@ -4,7 +4,7 @@ summary: The starting point for all documentation about the Dixie Detail busines
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-21
+updated: 2026-11-25
 tags: [index, documentation]
 related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 ---
@@ -47,7 +47,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Keeping components current](architecture/keeping-components-current.md) | How the system's components are kept up to date - Dependabot's weekly pull requests, the planned major upgrades, and the maintenance list of pins and end-of-life dates. | current |
 | [Network and access](architecture/network-and-access.md) | How staff reach the private control app over Tailscale, how the public reaches only the health page and booking API through the Cloudflare Tunnel, and which host names the app accepts. | current |
 | [Secrets architecture](architecture/secrets.md) | How every key, password and token is kept in Bitwarden Secrets Manager, how the server holds one encrypted token, and how secrets reach containers without touching disk. | current |
-| [Server and Docker stack](architecture/server-and-stack.md) | The home server's hardware and folders, the containers of the Docker stack, and the systemd units and scripts that start, deploy, back up, firewall and watch it. | current |
+| [Server and Docker stack](architecture/server-and-stack.md) | The two hosts' hardware and folders, the containers of the Docker stack, and the systemd units and scripts that start, deploy, back up, firewall and watch it. | current |
 | [System overview](architecture/system-overview.md) | The parts of the Dixie Detail business system, how they connect, how data moves between them, and the principles every part follows. | current |
 
 ## Reference: business rules and behavior
@@ -84,7 +84,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Classifying the vehicle catalog](operations/classifying-vehicles.md) | How to run classify_vehicles to apply the rules and overrides, read its preview and review queue, change a rule or override, and switch to the size-based classes with apply_size_classes. | current |
 | [Linking customers' vehicles to the catalog](operations/linking-vehicles.md) | How to run link_vehicles on the server to link each customer's vehicle to its catalog model, read its report, add spellings, and settle what it finds on the differences screen and the approval list. | current |
 | [Importing the vehicle data](operations/importing-vehicle-data.md) | How to run import_vehicle_data on the server to load the vehicle catalog from the EPA, NHTSA vPIC and the Canadian specifications, read its report, rerun it, add a make, and how the monthly refresh runs it. | current |
-| [Moving production to the production host](operations/moving-production.md) | The cutover order for moving the stack to the dedicated production host, with only one tunnel connector running at a time and the requests-only switch on. | current |
+| [Moving production to the production host](operations/moving-production.md) | The cutover order for moving the stack to the dedicated production host, with only one tunnel connector running at a time and the requests-only switch on, and what was done. | current |
 | [Monitoring and alerts](operations/monitoring.md) | What the eight Healthchecks.io checks watch, the sales tax rate check, the nightly calendar check, the monthly vehicle data refresh and its timer, what to do when an alert email arrives, and how to test the alerts. | current |
 | [Phase 0 foundations runbook](operations/phase-0-foundations-runbook.md) | The step-by-step procedure that built the server foundation in Phase 0, with every correction found along the way; a rebuild now follows the production host build guide. | current |
 | [Phase 1 core data and control app runbook](operations/phase-1-core-data-runbook.md) | The runbook that built Phase 1 (data model, pricebook and pricing engine, Baserow import, control app) as executed from 2026-10-14 to 2026-10-18, kept as a historical record. | historical |

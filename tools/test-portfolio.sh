@@ -59,6 +59,7 @@ site/
 data/
 docs/reference/
 docs/operations/
+docs/decisions/
 README.md
 
 [exclude]
@@ -76,11 +77,25 @@ doc docs/reference/secret-plan.md restricted
 doc docs/reference/old-name.md internal
 doc docs/reference/gone-restricted.md restricted
 doc docs/operations/runbook.md internal
+# The decision index: 0002 is restricted, so it goes from every version, and
+# 0001 and 0003 stay.
+index() { # index TEXT ROW...
+	mkdir -p docs/decisions
+	{ printf -- '---\ntitle: Decision records\n---\n\n%s\n\n| No. | Title | Status |\n| --- | --- | --- |\n' "$1"; shift; printf '%s\n' "$@"; } >docs/decisions/README.md
+}
+row1='| [0001](0001-open.md) | An open decision | superseded by [0002](0002-hidden-plan.md) and [0003](0003-later.md) |'
+row2='| [0002](0002-hidden-plan.md) | A hidden plan | accepted |'
+row3='| [0003](0003-later.md) | A later decision | accepted |'
+doc docs/decisions/0001-open.md internal
+doc docs/decisions/0002-hidden-plan.md restricted
+doc docs/decisions/0003-later.md internal
+index 'Records 0001 and 0002 came first. Record 0001 is open. Record 0002 hints at `a.b` and 0001. Record 0003 came later.' "$row1" "$row2" "$row3"
 commit "First commit"
 # Commit 2: a rename and a deleted restricted file, which must not rewrite
 # earlier public commits on the next publish or leak the deleted file.
 git mv docs/reference/old-name.md docs/reference/new-name.md
 git rm -q docs/reference/gone-restricted.md
+index 'Record 0001 is open. Record 0002 ends the line.' "$row1" "$row2" "$row3"
 commit "Rename a doc and delete a restricted one"
 # Commit 3: touches only left-out files, so the public copy drops it.
 echo more >>private-notes/notes.txt
@@ -95,10 +110,11 @@ publish --yes && pass "the first publish succeeds" || { fail "the first publish 
 git clone -q "$work/public.git" "$work/pub"
 all_paths=$(git -C "$work/pub" log --format= --name-only --all | sort -u | sed '/^$/d')
 expected=$(printf '%s\n' README.md app/main.py data/open.yaml data/portfolio-include.txt \
+	docs/decisions/0001-open.md docs/decisions/0003-later.md docs/decisions/README.md \
 	docs/reference/new-name.md docs/reference/old-name.md docs/reference/open.md site/index.html)
 [[ $all_paths == "$expected" ]] && pass "every commit holds only the paths on the include list" ||
 	fail "the public history holds: $(echo "$all_paths" | tr '\n' ' ')"
-for gone in docs/operations/runbook.md docs/reference/secret-plan.md docs/reference/gone-restricted.md \
+for gone in docs/operations/runbook.md docs/decisions/0002-hidden-plan.md docs/reference/secret-plan.md docs/reference/gone-restricted.md \
 	data/restricted.yaml site/public/images/vehicle-classes/small.webp private-notes/notes.txt; do
 	grep -qxF "$gone" <<<"$all_paths" && fail "$gone is in the public history" || pass "$gone is in no public commit"
 done
@@ -108,13 +124,23 @@ grep -q 'made-up-server' "$work/pub/README.md" && fail "the text replacement did
 	pass "the mailmap still runs" || fail "commit emails were not mapped"
 [[ $(git -C "$work/pub" rev-list --count main) == 2 ]] && pass "a commit that changed only left-out files is dropped" ||
 	fail "expected 2 public commits, got $(git -C "$work/pub" rev-list --count main)"
-grep -q 'Files left out by rule: 5' "$work/out.txt" && grep -q 'secret-plan.md  (visibility: restricted)' "$work/out.txt" &&
+grep -q 'Files left out by rule: 6' "$work/out.txt" && grep -q 'secret-plan.md  (visibility: restricted)' "$work/out.txt" &&
 	grep -q 'gone-restricted.md  (restricted in an earlier commit' "$work/out.txt" &&
 	grep -q 'runbook.md  (under docs/operations/)' "$work/out.txt" &&
 	grep -q 'small.webp  (on the exclude list)' "$work/out.txt" &&
 	grep -q 'Files in main not on the include list: 1' "$work/out.txt" &&
 	grep -q '2 of 3 commits kept' "$work/out.txt" &&
 	pass "the summary counts the files and commits" || { fail "the summary is wrong"; cat "$work/out.txt" >&2; }
+
+index_history=$(git -C "$work/pub" log -p --format= -- docs/decisions/README.md)
+grep -qi 'hidden\|hints at\|ends the line' <<<"$index_history" && fail "the index still names the left-out decision: $index_history" ||
+	pass "no version of the index holds the left-out decision's row, link or sentence"
+first_index=$(git -C "$work/pub" show main~1:docs/decisions/README.md)
+grep -qxF '| [0001](0001-open.md) | An open decision | superseded by 0002 and [0003](0003-later.md) |' <<<"$first_index" && grep -qxF "$row3" <<<"$first_index" &&
+	grep -qxF 'Records 0001 and 0002 came first. Record 0001 is open. Record 0003 came later.' <<<"$first_index" &&
+	grep -qxF 'Record 0001 is open.' "$work/pub/docs/decisions/README.md" &&
+	pass "the other rows and sentences stay, with a link to the left-out decision reduced to its number" || fail "the index: $first_index"
+grep -q 'Decision index: 1 left-out decision(s) dropped, in 2 of 2 versions' "$work/out.txt" && pass "the summary says so" || { fail "no summary line"; cat "$work/out.txt" >&2; }
 
 echo "test-portfolio: an update adds commits on top"
 first_head=$(git -C "$work/public.git" rev-parse main)
@@ -161,6 +187,8 @@ doc docs/reference/b.md restricted
 doc docs/private/c.md internal
 echo x >outside.txt
 echo y >notes.txt
+index 'Record 0002 hints.' "$row2" "$row3"
+doc docs/decisions/0003-later.md internal
 git add -A && git commit -q -m one
 cd "$repo"
 python3 "$repo/tools/portfolio_paths.py" check "$work/bad" main "$work/list.txt" >"$work/out.txt" 2>&1 &&
@@ -171,6 +199,8 @@ python3 "$repo/tools/portfolio_paths.py" check "$work/bad" main "$work/list.txt"
 		pass "the check finds docs/operations/" || fail "the check missed docs/operations/"
 	grep -A1 'restricted are in the history' "$work/out.txt" | grep -q 'docs/reference/b.md' &&
 		pass "the check finds a restricted file" || fail "the check missed a restricted file"
+	found=$(grep -A3 'names decisions the public copy' "$work/out.txt") && grep -q '0002-hidden-plan.md' <<<"$found" && grep -q 'Record 0002 (in a sentence)' <<<"$found" &&
+		! grep -q 0003 <<<"$found" && pass "the check finds an index row and sentence of a decision that isn't there" || fail "the check missed the index: $(cat "$work/out.txt")"
 }
 
 if ((failures)); then
