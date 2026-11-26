@@ -178,12 +178,12 @@ def queue_review_requests(now, schedule):
     jobs = Appointment.objects.filter(
         status=Appointment.Status.COMPLETED, no_review_request=False,
         completed_at__gte=now - CATCH_UP, scheduled_start__gte=now - CATCH_UP,
-    ).exclude(customer__mobile="").exclude(messages__kind=Message.Kind.REVIEW_REQUEST).select_related("customer")
+    ).exclude(customer__mobile="").exclude(messages__kind=Message.Kind.REVIEW_REQUEST).select_related("customer", "vehicle")
     queued = 0
     for job in jobs:
         due = max(review_due(job.completed_at, schedule), now)
         details = {"first_name": job.customer.first_name, "review_link": settings.GOOGLE_REVIEW_URL,
-                   "business_phone": templates.business_phone()}
+                   "business_phone": templates.business_phone(), **templates.vehicle_details(templates.job_vehicles(job))}
         if queue_once(kind=Message.Kind.REVIEW_REQUEST, customer=job.customer, appointment=job, details=details,
                       schedule_key=REVIEW_KEY, due=due):
             queued += 1

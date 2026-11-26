@@ -236,3 +236,87 @@ class EditedWordingIsSentTests(JobsTestCase):
         with mock.patch("django.utils.timezone.now", return_value=self.noon):
             outbox.send_due(self.noon)
         self.assertEqual(sorted(call[3]["content"] for call in self.fake.sends), sorted([queued.body, after.body]))
+
+
+class VehiclePlaceholderTests(JobsTestCase):
+    """{make}, {model} and {vehicle}: the job's vehicle, with fallbacks so a
+    text never shows a blank or "None". The fixture's vehicle is a made-up
+    2019 Toyota RAV4."""
+
+    def made_up(self, **fields):
+        from vehicles.models import Vehicle
+
+        return Vehicle(customer=self.customer, **fields)
+
+    def test_every_text_tied_to_a_job_may_use_them_and_the_help_reply_may_not(self):
+        for key, rules in templates.all_rules().items():
+            with self.subTest(key=key):
+                if key == "help_reply":
+                    self.assertFalse({"make", "model", "vehicle"} & rules.placeholders)
+                else:
+                    self.assertLessEqual({"make", "model", "vehicle"}, rules.placeholders)
+
+    def test_a_known_vehicle(self):
+        self.assertEqual(
+            templates.vehicle_details([self.vehicle]),
+            {"make": "Toyota", "model": "RAV4", "vehicle": "2019 Toyota RAV4"},
+        )
+
+    def test_what_is_missing_falls_back(self):
+        cases = [
+            (dict(make="Toyota", model="RAV4"), {"make": "Toyota", "model": "RAV4", "vehicle": "Toyota RAV4"}),
+            (dict(year=2019, make="Toyota"), {"make": "Toyota", "model": "vehicle", "vehicle": "2019 Toyota"}),
+            (dict(year=2019, model="RAV4"), {"make": "vehicle", "model": "RAV4", "vehicle": "2019 RAV4"}),
+            (dict(year=2019), {"make": "vehicle", "model": "vehicle", "vehicle": "2019"}),
+            (dict(make="  ", model=""), {"make": "vehicle", "model": "vehicle", "vehicle": "vehicle"}),
+        ]
+        for fields, expected in cases:
+            with self.subTest(fields=fields):
+                self.assertEqual(templates.vehicle_details([self.made_up(**fields)]), expected)
+
+    def test_no_vehicle_reads_vehicle_and_several_read_vehicles(self):
+        self.assertEqual(templates.vehicle_details([]), dict.fromkeys(("make", "model", "vehicle"), "vehicle"))
+        self.assertEqual(templates.vehicle_details([None]), dict.fromkeys(("make", "model", "vehicle"), "vehicle"))
+        two = [self.vehicle, self.made_up(year=2021, make="Honda", model="Civic")]
+        self.assertEqual(templates.vehicle_details(two), dict.fromkeys(("make", "model", "vehicle"), "vehicles"))
+
+    def test_a_queued_text_fills_them_in(self):
+        from appointments import booking
+
+        job = booking.book(self.customer, self.vehicle, local(open_day(10)),
+                           booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1), address=self.address)
+        MessageTemplate.objects.update_or_create(key="booking_confirmation", defaults={
+            "text": "Dixie Detail: Your {make} {model} ({vehicle}) is booked for {day_and_date}. Reply STOP to opt out.",
+        })
+        message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job)
+        self.assertIn("Your Toyota RAV4 (2019 Toyota RAV4) is booked", message.body)
+        job.vehicle = None
+        message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job)
+        self.assertIn("Your vehicle vehicle (vehicle) is booked", message.body)
+        self.assertNotIn("None", message.body)
+
+    def test_the_two_part_check_counts_the_long_sample_vehicle(self):
+        wording = "Dixie Detail: Your {service} is booked for {day_and_date}, arriving at {arrival}, at {street}. Reply STOP to opt out."
+        with_vehicle = wording.replace("Your {service}", "Your {vehicle} {service}")
+        plain_parts = templates.review("booking_confirmation", wording)
+        vehicle_parts = templates.review("booking_confirmation", with_vehicle)
+        self.assertIn("2024 Mercedes-Benz Sprinter 2500 High Roof", vehicle_parts.preview)
+        self.assertEqual(vehicle_parts.parts.length - plain_parts.parts.length, len(templates.SAMPLE["vehicle"]) + 1)
+        too_long = with_vehicle.replace("Reply STOP", "{make} {model} {vehicle} {vehicle} {vehicle} Reply STOP")
+        self.assertTrue(templates.check_wording("booking_confirmation", too_long))
+
+    def test_make_next_to_model_warns_and_suggests_vehicle(self):
+        for wording in ("Dixie Detail: Your {make} {model} is booked for {day_and_date}. Reply STOP to opt out.",
+                        "Dixie Detail: Your {model}{make} is booked for {day_and_date}. Reply STOP to opt out."):
+            with self.subTest(wording=wording):
+                checked = templates.review("booking_confirmation", wording)
+                self.assertTrue(checked.ok)
+                self.assertTrue(any("use {vehicle} instead" in warning for warning in checked.warnings))
+        apart = templates.review("booking_confirmation", "Dixie Detail: Your {make} is booked for {day_and_date}, the {model}. Reply STOP to opt out.")
+        self.assertFalse(any("{vehicle}" in warning for warning in apart.warnings))
+
+    def test_the_warning_shows_on_the_edit_screen(self):
+        response = self.client.post(reverse("text-template", args=["booking_confirmation"]), {
+            "text": "Dixie Detail: Your {make} {model} is booked for {day_and_date}. Reply STOP to opt out.", "action": "save",
+        }, follow=True)
+        self.assertContains(response, "use {vehicle} instead")
