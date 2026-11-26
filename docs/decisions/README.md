@@ -147,4 +147,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0134](0134-text-parts-counted-by-encoding.md) | 2026-11-25 | texting | Text wording is checked by parts in the encoding it will use, and curly quotes and dashes are made plain | accepted |
 | [0135](0135-quo-status-from-the-services-that-hold-the-secrets.md) | 2026-11-26 | texting | The Texts screen shows the Quo status recorded by the services that hold the Quo secrets | accepted |
 | [0136](0136-the-reminder-and-the-review-request.md) | 2026-11-26 | texting | A scheduler queues the evening-before reminder, with preparation notes, and one review request after a completed job | accepted |
+| [0137](0137-vehicle-placeholders.md) | 2026-11-26 | texting | Every text tied to a job may name its vehicle: {make}, {model} and {vehicle}, with fallbacks | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

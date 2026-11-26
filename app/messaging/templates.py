@@ -16,6 +16,7 @@ The reminder's preparation notes (decision 0136) are edited the same way
 file; notes_for gives a job's.
 """
 
+import re
 import string
 from dataclasses import dataclass
 from decimal import Decimal
@@ -41,6 +42,7 @@ SAMPLE = {
     "street": "12345 Long Example Mountain Road", "total": "$1,234.56", "business_phone": "(423) 380-9120",
     "staff_first_name": "Jordan", "eta": "8:25 AM", "payment_link": "https://pay.example.com/abcdefghij",
     "first_name": "Alexandra", "review_link": "https://g.page/r/example00000000000/review",
+    "make": "Mercedes-Benz", "model": "Sprinter 2500 High Roof", "vehicle": "2024 Mercedes-Benz Sprinter 2500 High Roof",
 }
 
 
@@ -167,6 +169,10 @@ class Review:
         return not self.problems
 
 
+# {make} and {model} side by side, in either order (decision 0137).
+MAKE_NEXT_TO_MODEL = re.compile(r"\{make\}\s*\{model\}|\{model\}\s*\{make\}")
+
+
 def review(key, text):
     rules = rules_for(key)
     text, changes = sms.plain(" ".join((text or "").split()))
@@ -189,6 +195,11 @@ def review(key, text):
         problems.append(f'This text must end with "{STOP_LINE}"')
     if problems:
         return Review(text, changes, problems, warnings)
+    if MAKE_NEXT_TO_MODEL.search(text):
+        warnings.append(
+            "{make} and {model} are next to each other: use {vehicle} instead. It gives the year, make and model "
+            'from what is known, where {make} {model} reads "vehicle vehicle" when neither is known.'
+        )
     # The longest it can be: an unconfirmed job's, with the longest note.
     shown = Template(rules, text).render(unconfirmed=True, **sample_for(key))
     return measured(Review(text, changes, problems, warnings), shown, "With long details")
@@ -341,12 +352,43 @@ def estimate_total(appointment):
     return total + tax.sales_tax if tax else total
 
 
+# What {make}, {model} and {vehicle} read when the job's vehicle doesn't
+# say, and for a job with more than one vehicle.
+ONE_VEHICLE, SEVERAL_VEHICLES = "vehicle", "vehicles"
+
+
+def vehicle_details(vehicles):
+    """{make}, {model} and {vehicle} for a job's vehicles. {vehicle} is the
+    year, make and model as on the booking, such as "2019 Toyota RAV4", from
+    what is known. A make or model not known reads "vehicle", and a job
+    with more than one vehicle reads "vehicles", so a text never shows a
+    blank or "None". A job has one vehicle today; the list is for a job
+    that one day holds several."""
+    vehicles = [vehicle for vehicle in vehicles if vehicle is not None]
+    if len(vehicles) > 1:
+        return dict.fromkeys(("make", "model", "vehicle"), SEVERAL_VEHICLES)
+    vehicle = vehicles[0] if vehicles else None
+    make = " ".join((vehicle.make or "").split()) if vehicle else ""
+    model = " ".join((vehicle.model or "").split()) if vehicle else ""
+    year = str(vehicle.year) if vehicle and vehicle.year else ""
+    return {
+        "make": make or ONE_VEHICLE,
+        "model": model or ONE_VEHICLE,
+        "vehicle": " ".join(part for part in (year, make, model) if part) or ONE_VEHICLE,
+    }
+
+
+def job_vehicles(appointment):
+    return [appointment.vehicle] if appointment.vehicle_id else []
+
+
 def booking_details(appointment):
     """The details every booking text may use. The address is the street
     only: no city, ZIP or unit, so a text never carries a full address."""
     local = timezone.localtime(appointment.scheduled_start)
     address = appointment.service_address
     return {
+        **vehicle_details(job_vehicles(appointment)),
         "service": service_name(appointment),
         "day_and_date": f"{local:%A, %B} {local.day}",
         "arrival": f"{local:%-I:%M %p}",
