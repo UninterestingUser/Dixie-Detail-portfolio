@@ -38,10 +38,10 @@ CONFIRM_LINE = "Reply YES to confirm."
 MOST_PARTS = 2
 # Long but realistic details, for the preview and the length check.
 SAMPLE = {
-    "service": "Monthly Maintenance", "day_and_date": "Wednesday, September 30", "arrival": "8:30 AM",
-    "street": "12345 Long Example Mountain Road", "total": "$1,234.56", "business_phone": "(423) 380-9120",
-    "staff_first_name": "Jordan", "eta": "8:25 AM", "payment_link": "https://pay.example.com/abcdefghij",
-    "first_name": "Alexandra", "review_link": "https://g.page/r/example00000000000/review",
+    "service": "Monthly Maintenance", "date": "Wednesday, Sep 30", "time": "8:30 AM",
+    "street": "12345 Long Example Mountain Road", "price": "$1,234.56", "phone": "(423) 380-9120",
+    "staff_name": "Jordan", "eta": "8:25 AM", "payment_link": "https://pay.example.com/abcdefghij",
+    "customer_name": "Alexandra", "review": "https://g.page/r/example00000000000/review",
     "make": "Mercedes-Benz", "model": "Sprinter 2500 High Roof", "vehicle": "2024 Mercedes-Benz Sprinter 2500 High Roof",
 }
 
@@ -169,6 +169,13 @@ class Review:
         return not self.problems
 
 
+# The placeholders the owner renamed (decision 0138): saving refuses an old
+# name, naming the new one.
+RENAMED = {
+    "day_and_date": "date", "arrival": "time", "total": "price", "business_phone": "phone", "preparation": "prep",
+    "staff_first_name": "staff_name", "first_name": "customer_name", "review_link": "review",
+}
+
 # {make} and {model} side by side, in either order (decision 0137).
 MAKE_NEXT_TO_MODEL = re.compile(r"\{make\}\s*\{model\}|\{model\}\s*\{make\}")
 
@@ -187,7 +194,9 @@ def review(key, text):
     used = {name for name, _, _ in fields}
     if any(conversion or spec or not name.isidentifier() for name, conversion, spec in fields):
         problems.append("A placeholder is a name in braces, such as {service}, with nothing else inside.")
-    wrong = {name for name in used if name.isidentifier()} - rules.placeholders
+    for old in sorted(used & RENAMED.keys()):
+        problems.append(f"{{{old}}} is now {{{RENAMED[old]}}}.")
+    wrong = {name for name in used if name.isidentifier()} - rules.placeholders - RENAMED.keys()
     if wrong:
         allowed = ", ".join("{" + name + "}" for name in sorted(rules.placeholders))
         problems.append(f"{', '.join('{' + name + '}' for name in sorted(wrong))} can't be used here. This text can use {allowed}.")
@@ -228,7 +237,7 @@ def sample_for(key, preparation=None):
         return SAMPLE
     if preparation is None:
         preparation = max((note_text(note) for note in all_notes()), key=len, default="")
-    return {**SAMPLE, "preparation": preparation}
+    return {**SAMPLE, "prep": preparation}
 
 
 def check_wording(key, text):
@@ -382,6 +391,22 @@ def job_vehicles(appointment):
     return [appointment.vehicle] if appointment.vehicle_id else []
 
 
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def short_date(moment):
+    """{date}: the weekday and the short month, "Thursday, Dec 3", with no
+    period, whatever the server's locale."""
+    return f"{WEEKDAYS[moment.weekday()]}, {MONTHS[moment.month - 1]} {moment.day}"
+
+
+def customer_name(customer):
+    """{customer_name}: the first name only, or "there" when the record
+    has none, so "Hi {customer_name}" reads "Hi there"."""
+    return " ".join((customer.first_name or "").split()) if customer and (customer.first_name or "").strip() else "there"
+
+
 def booking_details(appointment):
     """The details every booking text may use. The address is the street
     only: no city, ZIP or unit, so a text never carries a full address."""
@@ -390,9 +415,10 @@ def booking_details(appointment):
     return {
         **vehicle_details(job_vehicles(appointment)),
         "service": service_name(appointment),
-        "day_and_date": f"{local:%A, %B} {local.day}",
-        "arrival": f"{local:%-I:%M %p}",
+        "date": short_date(local),
+        "time": f"{local:%-I:%M %p}",
         "street": address.line1 if address else "the address on your booking",
-        "total": money(estimate_total(appointment)),
-        "business_phone": business_phone(),
+        "price": money(estimate_total(appointment)),
+        "phone": business_phone(),
+        "customer_name": customer_name(appointment.customer),
     }

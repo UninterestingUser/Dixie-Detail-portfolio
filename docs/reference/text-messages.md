@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-26
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -57,7 +57,25 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
 - Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
 - The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out." An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
-- Each text may use only its own placeholders, in braces, such as `{service}`, `{day_and_date}`, `{arrival}`, `{street}`, `{total}` and `{business_phone}`; the edit screen lists them.
+- Each text may use only its own placeholders, in braces; the edit screen lists them ([decision 0138](../decisions/0138-the-owners-placeholder-names.md)):
+
+  | Placeholder | Gives |
+  | --- | --- |
+  | `{service}` | The job's main service, "Full Detail" |
+  | `{date}` | The weekday and the short month, "Thursday, Dec 3" (Jan, Feb, … Dec, no period) |
+  | `{time}` | The arrival time, "8:00 AM" |
+  | `{street}` | The street only, "100 Sample Rd" |
+  | `{price}` | "$250.00": the estimate total with tax, or the amount due in the payment link |
+  | `{phone}` | The business number, "(423) 380-9120" |
+  | `{customer_name}` | The customer's first name, "Pat", or "there" when the record has none |
+  | `{prep}` | The job's preparation notes (the reminder) |
+  | `{staff_name}` | The staff member's first name, "Kris" (On my way) |
+  | `{eta}` | The expected arrival (On my way) |
+  | `{payment_link}` | The payment link |
+  | `{review}` | The Google review link (the review request) |
+  | `{make}`, `{model}`, `{vehicle}` | The job's vehicle (below) |
+
+  `{customer_name}`, `{make}`, `{model}` and `{vehicle}` are allowed in every text tied to a job, which is all but the reply to HELP. The old names (`{day_and_date}`, `{arrival}`, `{total}`, `{business_phone}`, `{preparation}`, `{staff_first_name}`, `{first_name}`, `{review_link}`) are refused on save with the new one named, such as "{arrival} is now {time}."
 - Every text tied to a job (all but the reply to HELP) may name the job's vehicle ([decision 0137](../decisions/0137-vehicle-placeholders.md)):
   - `{make}`, such as "Toyota";
   - `{model}`, such as "RAV4";
@@ -81,7 +99,7 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 
 The booking confirmation and the change notice give the service, the day and date, the arrival time, the street only (no town, ZIP or unit) and the estimate total with tax:
 
-> Dixie Detail: Your Full Detail is booked for Thursday, December 3, arriving at 8:00 AM, at 100 Sample Rd. Estimate $250.00. Reply here with questions. Reply STOP to opt out.
+> Dixie Detail: Your Full Detail is booked for Thursday, Dec 3, arriving at 8:00 AM, at 100 Sample Rd. Estimate $250.00. Reply here with questions. Reply STOP to opt out.
 
 The scheduling rules have an arrival time, not a window, so the texts give the time the customer picked. There is no "time for your next detail" text and no promotional text.
 
@@ -92,13 +110,13 @@ A scheduler in the calendar worker queues these two every 5 minutes ([decision 0
 **The reminder.**
 - **When:** from 5 PM Eastern (the reminder time) on the evening before, for every booked job the next day.
 - **Content:** the service, the day and date, the arrival time, the street, and the job's preparation notes:
-  > Dixie Detail: Reminder: your Full Detail is tomorrow, Monday, December 7, arriving at 8:00 AM, at 100 Sample Rd. Please have the car where we can reach water and power. Reply STOP to opt out.
+  > Dixie Detail: Reminder: your Full Detail is tomorrow, Monday, Dec 7, arriving at 8:00 AM, at 100 Sample Rd. Please have the car where we can reach water and power. Reply STOP to opt out.
 - **Booked or moved late:** a job booked, or moved to its time, after that day's reminder time gets none; its booking confirmation or change notice has just gone.
 - **Moved to another day:** the job gets its reminder the evening before the new day, and one queued for the old time isn't sent.
 - **Quiet hours:** none is queued in quiet hours, and one held past midnight isn't sent, so a reminder never says "tomorrow" on the day itself.
 - **Unconfirmed jobs:** an unconfirmed job's reminder has "Reply YES to confirm." before the STOP line, and a YES confirms the job as for the confirmation request ([below](#the-confirmation-request)).
 
-**Preparation notes.** The `{preparation}` placeholder gives the job's notes, edited by a manager on **Account, Texts, Text wording**, with a preview of the whole reminder and the change history.
+**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **Account, Texts, Text wording**, with a preview of the whole reminder and the change history.
 - **The five notes:** Full Detail, which Monthly and Quarterly Maintenance use too; Interior Only; Exterior Only; Paint Correction, for 1-Step and 2-Step; and a general note for every other main service, such as Motorcycle Detail, and any added later. [data/message-templates.yaml](../../data/message-templates.yaml) lists which services each note covers.
 - **Which notes a job gets:** add-ons change nothing. A job with two main services gets both notes.
 - **Checked on save:** a note is checked like wording. Its punctuation is made plain, it can't use braces, and the whole reminder, for an unconfirmed job with long details and this note, must fit in two parts. That leaves a note about 55 characters with the starting wording.
@@ -158,7 +176,7 @@ A website booking from a number that matches no customer with a completed job ho
 
 > Dixie Detail: Please confirm your {service} on {day, date} at {time}. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out.
 
-For example, "Dixie Detail: Please confirm your Full Detail on Thursday, December 3 at 8:00 AM. Reply YES to confirm, …". The service is the job's main service, and the day and time are in Eastern time.
+For example, "Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, …". The service is the job's main service, and the day and time are in Eastern time.
 
 - **A reply of YES, Y or CONFIRM** confirms the soonest unconfirmed job for that number, as above, and sends the booking confirmation.
 - **A confirmation request that can't go,** because texts are off or in test mode, the number replied STOP, there is no consent, or Quo refuses it, and **one Quo reports undelivered,** puts the job on "needs you" at once as "Call to confirm", with the call links and **Mark confirmed** (review finding H1).
@@ -190,7 +208,7 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 **Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app's **Text wording** screen: only the confirmation request, booking confirmation and reminder carry the STOP line (decision 0133). The "time for your next detail" sample is dropped. The confirmation request sample:
 
-> Dixie Detail: Please confirm your Full Detail on Thursday, December 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out.
+> Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out.
 
 The consent checkbox wording does not change for it: "confirmations" already covers a request to confirm (decision 0112).
 

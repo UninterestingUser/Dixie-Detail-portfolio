@@ -15,7 +15,7 @@ from appointments.models import Appointment
 from control.fixtures import JobsTestCase, local, open_day
 from customers.models import Consent
 
-from . import booking_texts, outbox, quo, sms
+from . import booking_texts, outbox, quo, sms, templates
 from .models import Message, OptOut
 from .testing import FakeQuo
 
@@ -80,7 +80,7 @@ class SendingTests(OutboxTestCase):
         start = timezone.localtime(self.job.scheduled_start)
         self.assertEqual(
             message.body,
-            f"Dixie Detail: Your Full Detail is booked for {start:%A, %B} {start.day}, arriving at 8:00 AM, at 100 Sample Rd. "
+            f"Dixie Detail: Your Full Detail is booked for {templates.short_date(start)}, arriving at 8:00 AM, at 100 Sample Rd. "
             f"Estimate ${self.job.total_before_tax:,.2f}. Reply here with questions. Reply STOP to opt out.",
         )
 
@@ -496,7 +496,7 @@ class PlainAtQueueTests(OutboxTestCase):
         from .models import MessageTemplate
 
         MessageTemplate.objects.filter(key="booking_confirmation").update(
-            text="Dixie Detail: We’re set — “{service}” on {day_and_date}, {arrival}, {street}. Estimate {total}. Reply STOP to opt out.")
+            text="Dixie Detail: We’re set — “{service}” on {date}, {time}, {street}. Estimate {price}. Reply STOP to opt out.")
         message = self.queue()
         self.assertTrue(message.body.startswith('Dixie Detail: We\'re set - "Full Detail" on'))
         self.assertEqual(message.encoding, "GSM-7")

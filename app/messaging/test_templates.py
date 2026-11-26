@@ -55,8 +55,8 @@ class RulesTests(TestCase):
             templates.get("receipt")
 
     def test_saved_wording_wins_and_the_file_is_the_fallback(self):
-        MessageTemplate.objects.filter(key="change_notice").update(text="Dixie Detail: New time {arrival} on {day_and_date}.")
-        self.assertEqual(templates.get("change_notice").text, "Dixie Detail: New time {arrival} on {day_and_date}.")
+        MessageTemplate.objects.filter(key="change_notice").update(text="Dixie Detail: New time {time} on {date}.")
+        self.assertEqual(templates.get("change_notice").text, "Dixie Detail: New time {time} on {date}.")
         MessageTemplate.objects.filter(key="change_notice").delete()
         self.assertEqual(templates.get("change_notice").text, templates.rules_for("change_notice").default_text)
 
@@ -71,20 +71,20 @@ class CheckWordingTests(TestCase):
         return templates.check_wording(key, text)
 
     def test_good_wording(self):
-        self.assertEqual(self.check("Dixie Detail: See you {day_and_date} at {arrival}. Reply STOP to opt out."), [])
+        self.assertEqual(self.check("Dixie Detail: See you {date} at {time}. Reply STOP to opt out."), [])
 
     def test_it_must_start_with_the_business_name(self):
-        self.assertIn('Start with "Dixie Detail:", then a space.', self.check("Hi! See you {day_and_date}. Reply STOP to opt out."))
+        self.assertIn('Start with "Dixie Detail:", then a space.', self.check("Hi! See you {date}. Reply STOP to opt out."))
 
     def test_the_stop_line_stays_where_it_must(self):
-        self.assertIn('This text must end with "Reply STOP to opt out."', self.check("Dixie Detail: See you {day_and_date}."))
-        self.assertEqual(self.check("Dixie Detail: See you {day_and_date}.", key="change_notice"), [])
+        self.assertIn('This text must end with "Reply STOP to opt out."', self.check("Dixie Detail: See you {date}."))
+        self.assertEqual(self.check("Dixie Detail: See you {date}.", key="change_notice"), [])
 
     def test_only_its_own_placeholders(self):
-        problems = self.check("Dixie Detail: {first_name}, see you {arival}. Reply STOP to opt out.")
+        problems = self.check("Dixie Detail: {staff_name}, see you {arival}. Reply STOP to opt out.")
         self.assertEqual(len(problems), 1)
-        self.assertIn("{arival}, {first_name} can't be used here", problems[0])
-        self.assertIn("{arrival}", problems[0])
+        self.assertIn("{arival}, {staff_name} can't be used here", problems[0])
+        self.assertIn("{time}", problems[0])
 
     def test_a_stray_brace(self):
         self.assertIn("A brace is unmatched", self.check("Dixie Detail: See you {day_and_date. Reply STOP to opt out.")[0])
@@ -101,23 +101,23 @@ class CheckWordingTests(TestCase):
     def test_parts_are_counted_for_the_encoding_the_text_uses(self):
         """Under 320 characters, but an emoji makes it UCS-2: 67 a part, so
         three parts or more, and refused. Without the emoji it fits in two."""
-        text = "Dixie Detail: Your {service} is booked for {day_and_date} at {arrival}, {street}. Estimate {total}. Reply here with questions. Reply STOP to opt out."
+        text = "Dixie Detail: Your {service} is booked for {date} at {time}, {street}. Estimate {price}. Reply here with questions. Reply STOP to opt out."
         self.assertEqual(self.check(text), [])
         problems = self.check(text.replace("booked", "booked \U0001F697"))
         self.assertEqual(len(problems), 1)
         self.assertIn("UCS-2", problems[0])
 
     def test_curly_quotes_are_made_plain_before_counting(self):
-        text = "Dixie Detail: We\u2019re set for {day_and_date} \u2013 {arrival}. Questions? Call or text {business_phone}."
+        text = "Dixie Detail: We\u2019re set for {date} \u2013 {time}. Questions? Call or text {phone}."
         checked = templates.review("change_notice", text)
         self.assertEqual(checked.problems, [])
-        self.assertEqual(checked.text, "Dixie Detail: We're set for {day_and_date} - {arrival}. Questions? Call or text {business_phone}.")
+        self.assertEqual(checked.text, "Dixie Detail: We're set for {date} - {time}. Questions? Call or text {phone}.")
         self.assertEqual(checked.parts.encoding, "GSM-7")
         self.assertEqual(checked.warnings, [])
         self.assertEqual([name for _, name, _, _ in checked.changes], ["curly apostrophe", "en dash"])
 
     def test_an_emoji_that_still_fits_is_a_warning(self):
-        checked = templates.review("on_my_way", "Dixie Detail: {staff_first_name} is on the way \U0001F697 around {eta}.")
+        checked = templates.review("on_my_way", "Dixie Detail: {staff_name} is on the way \U0001F697 around {eta}.")
         self.assertEqual(checked.problems, [])
         self.assertEqual(checked.parts.encoding, "UCS-2")
         self.assertIn("outside the standard text alphabet", checked.warnings[0])
@@ -140,7 +140,7 @@ class EditScreenTests(JobsTestCase):
         self.assertContains(page, "carrier registration")
 
     def test_a_manager_saves_new_wording_with_its_history(self):
-        text = "Dixie Detail: You're booked: {service}, {day_and_date} at {arrival}, {street}. About {total}. Reply STOP to opt out."
+        text = "Dixie Detail: You're booked: {service}, {date} at {time}, {street}. About {price}. Reply STOP to opt out."
         response = self.client.post(self.url(), {"text": text, "action": "save"})
         self.assertRedirects(response, self.url())
         saved = MessageTemplate.objects.get(key="booking_confirmation")
@@ -153,17 +153,17 @@ class EditScreenTests(JobsTestCase):
 
     def test_wording_that_breaks_a_rule_is_refused(self):
         before = MessageTemplate.objects.get(key="booking_confirmation").text
-        page = self.client.post(self.url(), {"text": "Your {service} is booked for {date}.", "action": "save"})
+        page = self.client.post(self.url(), {"text": "Your {service} is booked for {when}.", "action": "save"})
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Start with")
-        self.assertContains(page, "{date} can&#x27;t be used here")
+        self.assertContains(page, "{when} can&#x27;t be used here")
         self.assertContains(page, "must end with")
         self.assertEqual(MessageTemplate.objects.get(key="booking_confirmation").text, before)
 
     def test_preview_shows_without_saving(self):
         before = MessageTemplate.objects.get(key="change_notice").text
-        page = self.client.post(self.url("change_notice"), {"text": "Dixie Detail: Moved to {day_and_date}, {arrival}.", "action": "preview"})
-        self.assertContains(page, "Dixie Detail: Moved to Wednesday, September 30, 8:30 AM.")
+        page = self.client.post(self.url("change_notice"), {"text": "Dixie Detail: Moved to {date}, {time}.", "action": "preview"})
+        self.assertContains(page, "Dixie Detail: Moved to Wednesday, Sep 30, 8:30 AM.")
         self.assertEqual(MessageTemplate.objects.get(key="change_notice").text, before)
 
     def test_only_a_manager_saves(self):
@@ -176,7 +176,7 @@ class EditScreenTests(JobsTestCase):
         self.assertEqual(MessageTemplate.objects.get(key="booking_confirmation").text, before)
 
     def test_saving_makes_curly_quotes_plain_and_says_so(self):
-        text = "Dixie Detail: Your {service} is booked \u2014 {day_and_date}, {arrival}, {street}. It\u2019s {total}. Reply STOP to opt out."
+        text = "Dixie Detail: Your {service} is booked \u2014 {date}, {time}, {street}. It\u2019s {price}. Reply STOP to opt out."
         page = self.client.post(self.url(), {"text": text, "action": "preview"})
         self.assertContains(page, "Made plain when saved: 1 em dash (\u2014 to -), 1 curly apostrophe (\u2019 to &#x27;)")
         self.assertContains(page, "Dixie Detail: Your Monthly Maintenance is booked - Wednesday")
@@ -184,10 +184,10 @@ class EditScreenTests(JobsTestCase):
         response = self.client.post(self.url(), {"text": text, "action": "save"}, follow=True)
         self.assertContains(response, "1 em dash made plain; 1 curly apostrophe made plain.")
         self.assertEqual(MessageTemplate.objects.get(key="booking_confirmation").text,
-                         "Dixie Detail: Your {service} is booked - {day_and_date}, {arrival}, {street}. It's {total}. Reply STOP to opt out.")
+                         "Dixie Detail: Your {service} is booked - {date}, {time}, {street}. It's {price}. Reply STOP to opt out.")
 
     def test_saving_with_an_emoji_warns(self):
-        response = self.client.post(self.url("on_my_way"), {"text": "Dixie Detail: {staff_first_name} is on the way \U0001F697", "action": "save"}, follow=True)
+        response = self.client.post(self.url("on_my_way"), {"text": "Dixie Detail: {staff_name} is on the way \U0001F697", "action": "save"}, follow=True)
         self.assertContains(response, "outside the standard text alphabet")
         self.assertIn("\U0001F697", MessageTemplate.objects.get(key="on_my_way").text)
 
@@ -198,7 +198,7 @@ class EditScreenTests(JobsTestCase):
         self.assertEqual(self.client.get(self.url("promotion")).status_code, 404)
 
     def test_a_template_not_written_yet_can_be_written(self):
-        text = "Dixie Detail: Thanks! We received {total}. Questions? Call or text {business_phone}."
+        text = "Dixie Detail: Thanks! We received {price}. Questions? Call or text {phone}."
         self.client.post(self.url("receipt"), {"text": text, "action": "save"})
         self.assertEqual(templates.get("receipt").text, text)
 
@@ -226,7 +226,7 @@ class EditedWordingIsSentTests(JobsTestCase):
     def test_new_texts_use_the_new_wording_and_queued_ones_keep_theirs(self):
         queued = self.queue()
         self.client.post(reverse("text-template", args=["change_notice"]),
-                         {"text": "Dixie Detail: New time for your {service}: {day_and_date}, {arrival}.", "action": "save"})
+                         {"text": "Dixie Detail: New time for your {service}: {date}, {time}.", "action": "save"})
         # A new time, so it isn't the same change twice (the duplicate check).
         self.job.scheduled_start = local(self.day, 9)
         self.job.save()
@@ -286,7 +286,7 @@ class VehiclePlaceholderTests(JobsTestCase):
         job = booking.book(self.customer, self.vehicle, local(open_day(10)),
                            booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1), address=self.address)
         MessageTemplate.objects.update_or_create(key="booking_confirmation", defaults={
-            "text": "Dixie Detail: Your {make} {model} ({vehicle}) is booked for {day_and_date}. Reply STOP to opt out.",
+            "text": "Dixie Detail: Your {make} {model} ({vehicle}) is booked for {date}. Reply STOP to opt out.",
         })
         message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job)
         self.assertIn("Your Toyota RAV4 (2019 Toyota RAV4) is booked", message.body)
@@ -296,7 +296,7 @@ class VehiclePlaceholderTests(JobsTestCase):
         self.assertNotIn("None", message.body)
 
     def test_the_two_part_check_counts_the_long_sample_vehicle(self):
-        wording = "Dixie Detail: Your {service} is booked for {day_and_date}, arriving at {arrival}, at {street}. Reply STOP to opt out."
+        wording = "Dixie Detail: Your {service} is booked for {date}, arriving at {time}, at {street}. Reply STOP to opt out."
         with_vehicle = wording.replace("Your {service}", "Your {vehicle} {service}")
         plain_parts = templates.review("booking_confirmation", wording)
         vehicle_parts = templates.review("booking_confirmation", with_vehicle)
@@ -306,17 +306,79 @@ class VehiclePlaceholderTests(JobsTestCase):
         self.assertTrue(templates.check_wording("booking_confirmation", too_long))
 
     def test_make_next_to_model_warns_and_suggests_vehicle(self):
-        for wording in ("Dixie Detail: Your {make} {model} is booked for {day_and_date}. Reply STOP to opt out.",
-                        "Dixie Detail: Your {model}{make} is booked for {day_and_date}. Reply STOP to opt out."):
+        for wording in ("Dixie Detail: Your {make} {model} is booked for {date}. Reply STOP to opt out.",
+                        "Dixie Detail: Your {model}{make} is booked for {date}. Reply STOP to opt out."):
             with self.subTest(wording=wording):
                 checked = templates.review("booking_confirmation", wording)
                 self.assertTrue(checked.ok)
                 self.assertTrue(any("use {vehicle} instead" in warning for warning in checked.warnings))
-        apart = templates.review("booking_confirmation", "Dixie Detail: Your {make} is booked for {day_and_date}, the {model}. Reply STOP to opt out.")
+        apart = templates.review("booking_confirmation", "Dixie Detail: Your {make} is booked for {date}, the {model}. Reply STOP to opt out.")
         self.assertFalse(any("{vehicle}" in warning for warning in apart.warnings))
 
     def test_the_warning_shows_on_the_edit_screen(self):
         response = self.client.post(reverse("text-template", args=["booking_confirmation"]), {
-            "text": "Dixie Detail: Your {make} {model} is booked for {day_and_date}. Reply STOP to opt out.", "action": "save",
+            "text": "Dixie Detail: Your {make} {model} is booked for {date}. Reply STOP to opt out.", "action": "save",
         }, follow=True)
         self.assertContains(response, "use {vehicle} instead")
+
+
+class RenamedPlaceholderTests(JobsTestCase):
+    """The owner's names for the placeholders (decision 0138)."""
+
+    def test_the_old_names_are_refused_naming_the_new_one(self):
+        for old, new in templates.RENAMED.items():
+            with self.subTest(old=old):
+                problems = templates.check_wording("reminder", f"Dixie Detail: {{{old}}}. Reply STOP to opt out.")
+                self.assertIn(f"{{{old}}} is now {{{new}}}.", problems)
+                self.assertFalse(any("can't be used here" in problem for problem in problems))
+
+    def test_the_edit_screen_names_the_new_one(self):
+        response = self.client.post(reverse("text-template", args=["booking_confirmation"]), {
+            "text": "Dixie Detail: See you at {arrival}. Reply STOP to opt out.", "action": "save",
+        })
+        self.assertContains(response, "{arrival} is now {time}.")
+
+    def test_no_template_in_the_data_file_uses_an_old_name(self):
+        for key, rules in templates.all_rules().items():
+            with self.subTest(key=key):
+                self.assertFalse(rules.placeholders & templates.RENAMED.keys())
+                self.assertFalse(templates.placeholders_in(rules.default_text) & templates.RENAMED.keys())
+
+    def test_the_date_is_the_weekday_and_the_short_month(self):
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        for number, month in enumerate(months, start=1):
+            with self.subTest(month=month):
+                moment = local(datetime.date(2026, number, 3), 8)
+                self.assertEqual(templates.short_date(moment), f"{moment:%A}, {month} 3")
+        self.assertEqual(templates.short_date(local(datetime.date(2026, 12, 3), 8)), "Thursday, Dec 3")
+        self.assertEqual(templates.SAMPLE["date"], "Wednesday, Sep 30")
+
+    def test_customer_name_is_for_every_text_tied_to_a_job(self):
+        for key, rules in templates.all_rules().items():
+            with self.subTest(key=key):
+                self.assertEqual("customer_name" in rules.placeholders, key != "help_reply")
+        self.assertEqual(templates.customer_name(self.customer), "Pat")
+        self.customer.first_name = "  "
+        self.assertEqual(templates.customer_name(self.customer), "there")
+
+    def test_the_migration_renames_saved_wording_with_history_and_back(self):
+        import importlib
+
+        from django.apps import apps
+
+        migration = importlib.import_module("messaging.migrations.0010_rename_placeholders")
+        MessageTemplate.objects.update_or_create(key="change_notice", defaults={
+            "text": "Dixie Detail: {first_name}, your {service} moved to {day_and_date} at {arrival}. {total}. Call {business_phone}.",
+        })
+        MessageTemplate.objects.update_or_create(key="on_my_way", defaults={"text": "Dixie Detail: {staff_first_name} is on the way."})
+        queued = Message.objects.create(direction=Message.Direction.OUTBOUND, kind=Message.Kind.CHANGE_NOTICE, customer=self.customer,
+                                        phone=self.customer.mobile, body="Dixie Detail: words already queued.", status=Message.Status.QUEUED)
+        migration.forwards(apps, None)
+        saved = MessageTemplate.objects.get(key="change_notice")
+        self.assertEqual(saved.text, "Dixie Detail: {customer_name}, your {service} moved to {date} at {time}. {price}. Call {phone}.")
+        self.assertEqual(saved.history.order_by("-history_id").first().history_change_reason, "Placeholders renamed")
+        self.assertEqual(MessageTemplate.objects.get(key="on_my_way").text, "Dixie Detail: {staff_name} is on the way.")
+        queued.refresh_from_db()
+        self.assertEqual(queued.body, "Dixie Detail: words already queued.")
+        migration.backwards(apps, None)
+        self.assertIn("{day_and_date} at {arrival}", MessageTemplate.objects.get(key="change_notice").text)

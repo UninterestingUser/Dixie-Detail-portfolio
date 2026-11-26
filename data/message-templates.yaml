@@ -13,7 +13,7 @@ meta:
     customer's own HELP; quiet_hours is "wait" for a text the system sends by itself, which waits until
     quiet hours end, or "send" for a text someone triggers or a reply, which goes at once; placeholders
     are the only braces the text may use (every text tied to a job may use {make}, {model} and
-    {vehicle}, the job's vehicle); stop_line true means the text must keep "Reply STOP to opt
+    {vehicle}, the job's vehicle, and {customer_name}, the customer's first name); stop_line true means the text must keep "Reply STOP to opt
     out."; confirm_line true means an unconfirmed job's text has "Reply YES to confirm." put before
     the STOP line, and the length check counts it. Every text starts with "Dixie Detail:" and fits in two text parts, counted for its encoding (messaging.sms); saving makes curly quotes, apostrophes and dashes plain. The control app
     refuses wording that breaks any of these, and so do the tests. Templates with text null are written
@@ -22,76 +22,76 @@ meta:
 templates:
   - key: confirmation_request
     stop_line: true
-    placeholders: [service, day_and_date, arrival, business_phone, make, model, vehicle]
+    placeholders: [service, date, time, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
     sent: At booking, for a new customer's website booking with text consent (decision 0112). A reply of YES, Y or CONFIRM confirms the job.
-    text: "Dixie Detail: Please confirm your {service} on {day_and_date} at {arrival}. Reply YES to confirm, or call or text {business_phone} to change it. Reply STOP to opt out."
+    text: "Dixie Detail: Please confirm your {service} on {date} at {time}. Reply YES to confirm, or call or text {phone} to change it. Reply STOP to opt out."
   - key: booking_confirmation
     stop_line: true
-    placeholders: [service, day_and_date, arrival, street, total, business_phone, make, model, vehicle]
+    placeholders: [service, date, time, street, price, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
     sent: At booking for a known customer's website booking, after a new customer replies YES, and for a booking made in the control app
-    text: "Dixie Detail: Your {service} is booked for {day_and_date}, arriving at {arrival}, at {street}. Estimate {total}. Reply here with questions. Reply STOP to opt out."
+    text: "Dixie Detail: Your {service} is booked for {date}, arriving at {time}, at {street}. Estimate {price}. Reply here with questions. Reply STOP to opt out."
   - key: change_notice
-    placeholders: [service, day_and_date, arrival, street, total, business_phone, make, model, vehicle]
+    placeholders: [service, date, time, street, price, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
     sent: When the date, time, services or address of a booked job change in the control app, unless "Don't text the customer about this change" is ticked
-    text: "Dixie Detail: Your appointment has changed. It is now a {service} on {day_and_date}, arriving at {arrival}, at {street}. Estimate {total}. Questions? Call or text {business_phone}."
+    text: "Dixie Detail: Your appointment has changed. It is now a {service} on {date}, arriving at {time}, at {street}. Estimate {price}. Questions? Call or text {phone}."
   - key: cancellation_notice
-    placeholders: [service, day_and_date, business_phone, make, model, vehicle]
+    placeholders: [service, date, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
     sent: When a job is canceled as "Customer canceled" or "Dixie Detail canceled". Nothing for "Created by mistake".
-    text: "Dixie Detail: Your {service} on {day_and_date} is canceled. To book again, call or text {business_phone} or visit dixiedetail.com."
+    text: "Dixie Detail: Your {service} on {date} is canceled. To book again, call or text {phone} or visit dixiedetail.com."
   - key: cancellation_notice_series
-    placeholders: [service, day_and_date, business_phone, make, model, vehicle]
+    placeholders: [service, date, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
     sent: Instead of the cancellation notice, when a series visit is canceled with the visits after it. One text for them all.
-    text: "Dixie Detail: Your {service} on {day_and_date} and the visits after it are canceled. To book again, call or text {business_phone} or visit dixiedetail.com."
+    text: "Dixie Detail: Your {service} on {date} and the visits after it are canceled. To book again, call or text {phone} or visit dixiedetail.com."
   - key: help_reply
-    placeholders: [business_phone]
+    placeholders: [phone]
     consent: none
     quiet_hours: send
     sent: In answer to HELP. Quo doesn't answer HELP by itself. The wording is the Text Message Terms' "How to get help".
-    text: "Dixie Detail: For help, call or text {business_phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
+    text: "Dixie Detail: For help, call or text {phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
   - key: reminder
     stop_line: true
     confirm_line: true
-    placeholders: [service, day_and_date, arrival, street, preparation, business_phone, make, model, vehicle]
+    placeholders: [service, date, time, street, prep, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
-    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Account, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {preparation} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
-    text: "Dixie Detail: Reminder: your {service} is tomorrow, {day_and_date}, arriving at {arrival}, at {street}. {preparation} Reply STOP to opt out."
+    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Account, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {prep} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
+    text: "Dixie Detail: Reminder: your {service} is tomorrow, {date}, arriving at {time}, at {street}. {prep} Reply STOP to opt out."
   - key: on_my_way
-    placeholders: [staff_first_name, eta, business_phone, make, model, vehicle]
+    placeholders: [staff_name, eta, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
     sent: One tap from the time-to-leave alert (a later step of Phase 4)
-    text: "Dixie Detail: {staff_first_name} is on the way and should arrive around {eta}."
+    text: "Dixie Detail: {staff_name} is on the way and should arrive around {eta}."
   - key: payment_link
-    placeholders: [total, payment_link, business_phone, make, model, vehicle]
+    placeholders: [price, payment_link, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
     sent: At completion (a later step of Phase 4)
-    text: "Dixie Detail: Your detail is complete. Total due is {total}. Pay here: {payment_link} Thank you!"
+    text: "Dixie Detail: Your detail is complete. Total due is {price}. Pay here: {payment_link} Thank you!"
   - key: receipt
-    placeholders: [total, business_phone, make, model, vehicle]
+    placeholders: [price, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
     sent: When payment is recorded (a later step of Phase 4)
     text: null
   - key: review_request
-    placeholders: [first_name, review_link, business_phone, make, model, vehicle]
+    placeholders: [customer_name, review, phone, make, model, vehicle]
     consent: appointment
     quiet_hours: wait
-    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job or one with \"Don't ask for a review\" on. The times and days are settings on Account, Texts. {review_link} is GOOGLE_REVIEW_URL."
-    text: "Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: {review_link}"
+    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job or one with \"Don't ask for a review\" on. The times and days are settings on Account, Texts. {review} is GOOGLE_REVIEW_URL."
+    text: "Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: {review}"
   - key: updated_estimate
-    placeholders: [service, day_and_date, total, business_phone, make, model, vehicle]
+    placeholders: [service, date, price, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
     sent: Optional, when a pricebook change alters a booked job's price (a later step of Phase 4)
