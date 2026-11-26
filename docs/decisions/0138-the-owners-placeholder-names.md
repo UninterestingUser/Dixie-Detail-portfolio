@@ -43,7 +43,7 @@ The owner edits the text wording in the control app ([decision 0133](0133-textin
   - `{price}` is the estimate total with tax, or the amount due in the payment link.
   - `{phone}` is the business number.
   - `{staff_name}` and `{customer_name}` are first names only.
-- **`{customer_name}` everywhere.** It is allowed in every text tied to a job, which is all but the reply to HELP. When the customer's record has no first name it reads "there", so "Hi {customer_name}" never has a gap.
+- **`{customer_name}` everywhere.** It is allowed in every text tied to a job, which is all but the reply to HELP. When the customer's record has no first name it is left out, with the space and comma it would leave: "Hi {customer_name}," reads "Hi,", and "Thanks, {customer_name}!" reads "Thanks!".
 - **Saved wording.** Migration `messaging/0010` rewrites the wording saved in the database to the new names, and records each change in the template's history as "Placeholders renamed". Texts already queued keep their words. Going back restores the old names.
 - **Old names refused.** Saving refuses an old name and names the new one: "{arrival} is now {time}."
 

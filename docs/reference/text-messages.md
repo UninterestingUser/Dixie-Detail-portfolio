@@ -67,7 +67,7 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
   | `{street}` | The street only, "100 Sample Rd" |
   | `{price}` | "$250.00": the estimate total with tax, or the amount due in the payment link |
   | `{phone}` | The business number, "(423) 380-9120" |
-  | `{customer_name}` | The customer's first name, "Pat", or "there" when the record has none |
+  | `{customer_name}` | The customer's first name, "Pat". Left out when the record has none: "Hi {customer_name}," reads "Hi," |
   | `{prep}` | The job's preparation notes (the reminder) |
   | `{staff_name}` | The staff member's first name, "Kris" (On my way) |
   | `{eta}` | The expected arrival (On my way) |

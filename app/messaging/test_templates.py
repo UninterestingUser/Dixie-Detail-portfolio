@@ -359,7 +359,24 @@ class RenamedPlaceholderTests(JobsTestCase):
                 self.assertEqual("customer_name" in rules.placeholders, key != "help_reply")
         self.assertEqual(templates.customer_name(self.customer), "Pat")
         self.customer.first_name = "  "
-        self.assertEqual(templates.customer_name(self.customer), "there")
+        self.assertEqual(templates.customer_name(self.customer), "")
+
+    def test_with_no_first_name_the_placeholder_is_left_out(self):
+        cases = {
+            "Dixie Detail: Hi {customer_name}, your {service} is set. Reply STOP to opt out.": "Dixie Detail: Hi, your Full Detail is set. Reply STOP to opt out.",
+            "Dixie Detail: Hi {customer_name}. Your {service} is set. Reply STOP to opt out.": "Dixie Detail: Hi. Your Full Detail is set. Reply STOP to opt out.",
+            "Dixie Detail: Thanks, {customer_name}! Reply STOP to opt out.": "Dixie Detail: Thanks! Reply STOP to opt out.",
+            "Dixie Detail: Hi {customer_name} - see you soon. Reply STOP to opt out.": "Dixie Detail: Hi - see you soon. Reply STOP to opt out.",
+            "Dixie Detail: Thanks, {customer_name}": "Dixie Detail: Thanks",
+        }
+        template = templates.get("booking_confirmation")
+        for wording, expected in cases.items():
+            with self.subTest(wording=wording):
+                shown = templates.Template(template.rules, wording).render(**{**templates.SAMPLE, "service": "Full Detail", "customer_name": ""})
+                self.assertEqual(shown, expected)
+                self.assertNotIn("\x00", shown)
+        named = templates.Template(template.rules, "Dixie Detail: Hi {customer_name}, thanks.").render(**{**templates.SAMPLE, "customer_name": "Pat"})
+        self.assertEqual(named, "Dixie Detail: Hi Pat, thanks.")
 
     def test_the_migration_renames_saved_wording_with_history_and_back(self):
         import importlib

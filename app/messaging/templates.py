@@ -88,11 +88,27 @@ class Template:
         missing = self.placeholders() - details.keys()
         if missing:
             raise TemplateError(f"{self.key} needs {', '.join(sorted(missing))}")
-        text = " ".join(self.text.format(**details).split())
+        # An empty detail, such as a customer with no first name, is left
+        # out with the space and comma it would leave (drop_empty).
+        filled = {name: value if str(value).strip() else EMPTY for name, value in details.items()}
+        text = drop_empty(" ".join(self.text.format(**filled).split()))
         if unconfirmed and self.rules.confirm_line:
             body = text.removesuffix(STOP_LINE).rstrip()
             text = f"{body} {CONFIRM_LINE}" + (f" {STOP_LINE}" if text.endswith(STOP_LINE) else "")
         return text
+
+
+# Stands in for an empty detail until drop_empty takes it out.
+EMPTY = "\x00"
+
+
+def drop_empty(text):
+    """The text with each empty detail left out, and the space and comma
+    around it: "Hi {customer_name}, see you" reads "Hi, see you", "Thanks,
+    {customer_name}!" reads "Thanks!" and "Hi {customer_name}." reads "Hi." """
+    text = re.sub(r"\s*,\s*\x00(?=\s*[.,!?;:]|\s*$)", "", text)
+    text = re.sub(r"\s*\x00", "", text)
+    return " ".join(text.split())
 
 
 def load(path=None):
@@ -402,9 +418,9 @@ def short_date(moment):
 
 
 def customer_name(customer):
-    """{customer_name}: the first name only, or "there" when the record
-    has none, so "Hi {customer_name}" reads "Hi there"."""
-    return " ".join((customer.first_name or "").split()) if customer and (customer.first_name or "").strip() else "there"
+    """{customer_name}: the first name only, or "" when the record has
+    none, which render leaves out: "Hi {customer_name}," reads "Hi,"."""
+    return " ".join((customer.first_name or "").split()) if customer else ""
 
 
 def booking_details(appointment):
