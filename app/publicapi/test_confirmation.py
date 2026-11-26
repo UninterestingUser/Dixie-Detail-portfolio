@@ -11,6 +11,7 @@ from django.utils import timezone
 from appointments import confirmation
 from appointments.models import Appointment
 from customers.models import Customer
+from messaging import templates
 from messaging.models import Message
 from publicapi.models import SecondVehicleRequest
 from scheduling.models import SchedulingSettings
@@ -83,7 +84,7 @@ class WhoIsConfirmedTests(ConfirmationTestCase):
         local = timezone.localtime(appointment.scheduled_start)
         self.assertEqual(
             message.body,
-            f"Dixie Detail: Please confirm your Full Detail on {local:%A, %B} {local.day} at 8:00 AM. Reply YES to confirm, "
+            f"Dixie Detail: Please confirm your Full Detail on {templates.short_date(local)} at 8:00 AM. Reply YES to confirm, "
             "or call or text (423) 380-9120 to change it. Reply STOP to opt out.",
         )
 

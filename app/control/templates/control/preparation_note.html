@@ -4,7 +4,7 @@
 <h1>Preparation note: {{ row.label }}</h1>
 <dl class="details">
   <dt>Covers</dt><dd>{% if row.rules.services %}{{ row.rules.services|join:", " }}{% else %}Every main service no other note covers, including any added later{% endif %}</dd>
-  <dt>Sent</dt><dd>In the reminder, the evening before the job, where its wording has {preparation}. A job with two main services gets both their notes.</dd>
+  <dt>Sent</dt><dd>In the reminder, the evening before the job, where its wording has {prep}. A job with two main services gets both their notes.</dd>
   <dt>Must</dt><dd>Be plain words, with no braces, and keep the whole reminder within {{ most_parts }} text parts with long details, for an unconfirmed job. Curly quotes, apostrophes and dashes are made plain when saved.</dd>
 </dl>
 {% if row.is_starting %}<p class="notice warn-notice">This is the starting placeholder. Replace it before texts go live.</p>{% endif %}

@@ -69,7 +69,7 @@ class ReminderTests(ScheduledTestCase):
         start = timezone.localtime(self.job.scheduled_start)
         self.assertEqual(
             reminder.body,
-            f"Dixie Detail: Reminder: your Full Detail is tomorrow, {start:%A, %B} {start.day}, arriving at 8:00 AM, "
+            f"Dixie Detail: Reminder: your Full Detail is tomorrow, {templates.short_date(start)}, arriving at 8:00 AM, "
             "at 100 Sample Rd. Full Detail prep note: replace this in the control app. Reply STOP to opt out.",
         )
         self.run_worker(self.evening + datetime.timedelta(minutes=1))
@@ -453,7 +453,7 @@ class NoteScreenTests(ScheduledTestCase):
     def test_the_reminder_wording_is_checked_with_the_longest_note(self):
         PreparationNote.objects.create(key="general", text="x" * 60)
         self.assertEqual(templates.check_wording("reminder", templates.get("reminder").text), [])
-        PreparationNote.objects.filter(key="general").update(text="x" * 120)
+        PreparationNote.objects.filter(key="general").update(text="x" * 140)
         self.assertTrue(templates.check_wording("reminder", templates.get("reminder").text))
 
 

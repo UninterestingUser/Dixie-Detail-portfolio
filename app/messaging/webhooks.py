@@ -209,7 +209,7 @@ def received(resource, context, link):
     elif asked == "help":
         outbox.queue(
             Message.Kind.HELP_REPLY, customer=message.customer, phone=phone, triggered=True,
-            details={"business_phone": templates.business_phone()},
+            details={"phone": templates.business_phone()},
         )
         kind, done = Message.Kind.HELP, "help sent"
     elif asked == "confirm" and confirm_by_reply(phone, message):

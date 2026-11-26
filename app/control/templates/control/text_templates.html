@@ -17,7 +17,7 @@
 
 <section aria-labelledby="notes-heading">
   <h2 id="notes-heading">Preparation notes</h2>
-  <p class="help">The reminder gives the job's preparation notes where its wording has {preparation}: one per main service, so a job with two main services gets both. Add-ons change nothing. Monthly and Quarterly Maintenance use the Full Detail note.</p>
+  <p class="help">The reminder gives the job's preparation notes where its wording has {prep}: one per main service, so a job with two main services gets both. Add-ons change nothing. Monthly and Quarterly Maintenance use the Full Detail note.</p>
   <ul class="list">
     {% for note in notes %}
       <li><a class="row" href="{% url 'preparation-note' note.key %}">
