@@ -10,6 +10,14 @@
         <span class="sub">{{ item.detail }} · {{ item.when|date:"M j, g:i A" }}</span>
       </a>
       {% if item.confirm_url %}{% include "control/_confirm_actions.html" with contact=item.contact confirm_url=item.confirm_url %}{% endif %}
+      {% if item.done_url %}
+      <form method="post" action="{{ item.done_url }}" class="actions">
+        {% csrf_token %}
+        {% if item.quo_url %}<a class="button" href="{{ item.quo_url }}" target="_blank" rel="noopener">Open in Quo</a>{% endif %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit">Done</button>
+      </form>
+      {% endif %}
       </li>
     {% endfor %}
   </ul>

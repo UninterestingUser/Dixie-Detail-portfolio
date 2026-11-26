@@ -94,7 +94,9 @@ phases:
     done_when: The owner completes test bookings on the phone, estimates match the owner's own math, and the design is approved
   - number: 4
     name: Texts, alerts and payments
-    status: next
+    status: in_progress
+    built:
+      - "Step 1: texting through Quo - the Quo client, the outbox the calendar worker sends, TEXTS_MODE (test until registration), consent and STOP, quiet hours, the webhook for replies and delivery updates, YES confirming a new customer's job, and the booking confirmation, change and cancellation texts (decision 0133)"
     scope_from_plan_review: [arrival and departure taps]
     scope_from_review_fixes: [send the queued confirmation requests, confirm a job from a YES reply, put other replies and undeliverable confirmation texts on needs you (decision 0112)]
     done_when: One test appointment runs from booking through reminder, payment by every method and review request

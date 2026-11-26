@@ -1,8 +1,12 @@
 """The "needs you" list on the home screen (control-app.md): only what needs
 a decision, newest first, with a count (decision 0107):
 
-- a new customer's booking with no text consent, to call and confirm
-  (decision 0112), with call and text links and "Mark confirmed";
+- a new customer's booking with no text consent, or whose confirmation
+  text couldn't be sent or delivered, to call and confirm (decisions 0112
+  and 0133), with call and text links and "Mark confirmed";
+- a customer's reply that the system doesn't act on, with the text and a
+  link to the conversation in the Quo app, and "Done" (decision 0133);
+- a text still queued 30 minutes after it was due (decision 0133);
 - quote requests to price, offline requests to price and book, and booking
   requests: a website booking taken as a request because the number has a
   job that day or is past a confirmation cap (decision 0113);
@@ -28,6 +32,9 @@ from appointments.confirmation import open_unconfirmed
 from appointments.models import Appointment, MatchFlag
 from billing.models import TaxRate
 from calendars.models import CalendarFlag, SyncTask
+from core.fields import format_phone
+from messaging import outbox
+from messaging.models import Message
 from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
 
 # The most items the home screen lists; the count is always the full number.
@@ -52,6 +59,9 @@ class Item:
     # confirmed" posts, for a job to confirm.
     contact: dict = None
     confirm_url: str = ""
+    # A customer's reply: the conversation in the Quo app, and where "Done" posts.
+    quo_url: str = ""
+    done_url: str = ""
 
 
 def when_text(moment):
@@ -98,10 +108,15 @@ def items(user=None):
     found = []
     # First, so a job's other items fold into this one and keep its buttons.
     to_call = open_unconfirmed().filter(unconfirmed_reason=Appointment.UnconfirmedReason.CALL).select_related("customer")
+    text_failed = set(Message.objects.filter(
+        kind=Message.Kind.CONFIRMATION_REQUEST, status__in=[Message.Status.FAILED, Message.Status.BLOCKED],
+        appointment__in=to_call,
+    ).values_list("appointment_id", flat=True))
     for job in to_call.order_by("scheduled_start"):
+        why = "the confirmation text couldn't be sent or delivered" if job.pk in text_failed else "no text consent"
         found.append(Item(
             "call_to_confirm", job.created_at, f"Call to confirm: {job.customer}",
-            f"{when_text(job.scheduled_start)} · a new customer, no text consent", reverse("appointment", args=[job.pk]),
+            f"{when_text(job.scheduled_start)} · a new customer, {why}", reverse("appointment", args=[job.pk]),
             job.is_test, appointment_id=job.pk, contact=contact_links(job.customer),
             confirm_url=reverse("appointment-confirm", args=[job.pk]),
         ))
@@ -145,6 +160,24 @@ def items(user=None):
             "sync", task.created_at, f"Calendar sync failing: {job.customer}",
             f"{when_text(job.scheduled_start)} · not on the Jobs calendar after {task.attempts} tries", reverse("appointment", args=[job.pk]),
             job.is_test, appointment_id=job.pk,
+        ))
+    for reply in Message.objects.filter(
+        direction=Message.Direction.INBOUND, kind=Message.Kind.REPLY, handled_at__isnull=True,
+    ).select_related("customer"):
+        who = reply.customer or f"unknown number {format_phone(reply.phone)}"
+        found.append(Item(
+            "reply", reply.created_at, f"Customer replied: {who}", f"\u201c{reply.body[:300]}\u201d",
+            reverse("customer", args=[reply.customer_id]) if reply.customer_id else reply.quo_link or reverse("home"),
+            reply.customer.is_test if reply.customer else False,
+            quo_url=reply.quo_link, done_url=reverse("message-handled", args=[reply.pk]),
+        ))
+    for text in outbox.stuck():
+        who = text.customer or format_phone(text.phone)
+        found.append(Item(
+            "text_stuck", text.due_at, f"Text not sent yet: {who}",
+            f"{text.get_kind_display()}, due {when_text(text.due_at)}. Check the calendar worker and Quo.",
+            reverse("appointment", args=[text.appointment_id]) if text.appointment_id else reverse("texts-settings"),
+            text.appointment.is_test if text.appointment else False, appointment_id=text.appointment_id,
         ))
     for rate in TaxRate.objects.filter(approved_at__isnull=True, rejected_at__isnull=True).select_related("jurisdiction"):
         found.append(Item("tax_rate", rate.found_at, f"New sales tax rate: {rate.jurisdiction}",

@@ -27,4 +27,5 @@ urlpatterns = [
     path("quote-requests/offline", views.create_offline_quote_request, name="api-offline-quote-requests"),
     path("quote-requests", views.create_quote_request, name="api-quote-requests"),
     path("time-requests", views.create_time_request, name="api-time-requests"),
+    path("webhooks/quo", views.quo_webhook, name="api-quo-webhook"),
 ]

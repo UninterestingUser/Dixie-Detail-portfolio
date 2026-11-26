@@ -2,8 +2,16 @@
 Each view checks its input strictly and answers JSON; http.api_view adds
 CORS, the rate limit and the generic errors."""
 
+import logging
+
+from django.contrib.auth.decorators import login_not_required
+from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
+
 from . import bookings, catalog, lookups, quote_requests, quotes, time_requests, validate
-from .http import api_view, bad_request, read_json
+from .http import ApiError, api_view, bad_request, check_rate, read_json
+
+log = logging.getLogger("publicapi")
 
 # Pricebook and catalog answers change rarely; the website and browsers may
 # keep them five minutes.
@@ -153,3 +161,44 @@ def create_offline_quote_request(request):
 def create_time_request(request):
     time_requests.check_signature(request)
     return time_requests.receive(request, read_json(request))
+
+
+@login_not_required
+@csrf_exempt
+def quo_webhook(request):
+    """Quo's webhooks (messaging.webhooks, decision 0133): POST only, signed
+    with QUO_WEBHOOK_SECRET, rate-limited like the rest of the API. No
+    Turnstile and no CORS: only Quo's servers call it, never a browser.
+    Anything unsigned is refused with 401 and never read further."""
+    from messaging import webhooks
+
+    try:
+        if request.method != "POST":
+            raise ApiError(405, "method_not_allowed", "That isn't allowed here.")
+        check_rate(request, "webhook")
+        length = int(request.META.get("CONTENT_LENGTH") or 0)
+        if length > webhooks.MAX_BODY_BYTES:
+            raise ApiError(413, "too_large", "That is too large.")
+        body = request.body
+        try:
+            webhook_id = webhooks.verify(request.headers, body)
+        except webhooks.SignatureError as error:
+            log.warning("Quo webhook refused: %s", error)
+            raise ApiError(401, "unsigned", "This needs a valid signature.") from error
+        try:
+            payload = webhooks.parse_payload(body)
+        except (UnicodeDecodeError, ValueError) as error:
+            raise ApiError(400, "bad_request", "That isn't a webhook event.") from error
+        done = webhooks.handle(webhook_id, payload)
+        log.info("Quo webhook %s: %s", str(payload.get("type", ""))[:60], done)
+        response = JsonResponse({"ok": True})
+    except ApiError as error:
+        response = error.response()
+    except ValueError:
+        response = ApiError(400, "bad_request", "That isn't a webhook event.").response()
+    except Exception:
+        log.exception("Quo webhook failed")
+        response = ApiError(500, "server_error", "Something went wrong on our side.").response()
+    response["Cache-Control"] = "no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response

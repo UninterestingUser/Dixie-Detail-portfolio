@@ -1,12 +1,22 @@
-"""Text message templates and the log of every text sent and received."""
+"""Texts: the outbox and the log of every text sent and received, the
+numbers that replied STOP, and Quo's webhook deliveries already handled
+(docs/reference/text-messages.md, decision 0133).
 
+A text's body is customer data. It is kept here, in the database, and shown
+in the control app; it is never written to a log.
+"""
+
+import uuid
+
+from django.conf import settings
 from django.db import models
 
 from core.fields import PhoneField, phone_check
 
 
 class MessageTemplate(models.Model):
-    """Editable wording for one automated text (data/message-templates.yaml)."""
+    """Unused: the wording lives in data/message-templates.yaml (decision
+    0133). Kept so the table and its migration stay as they are."""
 
     class Consent(models.TextChoices):
         APPOINTMENT = "appointment", "Appointment texts"
@@ -22,6 +32,10 @@ class MessageTemplate(models.Model):
 
 
 class Message(models.Model):
+    """One text. An outgoing one is queued first and sent by the calendar
+    worker (messaging.outbox); an incoming one comes from Quo's webhook
+    (messaging.webhooks)."""
+
     class Direction(models.TextChoices):
         OUTBOUND = "outbound", "Sent"
         INBOUND = "inbound", "Received"
@@ -31,17 +45,26 @@ class Message(models.Model):
         SENT = "sent", "Sent"
         DELIVERED = "delivered", "Delivered"
         FAILED = "failed", "Failed"
+        BLOCKED = "blocked", "Not sent"
         RECEIVED = "received", "Received"
 
     class Kind(models.TextChoices):
-        # Queued at booking for a new customer with text consent (decision
-        # 0112); Phase 4's sender sends it.
+        # Outgoing, each with its template in data/message-templates.yaml.
         CONFIRMATION_REQUEST = "confirmation_request", "Confirmation request"
+        BOOKING_CONFIRMATION = "booking_confirmation", "Booking confirmation"
+        CHANGE_NOTICE = "change_notice", "Change notice"
+        CANCELLATION_NOTICE = "cancellation_notice", "Cancellation notice"
+        HELP_REPLY = "help_reply", "Reply to HELP"
+        # Incoming, by what the reply was.
+        OPT_OUT = "opt_out", "STOP reply"
+        OPT_IN = "opt_in", "START reply"
+        HELP = "help", "HELP reply"
+        CONFIRM_REPLY = "confirm_reply", "YES reply"
+        REPLY = "reply", "Customer reply"
 
     customer = models.ForeignKey(
         "customers.Customer", on_delete=models.CASCADE, null=True, blank=True, related_name="messages"
     )
-    # What the text is for, when the app wrote it for a purpose; empty otherwise.
     kind = models.CharField(max_length=30, choices=Kind.choices, blank=True)
     appointment = models.ForeignKey(
         "appointments.Appointment", on_delete=models.SET_NULL, null=True, blank=True, related_name="messages"
@@ -51,12 +74,85 @@ class Message(models.Model):
     phone = PhoneField()
     body = models.TextField()
     status = models.CharField(max_length=10, choices=Status.choices)
-    provider_message_id = models.CharField(max_length=100, blank=True)
+    # Why a text was not sent, or why it failed, in plain words.
+    reason = models.CharField(max_length=300, blank=True)
+    # Quo's message ID (AC…), once Quo has taken the text.
+    provider_message_id = models.CharField(max_length=100, blank=True, db_index=True)
+    # This text's own key. Quo has no idempotency key, so the worker sends a
+    # text only from the queued state it holds, and after an answer it could
+    # not read it asks Quo whether the text went before sending it again.
+    idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    # A hash of the details the text gives, for the duplicate check.
+    fingerprint = models.CharField(max_length=64, blank=True)
+    # When it was first free to go: when queued, or when quiet hours ended.
+    # A text still queued 30 minutes after this goes on "needs you".
+    due_at = models.DateTimeField(null=True, blank=True)
+    # The earliest time it may go: the end of quiet hours, or a retry's wait.
+    send_after = models.DateTimeField(null=True, blank=True)
+    # Sent because someone tapped for it, or a reply to the customer: it
+    # goes at once, in quiet hours too.
+    triggered = models.BooleanField(default=False)
+    # Held by a worker until this time.
+    claimed_until = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    # Set when a send was tried and Quo's answer was lost (a timeout or a
+    # server error): the next try asks Quo first.
+    unsure = models.BooleanField(default=False)
+    last_attempt_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    failed_at = models.DateTimeField(null=True, blank=True)
+    # The text this one was sent again from, with Resend.
+    resent_from = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="resends")
+    # Incoming: Quo's link to the conversation in the Quo app, and when
+    # someone marked a reply handled on "needs you".
+    quo_link = models.CharField(max_length=500, blank=True)
+    handled_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
         constraints = [phone_check("phone", "message_phone_10_digits")]
+        indexes = [models.Index(fields=["status", "send_after"])]
 
     def __str__(self):
-        return f"{self.get_direction_display()} {self.created_at:%Y-%m-%d %H:%M}"
+        return f"{self.get_direction_display()} {self.get_kind_display() or 'text'} {self.created_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def can_resend(self):
+        return self.direction == self.Direction.OUTBOUND and self.status in (self.Status.FAILED, self.Status.BLOCKED)
+
+
+class OptOut(models.Model):
+    """A number that replied STOP (or another opt-out word). Nothing is sent
+    to it while active; START or UNSTOP clears it. One row per number, its
+    customers' consent history keeps every change."""
+
+    phone = PhoneField(unique=True)
+    active = models.BooleanField(default=True)
+    # The word that last changed it, such as "STOP" or "START".
+    keyword = models.CharField(max_length=20)
+    changed_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [phone_check("phone", "optout_phone_10_digits")]
+
+    def __str__(self):
+        return f"{self.phone} {'opted out' if self.active else 'opted back in'}"
+
+
+class WebhookDelivery(models.Model):
+    """A Quo webhook delivery already handled, by its webhook-id header, so a
+    delivery Quo sends again is answered without doing it twice. Kept 7
+    days (clean_public_api); Quo stops retrying after about 28 hours."""
+
+    webhook_id = models.CharField(max_length=100, unique=True)
+    event_type = models.CharField(max_length=60)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.webhook_id

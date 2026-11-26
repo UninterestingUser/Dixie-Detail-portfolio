@@ -102,6 +102,12 @@ services:
       TURNSTILE_SECRET_KEY_FILE: /run/secrets/turnstile_secret_key
       OFFLINE_REQUESTS_SIGNING_KEY_FILE: /run/secrets/offline_requests_signing_key
       CLOUDFLARE_PAGES_DEPLOY_HOOK_FILE: /run/secrets/cloudflare_pages_deploy_hook
+      # The texts settings (decision 0133), each empty for the default, shown
+      # on the control app's Texts screen. No Quo secret: the app only queues.
+      TEXTS_MODE: ${TEXTS_MODE:-}
+      TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
+      TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
+      QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -175,8 +181,16 @@ services:
       PHOTO_DECODE_WAIT_SECONDS: ${PHOTO_DECODE_WAIT_SECONDS:-}
       TURNSTILE_SECRET_KEY_FILE: /run/secrets/turnstile_secret_key
       OFFLINE_REQUESTS_SIGNING_KEY_FILE: /run/secrets/offline_requests_signing_key
+      # Quo's webhook (decision 0133): replies and delivery updates arrive
+      # here, signed with this secret. The texts settings, for its replies.
+      QUO_WEBHOOK_SECRET_FILE: /run/secrets/quo_webhook_secret
+      TEXTS_MODE: ${TEXTS_MODE:-}
+      TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
+      TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
+      QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
     # The same secret files as the app, less the website's deploy hook, which
-    # only publishing a pricebook in the control app uses.
+    # only publishing a pricebook in the control app uses, plus Quo's
+    # webhook secret, which only this service uses.
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -190,6 +204,8 @@ services:
         target: turnstile_secret_key
       - source: app_offline_requests_signing_key
         target: offline_requests_signing_key
+      - source: app_quo_webhook_secret
+        target: quo_webhook_secret
     # The app runs the migrations as it starts; this waits for it.
     depends_on:
       app:
@@ -239,7 +255,8 @@ services:
 
   # The calendar worker (decision 0098): pushes queued changes to the Jobs
   # calendar within seconds and copies the Time Off calendar every few
-  # minutes. Same image, settings and secrets as the app; it serves nothing.
+  # minutes, and sends the queued texts through Quo (decision 0133). Same
+  # image, settings and secrets as the app, plus the Quo key; it serves nothing.
   # It starts once the app is healthy, so the migrations have run.
   calendar-worker:
     image: dixie-app:local
@@ -265,6 +282,14 @@ services:
       GOOGLE_CALENDAR_JOBS_ID: ${GOOGLE_CALENDAR_JOBS_ID:-}
       GOOGLE_CALENDAR_TIME_OFF_ID: ${GOOGLE_CALENDAR_TIME_OFF_ID:-}
       GOOGLE_SERVICE_ACCOUNT_JSON_FILE: /run/secrets/google_service_account_json
+      # It sends the texts (decision 0133): the settings, and the Quo key,
+      # which only this service has.
+      TEXTS_MODE: ${TEXTS_MODE:-}
+      TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
+      TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
+      QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
+      TEST_PHONE_NUMBERS: ${TEST_PHONE_NUMBERS:-}
+      QUO_API_KEY_FILE: /run/secrets/quo_api_key
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -274,6 +299,8 @@ services:
         target: google_maps_server_key
       - source: app_google_service_account_json
         target: google_service_account_json
+      - source: app_quo_api_key
+        target: quo_api_key
     depends_on:
       app:
         condition: service_healthy
@@ -348,6 +375,10 @@ secrets:
     file: /run/dixie-stack/secrets/app/offline_requests_signing_key
   app_cloudflare_pages_deploy_hook:
     file: /run/dixie-stack/secrets/app/cloudflare_pages_deploy_hook
+  app_quo_api_key:
+    file: /run/dixie-stack/secrets/app/quo_api_key
+  app_quo_webhook_secret:
+    file: /run/dixie-stack/secrets/app/quo_webhook_secret
   tunnel_cloudflared_token:
     file: /run/dixie-stack/secrets/tunnel/cloudflared_token
 

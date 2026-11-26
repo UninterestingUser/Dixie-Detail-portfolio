@@ -74,7 +74,7 @@ class WhoIsConfirmedTests(ConfirmationTestCase):
         self.assertEqual(appointment.status, Appointment.Status.BOOKED)
         self.assertEqual(self.post(mobile="4235550198").json()["error"], "time_taken")
 
-    def test_the_confirmation_request_is_queued_not_sent(self):
+    def test_the_confirmation_request_is_queued_for_the_worker(self):
         appointment, _ = self.booked(self.post())
         [message] = Message.objects.all()
         self.assertEqual(message.kind, Message.Kind.CONFIRMATION_REQUEST)
@@ -101,7 +101,8 @@ class WhoIsConfirmedTests(ConfirmationTestCase):
         self.assertEqual(appointment.confirmed_how, Appointment.ConfirmedHow.KNOWN_CUSTOMER)
         self.assertIsNotNone(appointment.confirmed_at)
         self.assertEqual(answer["confirmation"], "confirmed")
-        self.assertFalse(Message.objects.exists())
+        # No confirmation request: the booking confirmation (messaging.booking_texts).
+        self.assertEqual(list(Message.objects.values_list("kind", flat=True)), [Message.Kind.BOOKING_CONFIRMATION])
 
     def test_a_returning_customer_with_no_completed_job_is_not_known(self):
         self.booked(self.post(day=3))

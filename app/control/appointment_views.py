@@ -18,6 +18,7 @@ from core.scheduling import time_on_site
 from customers.models import Customer
 from geo import service_area
 from geo.drive import drive_from_home
+from messaging import booking_texts
 from pricebook.pricing import PricingError, hand_description, price_job, reference_price
 from scheduling import changes as scheduling_changes
 from scheduling.models import DateException, OpenWeekday, RuleOverride, SchedulingSettings
@@ -96,6 +97,8 @@ def appointment_new(request, customer_pk):
             log_add_on_overrides(request, appointments, form)
             for appointment in appointments:
                 after_booking(request, appointment)
+            # One booking confirmation, for the first visit of a series.
+            booking_texts.booking_confirmation(appointments[0])
             return redirect("appointment", pk=appointments[0].pk)
     context = {"form": form, "customer": customer, "appointment": None, "alert": alert,
                "time_off_warning": calendar_sync.time_off_warning()}
@@ -262,12 +265,16 @@ def appointment_edit(request, pk):
             appointment.drive_estimated = drive.estimated if drive else False
             appointment._change_reason = data["reason"] or "Details changed"
             appointment.save()
+            texted = False
+            if (moved or changed_services) and appointment.status == Appointment.Status.BOOKED and not data.get("no_text"):
+                texted = booking_texts.change_notice(appointment) is not None
         except booking.RulesBroken:
             pass
         except (PricingError, booking.BookingError) as error:
             form.add_error("reason" if "reason" in str(error) else None, str(error))
         else:
-            messages.success(request, "Saved." + (" The job was re-priced." if changed_services else ""))
+            messages.success(request, "Saved." + (" The job was re-priced." if changed_services else "")
+                             + (" The customer's change notice is queued." if texted else ""))
             action = RuleOverride.Action.MOVED if moved else RuleOverride.Action.CHANGED
             log_overrides(request, [appointment], broken, data, action)
             log_add_on_overrides(request, [appointment], form)
@@ -392,6 +399,8 @@ def appointment_context(appointment, user=None, **extra):
         "quote_requests": list(appointment.quote_requests.prefetch_related("photos")),
         # Call and text links for an unconfirmed job (decision 0112).
         "contact": contact_links(appointment.customer) if appointment.is_unconfirmed else None,
+        # Its texts, sent and received, newest first (decision 0133).
+        "texts": list(appointment.messages.order_by("-created_at")[:30]),
     }
     context.update(extra)
     return context
@@ -458,6 +467,8 @@ def appointment_cancel(request, pk):
         return redirect("appointment", pk=pk)
     for job in jobs:
         scheduling_changes.job_moved(job, request.user, canceled=True)
+    # One cancellation notice, for the visit canceled and any after it.
+    booking_texts.cancellation_notice(appointment, with_later_visits=len(jobs) > 1)
     who = Appointment.CanceledBy(choice).label
     messages.success(request, f"{who}. The time is free again." if len(jobs) == 1 else f"{who}: {len(jobs)} visits canceled. Their times are free again.")
     return redirect("appointment", pk=pk)

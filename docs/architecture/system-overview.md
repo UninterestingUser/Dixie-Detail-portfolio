@@ -4,9 +4,9 @@ summary: The parts of the Dixie Detail business system, how they connect, how da
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-11-25
 tags: [architecture, overview]
-related: [docs/architecture/server-and-stack.md, docs/architecture/network-and-access.md, docs/architecture/integrations.md, docs/overview/project-goals.md]
+related: [docs/decisions/0133-texting-through-quo.md, docs/architecture/server-and-stack.md, docs/architecture/network-and-access.md, docs/architecture/integrations.md, docs/overview/project-goals.md]
 ---
 
 # System overview
@@ -30,7 +30,7 @@ flowchart TB
     end
 
     core -. planned .-> stripe["Stripe"]
-    core -. planned .-> quo["Quo"]
+    core <--> quo["Quo texts"]
     core --> google["Google Workspace calendars<br/>and Maps Platform"]
     core --> govdata["EPA, NHTSA, Census,<br/>Tennessee Revenue"]
     db --> backups["Hourly backups to the backup host<br/>nightly to Backblaze B2"]
@@ -57,7 +57,7 @@ flowchart TB
 - **Prices and service descriptions** are published into the website when it is built. Publishing a pricebook change in the control app triggers a site rebuild, live within a few minutes.
 - **The booking flow** reads live prices, quotes and open slots from the public API through the tunnel ([../reference/public-api.md](../reference/public-api.md)). The final price is always calculated on the server; the website only displays it.
 - **If the server is unreachable,** the website and its prices still load, and the booking form switches to a "request a time" form that Cloudflare holds and delivers when the server returns.
-- **Outside services** will report back by webhook through the tunnel from Phase 4: Stripe for payments, Quo for replies.
+- **Texts** go out through Quo's API from the calendar worker's outbox, and Quo's replies and delivery updates come back by webhook through the tunnel (decision 0133). Stripe will report payments the same way from Phase 4.
 - **Calendars** receive one event per appointment from the core app, through a queue and a calendar worker; the Time Off calendar is read back every few minutes to block time (decision 0098).
 - **GnuCash** receives a CSV export that the owner imports. Nothing writes to GnuCash directly.
 

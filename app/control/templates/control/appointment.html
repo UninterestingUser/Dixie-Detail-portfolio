@@ -189,6 +189,15 @@
 {% endif %}
 {% endif %}
 
+<section aria-labelledby="texts-heading">
+  <h2 id="texts-heading">Texts</h2>
+  {% if texts %}
+    <ul class="list">{% for text in texts %}{% include "control/_text_row.html" %}{% endfor %}</ul>
+  {% else %}
+    <p class="muted">No texts for this job.</p>
+  {% endif %}
+</section>
+
 {% if appointment.notes %}
 <section aria-labelledby="notes-heading"><h2 id="notes-heading">Notes</h2><div class="card">{{ appointment.notes|linebreaks }}</div></section>
 {% endif %}

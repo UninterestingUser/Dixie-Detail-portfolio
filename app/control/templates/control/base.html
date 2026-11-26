@@ -22,6 +22,9 @@
     {% block top_bar %}{% endblock %}
   </div>
   <main>
+    {% if user.is_authenticated and texts_mode != "live" %}
+      <p class="notice texts-mode" role="status"><strong>Texts are {% if texts_mode == "off" %}off{% else %}in test mode{% endif %}.</strong> {% if texts_mode == "off" %}No text goes to anyone.{% else %}Only the test numbers get texts.{% endif %} <a href="{% url 'texts-settings' %}">Texts settings</a></p>
+    {% endif %}
     {% if messages %}
       <ul class="messages" role="status">
         {% for message in messages %}<li>{{ message }}</li>{% endfor %}

@@ -16,7 +16,8 @@ from django.views.decorators.http import require_safe
 
 from appointments.models import Appointment
 from billing.models import Payment
-from customers.models import Customer
+from customers.models import Consent, Customer
+from messaging.models import OptOut
 from pricebook.models import PricedLine
 from staff.authorization import user_is_manager
 from vehicles.classification.lookup import classify
@@ -90,6 +91,11 @@ def customer(request, pk):
         "second_contacts": customer.second_contacts.all(),
         "addresses": with_summaries(customer.addresses.select_related("tax_jurisdiction", "verified_by").order_by("-active", "line1")),
         "vehicles": customer.vehicles.select_related("vehicle_class", "size_variant").order_by("-active", "make", "model", "year", "color"),
+        # Text consent and its history, and the latest texts (decision 0133).
+        "text_consent": customer.has_consent(Consent.Kind.APPOINTMENT),
+        "consent_history": list(customer.consents.order_by("-recorded_at", "-id")),
+        "opted_out": OptOut.objects.filter(phone=customer.mobile, active=True).first() if customer.mobile else None,
+        "texts": list(customer.messages.order_by("-created_at")[:20]),
     }
     # Canceled jobs are listed apart, below the appointments (decision 0095).
     rows = appointment_rows(customer)

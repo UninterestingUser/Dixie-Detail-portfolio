@@ -1,23 +1,29 @@
 """The calendar worker (decision 0098): runs for as long as the stack does,
-in its own container.
+in its own container. It also sends the texts (decision 0133).
 
 Every few seconds it pushes the queued Jobs calendar changes. Every Time Off
 check (5 minutes at launch) it copies the Time Off calendar, flags clashes
 and checks the Jobs calendar for edits made in Google. The queue is in
 PostgreSQL, so a restart loses nothing: a task a stopped worker held is
 taken again once its claim runs out.
+
+Every pass it also sends the queued texts that are due (messaging.outbox),
+whether or not the calendars are connected. The texts' queue is in
+PostgreSQL too.
 """
 
 import logging
 import signal
 import time
 
+from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import close_old_connections
 from django.utils import timezone
 
 from calendars import google, sync
 from calendars.models import SyncState
+from messaging import outbox
 from scheduling.models import SchedulingSettings
 
 log = logging.getLogger(__name__)
@@ -36,6 +42,7 @@ class Command(BaseCommand):
         signal.signal(signal.SIGINT, self.stop)
         last_round = None
         self.stdout.write("Calendar worker started" + ("" if google.connected() else "; the calendars are not connected, so it waits"))
+        self.stdout.write(f"Texts: mode {settings.TEXTS_MODE}" + ("" if outbox.can_send() else "; no Quo key or business number, so queued texts wait"))
         while not self.stopping:
             now = timezone.now()
             try:
@@ -52,6 +59,12 @@ class Command(BaseCommand):
                         self.stdout.write(f"Calendar round: {report.line()}" + (f"; errors: {'; '.join(report.errors)}" if report.errors else ""))
             except Exception:  # noqa: BLE001 - keep running; the next pass tries again
                 log.exception("Calendar worker pass failed")
+            try:
+                texts = outbox.send_due(timezone.now())
+                if texts.sent or texts.blocked or texts.failed:
+                    self.stdout.write(f"Texts: {texts.line()}")
+            except Exception:  # noqa: BLE001 - keep running; the next pass tries again
+                log.exception("Text sending pass failed")
             if once:
                 break
             self.sleep(every)

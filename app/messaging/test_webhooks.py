@@ -1,0 +1,332 @@
+"""Quo's webhook at /api/public/v1/webhooks/quo (decision 0133): the
+signature, delivery updates, STOP and START, HELP, YES matching, free text
+on "needs you", and deliveries Quo sends twice. Every number, text and ID
+is made up."""
+
+import base64
+import json
+import time
+
+from django.conf import settings
+from django.test import override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from appointments.models import Appointment
+from control.fixtures import TailnetClient
+from customers.models import Consent, Customer
+from publicapi.models import SiteMode
+from publicapi.test_confirmation import ConfirmationTestCase
+from publicapi.testing import PublicClient
+from scheduling.models import SchedulingSettings
+
+from . import outbox, webhooks
+from .models import Message, OptOut, WebhookDelivery
+from .testing import FakeQuo, post_webhook, received, signed_headers, status_event
+
+SECRET = settings.QUO_WEBHOOK_SECRET
+
+
+def control_client(username):
+    from django.contrib.auth import get_user_model
+
+    client = TailnetClient()
+    client.force_login(get_user_model().objects.create_user(username, password="an-invented-password-1"))
+    return client
+
+
+# No quiet hours, so the tests send whatever the time they run at.
+@override_settings(TEXTS_QUIET_START="00:00", TEXTS_QUIET_END="00:00")
+class WebhookTestCase(ConfirmationTestCase):
+    def setUp(self):
+        super().setUp()
+        self.quo = PublicClient(origin=None, visitor="203.0.113.50")
+        self.fake = FakeQuo()
+        patch = self.fake.patch()
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def deliver(self, data, **headers):
+        return post_webhook(self.quo, data, SECRET, **headers)
+
+    def reply(self, text, phone="4235550142"):
+        response = self.deliver(received(text, phone))
+        self.assertEqual(response.status_code, 200, response.content)
+        return Message.objects.filter(direction=Message.Direction.INBOUND).latest("created_at")
+
+    def unconfirmed(self, day=3, mobile="4235550142"):
+        appointment, _ = self.booked(self.post(day=day, mobile=mobile))
+        return appointment
+
+    def send_queued(self):
+        with override_settings(TEXTS_MODE="live"):
+            return outbox.send_due()
+
+
+class SignatureTests(WebhookTestCase):
+    def test_a_signed_delivery_is_taken(self):
+        self.assertEqual(self.deliver(received("Thanks")).status_code, 200)
+
+    def test_unsigned_is_refused_and_read_no_further(self):
+        body = json.dumps(received("Thanks")).encode()
+        response = self.quo.generic("POST", "/api/public/v1/webhooks/quo", body, content_type="application/json")
+        self.assertEqual(response.status_code, 401)
+        self.assertFalse(Message.objects.filter(direction=Message.Direction.INBOUND).exists())
+
+    def test_a_wrong_signature_is_refused(self):
+        response = self.deliver(received("Thanks"), HTTP_WEBHOOK_SIGNATURE="v1,bm90IHRoZSByaWdodCBvbmU=")
+        self.assertEqual(response.status_code, 401)
+
+    def test_a_signature_with_another_secret_is_refused(self):
+        body = json.dumps(received("Thanks")).encode()
+        headers = signed_headers(body, "whsec_" + base64.b64encode(b"another-made-up-secret").decode())
+        response = self.quo.generic("POST", "/api/public/v1/webhooks/quo", body, content_type="application/json", **headers)
+        self.assertEqual(response.status_code, 401)
+
+    def test_an_old_delivery_is_refused(self):
+        body = json.dumps(received("Thanks")).encode()
+        headers = signed_headers(body, SECRET, timestamp=int(time.time()) - 6 * 60)
+        response = self.quo.generic("POST", "/api/public/v1/webhooks/quo", body, content_type="application/json", **headers)
+        self.assertEqual(response.status_code, 401)
+
+    def test_one_good_signature_among_several_is_enough(self):
+        body = json.dumps(received("Thanks")).encode()
+        headers = signed_headers(body, SECRET)
+        headers["HTTP_WEBHOOK_SIGNATURE"] = "v1,b2xkLXNlY3JldA== " + headers["HTTP_WEBHOOK_SIGNATURE"]
+        response = self.quo.generic("POST", "/api/public/v1/webhooks/quo", body, content_type="application/json", **headers)
+        self.assertEqual(response.status_code, 200)
+
+    @override_settings(QUO_WEBHOOK_SECRET="")
+    def test_without_the_secret_everything_is_refused(self):
+        self.assertEqual(self.deliver(received("Thanks")).status_code, 401)
+
+    def test_the_signature_matches_quos_documented_scheme(self):
+        """HMAC-SHA256 over "id.timestamp.body" with the base64-decoded
+        secret, as "v1,<base64>"."""
+        import hashlib
+        import hmac
+
+        key = base64.b64decode(SECRET.removeprefix("whsec_"))
+        expected = base64.b64encode(hmac.new(key, b"msg_1.1700000000.{}", hashlib.sha256).digest()).decode()
+        self.assertEqual(webhooks.sign(SECRET, "msg_1", "1700000000", b"{}"), f"v1,{expected}")
+
+    def test_only_post_and_no_cors(self):
+        response = self.quo.get("/api/public/v1/webhooks/quo")
+        self.assertEqual(response.status_code, 405)
+        self.assertFalse(response.has_header("Access-Control-Allow-Origin"))
+
+    def test_it_is_rate_limited(self):
+        with override_settings(PUBLIC_API_RATE_LIMITS={**settings.PUBLIC_API_RATE_LIMITS, "webhook": (2, 10)}):
+            codes = [self.deliver(received("Thanks", message_id=f"ACin{n}")).status_code for n in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+
+    def test_it_stays_open_in_requests_mode(self):
+        SiteMode.objects.update_or_create(pk=1, defaults={"mode": SiteMode.REQUESTS})
+        self.assertEqual(self.deliver(received("Thanks")).status_code, 200)
+
+    def test_a_delivery_sent_twice_is_handled_once(self):
+        body = json.dumps(received("Is 9 OK instead?")).encode()
+        headers = signed_headers(body, SECRET, webhook_id="msg_same")
+        for _ in range(2):
+            response = self.quo.generic("POST", "/api/public/v1/webhooks/quo", body, content_type="application/json", **headers)
+            self.assertEqual(response.status_code, 200)
+        self.assertEqual(Message.objects.filter(direction=Message.Direction.INBOUND).count(), 1)
+        self.assertEqual(WebhookDelivery.objects.count(), 1)
+
+
+class DeliveryTests(WebhookTestCase):
+    def setUp(self):
+        super().setUp()
+        self.job = self.unconfirmed()
+        self.request = Message.objects.get(kind=Message.Kind.CONFIRMATION_REQUEST)
+        self.send_queued()
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Message.Status.SENT)
+
+    def test_delivered(self):
+        self.deliver(status_event("message.delivered", self.request.provider_message_id))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Message.Status.DELIVERED)
+        self.assertIsNotNone(self.request.delivered_at)
+
+    def test_an_undeliverable_confirmation_request_puts_the_job_on_needs_you_at_once(self):
+        self.deliver(status_event("message.undelivered", self.request.provider_message_id, error_code="30005"))
+        self.request.refresh_from_db()
+        self.assertEqual((self.request.status, self.request.reason), (Message.Status.FAILED, "Quo says the text couldn't be delivered (error 30005)."))
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.unconfirmed_reason, Appointment.UnconfirmedReason.CALL)
+        self.assertContains(control_client("owner-webhook").get(reverse("schedule")), "Call to confirm: Jordan Sample")
+
+    def test_a_failed_text_too(self):
+        self.deliver(status_event("message.failed", self.request.provider_message_id))
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Message.Status.FAILED)
+
+    def test_an_update_about_a_text_the_owner_sent_from_quo_is_ignored(self):
+        response = self.deliver(status_event("message.delivered", "ACfromtheapp"))
+        self.assertEqual(response.status_code, 200)
+        self.request.refresh_from_db()
+        self.assertEqual(self.request.status, Message.Status.SENT)
+
+
+class StopAndStartTests(WebhookTestCase):
+    def setUp(self):
+        super().setUp()
+        self.job = self.unconfirmed()
+        self.customer = self.job.customer
+
+    def test_stop_withdraws_consent_and_sends_nothing_more(self):
+        before = timezone.now()
+        message = self.reply("STOP")
+        self.assertEqual(message.kind, Message.Kind.OPT_OUT)
+        self.assertFalse(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+        withdrawn = self.customer.consents.latest("recorded_at")
+        self.assertEqual((withdrawn.granted, withdrawn.source, withdrawn.wording), (False, Consent.Source.TEXT_REPLY, "Replied STOP"))
+        self.assertGreaterEqual(withdrawn.recorded_at, before)
+        self.assertTrue(OptOut.objects.get(phone="4235550142").active)
+        # The app sends nothing back: Quo answers STOP by itself.
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.HELP_REPLY).exists())
+        self.send_queued()
+        request = Message.objects.get(kind=Message.Kind.CONFIRMATION_REQUEST)
+        self.assertEqual(request.status, Message.Status.BLOCKED)
+        self.assertEqual(self.fake.sends, [])
+
+    def test_every_opt_out_word_alone_in_any_case(self):
+        for number, word in enumerate(["stop", "STOPALL", "Unsubscribe", "cancel", "END", "quit."]):
+            with self.subTest(word=word):
+                phone = f"42355502{number:02d}"
+                self.assertEqual(self.reply(word, phone=phone).kind, Message.Kind.OPT_OUT)
+                self.assertTrue(OptOut.objects.get(phone=phone).active)
+
+    def test_stop_inside_a_sentence_is_not_an_opt_out(self):
+        """Quo acts only on the single word, and so does the app."""
+        self.assertEqual(self.reply("Please stop by at 9").kind, Message.Kind.REPLY)
+        self.assertFalse(OptOut.objects.exists())
+
+    def test_start_restores_what_stop_withdrew(self):
+        self.reply("STOP")
+        message = self.reply("Start")
+        self.assertEqual(message.kind, Message.Kind.OPT_IN)
+        self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+        self.assertFalse(OptOut.objects.get(phone="4235550142").active)
+        self.assertEqual(self.customer.consents.latest("recorded_at").wording, "Replied START")
+
+    def test_unstop_too(self):
+        self.reply("STOP")
+        self.reply("UNSTOP")
+        self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+
+    def test_start_gives_no_consent_to_a_customer_who_never_gave_it(self):
+        other = Customer.objects.create(first_name="Casey", last_name="Example", mobile="4235550177")
+        self.reply("START", phone="4235550177")
+        self.assertFalse(other.has_consent(Consent.Kind.APPOINTMENT))
+
+    def test_the_customer_page_shows_the_consent_and_its_history(self):
+        self.reply("STOP")
+        page = control_client("owner-page").get(reverse("customer", args=[self.customer.pk]))
+        self.assertContains(page, "Replied STOP")
+        self.assertContains(page, "Website booking form")
+        self.assertContains(page, "Text reply (STOP or START)")
+
+
+class HelpTests(WebhookTestCase):
+    def test_help_gets_the_help_text_at_once(self):
+        self.unconfirmed()
+        self.reply("help")
+        reply = Message.objects.get(kind=Message.Kind.HELP_REPLY)
+        self.assertEqual(
+            reply.body,
+            "Dixie Detail: For help, call or text (423) 380-9120 or email support@dixiedetail.com. "
+            "Message and data rates may apply. Reply STOP to opt out.",
+        )
+        self.assertTrue(reply.triggered)
+        with override_settings(TEXTS_MODE="live"):
+            outbox.send_due()
+        reply.refresh_from_db()
+        self.assertEqual(reply.status, Message.Status.SENT)
+
+    def test_help_from_a_number_with_no_consent_is_answered_too(self):
+        self.reply("HELP", phone="4235550188")
+        with override_settings(TEXTS_MODE="live"):
+            outbox.send_due()
+        self.assertEqual(Message.objects.get(kind=Message.Kind.HELP_REPLY).status, Message.Status.SENT)
+
+    def test_help_to_a_number_that_replied_stop_is_not_sent(self):
+        self.reply("STOP", phone="4235550188")
+        self.reply("HELP", phone="4235550188")
+        with override_settings(TEXTS_MODE="live"):
+            outbox.send_due()
+        self.assertEqual(Message.objects.get(kind=Message.Kind.HELP_REPLY).status, Message.Status.BLOCKED)
+
+
+class YesTests(WebhookTestCase):
+    def test_yes_confirms_the_job_and_sends_the_booking_confirmation(self):
+        job = self.unconfirmed()
+        message = self.reply("Yes!")
+        self.assertEqual((message.kind, message.appointment), (Message.Kind.CONFIRM_REPLY, job))
+        job.refresh_from_db()
+        self.assertEqual((job.confirmation, job.confirmed_how), (Appointment.Confirmation.CONFIRMED, Appointment.ConfirmedHow.TEXT_REPLY))
+        self.assertEqual(job.confirmation_note, "Confirmed by text reply")
+        confirmation_text = Message.objects.get(kind=Message.Kind.BOOKING_CONFIRMATION)
+        self.assertEqual(confirmation_text.appointment, job)
+        self.assertIn("is booked for", confirmation_text.body)
+        self.assertTrue(confirmation_text.body.endswith("Reply STOP to opt out."))
+
+    def test_each_confirming_word_any_case_punctuation_ignored(self):
+        for number, word in enumerate(["y", "Y.", "CONFIRM", "confirm!!", " yes "]):
+            with self.subTest(word=word):
+                mobile = f"42355503{number:02d}"
+                job = self.unconfirmed(day=3 + number, mobile=mobile)
+                self.reply(word, phone=mobile)
+                job.refresh_from_db()
+                self.assertEqual(job.confirmation, Appointment.Confirmation.CONFIRMED)
+
+    def test_two_unconfirmed_jobs_the_soonest_is_confirmed(self):
+        SchedulingSettings.objects.filter(pk=1).update(unconfirmed_per_number=5)
+        later = self.unconfirmed(day=6)
+        sooner = self.unconfirmed(day=4)
+        self.reply("YES")
+        sooner.refresh_from_db()
+        later.refresh_from_db()
+        self.assertEqual(sooner.confirmation, Appointment.Confirmation.CONFIRMED)
+        self.assertEqual(later.confirmation, Appointment.Confirmation.UNCONFIRMED)
+        self.reply("YES")
+        later.refresh_from_db()
+        self.assertEqual(later.confirmation, Appointment.Confirmation.CONFIRMED)
+
+    def test_yes_with_no_job_to_confirm_goes_on_needs_you(self):
+        message = self.reply("YES", phone="4235550166")
+        self.assertEqual(message.kind, Message.Kind.REPLY)
+        self.assertIsNone(message.handled_at)
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.BOOKING_CONFIRMATION).exists())
+
+    def test_yes_in_a_sentence_confirms_nothing(self):
+        job = self.unconfirmed()
+        self.assertEqual(self.reply("Yes but can we do 9?").kind, Message.Kind.REPLY)
+        job.refresh_from_db()
+        self.assertEqual(job.confirmation, Appointment.Confirmation.UNCONFIRMED)
+
+
+class FreeTextTests(WebhookTestCase):
+    def control(self):
+        return control_client("owner-reply")
+
+    def test_free_text_goes_on_needs_you_with_the_quo_link_and_no_answer(self):
+        job = self.unconfirmed()
+        self.reply("Can you come at 9 instead?")
+        page = self.control().get(reverse("schedule"))
+        self.assertContains(page, "Customer replied: Jordan Sample")
+        self.assertContains(page, "Can you come at 9 instead?")
+        self.assertContains(page, 'href="https://my.quo.com/inbox/PNfake0001/c/CNfake0001"')
+        # The system never answers free text.
+        self.assertEqual(Message.objects.filter(direction=Message.Direction.OUTBOUND).exclude(kind=Message.Kind.CONFIRMATION_REQUEST).count(), 0)
+        job.refresh_from_db()
+        self.assertEqual(job.confirmation, Appointment.Confirmation.UNCONFIRMED)
+
+    def test_done_takes_it_off_needs_you(self):
+        message = self.reply("Running late?", phone="4235550155")
+        client = self.control()
+        self.assertContains(client.get(reverse("schedule")), "Customer replied: unknown number (423) 555-0155")
+        client.post(reverse("message-handled", args=[message.pk]))
+        self.assertNotContains(client.get(reverse("schedule")), "Customer replied")
+

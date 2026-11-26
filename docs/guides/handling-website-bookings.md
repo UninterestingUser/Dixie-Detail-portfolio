@@ -4,9 +4,9 @@ summary: How to work through the home screen's "needs you" list - calls to confi
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-21
+updated: 2026-11-25
 tags: [guides, booking, website, matching, requests, control-app]
-related: [docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
+related: [docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
 ---
 
 # Handling website bookings
@@ -21,7 +21,7 @@ A new website booking needs no decision, so it isn't listed, and neither is assi
 
 A booking from someone who has never had a completed job holds its time but isn't confirmed yet ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)). It is yellow in every schedule view, on its page and on the Jobs calendar, with the reason:
 
-- **Waiting for a text reply.** The customer ticked the text box, so they were asked by text to reply YES. From Phase 4 a YES confirms it by itself. Until then no text actually goes out, so call them as below.
+- **Waiting for a text reply.** The customer ticked the text box, so they were texted to reply YES, and a YES confirms the job by itself and sends them the booking confirmation. If the text can't be sent or delivered, which is always the case while texts are off or in test mode, the job moves to **Call to confirm** at once. Any other reply shows under **Needs you** as **Customer replied**: answer it in the Quo app, then tap **Done**.
 - **Call to confirm.** They didn't tick the box. The booking is under **Needs you** at once as **Call to confirm**, with **Call** (and **Text**, only if they agreed to texts some other time).
 
 Call, confirm the day, then tap **Mark confirmed**, with a note if it helps, such as "Confirmed by phone". It turns the normal color everywhere, the Jobs calendar included. Only a manager can mark a job confirmed. If they don't want it after all, cancel it as usual ([booking-a-job.md](booking-a-job.md)).

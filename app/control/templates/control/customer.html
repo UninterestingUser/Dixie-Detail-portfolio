@@ -21,6 +21,30 @@
   <p><a class="button" href="{% url 'customer-edit' customer.pk %}">Edit customer</a></p>
 </section>
 
+<section aria-labelledby="texting">
+  <h2 id="texting">Texts</h2>
+  <p>{% if opted_out %}<span class="badge">Replied {{ opted_out.keyword }}</span> The number replied {{ opted_out.keyword }} on {{ opted_out.changed_at|date:"M j, Y" }}: no text goes to it until the customer replies START.
+  {% elif text_consent %}<span class="badge status-booked">Agreed to appointment texts</span>
+  {% elif consent_history %}<span class="badge">No consent</span> Their latest answer is no.
+  {% else %}<span class="badge">No consent</span> No answer recorded.{% endif %}</p>
+  {% if consent_history %}
+    <ul class="list">
+      {% for consent in consent_history %}
+        <li class="card">
+          <strong>{% if consent.granted %}Yes{% else %}No{% endif %}: {{ consent.get_kind_display|lower }}</strong>
+          <span class="sub">{{ consent.recorded_at|date:"M j, Y, g:i A" }} · {{ consent.get_source_display }}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %} · {{ consent.phone|phone }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if texts %}
+    <details>
+      <summary>Latest texts ({{ texts|length }})</summary>
+      <ul class="list">{% for text in texts %}{% include "control/_text_row.html" %}{% endfor %}</ul>
+    </details>
+  {% endif %}
+</section>
+
 {% if customer.notes %}
 <section aria-labelledby="notes">
   <h2 id="notes">Notes</h2>
