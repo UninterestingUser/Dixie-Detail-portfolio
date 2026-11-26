@@ -95,7 +95,33 @@ class CheckWordingTests(TestCase):
 
     def test_too_long(self):
         problems = self.check("Dixie Detail: " + "Thank you so much for booking. " * 12 + "Reply STOP to opt out.")
-        self.assertIn("keep it to 320", problems[0])
+        self.assertIn("3 parts, GSM-7", problems[0])
+        self.assertIn("keep it to 2 parts", problems[0])
+
+    def test_parts_are_counted_for_the_encoding_the_text_uses(self):
+        """Under 320 characters, but an emoji makes it UCS-2: 67 a part, so
+        three parts or more, and refused. Without the emoji it fits in two."""
+        text = "Dixie Detail: Your {service} is booked for {day_and_date} at {arrival}, {street}. Estimate {total}. Reply here with questions. Reply STOP to opt out."
+        self.assertEqual(self.check(text), [])
+        problems = self.check(text.replace("booked", "booked \U0001F697"))
+        self.assertEqual(len(problems), 1)
+        self.assertIn("UCS-2", problems[0])
+
+    def test_curly_quotes_are_made_plain_before_counting(self):
+        text = "Dixie Detail: We\u2019re set for {day_and_date} \u2013 {arrival}. Questions? Call or text {business_phone}."
+        checked = templates.review("change_notice", text)
+        self.assertEqual(checked.problems, [])
+        self.assertEqual(checked.text, "Dixie Detail: We're set for {day_and_date} - {arrival}. Questions? Call or text {business_phone}.")
+        self.assertEqual(checked.parts.encoding, "GSM-7")
+        self.assertEqual(checked.warnings, [])
+        self.assertEqual([name for _, name, _, _ in checked.changes], ["curly apostrophe", "en dash"])
+
+    def test_an_emoji_that_still_fits_is_a_warning(self):
+        checked = templates.review("on_my_way", "Dixie Detail: {staff_first_name} is on the way \U0001F697 around {eta}.")
+        self.assertEqual(checked.problems, [])
+        self.assertEqual(checked.parts.encoding, "UCS-2")
+        self.assertIn("outside the standard text alphabet", checked.warnings[0])
+        self.assertIn("\U0001F697", checked.text)
 
     def test_a_template_no_one_knows(self):
         with self.assertRaises(templates.TemplateError):
@@ -148,6 +174,25 @@ class EditScreenTests(JobsTestCase):
         before = MessageTemplate.objects.get(key="booking_confirmation").text
         self.client.post(self.url(), {"text": "Dixie Detail: Booked. Reply STOP to opt out.", "action": "save"})
         self.assertEqual(MessageTemplate.objects.get(key="booking_confirmation").text, before)
+
+    def test_saving_makes_curly_quotes_plain_and_says_so(self):
+        text = "Dixie Detail: Your {service} is booked \u2014 {day_and_date}, {arrival}, {street}. It\u2019s {total}. Reply STOP to opt out."
+        page = self.client.post(self.url(), {"text": text, "action": "preview"})
+        self.assertContains(page, "Made plain when saved: 1 em dash (\u2014 to -), 1 curly apostrophe (\u2019 to &#x27;)")
+        self.assertContains(page, "Dixie Detail: Your Monthly Maintenance is booked - Wednesday")
+        self.assertContains(page, "GSM-7")
+        response = self.client.post(self.url(), {"text": text, "action": "save"}, follow=True)
+        self.assertContains(response, "1 em dash made plain; 1 curly apostrophe made plain.")
+        self.assertEqual(MessageTemplate.objects.get(key="booking_confirmation").text,
+                         "Dixie Detail: Your {service} is booked - {day_and_date}, {arrival}, {street}. It's {total}. Reply STOP to opt out.")
+
+    def test_saving_with_an_emoji_warns(self):
+        response = self.client.post(self.url("on_my_way"), {"text": "Dixie Detail: {staff_first_name} is on the way \U0001F697", "action": "save"}, follow=True)
+        self.assertContains(response, "outside the standard text alphabet")
+        self.assertIn("\U0001F697", MessageTemplate.objects.get(key="on_my_way").text)
+
+    def test_the_list_shows_each_texts_parts(self):
+        self.assertContains(self.client.get(reverse("text-templates")), "With long details: 2 parts, GSM-7")
 
     def test_an_unknown_text_is_not_found(self):
         self.assertEqual(self.client.get(self.url("promotion")).status_code, 404)

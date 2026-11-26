@@ -106,19 +106,21 @@ class TemplateForm(forms.Form):
         self.key = key
 
     def clean_text(self):
-        text = " ".join(self.cleaned_data["text"].split())
-        problems = templates.check_wording(self.key, text)
-        if problems:
-            raise forms.ValidationError(problems)
-        return text
+        # Curly quotes, apostrophes and dashes are made plain here, before
+        # the checks, so the parts are counted as the text will be sent.
+        self.review = templates.review(self.key, self.cleaned_data["text"])
+        if self.review.problems:
+            raise forms.ValidationError(self.review.problems)
+        return self.review.text
 
 
 def template_row(key, rules):
     saved = MessageTemplate.objects.filter(key=key).first()
     text = (saved.text if saved else "") or rules.default_text
+    checked = templates.review(key, text) if text else None
     return {
         "key": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "rules": rules, "text": text,
-        "preview": templates.preview(key, text) if text else None, "saved": saved,
+        "preview": templates.preview(key, text) if text else None, "saved": saved, "review": checked,
         "not_sent_yet": key in NOT_SENT_YET,
         "placeholders": ["{" + name + "}" for name in sorted(rules.placeholders)],
     }
@@ -140,24 +142,30 @@ def text_template(request, key):
     row = template_row(key, rules)
     is_manager = user_is_manager(request.user)
     form = TemplateForm(request.POST or None, key=key, initial={"text": row["text"]})
-    preview = row["preview"]
+    checked = row["review"]
     if request.method == "POST":
         if not is_manager:
             messages.error(request, "Only a manager can change a text's wording.")
             return redirect("text-template", key=key)
-        if form.is_valid():
-            preview = templates.preview(key, form.cleaned_data["text"])
-            if request.POST.get("action") == "save":
-                saved, _ = MessageTemplate.objects.get_or_create(key=key, defaults={"text": form.cleaned_data["text"]})
-                if saved.text != form.cleaned_data["text"]:
-                    saved.text = form.cleaned_data["text"]
-                    saved._change_reason = "Wording changed in the control app"
-                    saved.save()
-                messages.success(request, f"Saved. {row['label']} texts queued from now on use this wording.")
-                return redirect("text-template", key=key)
-        else:
-            preview = None
+        valid = form.is_valid()
+        checked = getattr(form, "review", None)
+        if valid and request.POST.get("action") == "save":
+            text = form.cleaned_data["text"]
+            saved, _ = MessageTemplate.objects.get_or_create(key=key, defaults={"text": text})
+            if saved.text != text:
+                saved.text = text
+                saved._change_reason = "Wording changed in the control app"
+                saved.save()
+            made_plain = "; ".join(f"{count} {name}{'s' if count != 1 else ''} made plain" for _, name, _, count in checked.changes)
+            messages.success(request, f"Saved. {row['label']} texts queued from now on use this wording."
+                             + (f" {made_plain.capitalize()}." if made_plain else ""))
+            for warning in checked.warnings:
+                messages.warning(request, warning)
+            return redirect("text-template", key=key)
+        if valid:
+            # Preview: the box shows the wording as it would be saved.
+            form = TemplateForm(key=key, initial={"text": checked.text})
     history = list(row["saved"].history.select_related("history_user").order_by("-history_date")[:10]) if row["saved"] else []
-    context = {"row": row, "form": form, "preview": preview, "history": history, "is_manager": is_manager,
-               "longest": templates.LONGEST}
+    context = {"row": row, "form": form, "review": checked, "history": history, "is_manager": is_manager,
+               "most_parts": templates.MOST_PARTS}
     return render(request, "control/text_template.html", context)

@@ -13,7 +13,7 @@ meta:
     customer's own HELP; quiet_hours is "wait" for a text the system sends by itself, which waits until
     quiet hours end, or "send" for a text someone triggers or a reply, which goes at once; placeholders
     are the only braces the text may use; stop_line true means the text must keep "Reply STOP to opt
-    out." Every text starts with "Dixie Detail:" and stays within two text parts. The control app
+    out." Every text starts with "Dixie Detail:" and fits in two text parts, counted for its encoding (messaging.sms); saving makes curly quotes, apostrophes and dashes plain. The control app
     refuses wording that breaks any of these, and so do the tests. Templates with text null are written
     when their step is built.
 

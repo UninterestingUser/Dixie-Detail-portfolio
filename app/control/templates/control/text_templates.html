@@ -10,6 +10,7 @@
       <strong>{{ row.label }}</strong>{% if row.not_sent_yet %} <span class="badge">Not sent yet</span>{% endif %}{% if row.saved and row.saved.text != row.rules.default_text %} <span class="badge">Changed</span>{% endif %}
       <span class="sub">{{ row.rules.sent }}</span>
       <span class="sub prewrap">{{ row.text|default:"No wording yet." }}</span>
+      {% if row.review.parts %}<span class="sub{% if row.review.warnings %} warn{% endif %}">With long details: {{ row.review.parts.describe }}</span>{% endif %}
     </a></li>
   {% endfor %}
 </ul>
