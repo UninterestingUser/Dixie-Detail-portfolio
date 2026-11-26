@@ -1,4 +1,4 @@
-{# One text, sent or received, with its status and Resend for one that failed or wasn't sent (decision 0133). #}
+{# One text, sent or received, with its status, its parts and encoding (decision 0134), and Resend for one that failed or wasn't sent (decision 0133). #}
 {% load control %}
 <li class="card text-{{ text.status }}">
   <div class="card-head">
@@ -7,6 +7,7 @@
   </div>
   <span class="sub">{% if text.direction == "inbound" %}From{% else %}To{% endif %} {{ text.phone|phone }}{% if show_customer and text.customer %} · <a href="{% url 'customer' text.customer_id %}">{{ text.customer }}</a>{% endif %}{% if show_customer and text.appointment %} · <a href="{% url 'appointment' text.appointment_id %}">job {{ text.appointment.scheduled_start|date:"M j" }}</a>{% endif %}</span>
   <span class="sub prewrap">{{ text.body }}</span>
+  {% if text.parts %}<span class="sub{% if text.encoding == 'UCS-2' or text.parts > 2 %} warn{% endif %}">{{ text.parts }} part{{ text.parts|pluralize }}, {{ text.encoding }}{% if text.encoding == 'UCS-2' %}: a character outside the standard text alphabet, 67 a part instead of 153{% endif %}</span>{% endif %}
   <span class="sub">{% if text.status == "delivered" %}Delivered {{ text.delivered_at|date:"M j, g:i A" }}{% elif text.status == "sent" %}Sent {{ text.sent_at|date:"M j, g:i A" }}{% elif text.status == "failed" %}Failed {{ text.failed_at|date:"M j, g:i A" }}{% elif text.status == "queued" %}Queued {{ text.created_at|date:"M j, g:i A" }}{% if text.send_after %}, waiting until {{ text.send_after|date:"M j, g:i A" }}{% endif %}{% else %}{{ text.created_at|date:"M j, g:i A" }}{% endif %}</span>
   {% if text.reason %}<span class="sub warn">{{ text.reason }}</span>{% endif %}
   {% if text.quo_link %}<span class="sub"><a href="{{ text.quo_link }}" target="_blank" rel="noopener">Open in Quo</a></span>{% endif %}

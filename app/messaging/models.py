@@ -76,6 +76,12 @@ class Message(models.Model):
     direction = models.CharField(max_length=10, choices=Direction.choices)
     phone = PhoneField()
     body = models.TextField()
+    # An outgoing text's parts and encoding as it is sent (messaging.sms,
+    # decision 0134): "GSM-7", or "UCS-2" when a character is outside the
+    # standard text alphabet. Each part is charged. Empty on texts received
+    # and on texts queued before they were recorded.
+    parts = models.PositiveSmallIntegerField(null=True, blank=True)
+    encoding = models.CharField(max_length=5, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices)
     # Why a text was not sent, or why it failed, in plain words.
     reason = models.CharField(max_length=300, blank=True)
