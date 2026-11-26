@@ -221,7 +221,7 @@ def text_template(request, key):
             form = TemplateForm(key=key, initial={"text": checked.text})
     history = list(row["saved"].history.select_related("history_user").order_by("-history_date")[:10]) if row["saved"] else []
     context = {"row": row, "form": form, "review": checked, "history": history, "is_manager": is_manager,
-               "most_parts": templates.MOST_PARTS}
+               "most_parts": templates.MOST_PARTS, "stop_line": templates.STOP_LINE}
     return render(request, "control/text_template.html", context)
 
 

@@ -29,7 +29,9 @@ from django.utils import timezone
 from . import sms
 
 PREFIX = "Dixie Detail:"
-STOP_LINE = "Reply STOP to opt out."
+STOP_LINE = "Reply STOP to stop texts."
+# The line before decision 0139; saving names the new one.
+OLD_STOP_LINE = "Reply STOP to opt out."
 # Put before the STOP line in an unconfirmed job's text, for a template
 # with confirm_line (the reminder, decision 0136).
 CONFIRM_LINE = "Reply YES to confirm."
@@ -217,7 +219,8 @@ def review(key, text):
         allowed = ", ".join("{" + name + "}" for name in sorted(rules.placeholders))
         problems.append(f"{', '.join('{' + name + '}' for name in sorted(wrong))} can't be used here. This text can use {allowed}.")
     if rules.stop_line and not text.endswith(STOP_LINE):
-        problems.append(f'This text must end with "{STOP_LINE}"')
+        old = f' "{OLD_STOP_LINE}" is the old line.' if OLD_STOP_LINE in text else ""
+        problems.append(f'This text must end with "{STOP_LINE}"{old}')
     if problems:
         return Review(text, changes, problems, warnings)
     if MAKE_NEXT_TO_MODEL.search(text):

@@ -216,8 +216,11 @@ def received(resource, context, link):
         kind, done = Message.Kind.CONFIRM_REPLY, "confirmed"
     else:
         kind, done = Message.Kind.REPLY, "needs you"
-    # A reply the system acts on needs no one; anything else does.
-    handled = timezone.now() if kind != Message.Kind.REPLY else None
+    # A reply the system acts on needs no one; anything else does. A STOP
+    # is acted on as an opt-out only, but goes on "needs you" too: the
+    # customer may mean "cancel my appointment" (decision 0139). Nothing
+    # is ever canceled here.
+    handled = timezone.now() if kind not in (Message.Kind.REPLY, Message.Kind.OPT_OUT) else None
     Message.objects.filter(pk=message.pk).update(kind=kind, handled_at=handled)
     return done
 

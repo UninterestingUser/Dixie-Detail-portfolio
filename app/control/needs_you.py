@@ -6,6 +6,9 @@ a decision, newest first, with a count (decision 0107):
   and 0133), with call and text links and "Mark confirmed";
 - a customer's reply that the system doesn't act on, with the text and a
   link to the conversation in the Quo app, and "Done" (decision 0133);
+- a customer's STOP (or another opt-out word), with their next
+  appointment, Open in Quo and "Done": the system only stops texts to the
+  number, but the customer may mean "cancel my appointment" (decision 0139);
 - a text still queued 30 minutes after it was due (decision 0133), and
   texting through Quo gone stale: sending not checked for 30 minutes or
   refused, or no verified webhook delivery since a text sent 30 minutes ago
@@ -104,6 +107,30 @@ def one_per_appointment(found):
     return kept
 
 
+def next_appointment(customer):
+    """The customer's next booked job, from now on, or None."""
+    if customer is None:
+        return None
+    return customer.appointments.filter(
+        status=Appointment.Status.BOOKED, scheduled_start__gte=timezone.now(),
+    ).order_by("scheduled_start").first()
+
+
+def stop_item(reply):
+    who = reply.customer or f"unknown number {format_phone(reply.phone)}"
+    job = next_appointment(reply.customer)
+    word = " ".join(reply.body.split()).upper()[:20] or "STOP"
+    detail = (f"Replied {word} · next appointment {when_text(job.scheduled_start)}" if job else f"Replied {word} · no appointment booked")
+    detail += ". Texts to this number are stopped; nothing was canceled. If they meant to cancel, call them."
+    url = (reverse("appointment", args=[job.pk]) if job else
+           reverse("customer", args=[reply.customer_id]) if reply.customer_id else reply.quo_link or reverse("home"))
+    return Item(
+        "stop_reply", reply.created_at, f"Customer replied STOP: {who}", detail, url,
+        reply.customer.is_test if reply.customer else False,
+        quo_url=reply.quo_link, done_url=reverse("message-handled", args=[reply.pk]),
+    )
+
+
 def items(user=None):
     """[Item], newest first."""
     from .request_views import contact_links
@@ -174,6 +201,10 @@ def items(user=None):
             reply.customer.is_test if reply.customer else False,
             quo_url=reply.quo_link, done_url=reverse("message-handled", args=[reply.pk]),
         ))
+    for reply in Message.objects.filter(
+        direction=Message.Direction.INBOUND, kind=Message.Kind.OPT_OUT, handled_at__isnull=True,
+    ).select_related("customer"):
+        found.append(stop_item(reply))
     for text in outbox.stuck():
         who = text.customer or format_phone(text.phone)
         found.append(Item(

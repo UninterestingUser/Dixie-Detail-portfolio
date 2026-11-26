@@ -85,7 +85,7 @@ class WhoIsConfirmedTests(ConfirmationTestCase):
         self.assertEqual(
             message.body,
             f"Dixie Detail: Please confirm your Full Detail on {templates.short_date(local)} at 8:00 AM. Reply YES to confirm, "
-            "or call or text (423) 380-9120 to change it. Reply STOP to opt out.",
+            "or call or text (423) 380-9120 to change it. Reply STOP to stop texts.",
         )
 
     def test_a_new_customer_without_text_consent_gets_a_call(self):

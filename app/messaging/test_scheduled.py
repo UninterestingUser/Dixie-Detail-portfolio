@@ -70,7 +70,7 @@ class ReminderTests(ScheduledTestCase):
         self.assertEqual(
             reminder.body,
             f"Dixie Detail: Reminder: your Full Detail is tomorrow, {templates.short_date(start)}, arriving at 8:00 AM, "
-            "at 100 Sample Rd. Full Detail prep note: replace this in the control app. Reply STOP to opt out.",
+            "at 100 Sample Rd. Full Detail prep note: replace this in the control app. Reply STOP to stop texts.",
         )
         self.run_worker(self.evening + datetime.timedelta(minutes=1))
         self.assertEqual(self.fresh(reminder).status, Message.Status.SENT)
@@ -149,7 +149,7 @@ class ReminderTests(ScheduledTestCase):
         self.job.refresh_from_db()
         self.run_scheduler(self.evening)
         [reminder] = self.reminders()
-        self.assertTrue(reminder.body.endswith("replace this in the control app. Reply YES to confirm. Reply STOP to opt out."))
+        self.assertTrue(reminder.body.endswith("replace this in the control app. Reply YES to confirm. Reply STOP to stop texts."))
         with override_settings(TEXTS_QUIET_START="00:00", TEXTS_QUIET_END="00:00"):
             response = post_webhook(PublicClient(origin=None, visitor="203.0.113.50"), received("Yes", phone="4235550101"),
                                     templates.settings.QUO_WEBHOOK_SECRET)
@@ -240,7 +240,7 @@ class PreparationNoteTests(ScheduledTestCase):
         self.note("full_detail", "Please clear out the cabin.")
         self.run_scheduler(self.evening)
         [reminder] = self.reminders()
-        self.assertIn("at 100 Sample Rd. Please clear out the cabin. Reply STOP to opt out.", reminder.body)
+        self.assertIn("at 100 Sample Rd. Please clear out the cabin. Reply STOP to stop texts.", reminder.body)
 
 
 @LIVE
@@ -435,7 +435,7 @@ class NoteScreenTests(ScheduledTestCase):
 
     def test_the_preview_is_the_whole_reminder(self):
         response = self.client.post(reverse("preparation-note", args=["interior_only"]), {"text": "Empty the cup holders.", "action": "preview"})
-        self.assertContains(response, "12345 Long Example Mountain Road. Empty the cup holders. Reply YES to confirm. Reply STOP to opt out.")
+        self.assertContains(response, "12345 Long Example Mountain Road. Empty the cup holders. Reply YES to confirm. Reply STOP to stop texts.")
         self.assertFalse(PreparationNote.objects.exists())
 
     def test_braces_and_a_note_too_long_for_two_parts_are_refused(self):

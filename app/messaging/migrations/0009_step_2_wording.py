@@ -17,7 +17,8 @@ OLD = {
 
 
 # The data file's placeholders were renamed after this migration (0010,
-# decision 0138); its wording is read back in the names of this one's time.
+# decision 0138), and its opt-out line changed (0011, decision 0139); its
+# wording is read back as it was in this one's time.
 NAMES_THEN = {
     "date": "day_and_date", "time": "arrival", "price": "total", "phone": "business_phone", "prep": "preparation",
     "staff_name": "staff_first_name", "customer_name": "first_name", "review": "review_link",
@@ -27,7 +28,8 @@ NAMES_THEN = {
 def as_then(text):
     for new, old in NAMES_THEN.items():
         text = text.replace("{" + new + "}", "{" + old + "}")
-    return text
+    # And the opt-out line of its time (0011, decision 0139).
+    return text.replace("Reply STOP to stop texts.", "Reply STOP to opt out.")
 
 
 def new_wording():

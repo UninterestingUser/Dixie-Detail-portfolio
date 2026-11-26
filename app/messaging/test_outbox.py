@@ -81,7 +81,7 @@ class SendingTests(OutboxTestCase):
         self.assertEqual(
             message.body,
             f"Dixie Detail: Your Full Detail is booked for {templates.short_date(start)}, arriving at 8:00 AM, at 100 Sample Rd. "
-            f"Estimate ${self.job.total_before_tax:,.2f}. Reply here with questions. Reply STOP to opt out.",
+            f"Estimate ${self.job.total_before_tax:,.2f}. Reply here with questions. Reply STOP to stop texts.",
         )
 
     def test_without_the_key_a_text_waits_in_the_queue(self):
@@ -496,7 +496,7 @@ class PlainAtQueueTests(OutboxTestCase):
         from .models import MessageTemplate
 
         MessageTemplate.objects.filter(key="booking_confirmation").update(
-            text="Dixie Detail: We’re set — “{service}” on {date}, {time}, {street}. Estimate {price}. Reply STOP to opt out.")
+            text="Dixie Detail: We’re set — “{service}” on {date}, {time}, {street}. Estimate {price}. Reply STOP to stop texts.")
         message = self.queue()
         self.assertTrue(message.body.startswith('Dixie Detail: We\'re set - "Full Detail" on'))
         self.assertEqual(message.encoding, "GSM-7")
@@ -525,7 +525,7 @@ class PlainAtQueueTests(OutboxTestCase):
         message = self.fresh(message)
         self.assertEqual(message.status, Message.Status.SENT)
         self.assertEqual(self.fake.sends[0][3]["content"], message.body)
-        self.assertIn("Reply STOP to opt out.", self.fake.sends[0][3]["content"])
+        self.assertIn("Reply STOP to stop texts.", self.fake.sends[0][3]["content"])
 
     def test_the_job_page_shows_each_texts_parts_and_encoding(self):
         self.queue()
@@ -537,6 +537,6 @@ class PlainAtQueueTests(OutboxTestCase):
 
     def test_resend_records_the_parts_again(self):
         message = self.queue()
-        Message.objects.filter(pk=message.pk).update(status=Message.Status.FAILED, body="Dixie Detail: It’s booked. Reply STOP to opt out.", parts=None, encoding="")
+        Message.objects.filter(pk=message.pk).update(status=Message.Status.FAILED, body="Dixie Detail: It’s booked. Reply STOP to stop texts.", parts=None, encoding="")
         again = outbox.resend(self.fresh(message))
-        self.assertEqual((again.body, again.parts, again.encoding), ("Dixie Detail: It's booked. Reply STOP to opt out.", 1, "GSM-7"))
+        self.assertEqual((again.body, again.parts, again.encoding), ("Dixie Detail: It's booked. Reply STOP to stop texts.", 1, "GSM-7"))

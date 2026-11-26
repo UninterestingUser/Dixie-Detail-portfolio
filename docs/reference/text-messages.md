@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-26
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -56,7 +56,7 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
 - Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
 - Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
-- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out." An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
+- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to stop texts." ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)); saving refuses the old "Reply STOP to opt out." and names the new line. The reply to HELP keeps the Text Message Terms' own words. An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
 - Each text may use only its own placeholders, in braces; the edit screen lists them ([decision 0138](../decisions/0138-the-owners-placeholder-names.md)):
 
   | Placeholder | Gives |
@@ -99,7 +99,7 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 
 The booking confirmation and the change notice give the service, the day and date, the arrival time, the street only (no town, ZIP or unit) and the estimate total with tax:
 
-> Dixie Detail: Your Full Detail is booked for Thursday, Dec 3, arriving at 8:00 AM, at 100 Sample Rd. Estimate $250.00. Reply here with questions. Reply STOP to opt out.
+> Dixie Detail: Your Full Detail is booked for Thursday, Dec 3, arriving at 8:00 AM, at 100 Sample Rd. Estimate $250.00. Reply here with questions. Reply STOP to stop texts.
 
 The scheduling rules have an arrival time, not a window, so the texts give the time the customer picked. There is no "time for your next detail" text and no promotional text.
 
@@ -110,7 +110,7 @@ A scheduler in the calendar worker queues these two every 5 minutes ([decision 0
 **The reminder.**
 - **When:** from 5 PM Eastern (the reminder time) on the evening before, for every booked job the next day.
 - **Content:** the service, the day and date, the arrival time, the street, and the job's preparation notes:
-  > Dixie Detail: Reminder: your Full Detail is tomorrow, Monday, Dec 7, arriving at 8:00 AM, at 100 Sample Rd. Please have the car where we can reach water and power. Reply STOP to opt out.
+  > Dixie Detail: Reminder: your Full Detail is tomorrow, Monday, Dec 7, arriving at 8:00 AM, at 100 Sample Rd. Please have the car where we can reach water and power. Reply STOP to stop texts.
 - **Booked or moved late:** a job booked, or moved to its time, after that day's reminder time gets none; its booking confirmation or change notice has just gone.
 - **Moved to another day:** the job gets its reminder the evening before the new day, and one queued for the old time isn't sent.
 - **Quiet hours:** none is queued in quiet hours, and one held past midnight isn't sent, so a reminder never says "tomorrow" on the day itself.
@@ -152,7 +152,7 @@ Quo sends each reply to the business number to the public API's webhook ([public
 
 | The customer texts | What happens |
 | --- | --- |
-| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone | Every consent the number's customers have is withdrawn, recorded with when and the word ("Replied STOP"), and nothing more is sent to the number. Quo answers by itself (below); the system sends nothing. |
+| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone | Every consent the number's customers have is withdrawn, recorded with when and the word ("Replied STOP"), and nothing more is sent to the number. Quo answers by itself (below); the system sends nothing. It also goes on "needs you" as "Customer replied STOP", with the customer, their next appointment, **Open in Quo** and **Done**, since a customer may mean "cancel my appointment" ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). The system treats it only as a text opt-out and never cancels anything: call them if they may have meant to cancel. |
 | START or UNSTOP, alone | The STOP is cleared, and each consent a text reply withdrew is given back, recorded the same way. A customer who never agreed to texts doesn't get consent from START. Quo answers by itself. |
 | HELP | The help text from the Text Message Terms, at once. |
 | YES, Y or CONFIRM, in any case, punctuation ignored ("yes!", "Y.", "Confirm") | The soonest unconfirmed job for the number is confirmed, recorded as confirmed by text reply, and its booking confirmation is queued. A second unconfirmed job stays as it is until the next YES. |
@@ -174,7 +174,7 @@ A text Quo refuses because the number opted out with Quo, for example by replyin
 
 A website booking from a number that matches no customer with a completed job holds its time but starts unconfirmed ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md), [booking-flow.md](booking-flow.md#confirming-a-new-customers-booking)). With text consent, the booking queues this text:
 
-> Dixie Detail: Please confirm your {service} on {day, date} at {time}. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out.
+> Dixie Detail: Please confirm your {service} on {date} at {time}. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to stop texts.
 
 For example, "Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, …". The service is the job's main service, and the day and time are in Eastern time.
 
@@ -206,9 +206,9 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 **Message types to select:** appointment confirmations and reminders, customer care, payment and receipt notices, and review requests. Not promotional.
 
-**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app's **Text wording** screen: only the confirmation request, booking confirmation and reminder carry the STOP line (decision 0133). The "time for your next detail" sample is dropped. The confirmation request sample:
+**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app's **Text wording** screen: only the confirmation request, booking confirmation and reminder carry the STOP line, "Reply STOP to stop texts." (decisions 0133 and 0139). The "time for your next detail" sample is dropped. The confirmation request sample:
 
-> Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out.
+> Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to stop texts.
 
 The consent checkbox wording does not change for it: "confirmations" already covers a request to confirm (decision 0112).
 
