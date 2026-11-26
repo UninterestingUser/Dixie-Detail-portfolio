@@ -9,7 +9,9 @@ taken again once its claim runs out.
 
 Every pass it also sends the queued texts that are due (messaging.outbox),
 whether or not the calendars are connected. The texts' queue is in
-PostgreSQL too.
+PostgreSQL too. At its start and every 15 minutes it checks that the Quo key
+works and records the result for the control app's Texts screen, which holds
+no Quo key itself (messaging.status, decision 0135).
 """
 
 import logging
@@ -23,7 +25,7 @@ from django.utils import timezone
 
 from calendars import google, sync
 from calendars.models import SyncState
-from messaging import outbox
+from messaging import outbox, status
 from scheduling.models import SchedulingSettings
 
 log = logging.getLogger(__name__)
@@ -40,7 +42,7 @@ class Command(BaseCommand):
         self.stopping = False
         signal.signal(signal.SIGTERM, self.stop)
         signal.signal(signal.SIGINT, self.stop)
-        last_round = None
+        last_round = last_quo_check = None
         self.stdout.write("Calendar worker started" + ("" if google.connected() else "; the calendars are not connected, so it waits"))
         self.stdout.write(f"Texts: mode {settings.TEXTS_MODE}" + ("" if outbox.can_send() else "; no Quo key or business number, so queued texts wait"))
         while not self.stopping:
@@ -59,6 +61,14 @@ class Command(BaseCommand):
                         self.stdout.write(f"Calendar round: {report.line()}" + (f"; errors: {'; '.join(report.errors)}" if report.errors else ""))
             except Exception:  # noqa: BLE001 - keep running; the next pass tries again
                 log.exception("Calendar worker pass failed")
+            try:
+                if last_quo_check is None or timezone.now() - last_quo_check >= status.CHECK_EVERY:
+                    last_quo_check = timezone.now()
+                    error = status.check_sending(last_quo_check)
+                    if error:
+                        self.stdout.write(f"Texts: Quo check failed: {error}")
+            except Exception:  # noqa: BLE001 - keep running; the next check tries again
+                log.exception("Quo check failed")
             try:
                 texts = outbox.send_due(timezone.now())
                 if texts.sent or texts.blocked or texts.failed:

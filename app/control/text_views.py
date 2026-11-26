@@ -1,7 +1,11 @@
 """Texts in the control app (decision 0133): the texts settings screen, the
 templates and their wording, Resend for a text that failed or wasn't sent,
 and "Done" on a customer's reply. Texts are sent by the calendar worker
-(messaging.outbox)."""
+(messaging.outbox).
+
+The control app holds neither Quo secret, so it never checks Quo itself: the
+Texts screen shows what the calendar worker and the public service last
+recorded (messaging.status, decision 0135)."""
 
 from django import forms
 from django.conf import settings
@@ -13,7 +17,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_safe
 
 from core.fields import format_phone
-from messaging import outbox, templates
+from messaging import outbox, status, templates
 from messaging.models import Message, MessageTemplate, OptOut
 from staff.authorization import user_is_manager
 
@@ -45,8 +49,8 @@ def texts_settings(request):
         "in_quiet_hours": outbox.in_quiet_hours(now),
         "from_number": format_phone(settings.QUO_FROM_NUMBER),
         "test_numbers": [format_phone(number) for number in settings.TEST_PHONE_NUMBERS],
-        "can_send": outbox.can_send(),
-        "has_webhook_secret": bool(settings.QUO_WEBHOOK_SECRET),
+        "sending": status.sending(now),
+        "webhook": status.webhook(now),
         "queued": Message.objects.filter(direction=Message.Direction.OUTBOUND, status=Message.Status.QUEUED).count(),
         "stuck": outbox.stuck(now).count(),
         "opted_out": OptOut.objects.filter(active=True).count(),

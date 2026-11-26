@@ -34,8 +34,14 @@ class ControlAppTests(JobsTestCase):
         self.assertIn("at 100 Sample Rd.", text.body)
         self.assertNotIn("Calhoun", text.body)
 
+    def book_series_in_app(self):
+        # A later visit can fall on a Sunday, depending on today's date: the
+        # override reason lets it book, since these tests are about the texts.
+        self.book_in_app(service=self.monthly.pk, repeat="monthly", visits="3", condition_level="",
+                         override_reason="A made-up series for the test")
+
     def test_a_series_gets_one_booking_confirmation(self):
-        self.book_in_app(service=self.monthly.pk, repeat="monthly", visits="3", condition_level="")
+        self.book_series_in_app()
         self.assertEqual(len(texts()), 1)
 
     def test_a_customer_with_no_mobile_gets_nothing_queued(self):
@@ -89,7 +95,7 @@ class ControlAppTests(JobsTestCase):
                 self.assertIn("is canceled", text.body)
 
     def test_a_series_canceled_with_its_later_visits_gets_one_notice(self):
-        self.book_in_app(service=self.monthly.pk, repeat="monthly", visits="3", condition_level="")
+        self.book_series_in_app()
         first = Appointment.objects.order_by("scheduled_start").first()
         Message.objects.all().delete()
         self.client.post(reverse("appointment-cancel", args=[first.pk]), {"cancel": "customer", "visits": "later"})
