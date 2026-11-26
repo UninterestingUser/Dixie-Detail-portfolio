@@ -1,7 +1,7 @@
 ---
 id: 133
 title: "Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours"
-summary: "Each text is queued and sent by the calendar worker through Quo after the mode, STOP, consent, duplicate and quiet-hours checks; a signed webhook brings replies and delivery updates."
+summary: "Each text is queued and sent by the calendar worker through Quo after the mode, STOP, consent, duplicate and quiet-hours checks; a signed webhook brings replies; the owner edits the wording."
 date: 2026-11-25
 area: texting
 status: accepted
@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-11-25
 supersedes: []
 superseded_by: []
-related: [docs/reference/text-messages.md, docs/reference/public-api.md, docs/reference/control-app.md, data/message-templates.yaml, data/configuration.yaml, app/messaging/outbox.py, app/messaging/quo.py, app/messaging/webhooks.py, app/messaging/booking_texts.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0007-quo-phone-and-texts.md, docs/decisions/0098-calendar-sync-queue-and-worker.md]
+related: [app/messaging/templates.py, app/control/text_views.py, docs/reference/text-messages.md, docs/reference/public-api.md, docs/reference/control-app.md, data/message-templates.yaml, data/configuration.yaml, app/messaging/outbox.py, app/messaging/quo.py, app/messaging/webhooks.py, app/messaging/booking_texts.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0007-quo-phone-and-texts.md, docs/decisions/0098-calendar-sync-queue-and-worker.md]
 ---
 
 # 0133: Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours
@@ -32,7 +32,7 @@ Quo's current API (version 2026-03-30, read 2026-11-25) differs from the older O
 - **The webhook,** `POST /api/public/v1/webhooks/quo`: refused without a valid signature (5 minutes' tolerance) or without the secret; rate-limited like the rest of the API; no Turnstile and no CORS; still open in requests mode. Each delivery is handled once, by its `webhook-id`. Delivery updates set a text's status. Replies: the single opt-out words withdraw every consent of the number's customers, as rows of the consent history (source "text reply", with the word), and stop texts to the number; START or UNSTOP clears that and restores only consent a text reply withdrew; HELP gets the Text Message Terms' help text; YES, Y or CONFIRM confirms the number's soonest unconfirmed job and queues its booking confirmation; anything else, a YES with nothing to confirm included, goes on "needs you" as "Customer replied" with a link to the conversation in Quo, and the system never answers it.
 - **H1, the confirmation request.** It is now sent. When it can't go (the mode, STOP, consent, or Quo refusing it) or Quo reports it undelivered, the job's reason changes to "Call to confirm", so it goes on "needs you" at once with the call links and **Mark confirmed**.
 - **The booking texts:** the booking confirmation (service, day and date, arrival time, the street only, and the estimate total with tax) for a known customer's website booking, after a new customer's YES, and for every booking made in the control app, one per series; a change notice when a booked job's date, time, services or address change in the control app, unless "Don't text the customer about this change" is ticked; a cancellation notice for "Customer canceled" and "Dixie Detail canceled", one for a series canceled with its later visits; nothing for "Created by mistake", which also stops the job's queued texts.
-- **Templates in a data file,** `data/message-templates.yaml`, read by the app: each with its consent and whether it waits for quiet hours. A wording change is a pull request. The `MessageTemplate` table stays but is unused.
+- **The wording is the owner's, in the control app; the rules stay in code.** Each text's wording is a field on **Account, Texts, Text wording**, kept in `MessageTemplate` with its change history, and only a manager saves it. The rules the wording can't change are in `data/message-templates.yaml`, changed only by a pull request: the consent it needs, whether it waits out quiet hours, the placeholders it may use, and whether it must keep "Reply STOP to opt out." (the confirmation request, booking confirmation and reminder). Saving refuses wording that doesn't start with "Dixie Detail:", drops a required STOP line, uses a placeholder it may not or a stray brace, or runs past 320 characters (two text parts) with long sample details, and the screen previews it with those details first. A migration copied the file's wording in to start; a template with no saved wording uses the file's. A text keeps the words it was queued with, so an edit changes only texts queued after it. The edit screens remind the owner that the carrier registration quotes these texts as samples.
 - **In the control app:** each job lists its texts with their status and Resend for one that failed or wasn't sent; each customer shows their consent, its history and their texts; the Texts screen shows the mode, quiet hours and from number; a banner shows on every screen while the mode isn't live; a text still queued 30 minutes after it was due (quiet hours not counted) goes on "needs you".
 
 ## Alternatives considered
@@ -41,7 +41,8 @@ Quo's current API (version 2026-03-30, read 2026-11-25) differs from the older O
 - **A worker of its own for texts.** Another container to run, monitor and hold during a move. The calendar worker already runs a PostgreSQL queue, is held with the tunnel on a host that isn't production yet, and needs the internet.
 - **Retry after any error.** Without an idempotency key, a server error may hide a sent text. Asking Quo first costs one call and never doubles a text.
 - **The mode as a control-app setting.** Easier to flip, and easier to flip by mistake. Going live is a one-time step after registration, so it is a server setting, with the banner as the reminder.
-- **Templates the owner edits in the control app,** as the earlier docs planned. A data file is reviewed, tested (the "Dixie Detail:" start, the STOP line, the placeholders, the length) and kept with the registration samples; the owner rarely changes wording.
+- **Wording only in a data file,** changed by pull request. Reviewed and tested, but the owner asked to change wording without a code change; the checks on saving keep the same guarantees the tests gave.
+- **Every template setting editable,** consent and quiet hours included. Those are compliance rules, not wording, so they stay in the reviewed file.
 - **Answer STOP and START ourselves.** Quo already answers them, and a second confirmation would be a second text.
 - **An arrival window in the booking confirmation.** There is none in the scheduling rules: the customer picks an arrival time (decision 0020), so the text gives that time.
 
@@ -53,3 +54,5 @@ Quo's current API (version 2026-03-30, read 2026-11-25) differs from the older O
 - A YES that comes during quiet hours confirms the job at once; its booking confirmation waits until 8 AM.
 - Webhook deliveries already handled are kept 7 days (`clean_public_api`).
 - The registration samples for On my way, payment link and review request lose their STOP line; the confirmation request, booking confirmation and reminder keep it.
+- The wording sent can drift from the registration samples once the owner edits it. Settle the wording before registering, and keep later edits close in meaning.
+- The wording now lives in the database, so it is in the backups and restored with them; the file holds only the starting wording.

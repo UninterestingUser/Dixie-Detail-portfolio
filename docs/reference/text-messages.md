@@ -51,7 +51,14 @@ The wording below is version 2026-11-25, the current version in [data/consent-wo
 
 ## The automated texts
 
-Each text has its wording in [data/message-templates.yaml](../../data/message-templates.yaml), which the app reads; a wording change is a pull request. Every text starts with "Dixie Detail:" and is short. The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out." Every one needs appointment-text consent except the reply to HELP. The tests check the start, the STOP line, the placeholders and the length.
+A manager edits each text's wording in the control app, on **Account, Texts, Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decision 0133](../decisions/0133-texting-through-quo.md)):
+
+- Every text starts with "Dixie Detail:" and stays within 320 characters, two text parts, with long details.
+- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out."
+- Each text may use only its own placeholders, in braces, such as `{service}`, `{day_and_date}`, `{arrival}`, `{street}`, `{total}` and `{business_phone}`; the edit screen lists them.
+- Every one needs appointment-text consent except the reply to HELP, and whether it waits out quiet hours is fixed (the table below).
+
+Saving refuses wording that breaks any of these. The carrier registration quotes the texts as samples ([below](#quo-registration-answers)), so settle the wording before registering and keep later changes close in meaning.
 
 | Text | When | Quiet hours |
 | --- | --- | --- |
@@ -143,7 +150,7 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 **Message types to select:** appointment confirmations and reminders, customer care, payment and receipt notices, and review requests. Not promotional.
 
-**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now: only the confirmation request, booking confirmation and reminder carry the STOP line (decision 0133). The "time for your next detail" sample is dropped. The confirmation request sample:
+**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app's **Text wording** screen: only the confirmation request, booking confirmation and reminder carry the STOP line (decision 0133). The "time for your next detail" sample is dropped. The confirmation request sample:
 
 > Dixie Detail: Please confirm your Full Detail on Thursday, December 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out.
 

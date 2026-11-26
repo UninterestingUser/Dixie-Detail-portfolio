@@ -135,8 +135,9 @@ def stop_for_jobs(appointments, reason):
 
 
 def template_for(message):
+    """The fixed rules of the message's template: its consent and quiet hours."""
     try:
-        return templates.get(message.kind)
+        return templates.rules_for(message.kind)
     except templates.TemplateError:
         return None
 

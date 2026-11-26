@@ -8,7 +8,7 @@
   <li><a class="row" href="{% url 'match-reviews' %}"><strong>Review queue</strong><span class="sub">Website bookings whose name, address or vehicle differs from the customer's record</span></a></li>
   <li><a class="row" href="{% url 'sales-tax' %}"><strong>Sales tax</strong><span class="sub">Rates, changes waiting for approval and addresses to check</span></a></li>
   <li><a class="row" href="{% url 'scheduling-settings' %}"><strong>Scheduling settings</strong><span class="sub">Open days and hours, date exceptions, start times, notice, setup and breakdown, jobs per day, the gap between jobs and the Time Off buffer</span></a></li>
-  <li><a class="row" href="{% url 'texts-settings' %}"><strong>Texts</strong><span class="sub">The texts mode, quiet hours and the from number, and the latest texts</span></a></li>
+  <li><a class="row" href="{% url 'texts-settings' %}"><strong>Texts</strong><span class="sub">The texts mode, quiet hours and the from number, the wording of each text, and the latest texts</span></a></li>
   <li><a class="row" href="{% url 'open-times' %}"><strong>Open times</strong><span class="sub">The next 90 days of start times for a job, and why closed times are closed</span></a></li>
   {% if is_manager %}<li><a class="row" href="{% url 'site-reviews' %}"><strong>Reviews</strong><span class="sub">The customer reviews the website shows: add, edit, reorder, show or hide, and delete</span></a></li>{% endif %}
   {% if is_manager %}<li><a class="row" href="{% url 'sign-in-lockouts' %}"><strong>Sign-in lockouts</strong><span class="sub">Usernames and addresses paused after too many failed sign-ins, and clearing one</span></a></li>{% endif %}

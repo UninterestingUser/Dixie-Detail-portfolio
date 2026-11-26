@@ -1,0 +1,16 @@
+{% extends "control/base.html" %}
+{% block title %}Text wording{% endblock %}
+{% block content %}
+<h1>Text wording</h1>
+<p class="help">The words of each automated text. A change applies to texts queued after it; a text already queued keeps its words. {% if is_manager %}Tap a text to change it.{% else %}Only a manager can change them.{% endif %}</p>
+<p class="notice">The carrier registration answers quote these texts as samples. Settle the wording before registering, and keep later changes close to what was registered (<a href="{% url 'texts-settings' %}">Texts</a>).</p>
+<ul class="list">
+  {% for row in rows %}
+    <li><a class="row" href="{% url 'text-template' row.key %}">
+      <strong>{{ row.label }}</strong>{% if row.not_sent_yet %} <span class="badge">Not sent yet</span>{% endif %}{% if row.saved and row.saved.text != row.rules.default_text %} <span class="badge">Changed</span>{% endif %}
+      <span class="sub">{{ row.rules.sent }}</span>
+      <span class="sub prewrap">{{ row.text|default:"No wording yet." }}</span>
+    </a></li>
+  {% endfor %}
+</ul>
+{% endblock %}

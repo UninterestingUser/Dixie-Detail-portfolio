@@ -11,21 +11,24 @@ import uuid
 from django.conf import settings
 from django.db import models
 
+from simple_history.models import HistoricalRecords
+
 from core.fields import PhoneField, phone_check
 
 
 class MessageTemplate(models.Model):
-    """Unused: the wording lives in data/message-templates.yaml (decision
-    0133). Kept so the table and its migration stay as they are."""
-
-    class Consent(models.TextChoices):
-        APPOINTMENT = "appointment", "Appointment texts"
-        FOLLOW_UP = "follow_up", "Follow-up texts"
+    """The wording of one automated text, as the owner edits it in the
+    control app (decision 0133). The rules it must follow (its consent,
+    quiet hours, placeholders and STOP line) are in
+    data/message-templates.yaml, by key (messaging.templates). A text keeps
+    the words it was queued with, so an edit changes only texts queued
+    after it."""
 
     key = models.SlugField(max_length=40, unique=True)
     text = models.TextField()
-    consent = models.CharField(max_length=20, choices=Consent.choices)
-    active = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords()
 
     def __str__(self):
         return self.key
