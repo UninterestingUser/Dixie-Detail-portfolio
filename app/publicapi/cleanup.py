@@ -4,7 +4,8 @@
 - a closed request's photos, QUOTE_REQUEST_PHOTO_DAYS after it was declined
   or its job was done or canceled (the description stays);
 - files in the photo folder with no record, such as a half-written upload;
-- places no quote refers to, rate counts and smoke test passes, a day old.
+- places no quote refers to, rate counts and smoke test passes, a day old;
+- the record of Quo webhook deliveries already handled, after 7 days.
 """
 
 import datetime
@@ -69,5 +70,9 @@ def run(now=None):
     cleaned.places, _ = VerifiedPlace.objects.filter(created_at__lt=now - DAY, quotes__isnull=True).delete()
     RateCount.objects.filter(window_start__lt=now - DAY).delete()
     SmokeTestPass.objects.filter(expires_at__lt=now).delete()
+    # Quo's webhook deliveries already handled, after 7 days (decision 0133).
+    from messaging.webhooks import clean_deliveries
+
+    clean_deliveries(now)
     return cleaned
 

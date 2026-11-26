@@ -19,4 +19,5 @@ def brand_colors():
 
 
 def brand(request):
-    return {"brand": brand_colors()}
+    # The texts mode, for the banner shown whenever it isn't live (decision 0133).
+    return {"brand": brand_colors(), "texts_mode": settings.TEXTS_MODE}

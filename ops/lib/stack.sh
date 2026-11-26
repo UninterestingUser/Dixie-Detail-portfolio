@@ -74,6 +74,10 @@ stack_write_secrets() {
 	_stack_put app/turnstile_secret_key          TURNSTILE_SECRET_KEY         "$APP_UID" bws_get_optional || return
 	_stack_put app/offline_requests_signing_key  OFFLINE_REQUESTS_SIGNING_KEY "$APP_UID" bws_get_optional || return
 	_stack_put app/cloudflare_pages_deploy_hook  CLOUDFLARE_PAGES_DEPLOY_HOOK "$APP_UID" bws_get_optional || return
+	# Quo (decision 0133): without the key, queued texts wait; without the
+	# webhook secret, every webhook is refused.
+	_stack_put app/quo_api_key                   QUO_API_KEY                  "$APP_UID" bws_get_optional || return
+	_stack_put app/quo_webhook_secret            QUO_WEBHOOK_SECRET           "$APP_UID" bws_get_optional || return
 }
 
 # stack_write_health_credential

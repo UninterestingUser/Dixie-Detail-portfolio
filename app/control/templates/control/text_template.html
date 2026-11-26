@@ -1,0 +1,52 @@
+{% extends "control/base.html" %}
+{% block title %}{{ row.label }} · Text wording{% endblock %}
+{% block content %}
+<h1>{{ row.label }}</h1>
+<dl class="details">
+  <dt>Sent</dt><dd>{{ row.rules.sent }}</dd>
+  <dt>Needs</dt><dd>{% if row.rules.needs_consent %}Appointment-text consent{% else %}No consent: it answers the customer's own text{% endif %}</dd>
+  <dt>Quiet hours</dt><dd>{% if row.rules.waits_for_quiet_hours %}Waits until they end{% else %}Goes at once{% endif %}</dd>
+  <dt>Can use</dt><dd>{{ row.placeholders|join:" " }}</dd>
+  <dt>Must</dt><dd>Start with "Dixie Detail:"{% if row.rules.stop_line %} and end with "Reply STOP to opt out."{% endif %}, and stay within {{ longest }} characters with long details.</dd>
+</dl>
+{% if row.not_sent_yet %}<p class="notice">This text is built in a later step; its wording can be settled now.</p>{% endif %}
+
+{% if preview %}
+<section aria-labelledby="preview-heading">
+  <h2 id="preview-heading">Preview</h2>
+  <p class="help">With made-up long details, {{ preview|length }} characters.</p>
+  <div class="card prewrap">{{ preview }}</div>
+</section>
+{% endif %}
+
+{% if is_manager %}
+<form method="post" class="stack" novalidate>
+  {% csrf_token %}
+  {% for error in form.text.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  <div class="field{% if form.text.errors %} has-error{% endif %}">
+    <label for="{{ form.text.id_for_label }}">{{ form.text.label }}</label>
+    {{ form.text }}
+    <p class="help">A placeholder in braces is filled in for each customer, such as {service} with "Full Detail". The carrier registration quotes these texts, so keep the meaning the same.</p>
+  </div>
+  <div class="actions">
+    <button type="submit" name="action" value="save" class="primary">Save</button>
+    <button type="submit" name="action" value="preview">Preview</button>
+    <a class="button" href="{% url 'text-templates' %}">Back</a>
+  </div>
+</form>
+{% else %}
+<div class="card prewrap">{{ row.text|default:"No wording yet." }}</div>
+<p class="help">Only a manager can change it.</p>
+{% endif %}
+
+{% if history %}
+<section aria-labelledby="changes-heading">
+  <h2 id="changes-heading">Changes</h2>
+  <ul class="list">
+    {% for record in history %}
+      <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub prewrap">{{ record.text }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

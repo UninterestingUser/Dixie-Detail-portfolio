@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-25
 tags: [roadmap, phases, status]
-related: [data/phases.yaml, docs/operations/phase-0-foundations-runbook.md, docs/operations/phase-1-core-data-runbook.md, docs/operations/phase-2-vehicle-catalog-runbook.md, docs/operations/phase-3-scheduling-and-website-runbook.md, docs/decisions/README.md]
+related: [docs/decisions/0133-texting-through-quo.md, data/phases.yaml, docs/operations/phase-0-foundations-runbook.md, docs/operations/phase-1-core-data-runbook.md, docs/operations/phase-2-vehicle-catalog-runbook.md, docs/operations/phase-3-scheduling-and-website-runbook.md, docs/decisions/README.md]
 ---
 
 # Roadmap and phase status
@@ -49,7 +49,7 @@ The returning-customer review queue, listed for Phase 1 in the first plan, moved
 
 The class photo cards carried over from Phase 2 show their pictures. The possible future vehicle classes in [data/vehicle-classes.yaml](../../data/vehicle-classes.yaml) (Oversized Vans & Trucks, RVs priced by the foot, Boats by quote) are still not built; any class set to be booked by quote uses the quote request form with no new code.
 
-**Phase 4, texts, alerts and payments, is next.** Customers keep booking through Setmore until the Phase 5 launch.
+**Phase 4, texts, alerts and payments, is under way.** Step 1, texting through Quo, is built and stays in test mode until carrier registration is approved ([decision 0133](../decisions/0133-texting-through-quo.md)). Customers keep booking through Setmore until the Phase 5 launch.
 
 Phase 1 started with two carry-overs from Phase 0, both done: `DEPLOY_REMOTE` and `DEPLOY_BRANCH` are in the server's `.env` and `ops/deploy.sh` works (confirmed by the owner 2026-10-17; the deploy key secret was renamed from `DEPLOY_KEY` to `DEPLOY_SSH_KEY` on 2026-10-13), and the restore test passed on 2026-10-14. Two more were done in the documentation migration on 2026-10-13: `BWS_SERVER_URL` is in `.env.example` and every script that calls `bws` uses it, and the secret names in `.env.example` and [data/configuration.yaml](../../data/configuration.yaml) match what the scripts fetch.
 

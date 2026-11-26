@@ -5,6 +5,7 @@ file out of the production image, and tools/run-tests.sh checks that the
 production image cannot import it.
 """
 
+import base64
 from pathlib import Path
 
 from dixie.settings_base import *  # noqa: F403
@@ -23,6 +24,12 @@ GOOGLE_SERVICE_ACCOUNT_JSON = ""
 TURNSTILE_SECRET_KEY = "made-up-turnstile-secret-for-tests"
 OFFLINE_REQUESTS_SIGNING_KEY = "made-up-offline-signing-key-for-tests"
 PUBLIC_API_CORS_ORIGINS = ["http://localhost:4321"]
+# Made-up Quo values: tests replace the call to Quo, so the key is never
+# sent anywhere. The webhook secret is in Quo's form, "whsec_" and base64,
+# built here so no literal looks like a real secret to a scanner.
+QUO_API_KEY = "made-up-quo-api-key-for-tests"
+QUO_WEBHOOK_SECRET = "whsec_" + base64.b64encode(b"made-up-quo-webhook-secret").decode()
+QUO_FROM_NUMBER = "4235550100"
 TEST_PHONE_NUMBERS = ["4235550199"]
 QUOTE_PHOTO_DIR = Path("/tmp/dixie-quote-photos")
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]

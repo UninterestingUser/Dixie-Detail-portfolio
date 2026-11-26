@@ -3,7 +3,7 @@ from django.urls import path
 
 from . import (
     approval_views, appointment_views, calendar_views, catalog_views, location_views, pricebook_views, request_views, review_views, schedule_views, site_review_views,
-    scheduling_views, sign_in_views, staff_views, views,
+    scheduling_views, sign_in_views, staff_views, text_views, views,
 )
 
 urlpatterns = [
@@ -23,6 +23,11 @@ urlpatterns = [
     path("customers/<int:customer_pk>/addresses/new/", location_views.address_form, name="address-new"),
     path("addresses/<int:pk>/edit/", location_views.address_form, name="address-edit"),
     path("settings/location/", location_views.location_settings, name="location-settings"),
+    path("settings/texts/", text_views.texts_settings, name="texts-settings"),
+    path("settings/texts/templates/", text_views.text_templates, name="text-templates"),
+    path("settings/texts/templates/<slug:key>/", text_views.text_template, name="text-template"),
+    path("texts/<int:pk>/resend/", text_views.message_resend, name="message-resend"),
+    path("texts/<int:pk>/done/", text_views.message_handled, name="message-handled"),
     path("sales-tax/", location_views.sales_tax, name="sales-tax"),
     path("sales-tax/rates/<int:pk>/approve/", location_views.rate_approve, name="rate-approve"),
     path("sales-tax/rates/<int:pk>/reject/", location_views.rate_reject, name="rate-reject"),

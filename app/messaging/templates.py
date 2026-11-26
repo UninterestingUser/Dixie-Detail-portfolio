@@ -1,0 +1,214 @@
+"""The text templates (text-messages.md, decision 0133).
+
+The wording is the owner's to edit in the control app (Account, Texts,
+Templates) and is kept in MessageTemplate, with its change history. The
+rules the wording can't change are in data/message-templates.yaml: the
+consent a text needs, whether it waits out quiet hours, the placeholders it
+may use and whether it must keep the STOP line. A template with no saved
+wording uses the file's text, which a migration copied in to start.
+
+check_wording refuses wording that breaks the rules, on the edit screen and
+in the tests.
+"""
+
+import string
+from dataclasses import dataclass
+from decimal import Decimal
+from functools import lru_cache
+
+import yaml
+from django.conf import settings
+from django.utils import timezone
+
+PREFIX = "Dixie Detail:"
+STOP_LINE = "Reply STOP to opt out."
+# Carriers split a text longer than 160 characters into parts; every
+# template stays within two parts with the long sample details below.
+LONGEST = 320
+# Long but realistic details, for the preview and the length check.
+SAMPLE = {
+    "service": "Monthly Maintenance", "day_and_date": "Wednesday, September 30", "arrival": "8:30 AM",
+    "street": "12345 Long Example Mountain Road", "total": "$1,234.56", "business_phone": "(423) 380-9120",
+    "staff_first_name": "Jordan", "eta": "8:25 AM", "payment_link": "https://pay.example.com/abcdefghij",
+    "first_name": "Alexandra", "review_link": "https://g.page/r/example0000000/review",
+}
+
+
+class TemplateError(ValueError):
+    """A template is missing, unwritten, or uses a placeholder it may not."""
+
+
+@dataclass(frozen=True)
+class Rules:
+    """What the data file fixes for one template."""
+
+    key: str
+    consent: str
+    waits_for_quiet_hours: bool
+    placeholders: frozenset
+    stop_line: bool
+    sent: str
+    default_text: str
+
+    @property
+    def needs_consent(self):
+        return self.consent != "none"
+
+
+@dataclass(frozen=True)
+class Template:
+    rules: Rules
+    text: str
+
+    key = property(lambda self: self.rules.key)
+    consent = property(lambda self: self.rules.consent)
+    waits_for_quiet_hours = property(lambda self: self.rules.waits_for_quiet_hours)
+    needs_consent = property(lambda self: self.rules.needs_consent)
+
+    def placeholders(self):
+        return placeholders_in(self.text)
+
+    def render(self, **details):
+        missing = self.placeholders() - details.keys()
+        if missing:
+            raise TemplateError(f"{self.key} needs {', '.join(sorted(missing))}")
+        return " ".join(self.text.format(**details).split())
+
+
+def load(path=None):
+    return yaml.safe_load((path or settings.DATA_DIR / "message-templates.yaml").read_text())
+
+
+@lru_cache
+def all_rules():
+    """{key: Rules} for every template in the data file, in its order."""
+    return {
+        entry["key"]: Rules(
+            key=entry["key"], consent=entry["consent"], waits_for_quiet_hours=entry["quiet_hours"] == "wait",
+            placeholders=frozenset(entry.get("placeholders") or ()), stop_line=bool(entry.get("stop_line")),
+            sent=entry.get("sent", ""), default_text=entry.get("text") or "",
+        )
+        for entry in load()["templates"]
+    }
+
+
+def rules_for(key):
+    try:
+        return all_rules()[key]
+    except KeyError:
+        raise TemplateError(f"There is no {key} text") from None
+
+
+def saved_text(key):
+    from .models import MessageTemplate
+
+    return MessageTemplate.objects.filter(key=key).values_list("text", flat=True).first() or ""
+
+
+def get(key):
+    """The template as it is now: the saved wording, or the file's."""
+    rules = rules_for(key)
+    text = saved_text(key) or rules.default_text
+    if not text:
+        raise TemplateError(f"No wording for the {key} text yet")
+    return Template(rules, text)
+
+
+def all_templates():
+    """{key: Template} for every template with wording."""
+    found = {}
+    for key in all_rules():
+        try:
+            found[key] = get(key)
+        except TemplateError:
+            continue
+    return found
+
+
+def placeholders_in(text):
+    """The names in braces in text. Raises ValueError for a stray brace."""
+    return {name for _, name, _, _ in string.Formatter().parse(text) if name is not None}
+
+
+def check_wording(key, text):
+    """The reasons the wording can't be saved for this text, or []."""
+    rules = rules_for(key)
+    text = " ".join((text or "").split())
+    problems = []
+    if not text.startswith(PREFIX + " "):
+        problems.append(f'Start with "{PREFIX}", then a space.')
+    try:
+        fields = [(name, conversion, spec) for _, name, spec, conversion in string.Formatter().parse(text) if name is not None]
+    except ValueError:
+        return problems + ["A brace is unmatched. Placeholders are written in braces, such as {service}."]
+    used = {name for name, _, _ in fields}
+    if any(conversion or spec or not name.isidentifier() for name, conversion, spec in fields):
+        problems.append("A placeholder is a name in braces, such as {service}, with nothing else inside.")
+    wrong = {name for name in used if name.isidentifier()} - rules.placeholders
+    if wrong:
+        allowed = ", ".join("{" + name + "}" for name in sorted(rules.placeholders))
+        problems.append(f"{', '.join('{' + name + '}' for name in sorted(wrong))} can't be used here. This text can use {allowed}.")
+    if rules.stop_line and not text.endswith(STOP_LINE):
+        problems.append(f'This text must end with "{STOP_LINE}"')
+    if not problems:
+        length = len(Template(rules, text).render(**SAMPLE))
+        if length > LONGEST:
+            problems.append(f"With long details this is {length} characters; keep it to {LONGEST}, two text parts.")
+    return problems
+
+
+def preview(key, text):
+    """The wording with the sample details, or None when it can't be shown."""
+    try:
+        return Template(rules_for(key), " ".join(text.split())).render(**SAMPLE)
+    except (ValueError, KeyError, IndexError):
+        return None
+
+
+@lru_cache
+def quo_words():
+    """(opt-out words, opt-in words) Quo acts on by itself."""
+    replies = load()["quo_automatic_replies"]
+    return frozenset(replies["opt_out_words"]), frozenset(replies["opt_in_words"])
+
+
+@lru_cache
+def business_phone():
+    """The business number as data/business.yaml writes it, "(423) 380-9120"."""
+    return yaml.safe_load((settings.DATA_DIR / "business.yaml").read_text())["phone"]["number"]
+
+
+def money(amount):
+    return f"${Decimal(amount):,.2f}"
+
+
+def service_name(appointment):
+    """The job's main service: the quote's, or its first service line's."""
+    if appointment.quote_id and appointment.quote.service_id:
+        return appointment.quote.service.name
+    line = appointment.lines.filter(kind="service").order_by("position").first()
+    return line.description if line else "detail"
+
+
+def estimate_total(appointment):
+    """The job's total with its sales tax, as the booking showed it."""
+    from billing.tax import tax_line_for_appointment
+
+    total = appointment.total_before_tax
+    tax = tax_line_for_appointment(appointment)
+    return total + tax.sales_tax if tax else total
+
+
+def booking_details(appointment):
+    """The details every booking text may use. The address is the street
+    only: no city, ZIP or unit, so a text never carries a full address."""
+    local = timezone.localtime(appointment.scheduled_start)
+    address = appointment.service_address
+    return {
+        "service": service_name(appointment),
+        "day_and_date": f"{local:%A, %B} {local.day}",
+        "arrival": f"{local:%-I:%M %p}",
+        "street": address.line1 if address else "the address on your booking",
+        "total": money(estimate_total(appointment)),
+        "business_phone": business_phone(),
+    }

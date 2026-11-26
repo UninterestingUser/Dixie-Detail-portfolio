@@ -306,6 +306,11 @@ def book_request(quote, customer, vehicle, start, *, address=None, user=None, ma
     )
     if reasons:
         log_override(appointment, reasons, override_reason, user)
+    # Booked in the control app: the booking confirmation, if the customer
+    # agreed to texts (messaging.outbox checks).
+    from messaging import booking_texts
+
+    booking_texts.booking_confirmation(appointment)
     return appointment
 
 
@@ -644,6 +649,10 @@ def remove(appointment, later=False):
     quote_ids = set(Appointment.history.filter(id__in=ids, quote__isnull=False).values_list("quote_id", flat=True))
     series = appointment.series
     reopen_requests(ids)
+    # Texts still queued for them are never sent; sent ones stay in the log.
+    from messaging import booking_texts
+
+    booking_texts.removed(ids)
     MatchFlag.objects.filter(appointment_id__in=ids).delete()
     Appointment.objects.filter(pk__in=ids).delete()
     # Deleting adds a last history record; remove it with the rest.

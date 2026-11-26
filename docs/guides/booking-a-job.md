@@ -4,9 +4,9 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-11-25
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
@@ -30,6 +30,8 @@ Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the 
 3. **What:** pick the service. The vehicle class and size come from the vehicle; change them if they are wrong. For Full Detail and Interior Only, the condition level appears, with Level 1 picked; change it if the vehicle needs more. Level 3 is priced by hand: type your price before tax for the whole job, add-ons included, and the time on site in steps of 15 minutes, setup and breakdown included. The Level 2 price shows below for reference, and your price is kept as the job's quote. No other service has a condition level. Tick any add-ons: each goes only with some services, and Headlight Restoration is an add-on too (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)). Leave the crew as the service's default (one person, or two for Monthly Maintenance) unless you know otherwise.
 4. The **Price** box updates as you change anything: each line, the total before tax, the **service time** for the crew and the **time on site** with setup and breakdown. "Full day: consider a second person" appears for 8 or more hours on site for one person. Sales tax is added once the service address is picked.
 5. Tap **Book**. The job opens with the default staff assigned ("Assigned Kris Grassman, the default staff."), whoever else qualifies. Change the crew on the job if someone else is going, or add the second person to a two-person job, as in [assigning-staff.md](assigning-staff.md). A warning appears if the job overlaps another that day.
+
+A job you book is confirmed, and the customer is texted a booking confirmation if they agreed to texts: one for a whole maintenance series. The job's **Texts** section shows whether it went, or why not ([../reference/text-messages.md](../reference/text-messages.md)).
 
 ## Book off hours
 
@@ -68,6 +70,8 @@ Open the job and tap **Change job**.
 - **Date, time, vehicle, address or notes:** change them and tap **Save**. The price stays as booked. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking; tap **Save** to save it with the reason. A job listed after a scheduling settings change is marked rescheduled when you move it.
 - **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price and says the job will be re-priced. Give a reason, such as "Customer added seat extraction", and tap **Save**. The reason is kept in the job's **Changes** list. Completed and canceled jobs keep their prices; use the final price instead.
 
+- **Texting the customer:** a new date, time, services or address texts the customer a change notice, if they agreed to texts. Tick **Don't text the customer about this change** first if you have already told them, or the change is only a correction. Notes and the vehicle never send a text.
+
 ## Mark it completed
 
 Under **Status**, tap **Mark completed**, or **Mark booked** to undo it.
@@ -77,6 +81,7 @@ Under **Status**, tap **Mark completed**, or **Mark booked** to undo it.
 Only a manager can cancel a job. Open the booked job and tap **Cancel job**. A popup asks what happened:
 
 - **Customer canceled** or **Dixie Detail canceled:** the job is marked canceled at once. It leaves every schedule view, and its time is free again for the website and for you. The job keeps its record: the job page and the customer's page say who canceled, when, who pressed the button, and how much notice was given, such as "2 days, 3 hours' notice". The customer's page lists it under **Canceled jobs**, below the appointments. A canceled job stays canceled; book a new job if it is back on.
+- Either way the customer is texted a cancellation notice, if they agreed to texts; canceling a series visit with the ones after it sends one text for them all.
 - **Created by mistake:** asks once more, "Remove this job for good? This can't be undone." **Remove for good** deletes the job with its lines, staff, flags and change history, as if it never existed. A job booked from a website request sends the request back to the "needs you" list, a quote request with its price, to book again. A job with a payment recorded can't be removed; the message says so, and you can cancel it instead.
 - **Keep the job** closes the popup without changing anything.
 

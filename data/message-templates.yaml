@@ -1,46 +1,105 @@
 meta:
   title: Text message templates
-  summary: Seed wording for each automated text, the consent each one requires, and the automatic STOP, HELP and START replies.
-  updated: 2026-11-21
-  status: planned
+  summary: The starting wording of each automated text, the rules the owner's edits can't change, and what Quo answers by itself to STOP and START.
+  updated: 2026-11-25
+  status: current
   explained_in: docs/reference/text-messages.md
-  note: Seed wording for Phase 4. The owner edits live templates in the control app. Every message starts with "Dixie Detail:". Placeholders are in braces. Every text is about a booked job and needs appointment-text consent, the one consent collected (decision 0108); there are no promotional texts.
+  note: >-
+    The starting wording, and the rules the wording can't change. The owner edits each text in the
+    control app (Account, Texts, Templates), where it is kept in the database with its change history;
+    a migration copied this wording in, and a template with no saved wording uses the text here.
+    consent, quiet_hours, placeholders and stop_line are fixed here, changed only by a pull request:
+    consent is "appointment" (the one consent collected, decision 0108) or "none" for a reply to a
+    customer's own HELP; quiet_hours is "wait" for a text the system sends by itself, which waits until
+    quiet hours end, or "send" for a text someone triggers or a reply, which goes at once; placeholders
+    are the only braces the text may use; stop_line true means the text must keep "Reply STOP to opt
+    out." Every text starts with "Dixie Detail:" and stays within two text parts. The control app
+    refuses wording that breaks any of these, and so do the tests. Templates with text null are written
+    when their step is built.
 
 templates:
-  - key: booking_confirmation
-    consent: appointment
-    sent: Immediately after booking
-    text: "Dixie Detail: Your {service} is booked for {date} at {arrival_time} at {address}. Reply here with questions. Reply STOP to opt out, HELP for help."
   - key: confirmation_request
+    stop_line: true
+    placeholders: [service, day_and_date, arrival, business_phone]
     consent: appointment
-    sent: Queued at booking for a new customer's website booking with text consent (decision 0112); sent by Phase 4's sender. A reply of YES, Y or CONFIRM confirms the job.
-    text: "Dixie Detail: Please confirm your {service} on {day_and_date} at {time}. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to opt out."
+    quiet_hours: wait
+    sent: At booking, for a new customer's website booking with text consent (decision 0112). A reply of YES, Y or CONFIRM confirms the job.
+    text: "Dixie Detail: Please confirm your {service} on {day_and_date} at {arrival}. Reply YES to confirm, or call or text {business_phone} to change it. Reply STOP to opt out."
+  - key: booking_confirmation
+    stop_line: true
+    placeholders: [service, day_and_date, arrival, street, total, business_phone]
+    consent: appointment
+    quiet_hours: wait
+    sent: At booking for a known customer's website booking, after a new customer replies YES, and for a booking made in the control app
+    text: "Dixie Detail: Your {service} is booked for {day_and_date}, arriving at {arrival}, at {street}. Estimate {total}. Reply here with questions. Reply STOP to opt out."
+  - key: change_notice
+    placeholders: [service, day_and_date, arrival, street, total, business_phone]
+    consent: appointment
+    quiet_hours: wait
+    sent: When the date, time, services or address of a booked job change in the control app, unless "Don't text the customer about this change" is ticked
+    text: "Dixie Detail: Your appointment has changed. It is now a {service} on {day_and_date}, arriving at {arrival}, at {street}. Estimate {total}. Questions? Call or text {business_phone}."
+  - key: cancellation_notice
+    placeholders: [service, day_and_date, business_phone]
+    consent: appointment
+    quiet_hours: wait
+    sent: When a job is canceled as "Customer canceled" or "Dixie Detail canceled". Nothing for "Created by mistake".
+    text: "Dixie Detail: Your {service} on {day_and_date} is canceled. To book again, call or text {business_phone} or visit dixiedetail.com."
+  - key: cancellation_notice_series
+    placeholders: [service, day_and_date, business_phone]
+    consent: appointment
+    quiet_hours: wait
+    sent: Instead of the cancellation notice, when a series visit is canceled with the visits after it. One text for them all.
+    text: "Dixie Detail: Your {service} on {day_and_date} and the visits after it are canceled. To book again, call or text {business_phone} or visit dixiedetail.com."
+  - key: help_reply
+    placeholders: [business_phone]
+    consent: none
+    quiet_hours: send
+    sent: In answer to HELP. Quo doesn't answer HELP by itself. The wording is the Text Message Terms' "How to get help".
+    text: "Dixie Detail: For help, call or text {business_phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
   - key: reminder
+    stop_line: true
+    placeholders: [service, day_and_date, arrival, street, business_phone]
     consent: appointment
-    sent: The day before the job
-    text: "Dixie Detail: Reminder, we arrive tomorrow at {arrival_time} for your detail. Please have water and power available near the vehicle. Reply STOP to opt out."
+    quiet_hours: wait
+    sent: The day before the job (a later step of Phase 4)
+    text: "Dixie Detail: Reminder, we arrive tomorrow at {arrival} for your {service}. Please have water and power available near the vehicle. Reply STOP to opt out."
   - key: on_my_way
+    placeholders: [staff_first_name, eta, business_phone]
     consent: appointment
-    sent: One tap from the time-to-leave alert
-    text: "Dixie Detail: {staff_first_name} is on the way and should arrive around {eta}. Reply STOP to opt out."
+    quiet_hours: send
+    sent: One tap from the time-to-leave alert (a later step of Phase 4)
+    text: "Dixie Detail: {staff_first_name} is on the way and should arrive around {eta}."
   - key: payment_link
+    placeholders: [total, payment_link, business_phone]
     consent: appointment
-    sent: At completion
-    text: "Dixie Detail: Your detail is complete. Total due is {total}. Pay here: {payment_link} Thank you! Reply STOP to opt out."
+    quiet_hours: send
+    sent: At completion (a later step of Phase 4)
+    text: "Dixie Detail: Your detail is complete. Total due is {total}. Pay here: {payment_link} Thank you!"
   - key: receipt
+    placeholders: [total, business_phone]
     consent: appointment
-    sent: When payment is recorded
-    text: null   # wording to be written in Phase 4
+    quiet_hours: send
+    sent: When payment is recorded (a later step of Phase 4)
+    text: null
   - key: review_request
-    consent: appointment      # covered by appointment-text consent since 2026-11-18 (decision 0108); sent once per job
-    sent: Once, after a paid job
-    text: "Dixie Detail: Thanks for choosing us, {first_name}. If you were happy with your detail, a quick Google review helps a lot: {review_link} Reply STOP to opt out."
-  - key: updated_estimate
+    placeholders: [first_name, review_link, business_phone]
     consent: appointment
-    sent: Optional, when a pricebook change alters a booked job's price
-    text: null   # wording to be written in Phase 4, when texts are built
+    quiet_hours: wait
+    sent: Once, after a paid job (a later step of Phase 4)
+    text: "Dixie Detail: Thanks for choosing us, {first_name}. If you were happy with your detail, a quick Google review helps a lot: {review_link}"
+  - key: updated_estimate
+    placeholders: [service, day_and_date, total, business_phone]
+    consent: appointment
+    quiet_hours: wait
+    sent: Optional, when a pricebook change alters a booked job's price (a later step of Phase 4)
+    text: null
 
-automatic_replies:
-  STOP: "Dixie Detail: You are unsubscribed and will receive no more texts from us. Reply START to resubscribe."
-  HELP: "Dixie Detail: For help, call or text (423) 380-9120 or email {business_email}. Message and data rates may apply. Reply STOP to opt out."
-  START: "Dixie Detail: You are resubscribed to appointment texts. Message frequency varies. Message and data rates may apply. Reply STOP to opt out, HELP for help."
+# Quo answers these words by itself, from its own wording, and the app sends
+# nothing back (support.quo.com, "Opt-out", read 2026-11-25). The app records
+# the consent change. Only a message of the single word counts.
+quo_automatic_replies:
+  opt_out_words: [STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT]
+  opt_in_words: [START, UNSTOP]
+  opt_out_reply: "You have successfully been unsubscribed. You will not receive any more messages from this number. Reply START to resubscribe."
+  opt_in_reply: "You have successfully been re-subscribed to messages from this number. Reply HELP for help. Reply STOP to unsubscribe. Msg&Data Rates May Apply."
+  help: Not answered by Quo; the app sends help_reply.

@@ -158,10 +158,28 @@ settings:
     phase: 3
   - name: TEST_PHONE_NUMBERS
     example: "4235550199"
-    purpose: Mobile numbers whose website bookings and requests are marked test records; api_smoke_test books from the first
+    purpose: Mobile numbers whose website bookings and requests are marked test records; api_smoke_test books from the first. In TEXTS_MODE test, the only numbers that get texts
     format: 10-digit numbers separated by commas
-    used_by: app container
+    used_by: app, public and calendar-worker containers
     phase: 3
+  - name: TEXTS_MODE
+    example: test
+    purpose: Which texts go (decision 0133). off sends nothing; test sends only to TEST_PHONE_NUMBERS; live sends to every customer who passes the checks. The control app shows it on the Texts screen, and a banner whenever it isn't live
+    format: off, test or live; empty for test. Anything else stops the app from starting
+    used_by: app, public and calendar-worker containers
+    phase: 4
+  - name: TEXTS_QUIET_START, TEXTS_QUIET_END
+    example: "20:00"
+    purpose: Quiet hours, Eastern. Texts the system sends by itself wait from the start until the end; texts someone triggers, and the HELP reply, go at once
+    format: HH:MM, 24-hour; empty for 20:00 and 08:00
+    used_by: app, public and calendar-worker containers
+    phase: 4
+  - name: QUO_FROM_NUMBER
+    example: "4235550100"
+    purpose: The business number in Quo, which every automated text is sent from. The worker looks up its Quo ID (PN…) once, as Quo's API sends from an ID, not a number
+    format: 10 digits; empty means nothing is sent and queued texts wait. Anything else stops the app from starting
+    used_by: app, public and calendar-worker containers
+    phase: 4
   - name: API_SMOKE_TEST_PLACE_ID
     purpose: The Google place ID of a public place in the service area where api_smoke_test books its test job; never a customer's address
     used_by: python manage.py api_smoke_test
@@ -198,8 +216,6 @@ website_build_settings:
     note: Node 24 LTS (decision 0121); the build log names the version used
   - name: PUBLIC_OFFLINE_BASE, PUBLIC_TURNSTILE_SCRIPT, PUBLIC_PLACES_ENDPOINT
     purpose: Left unset on Cloudflare; the test build points them at local fakes (site/tests/build-for-tests.mjs)
-  - name: QUO_PHONE_NUMBER
-    phase: 4
   - name: BTCPAY_URL
     phase: 7
   - name: BTCPAY_STORE_ID
@@ -315,8 +331,14 @@ secrets:
     note: Optional; until it exists no rebuild is asked for
     phase: 3
   - name: QUO_API_KEY
+    purpose: The Quo API key, created by the owner in Quo's Workspace Settings, API; sends the texts (decision 0133)
+    used_by: ops/stack-start.sh (calendar-worker container only, as the file named by QUO_API_KEY_FILE, in memory)
+    note: Optional for the stack to start; until it exists queued texts wait, and after 30 minutes go on "needs you"
     phase: 4
   - name: QUO_WEBHOOK_SECRET
+    purpose: The signing secret (whsec_…) Quo returns when the webhook is created through its API; checks every webhook delivery (decision 0133)
+    used_by: ops/stack-start.sh (public container only, as the file named by QUO_WEBHOOK_SECRET_FILE, in memory)
+    note: Optional for the stack to start; until it exists every webhook is refused, so Quo retries for about 27 hours
     phase: 4
   - name: STRIPE_SECRET_KEY
     phase: 4
@@ -396,6 +418,8 @@ development:
       where: made-up values in app/dixie/settings_dev.py; the tests replace Cloudflare's siteverify call, and sign offline requests with the made-up key
     - name: TEST_PHONE_NUMBERS and PUBLIC_API_CORS_ORIGINS
       where: a made-up 555 number and the website's local development address in app/dixie/settings_dev.py
+    - name: QUO_API_KEY, QUO_WEBHOOK_SECRET and QUO_FROM_NUMBER
+      where: made-up values in app/dixie/settings_dev.py; the tests replace the call to Quo (messaging.testing.FakeQuo) and sign webhooks with the made-up secret
 
 stored_on_server:
   - name: bws-token

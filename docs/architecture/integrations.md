@@ -4,9 +4,9 @@ summary: Every outside service the system uses or will use, what it does for the
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-11-25
 tags: [integrations, services]
-related: [data/integrations.yaml, data/configuration.yaml, docs/overview/running-costs.md]
+related: [docs/decisions/0133-texting-through-quo.md, data/integrations.yaml, data/configuration.yaml, docs/overview/running-costs.md]
 ---
 
 # Outside services and integrations
@@ -40,7 +40,7 @@ Every outside service connects to the core app, never straight to the database. 
 
 ## Connected in later phases
 
-- **Quo, formerly OpenPhone (Phases 4 and 5).** One business number for calls, the owner's own texts and the automated texts, with an Android app. The core app sends through Quo's API and receives replies by webhook. The account is open on a new number on the Starter plan, which includes the API and webhooks. Carrier registration can start now that the booking form with its consent checkbox is on the staging site; the port of (423) 380-9120 waits for its approval. See [../reference/text-messages.md](../reference/text-messages.md).
+- **Quo, formerly OpenPhone (Phases 4 and 5).** One business number for calls, the owner's own texts and the automated texts, with an Android app. Built in Phase 4, Step 1 ([decision 0133](../decisions/0133-texting-through-quo.md)): the calendar worker sends each queued text through Quo's API, version 2026-03-30, with the key `QUO_API_KEY`, and Quo's webhook brings replies and delivery updates to the public API at `/api/public/v1/webhooks/quo`, signed with `QUO_WEBHOOK_SECRET`. `TEXTS_MODE` stays `test` until carrier registration is approved and the business number is ported. The account is open on a new number on the Starter plan, which includes the API and webhooks. Carrier registration can start now that the booking form with its consent checkbox is on the staging site; the port of (423) 380-9120 waits for its approval. See [../reference/text-messages.md](../reference/text-messages.md).
 - **Stripe (Phase 4).** Card payment links, Cash App Pay inside those links, and Tap to Pay on the Pixel through the Stripe Dashboard app. Links report back by webhook; Tap to Pay payments are matched by amount and time, then confirmed with one tap. See [../reference/payments.md](../reference/payments.md).
 - **GnuCash (Phase 6).** The owner's books, fed by a CSV export the owner imports. See [../reference/bookkeeping-gnucash.md](../reference/bookkeeping-gnucash.md).
 - **BTCPay Server (Phase 7).** Self-hosted Bitcoin invoices on the home server; the Lightning decision is made then.

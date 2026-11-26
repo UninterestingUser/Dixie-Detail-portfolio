@@ -84,6 +84,28 @@ TEST_PHONE_NUMBERS = env_list("TEST_PHONE_NUMBERS")
 # a public place in the service area that it books at.
 API_SMOKE_TEST_URL = os.environ.get("API_SMOKE_TEST_URL", "https://api.dixiedetail.com")
 API_SMOKE_TEST_PLACE_ID = os.environ.get("API_SMOKE_TEST_PLACE_ID", "")
+# Texts through Quo (docs/reference/text-messages.md, decision 0133).
+# TEXTS_MODE: "off" sends nothing, "test" sends only to TEST_PHONE_NUMBERS,
+# "live" sends to every customer who passes the other checks. Anything else
+# stops the app from starting. Quiet hours, Eastern, as HH:MM: texts the
+# system sends by itself wait from TEXTS_QUIET_START until TEXTS_QUIET_END.
+# QUO_FROM_NUMBER is the business number in Quo, 10 digits; empty means
+# nothing is sent and queued texts wait.
+TEXTS_MODES = ("off", "test", "live")
+TEXTS_MODE = os.environ.get("TEXTS_MODE", "").strip().lower() or "test"
+if TEXTS_MODE not in TEXTS_MODES:
+    raise ValueError(f"TEXTS_MODE must be off, test or live, not {TEXTS_MODE!r}")
+TEXTS_QUIET_START = os.environ.get("TEXTS_QUIET_START", "").strip() or "20:00"
+TEXTS_QUIET_END = os.environ.get("TEXTS_QUIET_END", "").strip() or "08:00"
+QUO_FROM_NUMBER = "".join(ch for ch in os.environ.get("QUO_FROM_NUMBER", "") if ch.isdigit())
+if QUO_FROM_NUMBER and len(QUO_FROM_NUMBER) != 10:
+    raise ValueError("QUO_FROM_NUMBER must be 10 digits, such as 4235550100")
+# Quo's secrets: dixie.settings reads them from their files. The API key is
+# mounted only in the calendar worker, which sends; the webhook secret only
+# in the public service, which takes Quo's webhooks. Empty: nothing is sent,
+# and every webhook is refused.
+QUO_API_KEY = ""
+QUO_WEBHOOK_SECRET = ""
 # Requests a visitor address may make per window, by kind (public-api.md).
 # Fixed here rather than in .env: changing them is a code review.
 PUBLIC_API_RATE_LIMITS = {
@@ -98,6 +120,8 @@ PUBLIC_API_RATE_LIMITS = {
     "photo": (60, 60),
     # Replayed offline requests all come from Cloudflare, and are signed.
     "offline": (600, 10),
+    # Quo's webhooks all come from Quo, and are signed (decision 0133).
+    "webhook": (600, 10),
 }
 # Secrets: dixie.settings reads them from their files. Empty means the
 # Turnstile check fails, so nothing is booked, and offline requests are

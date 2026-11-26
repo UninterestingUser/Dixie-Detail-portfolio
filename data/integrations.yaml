@@ -1,7 +1,7 @@
 meta:
   title: Outside services
   summary: Every outside service the system uses or will use, with its purpose, phase and status.
-  updated: 2026-11-22
+  updated: 2026-11-25
   status: current
   explained_in: docs/architecture/integrations.md
 
@@ -94,7 +94,7 @@ services:
   - name: Quo
     purpose: Calls, owner texts and automated texts
     phase: 3-5
-    status: Planned for Phase 4. Account open on a new number, Starter plan; carrier registration not yet submitted (the booking form with its consent checkbox is on the staging site, so it can start); business number not ported
+    status: Built in Phase 4, Step 1 (decision 0133). The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook; TEXTS_MODE stays test until carrier registration is approved and the business number is ported. Account open on a new number, Starter plan; carrier registration not yet submitted; business number not ported
   - name: Stripe
     purpose: Card payment links, Cash App Pay, Tap to Pay
     phase: 4

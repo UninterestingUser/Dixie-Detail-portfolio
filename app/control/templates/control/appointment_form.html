@@ -43,6 +43,12 @@
   {% endif %}
   {% include "control/_field.html" with field=form.notes %}
   {% if form.reason %}{% include "control/_field.html" with field=form.reason %}{% endif %}
+  {% if form.no_text %}
+  <div class="field">
+    <label>{{ form.no_text }} {{ form.no_text.label }}</label>
+    <p class="help">A change to the date, time, services or address texts the customer, if they agreed to texts.</p>
+  </div>
+  {% endif %}
   <div class="actions">
     <button type="submit" class="primary">{% if appointment %}Save{% else %}Book{% endif %}</button>
     <a class="button" href="{% if appointment %}{% url 'appointment' appointment.pk %}{% else %}{% url 'customer' customer.pk %}{% endif %}">Cancel</a>

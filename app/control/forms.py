@@ -153,6 +153,9 @@ class AppointmentForm(forms.Form):
     notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
     reason = forms.CharField(required=False, max_length=200, label="Reason for changing the services",
                              help_text="Needed when you change what a booked job is priced from.")
+    # Changing a booked job's date, time, services or address texts the
+    # customer a change notice unless this is ticked (decision 0133).
+    no_text = forms.BooleanField(required=False, label="Don't text the customer about this change")
     # A manager booking off hours gives a reason, shown only while the
     # choice breaks a scheduling rule (decisions 0056 and 0096).
     override_reason = forms.CharField(required=False, max_length=500, label="Reason for booking off hours",
@@ -205,7 +208,7 @@ class AppointmentForm(forms.Form):
             self.fields["service"].required = False
             self.fields["vehicle_class"].required = False
         else:
-            del self.fields["reason"]
+            del self.fields["reason"], self.fields["no_text"]
 
     def clean(self):
         cleaned = super().clean()

@@ -3,9 +3,11 @@
 A website booking from a number that quietly matches a customer with at
 least one completed job, and every booking made in the control app, is
 confirmed at once. Any other website booking holds its time but starts
-unconfirmed: with text consent, a confirmation request text is queued for
-Phase 4's sender and the job waits for a reply; without it, the job goes
-on "needs you" as "Call to confirm". A manager can mark any job confirmed.
+unconfirmed: with text consent, a confirmation request text is queued (the
+calendar worker sends it, messaging.outbox) and the job waits for a reply
+of YES (messaging.webhooks); without consent, or when the text can't be
+sent or delivered, the job goes on "needs you" as "Call to confirm". A
+manager can mark any job confirmed.
 
 The caps keep a stranger from filling the calendar with unconfirmed
 bookings: at most UNCONFIRMED_PER_NUMBER open unconfirmed bookings for one
@@ -16,25 +18,16 @@ new customer's number, and at most UNCONFIRMED_NEW_CUSTOMERS at once
 
 import datetime
 
-import yaml
-from django.conf import settings as django_settings
 from django.db import transaction
 from django.utils import timezone
 
 from .models import Appointment
 
-TEXT = (
-    "Dixie Detail: Please confirm your {service} on {day} at {time}. Reply YES to confirm, "
-    "or call or text {phone} to change it. Reply STOP to opt out."
-)
-# Phase 4: a reply that confirms the soonest unconfirmed job for its number,
-# in any case, with punctuation ignored (text-messages.md).
+# The confirmation request's wording is the confirmation_request template in
+# data/message-templates.yaml (messaging.templates).
+# A reply that confirms the soonest unconfirmed job for its number, in any
+# case, with punctuation ignored (text-messages.md, messaging.webhooks).
 CONFIRMING_REPLIES = {"YES", "Y", "CONFIRM"}
-
-
-def business_phone():
-    """The business number as data/business.yaml writes it, "(423) 380-9120"."""
-    return yaml.safe_load((django_settings.DATA_DIR / "business.yaml").read_text())["phone"]["number"]
 
 
 def is_known_customer(customer):
@@ -108,24 +101,40 @@ def confirm(appointment, how, user=None, note=""):
     return appointment
 
 
-def request_text(appointment, phone):
+def request_text(appointment):
     """The confirmation request text for a job, such as "… your Full Detail
     on Thursday, December 3 at 8:00 AM …"."""
-    local = timezone.localtime(appointment.scheduled_start)
-    service = appointment.quote.service.name if appointment.quote_id else "detail"
-    return TEXT.format(service=service, day=f"{local:%A, %B} {local.day}", time=f"{local:%-I:%M %p}", phone=phone)
+    from messaging import templates
+
+    return templates.get("confirmation_request").render(**templates.booking_details(appointment))
 
 
 def queue_request(appointment):
-    """Store the confirmation request text as a queued outgoing message for
-    Phase 4's sender. Nothing is sent now."""
+    """Queue the confirmation request text; the calendar worker sends it
+    (messaging.outbox)."""
+    from messaging import outbox
     from messaging.models import Message
 
-    return Message.objects.create(
-        customer=appointment.customer, appointment=appointment, direction=Message.Direction.OUTBOUND,
-        kind=Message.Kind.CONFIRMATION_REQUEST, phone=appointment.customer.mobile,
-        body=request_text(appointment, business_phone()), status=Message.Status.QUEUED,
-    )
+    return outbox.queue(Message.Kind.CONFIRMATION_REQUEST, customer=appointment.customer, appointment=appointment)
+
+
+@transaction.atomic
+def call_instead(appointment):
+    """The confirmation request couldn't reach the customer: the job goes on
+    "needs you" as "Call to confirm" at once (decision 0112, finding H1)."""
+    appointment.refresh_from_db()
+    if not appointment.is_unconfirmed or appointment.unconfirmed_reason == Appointment.UnconfirmedReason.CALL:
+        return False
+    appointment.unconfirmed_reason = Appointment.UnconfirmedReason.CALL
+    appointment._change_reason = "The confirmation text couldn't be sent: call to confirm"
+    appointment.save()
+    return True
+
+
+def soonest_for_number(phone, now=None):
+    """The soonest unconfirmed job, from now on, of a customer with this
+    mobile number, or None."""
+    return open_unconfirmed(now).filter(customer__mobile=phone).order_by("scheduled_start").first()
 
 
 def soon(hours, now=None):
