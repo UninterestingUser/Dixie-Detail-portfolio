@@ -229,6 +229,57 @@ class StopAndStartTests(WebhookTestCase):
         self.assertContains(page, "Text reply (STOP or START)")
 
 
+class StopOnNeedsYouTests(WebhookTestCase):
+    """A STOP stops texts and nothing else, and goes on "needs you": the
+    customer may mean "cancel my appointment" (decision 0139)."""
+
+    def setUp(self):
+        super().setUp()
+        self.job = self.unconfirmed()
+        self.customer = self.job.customer
+        self.owner = control_client("owner-stop")
+
+    def home(self):
+        return self.owner.get(reverse("schedule"))
+
+    def test_stop_lists_the_customer_their_next_appointment_and_quo(self):
+        message = self.reply("STOP")
+        self.assertIsNone(message.handled_at)
+        page = self.home()
+        self.assertContains(page, f"Customer replied STOP: {self.customer}")
+        start = timezone.localtime(self.job.scheduled_start)
+        self.assertContains(page, f"Replied STOP · next appointment {start:%a %b} {start.day}, {start:%-I:%M %p}")
+        self.assertContains(page, "nothing was canceled")
+        self.assertContains(page, "Open in Quo")
+        self.assertContains(page, reverse("appointment", args=[self.job.pk]))
+
+    def test_nothing_is_canceled(self):
+        self.reply("STOP")
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, Appointment.Status.BOOKED)
+
+    def test_another_opt_out_word_is_listed_with_that_word(self):
+        self.reply("Quit")
+        self.assertContains(self.home(), "Customer replied STOP")
+        self.assertContains(self.home(), "Replied QUIT")
+
+    def test_a_customer_with_no_appointment_and_an_unknown_number(self):
+        self.job.delete()
+        self.reply("STOP")
+        self.assertContains(self.home(), "Replied STOP · no appointment booked")
+        self.reply("STOP", phone="4235550166")
+        self.assertContains(self.home(), "Customer replied STOP: unknown number (423) 555-0166")
+
+    def test_done_takes_it_off(self):
+        message = self.reply("STOP")
+        self.owner.post(reverse("message-handled", args=[message.pk]))
+        self.assertNotContains(self.home(), "Customer replied STOP")
+
+    def test_start_is_not_listed(self):
+        self.reply("START")
+        self.assertNotContains(self.home(), "Customer replied")
+
+
 class HelpTests(WebhookTestCase):
     def test_help_gets_the_help_text_at_once(self):
         self.unconfirmed()
@@ -270,7 +321,7 @@ class YesTests(WebhookTestCase):
         confirmation_text = Message.objects.get(kind=Message.Kind.BOOKING_CONFIRMATION)
         self.assertEqual(confirmation_text.appointment, job)
         self.assertIn("is booked for", confirmation_text.body)
-        self.assertTrue(confirmation_text.body.endswith("Reply STOP to opt out."))
+        self.assertTrue(confirmation_text.body.endswith("Reply STOP to stop texts."))
 
     def test_each_confirming_word_any_case_punctuation_ignored(self):
         for number, word in enumerate(["y", "Y.", "CONFIRM", "confirm!!", " yes "]):
