@@ -4,9 +4,9 @@ summary: The automated texts and how they are sent (mode, consent, STOP, quiet h
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-25
+updated: 2026-11-26
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -90,7 +90,7 @@ Every outgoing text is first a queued message in the database (the outbox), writ
 
 Quo has no way to tell a send it has seen before, so the worker never simply repeats one: it records each attempt before calling Quo, and after a timeout or a server error it asks Quo whether a text with the same words went to the number since the attempt, and records it as sent if so. Quo allows 10 calls a second; a rate-limited send is tried twice more at once, then waits, 30 seconds doubling up to 15 minutes, for 8 tries in all, and then fails. A text Quo refuses fails with Quo's reason, such as "A2P 10DLC registration not approved". Quo's webhook then reports each text delivered, failed or undelivered.
 
-A text that failed or wasn't sent has **Resend** on the job's page. A text still queued 30 minutes after it was due, quiet hours not counted, goes on "needs you": usually the calendar worker is stopped, or the Quo key is missing or refused. Text bodies are customer data: they are kept in the database and shown in the control app, never written to a log or the repository. The setup is in [../operations/texting-through-quo.md](../operations/texting-through-quo.md).
+A text that failed or wasn't sent has **Resend** on the job's page. A text still queued 30 minutes after it was due, quiet hours not counted, goes on "needs you": usually the calendar worker is stopped, or the Quo key is missing or refused. The control app holds neither Quo secret, so the Texts screen shows what the services that hold them recorded: the calendar worker's check of the key every 15 minutes, and whether each webhook delivery's signature verified. A reading gone stale goes on "needs you" too ([decision 0135](../decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md)). Text bodies are customer data: they are kept in the database and shown in the control app, never written to a log or the repository. The setup is in [../operations/texting-through-quo.md](../operations/texting-through-quo.md).
 
 ## Replies from customers
 

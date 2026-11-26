@@ -165,3 +165,30 @@ class WebhookDelivery(models.Model):
 
     def __str__(self):
         return self.webhook_id
+
+
+class QuoStatus(models.Model):
+    """What the services that hold the Quo secrets last saw, for the control
+    app, which holds neither (decision 0135). One row. The calendar worker
+    writes the sending fields, the public service the webhook fields, each
+    with an update of its own fields only. Never a secret, part of one, a
+    number or a text's words: only times, yes or no, and Quo's short reason."""
+
+    # The calendar worker, which holds QUO_API_KEY: at its start and every
+    # 15 minutes it looks up the from number in Quo, a read that sends nothing.
+    has_key = models.BooleanField(default=False)
+    sending_checked_at = models.DateTimeField(null=True, blank=True)
+    sending_ok = models.BooleanField(default=False)
+    sending_error = models.CharField(max_length=200, blank=True)
+    sending_ok_at = models.DateTimeField(null=True, blank=True)
+    # The public service, which holds QUO_WEBHOOK_SECRET: each webhook it
+    # receives, whether its signature verified. Never the body.
+    webhook_verified_at = models.DateTimeField(null=True, blank=True)
+    webhook_failed_at = models.DateTimeField(null=True, blank=True)
+    webhook_failure = models.CharField(max_length=60, blank=True)
+
+    class Meta:
+        verbose_name_plural = "Quo status"
+
+    def __str__(self):
+        return "Quo status"

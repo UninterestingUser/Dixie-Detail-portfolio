@@ -88,8 +88,11 @@ for _ in $(seq 60); do ready && break; sleep 0.5; done
 ready || { "$engine" logs "$db" >&2; echo "run-tests: PostgreSQL did not start" >&2; exit 1; }
 
 echo "run-tests: running pytest"
+# compose.yaml too, so a test can check which secrets each service gets
+# (messaging/test_status.py).
 "$engine" run --rm --network "container:$db" --security-opt label=disable \
-	-v "$repo/app:/srv/app:ro" -v "$repo/data:/srv/data:ro" dixie-app-test:local python -m pytest "$@"
+	-v "$repo/app:/srv/app:ro" -v "$repo/data:/srv/data:ro" \
+	-v "$repo/compose.yaml:/srv/compose.yaml:ro" dixie-app-test:local python -m pytest "$@"
 
 echo "run-tests: checking the production image leaves out the development settings"
 "$engine" build -q -t dixie-app:test-check "$repo/app" >/dev/null

@@ -6,7 +6,10 @@ a decision, newest first, with a count (decision 0107):
   and 0133), with call and text links and "Mark confirmed";
 - a customer's reply that the system doesn't act on, with the text and a
   link to the conversation in the Quo app, and "Done" (decision 0133);
-- a text still queued 30 minutes after it was due (decision 0133);
+- a text still queued 30 minutes after it was due (decision 0133), and
+  texting through Quo gone stale: sending not checked for 30 minutes or
+  refused, or no verified webhook delivery since a text sent 30 minutes ago
+  (messaging.status, decision 0135);
 - quote requests to price, offline requests to price and book, and booking
   requests: a website booking taken as a request because the number has a
   job that day or is past a confirmation cap (decision 0113);
@@ -33,7 +36,7 @@ from appointments.models import Appointment, MatchFlag
 from billing.models import TaxRate
 from calendars.models import CalendarFlag, SyncTask
 from core.fields import format_phone
-from messaging import outbox
+from messaging import outbox, status
 from messaging.models import Message
 from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
 
@@ -179,6 +182,8 @@ def items(user=None):
             reverse("appointment", args=[text.appointment_id]) if text.appointment_id else reverse("texts-settings"),
             text.appointment.is_test if text.appointment else False, appointment_id=text.appointment_id,
         ))
+    for problem in status.problems():
+        found.append(Item(problem.kind, problem.when, problem.title, problem.detail, reverse("texts-settings")))
     for rate in TaxRate.objects.filter(approved_at__isnull=True, rejected_at__isnull=True).select_related("jurisdiction"):
         found.append(Item("tax_rate", rate.found_at, f"New sales tax rate: {rate.jurisdiction}",
                           f"{rate.combined_rate}% from {rate.effective_from:%b %-d, %Y}", reverse("sales-tax")))

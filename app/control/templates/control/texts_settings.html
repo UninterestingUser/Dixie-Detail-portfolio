@@ -9,8 +9,8 @@
   {% if mode == "test" %}<dt>Test numbers</dt><dd>{{ test_numbers|join:", "|default:"None: nothing is sent" }}</dd>{% endif %}
   <dt>Quiet hours</dt><dd>{{ quiet_start|time:"g:i A" }} to {{ quiet_end|time:"g:i A" }}, Eastern{% if in_quiet_hours %} <span class="badge">Now</span>{% endif %}. Texts the system sends by itself wait until they end. On my way, payment links, receipts, Resend and the HELP reply go at once.</dd>
   <dt>From number</dt><dd>{{ from_number|default:"Not set (QUO_FROM_NUMBER)" }}</dd>
-  <dt>Sending</dt><dd>{% if can_send %}Ready{% else %}<span class="warn">Waiting: the Quo key or the from number is missing, so texts stay queued.</span>{% endif %}</dd>
-  <dt>Replies and delivery updates</dt><dd>{% if has_webhook_secret %}Taken from Quo's webhook{% else %}<span class="warn">Refused: the webhook secret is missing.</span>{% endif %}</dd>
+  <dt>Sending</dt><dd>{% if sending.ok %}{{ sending.text }}{% else %}<span class="warn">{{ sending.text }}</span>{% endif %}<br><span class="muted">As the calendar worker, which holds the Quo key, last checked it with Quo.</span></dd>
+  <dt>Taken from Quo's webhook</dt><dd>{% if webhook.ok %}{{ webhook.text }}{% else %}<span class="warn">{{ webhook.text }}</span>{% endif %}<br><span class="muted">Replies and delivery updates, as the public service, which holds the webhook secret, last saw them.</span></dd>
   <dt>Queued now</dt><dd>{{ queued }}{% if stuck %} <span class="warn">· {{ stuck }} waiting more than 30 minutes</span>{% endif %}</dd>
   <dt>Numbers that replied STOP</dt><dd>{{ opted_out }}</dd>
 </dl>

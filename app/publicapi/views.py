@@ -169,8 +169,10 @@ def quo_webhook(request):
     """Quo's webhooks (messaging.webhooks, decision 0133): POST only, signed
     with QUO_WEBHOOK_SECRET, rate-limited like the rest of the API. No
     Turnstile and no CORS: only Quo's servers call it, never a browser.
-    Anything unsigned is refused with 401 and never read further."""
-    from messaging import webhooks
+    Anything unsigned is refused with 401 and never read further. Whether
+    each signature verified, and when, goes to messaging.status for the
+    control app's Texts screen (decision 0135); never the body."""
+    from messaging import status, webhooks
 
     try:
         if request.method != "POST":
@@ -184,7 +186,9 @@ def quo_webhook(request):
             webhook_id = webhooks.verify(request.headers, body)
         except webhooks.SignatureError as error:
             log.warning("Quo webhook refused: %s", error)
+            status.webhook_refused(error)
             raise ApiError(401, "unsigned", "This needs a valid signature.") from error
+        status.webhook_verified()
         try:
             payload = webhooks.parse_payload(body)
         except (UnicodeDecodeError, ValueError) as error:

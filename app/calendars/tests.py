@@ -208,7 +208,11 @@ class QueueTests(SyncTestCase):
     def test_the_worker_runs_a_pass(self):
         self.book()
         out = io.StringIO()
-        call_command("calendar_worker", "--once", stdout=out)
+        # It also checks the Quo key (messaging.status): a fake Quo, never the network.
+        from messaging.testing import FakeQuo
+
+        with FakeQuo().patch():
+            call_command("calendar_worker", "--once", stdout=out)
         self.assertFalse(SyncTask.objects.exists())
         self.assertIn("Calendar round:", out.getvalue())
         self.assertIsNotNone(SyncState.get().worker_seen_at)
