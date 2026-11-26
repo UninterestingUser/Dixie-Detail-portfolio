@@ -11,7 +11,10 @@ stops it as the text's reason:
 3. Consent: the customer's latest appointment-text answer is yes. A reply
    to the customer's own HELP needs none.
 4. The text is still wanted: a confirmation request only while its job is
-   unconfirmed, a booking text only while its job is booked and ahead.
+   unconfirmed, a booking text only while its job is booked and ahead; a
+   reminder only on the evening before, for the job's time as queued; a
+   review request only for a completed job, with its switch and the
+   customer's 90 days (decision 0136).
 5. No duplicate: the same kind for the same job with the same details
    goes once.
 6. Quiet hours (TEXTS_QUIET_START to TEXTS_QUIET_END, Eastern): a text the
@@ -105,9 +108,13 @@ def ready_body(text):
     return {"body": body, "parts": counted.count, "encoding": counted.encoding}
 
 
-def queue(kind, *, customer, appointment=None, details=None, template_key=None, triggered=False, phone=None):
+def queue(kind, *, customer, appointment=None, details=None, template_key=None, triggered=False, phone=None,
+          schedule_key="", due=None, unconfirmed=False):
     """Queue one text of kind to the customer's mobile (or phone). Returns
-    the Message, or None when there is no number to text."""
+    the Message, or None when there is no number to text.
+
+    The scheduler gives schedule_key, which makes the text once per job
+    (decision 0136), and due, when it is free to go."""
     phone = phone or (customer.mobile if customer else "")
     if not phone:
         return None
@@ -115,10 +122,12 @@ def queue(kind, *, customer, appointment=None, details=None, template_key=None, 
     template = templates.get(key)
     details = details if details is not None else templates.booking_details(appointment)
     now = timezone.now()
-    due = now if triggered else first_due(now, template.waits_for_quiet_hours)
+    due = due or now
+    due = due if triggered else first_due(due, template.waits_for_quiet_hours)
     return Message.objects.create(
         direction=Message.Direction.OUTBOUND, kind=kind, customer=customer, appointment=appointment, phone=phone,
-        **ready_body(template.render(**details)), status=Message.Status.QUEUED, fingerprint=fingerprint(key, details),
+        **ready_body(template.render(unconfirmed=unconfirmed, **details)), status=Message.Status.QUEUED,
+        fingerprint=fingerprint(key, details), schedule_key=schedule_key,
         due_at=due, send_after=due if due > now else None, triggered=triggered,
     )
 
@@ -203,6 +212,14 @@ def still_wanted_reason(message, now):
             return "The job's time has passed."
     if kind == Message.Kind.CANCELLATION_NOTICE and job.status != Appointment.Status.CANCELED:
         return "The job is no longer canceled."
+    if kind == Message.Kind.REMINDER:
+        from . import scheduled
+
+        return scheduled.reminder_unwanted(message, job, now)
+    if kind == Message.Kind.REVIEW_REQUEST:
+        from . import scheduled
+
+        return scheduled.review_unwanted(message, job, now)
     return None
 
 

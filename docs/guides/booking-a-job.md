@@ -4,9 +4,9 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-25
+updated: 2026-11-26
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
@@ -32,6 +32,8 @@ Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the 
 5. Tap **Book**. The job opens with the default staff assigned ("Assigned Kris Grassman, the default staff."), whoever else qualifies. Change the crew on the job if someone else is going, or add the second person to a two-person job, as in [assigning-staff.md](assigning-staff.md). A warning appears if the job overlaps another that day.
 
 A job you book is confirmed, and the customer is texted a booking confirmation if they agreed to texts: one for a whole maintenance series. The job's **Texts** section shows whether it went, or why not ([../reference/text-messages.md](../reference/text-messages.md)).
+
+At 5 PM the evening before the job, the customer is texted a reminder with the arrival time, the street and the preparation notes for the job's services, unless the job was booked or moved after 5 PM that evening. It appears under the job's **Texts** like the others. To change what the notes say, see [Preparation notes and scheduled texts](#preparation-notes-and-scheduled-texts).
 
 ## Book off hours
 
@@ -75,6 +77,16 @@ Open the job and tap **Change job**.
 ## Mark it completed
 
 Under **Status**, tap **Mark completed**, or **Mark booked** to undo it.
+
+Two hours after you mark it completed, the customer is texted a request for a Google review, if they agreed to texts. It goes once per job, and not at all if the customer was asked in the last 90 days; one that would fall at night waits until 10 AM. Marking the job booked again stops it.
+
+**Don't ask for a review.** If a job went badly, or the customer shouldn't be asked, a manager turns on **Don't ask for a review** under the job's **Texts** and taps **Save**, before or after marking it completed. A request already queued is stopped.
+
+## Preparation notes and scheduled texts
+
+On **Account, Texts, Text wording**, under **Preparation notes**, a manager writes what the reminder tells the customer to do before the visit: one note each for Full Detail (Monthly and Quarterly Maintenance use it too), Interior Only, Exterior Only and Paint Correction, and a general note for every other service. Tap a note, change it, tap **Preview** to see the whole reminder, then **Save**. Keep each note short: the screen refuses one that would make the reminder longer than two text parts. The starting notes are placeholders, marked until you replace them; replace them all before texts go live.
+
+On **Account, Texts**, under **Scheduled texts**, a manager can turn the reminder or the review request off, or change the reminder time, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
 
 ## Cancel a job
 

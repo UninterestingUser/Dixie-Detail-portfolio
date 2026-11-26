@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-26
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -56,7 +56,7 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
 - Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
 - Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
-- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out."
+- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out." An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
 - Each text may use only its own placeholders, in braces, such as `{service}`, `{day_and_date}`, `{arrival}`, `{street}`, `{total}` and `{business_phone}`; the edit screen lists them.
 - Every one needs appointment-text consent except the reply to HELP, and whether it waits out quiet hours is fixed (the table below).
 
@@ -69,13 +69,43 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 | Change notice | When a booked job's date, time, services or address change in the control app, unless "Don't text the customer about this change" is ticked | Waits |
 | Cancellation notice | When a job is canceled as "Customer canceled" or "Dixie Detail canceled"; one text for a series visit canceled with the visits after it. Nothing for "Created by mistake" | Waits |
 | Reply to HELP | When a customer texts HELP | Goes at once |
-| Reminder, On my way, payment link, receipt, review request | Later steps of Phase 4 | Reminder and review request wait; the others go at once |
+| Reminder | The evening before each booked job, at 5 PM (a setting), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
+| Review request | 2 hours after a job is marked completed (a setting), once, at most one to a customer in 90 days ([below](#the-reminder-and-the-review-request)) | Waits until 10 AM (a setting) |
+| On my way, payment link, receipt | Later steps of Phase 4 | Go at once |
 
 The booking confirmation and the change notice give the service, the day and date, the arrival time, the street only (no town, ZIP or unit) and the estimate total with tax:
 
 > Dixie Detail: Your Full Detail is booked for Thursday, December 3, arriving at 8:00 AM, at 100 Sample Rd. Estimate $250.00. Reply here with questions. Reply STOP to opt out.
 
 The scheduling rules have an arrival time, not a window, so the texts give the time the customer picked. There is no "time for your next detail" text and no promotional text.
+
+## The reminder and the review request
+
+A scheduler in the calendar worker queues these two every 5 minutes ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). The outbox's checks ([below](#how-a-text-is-sent)) still run before each one goes. Each has a key unique to its job in the database, so the scheduler never queues one twice, however often it runs. A manager turns each on or off and sets its timing on **Account, Texts**, with change history; both times must be outside quiet hours.
+
+**The reminder.**
+- **When:** from 5 PM Eastern (the reminder time) on the evening before, for every booked job the next day.
+- **Content:** the service, the day and date, the arrival time, the street, and the job's preparation notes:
+  > Dixie Detail: Reminder: your Full Detail is tomorrow, Monday, December 7, arriving at 8:00 AM, at 100 Sample Rd. Please have the car where we can reach water and power. Reply STOP to opt out.
+- **Booked or moved late:** a job booked, or moved to its time, after that day's reminder time gets none; its booking confirmation or change notice has just gone.
+- **Moved to another day:** the job gets its reminder the evening before the new day, and one queued for the old time isn't sent.
+- **Quiet hours:** none is queued in quiet hours, and one held past midnight isn't sent, so a reminder never says "tomorrow" on the day itself.
+- **Unconfirmed jobs:** an unconfirmed job's reminder has "Reply YES to confirm." before the STOP line, and a YES confirms the job as for the confirmation request ([below](#the-confirmation-request)).
+
+**Preparation notes.** The `{preparation}` placeholder gives the job's notes, edited by a manager on **Account, Texts, Text wording**, with a preview of the whole reminder and the change history.
+- **The five notes:** Full Detail, which Monthly and Quarterly Maintenance use too; Interior Only; Exterior Only; Paint Correction, for 1-Step and 2-Step; and a general note for every other main service, such as Motorcycle Detail, and any added later. [data/message-templates.yaml](../../data/message-templates.yaml) lists which services each note covers.
+- **Which notes a job gets:** add-ons change nothing. A job with two main services gets both notes.
+- **Checked on save:** a note is checked like wording. Its punctuation is made plain, it can't use braces, and the whole reminder, for an unconfirmed job with long details and this note, must fit in two parts. That leaves a note about 55 characters with the starting wording.
+- **Starting notes:** placeholders, marked on the screen until replaced.
+
+**The review request.**
+- **When:** queued when a job is marked completed, and sent 2 hours later. If that falls in quiet hours it waits until 10 AM.
+- **Content:** it gives the Google review link in `GOOGLE_REVIEW_URL`:
+  > Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: https://g.page/r/CZe2__zuD68oEBM/review
+- **How often:** once per job, and at most once to a customer in 90 days, so a monthly maintenance customer isn't asked every month.
+- **Never sent for:** a canceled job, or a job marked booked again.
+- **Old jobs:** a job completed, or started, more than 2 days ago gets none, so marking an old job completed asks no one.
+- **The switch:** each job's screen has **Don't ask for a review**, off by default, that only a manager changes. When it's on the job sends none, and turning it on stops one already queued.
 
 ## How a text is sent
 
@@ -84,7 +114,7 @@ Every outgoing text is first a queued message in the database (the outbox), writ
 1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **Account, Texts**, and a banner on every screen while it isn't live.
 2. **STOP:** nothing goes to a number that replied STOP until it replies START.
 3. **Consent:** the customer's latest appointment-text answer is yes. The reply to HELP needs none.
-4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled.
+4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days.
 5. **No duplicate:** the same kind of text for the same job goes once, unless its details changed.
 6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`): a text the system sends by itself waits until they end. A text someone taps for (On my way, payment link, receipt, **Resend**) and the reply to HELP go at once.
 

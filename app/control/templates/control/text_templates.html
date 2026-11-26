@@ -14,4 +14,18 @@
     </a></li>
   {% endfor %}
 </ul>
+
+<section aria-labelledby="notes-heading">
+  <h2 id="notes-heading">Preparation notes</h2>
+  <p class="help">The reminder gives the job's preparation notes where its wording has {preparation}: one per main service, so a job with two main services gets both. Add-ons change nothing. Monthly and Quarterly Maintenance use the Full Detail note.</p>
+  <ul class="list">
+    {% for note in notes %}
+      <li><a class="row" href="{% url 'preparation-note' note.key %}">
+        <strong>{{ note.label }}</strong>{% if note.is_starting %} <span class="badge warn">Placeholder: replace before texts go live</span>{% endif %}
+        <span class="sub prewrap">{{ note.text|default:"No note." }}</span>
+        {% if note.review.parts %}<span class="sub{% if note.review.warnings or note.review.problems %} warn{% endif %}">The reminder with it and long details: {{ note.review.parts.describe }}</span>{% endif %}
+      </a></li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

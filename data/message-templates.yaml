@@ -1,7 +1,7 @@
 meta:
   title: Text message templates
   summary: The starting wording of each automated text, the rules the owner's edits can't change, and what Quo answers by itself to STOP and START.
-  updated: 2026-11-25
+  updated: 2026-11-26
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -13,7 +13,8 @@ meta:
     customer's own HELP; quiet_hours is "wait" for a text the system sends by itself, which waits until
     quiet hours end, or "send" for a text someone triggers or a reply, which goes at once; placeholders
     are the only braces the text may use; stop_line true means the text must keep "Reply STOP to opt
-    out." Every text starts with "Dixie Detail:" and fits in two text parts, counted for its encoding (messaging.sms); saving makes curly quotes, apostrophes and dashes plain. The control app
+    out."; confirm_line true means an unconfirmed job's text has "Reply YES to confirm." put before
+    the STOP line, and the length check counts it. Every text starts with "Dixie Detail:" and fits in two text parts, counted for its encoding (messaging.sms); saving makes curly quotes, apostrophes and dashes plain. The control app
     refuses wording that breaks any of these, and so do the tests. Templates with text null are written
     when their step is built.
 
@@ -58,11 +59,12 @@ templates:
     text: "Dixie Detail: For help, call or text {business_phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
   - key: reminder
     stop_line: true
-    placeholders: [service, day_and_date, arrival, street, business_phone]
+    confirm_line: true
+    placeholders: [service, day_and_date, arrival, street, preparation, business_phone]
     consent: appointment
     quiet_hours: wait
-    sent: The day before the job (a later step of Phase 4)
-    text: "Dixie Detail: Reminder, we arrive tomorrow at {arrival} for your {service}. Please have water and power available near the vehicle. Reply STOP to opt out."
+    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Account, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {preparation} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
+    text: "Dixie Detail: Reminder: your {service} is tomorrow, {day_and_date}, arriving at {arrival}, at {street}. {preparation} Reply STOP to opt out."
   - key: on_my_way
     placeholders: [staff_first_name, eta, business_phone]
     consent: appointment
@@ -85,14 +87,43 @@ templates:
     placeholders: [first_name, review_link, business_phone]
     consent: appointment
     quiet_hours: wait
-    sent: Once, after a paid job (a later step of Phase 4)
-    text: "Dixie Detail: Thanks for choosing us, {first_name}. If you were happy with your detail, a quick Google review helps a lot: {review_link}"
+    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job or one with \"Don't ask for a review\" on. The times and days are settings on Account, Texts. {review_link} is GOOGLE_REVIEW_URL."
+    text: "Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: {review_link}"
   - key: updated_estimate
     placeholders: [service, day_and_date, total, business_phone]
     consent: appointment
     quiet_hours: wait
     sent: Optional, when a pricebook change alters a booked job's price (a later step of Phase 4)
     text: null
+
+# The reminder's preparation notes (decision 0136), each edited by a manager
+# in the control app (Account, Texts, Text wording), kept with its change
+# history. services lists the services, by name, a note covers; the general
+# note covers every other main service, including any added later. Add-ons
+# change nothing. A job with two main services gets both notes, in the
+# order of its lines. text is the starting note: a short placeholder the
+# owner replaces before texts go live.
+preparation_notes:
+  - key: full_detail
+    label: Full Detail, Monthly and Quarterly Maintenance
+    services: [Full Detail, Monthly Maintenance, Quarterly Maintenance]
+    text: "Full Detail prep note: replace this in the control app."
+  - key: interior_only
+    label: Interior Only
+    services: [Interior Only]
+    text: "Interior prep note: replace this in the control app."
+  - key: exterior_only
+    label: Exterior Only
+    services: [Exterior Only]
+    text: "Exterior prep note: replace this in the control app."
+  - key: paint_correction
+    label: Paint Correction, 1-Step and 2-Step
+    services: [1-Step Paint Correction, 2-Step Paint Correction]
+    text: "Paint correction prep note: replace this in the control app."
+  - key: general
+    label: Every other service
+    services: []
+    text: "Prep note: replace this in the control app."
 
 # Quo answers these words by itself, from its own wording, and the app sends
 # nothing back (support.quo.com, "Opt-out", read 2026-11-25). The app records

@@ -10,6 +10,10 @@ wording uses the file's text, which a migration copied in to start.
 review makes curly quotes, apostrophes and dashes plain, and refuses
 wording that breaks the rules or runs past two parts for the encoding it
 will use, on the edit screen and in the tests.
+
+The reminder's preparation notes (decision 0136) are edited the same way
+(PreparationNote, review_note). Which services each covers is in the data
+file; notes_for gives a job's.
 """
 
 import string
@@ -25,6 +29,9 @@ from . import sms
 
 PREFIX = "Dixie Detail:"
 STOP_LINE = "Reply STOP to opt out."
+# Put before the STOP line in an unconfirmed job's text, for a template
+# with confirm_line (the reminder, decision 0136).
+CONFIRM_LINE = "Reply YES to confirm."
 # Every template stays within two parts with the long sample details below,
 # counted for the encoding it will use (messaging.sms).
 MOST_PARTS = 2
@@ -33,7 +40,7 @@ SAMPLE = {
     "service": "Monthly Maintenance", "day_and_date": "Wednesday, September 30", "arrival": "8:30 AM",
     "street": "12345 Long Example Mountain Road", "total": "$1,234.56", "business_phone": "(423) 380-9120",
     "staff_first_name": "Jordan", "eta": "8:25 AM", "payment_link": "https://pay.example.com/abcdefghij",
-    "first_name": "Alexandra", "review_link": "https://g.page/r/example0000000/review",
+    "first_name": "Alexandra", "review_link": "https://g.page/r/example00000000000/review",
 }
 
 
@@ -52,6 +59,7 @@ class Rules:
     stop_line: bool
     sent: str
     default_text: str
+    confirm_line: bool = False
 
     @property
     def needs_consent(self):
@@ -71,11 +79,18 @@ class Template:
     def placeholders(self):
         return placeholders_in(self.text)
 
-    def render(self, **details):
+    def render(self, unconfirmed=False, **details):
+        """The text with the details filled in. For an unconfirmed job, a
+        template with confirm_line gets "Reply YES to confirm." before its
+        STOP line."""
         missing = self.placeholders() - details.keys()
         if missing:
             raise TemplateError(f"{self.key} needs {', '.join(sorted(missing))}")
-        return " ".join(self.text.format(**details).split())
+        text = " ".join(self.text.format(**details).split())
+        if unconfirmed and self.rules.confirm_line:
+            body = text.removesuffix(STOP_LINE).rstrip()
+            text = f"{body} {CONFIRM_LINE}" + (f" {STOP_LINE}" if text.endswith(STOP_LINE) else "")
+        return text
 
 
 def load(path=None):
@@ -90,6 +105,7 @@ def all_rules():
             key=entry["key"], consent=entry["consent"], waits_for_quiet_hours=entry["quiet_hours"] == "wait",
             placeholders=frozenset(entry.get("placeholders") or ()), stop_line=bool(entry.get("stop_line")),
             sent=entry.get("sent", ""), default_text=entry.get("text") or "",
+            confirm_line=bool(entry.get("confirm_line")),
         )
         for entry in load()["templates"]
     }
@@ -173,17 +189,35 @@ def review(key, text):
         problems.append(f'This text must end with "{STOP_LINE}"')
     if problems:
         return Review(text, changes, problems, warnings)
-    shown = Template(rules, text).render(**SAMPLE)
+    # The longest it can be: an unconfirmed job's, with the longest note.
+    shown = Template(rules, text).render(unconfirmed=True, **sample_for(key))
+    return measured(Review(text, changes, problems, warnings), shown, "With long details")
+
+
+def measured(checked, shown, what):
+    """checked with the preview, its parts, the warning for a character
+    outside GSM-7 and the problem past MOST_PARTS."""
     counted = sms.parts(shown)
     others = sms.not_gsm(shown)
     if others:
-        warnings.append(
+        checked.warnings.append(
             f"{' '.join(others)} {'is' if len(others) == 1 else 'are'} outside the standard text alphabet, so the whole "
             f"text is sent as UCS-2, {sms.UCS2_PART} characters a part instead of {sms.GSM_PART}."
         )
     if counted.count > MOST_PARTS:
-        problems.append(f"With long details this is {counted.describe()}; keep it to {MOST_PARTS} parts.")
-    return Review(text, changes, problems, warnings, shown, counted)
+        checked.problems.append(f"{what} this is {counted.describe()}; keep it to {MOST_PARTS} parts.")
+    checked.preview, checked.parts = shown, counted
+    return checked
+
+
+def sample_for(key, preparation=None):
+    """The long sample details; the reminder's preparation is the longest
+    note, or the one given."""
+    if key != "reminder":
+        return SAMPLE
+    if preparation is None:
+        preparation = max((note_text(note) for note in all_notes()), key=len, default="")
+    return {**SAMPLE, "preparation": preparation}
 
 
 def check_wording(key, text):
@@ -195,9 +229,82 @@ def preview(key, text):
     """The wording, made plain, with the sample details, or None when it
     can't be shown."""
     try:
-        return Template(rules_for(key), sms.plain(" ".join(text.split()))[0]).render(**SAMPLE)
+        return Template(rules_for(key), sms.plain(" ".join(text.split()))[0]).render(**sample_for(key))
     except (ValueError, KeyError, IndexError):
         return None
+
+
+# Preparation notes (decision 0136) -----------------------------------------
+
+
+@dataclass(frozen=True)
+class NoteRules:
+    key: str
+    label: str
+    services: tuple
+    default_text: str
+
+
+GENERAL_NOTE = "general"
+
+
+@lru_cache
+def note_rules():
+    """{key: NoteRules}, in the data file's order."""
+    return {
+        entry["key"]: NoteRules(entry["key"], entry["label"], tuple(entry.get("services") or ()), entry.get("text") or "")
+        for entry in load()["preparation_notes"]
+    }
+
+
+def all_notes():
+    return list(note_rules())
+
+
+def note_text(key):
+    """The note as it is now: the saved one (which may be empty), or the file's."""
+    from .models import PreparationNote
+
+    saved = PreparationNote.objects.filter(key=key).values_list("text", flat=True).first()
+    return note_rules()[key].default_text if saved is None else saved
+
+
+def note_key_for(service_name):
+    for rules in note_rules().values():
+        if service_name in rules.services:
+            return rules.key
+    return GENERAL_NOTE
+
+
+def notes_for(appointment):
+    """The job's preparation notes, one per main service in line order,
+    each once: add-ons change nothing, and a job with no service line gets
+    the general note."""
+    from appointments.models import AppointmentLine
+
+    names = [
+        line.service.name if line.service_id else line.description
+        for line in appointment.lines.filter(kind=AppointmentLine.Kind.SERVICE).select_related("service").order_by("position", "id")
+    ]
+    keys = list(dict.fromkeys(note_key_for(name) for name in names)) or [GENERAL_NOTE]
+    return " ".join(text for text in (note_text(key) for key in keys) if text)
+
+
+def review_note(key, text):
+    """What saving this note would do, as review does for wording: plain
+    punctuation, no braces, and the whole reminder, for an unconfirmed job
+    with long details and this note, within MOST_PARTS."""
+    text, changes = sms.plain(" ".join((text or "").split()))
+    problems, warnings = [], []
+    if "{" in text or "}" in text:
+        problems.append("A note can't use braces or placeholders: it is put into the reminder as written.")
+        return Review(text, changes, problems, warnings)
+    try:
+        reminder = get("reminder")
+    except TemplateError:
+        return Review(text, changes, problems, warnings)
+    shown = reminder.render(unconfirmed=True, **sample_for("reminder", text))
+    return measured(Review(text, changes, problems, warnings), shown, "With this note and long details, the reminder")
 
 
 @lru_cache
