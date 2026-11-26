@@ -36,7 +36,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from . import quo, templates
+from . import quo, sms, templates
 from .models import Message, OptOut
 
 log = logging.getLogger(__name__)
@@ -93,6 +93,18 @@ def fingerprint(key, details):
     return hashlib.sha256(json.dumps({"template": key, **details}, sort_keys=True, default=str).encode()).hexdigest()
 
 
+def ready_body(text):
+    """The text as it is queued and sent: curly quotes, apostrophes and
+    dashes made plain in the whole message, filled-in details included, and
+    nothing else changed (decision 0134). Accented GSM-7 letters stay, and a
+    name with characters outside GSM-7 stays as written and goes as UCS-2.
+    Its parts and encoding are recorded; a text is never blocked or
+    shortened for its length."""
+    body = sms.plain(text)[0]
+    counted = sms.parts(body)
+    return {"body": body, "parts": counted.count, "encoding": counted.encoding}
+
+
 def queue(kind, *, customer, appointment=None, details=None, template_key=None, triggered=False, phone=None):
     """Queue one text of kind to the customer's mobile (or phone). Returns
     the Message, or None when there is no number to text."""
@@ -106,7 +118,7 @@ def queue(kind, *, customer, appointment=None, details=None, template_key=None, 
     due = now if triggered else first_due(now, template.waits_for_quiet_hours)
     return Message.objects.create(
         direction=Message.Direction.OUTBOUND, kind=kind, customer=customer, appointment=appointment, phone=phone,
-        body=template.render(**details), status=Message.Status.QUEUED, fingerprint=fingerprint(key, details),
+        **ready_body(template.render(**details)), status=Message.Status.QUEUED, fingerprint=fingerprint(key, details),
         due_at=due, send_after=due if due > now else None, triggered=triggered,
     )
 
@@ -119,7 +131,7 @@ def resend(message):
     now = timezone.now()
     return Message.objects.create(
         direction=Message.Direction.OUTBOUND, kind=message.kind, customer=message.customer,
-        appointment=message.appointment, phone=message.phone, body=message.body, status=Message.Status.QUEUED,
+        appointment=message.appointment, phone=message.phone, **ready_body(message.body), status=Message.Status.QUEUED,
         fingerprint=message.fingerprint, due_at=now, triggered=True, resent_from=message,
     )
 

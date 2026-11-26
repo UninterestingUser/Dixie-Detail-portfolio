@@ -15,7 +15,7 @@ from appointments.models import Appointment
 from control.fixtures import JobsTestCase, local, open_day
 from customers.models import Consent
 
-from . import booking_texts, outbox, quo
+from . import booking_texts, outbox, quo, sms
 from .models import Message, OptOut
 from .testing import FakeQuo
 
@@ -468,3 +468,75 @@ class QuoClientTests(OutboxTestCase):
         with mock.patch("messaging.quo.urlopen", side_effect=TimeoutError()), self.assertRaises(quo.QuoError) as raised:
             REAL_TRANSPORT("POST", "/messages", body={})
         self.assertTrue(raised.exception.lost)
+
+
+@LIVE
+class PlainAtQueueTests(OutboxTestCase):
+    """Just before a text is queued, curly quotes, apostrophes and dashes in
+    the whole message become plain; letters never change; its parts and
+    encoding are recorded; and length never blocks or shortens it (decision
+    0134)."""
+
+    def setUp(self):
+        super().setUp()
+        self.consent()
+
+    def street(self, line1):
+        self.address.line1 = line1
+        self.address.save()
+        self.job.refresh_from_db()
+
+    def test_a_curly_apostrophe_in_a_filled_in_detail_is_made_plain(self):
+        self.street("12 O’Brien Rd – Unit B".replace(" ", " "))
+        message = self.queue()
+        self.assertIn("at 12 O'Brien Rd - Unit B.", message.body)
+        self.assertEqual((message.encoding, message.parts), ("GSM-7", 2))
+
+    def test_curly_characters_in_the_wording_are_made_plain_too(self):
+        from .models import MessageTemplate
+
+        MessageTemplate.objects.filter(key="booking_confirmation").update(
+            text="Dixie Detail: We’re set — “{service}” on {day_and_date}, {arrival}, {street}. Estimate {total}. Reply STOP to opt out.")
+        message = self.queue()
+        self.assertTrue(message.body.startswith('Dixie Detail: We\'re set - "Full Detail" on'))
+        self.assertEqual(message.encoding, "GSM-7")
+
+    def test_accented_gsm_letters_stay(self):
+        self.street("5 Peñasco Café Way")
+        message = self.queue()
+        self.assertIn("5 Peñasco Café Way", message.body)
+        self.assertEqual(message.encoding, "GSM-7")
+
+    def test_a_name_outside_gsm_7_stays_as_written_and_goes_as_ucs_2(self):
+        self.street("7 Łódź Ave")
+        message = self.queue()
+        self.assertIn("7 Łódź Ave", message.body)
+        self.assertEqual(message.encoding, "UCS-2")
+        self.assertEqual(message.parts, sms.parts(message.body).count)
+        self.assertGreater(message.parts, 2)
+        self.run_worker()
+        self.assertEqual(self.fake.sends[0][3]["content"], message.body)
+
+    def test_a_long_real_text_is_sent_whole(self):
+        self.street("1 " + "Very Long Example Mountain Road Extension " * 4)
+        message = self.queue()
+        self.assertEqual(message.parts, 3)
+        self.run_worker()
+        message = self.fresh(message)
+        self.assertEqual(message.status, Message.Status.SENT)
+        self.assertEqual(self.fake.sends[0][3]["content"], message.body)
+        self.assertIn("Reply STOP to opt out.", self.fake.sends[0][3]["content"])
+
+    def test_the_job_page_shows_each_texts_parts_and_encoding(self):
+        self.queue()
+        self.street("7 Łódź Ave")
+        self.queue(Message.Kind.CHANGE_NOTICE)
+        page = self.client.get(reverse("appointment", args=[self.job.pk]))
+        self.assertContains(page, "2 parts, GSM-7")
+        self.assertContains(page, "parts, UCS-2: a character outside the standard text alphabet")
+
+    def test_resend_records_the_parts_again(self):
+        message = self.queue()
+        Message.objects.filter(pk=message.pk).update(status=Message.Status.FAILED, body="Dixie Detail: It’s booked. Reply STOP to opt out.", parts=None, encoding="")
+        again = outbox.resend(self.fresh(message))
+        self.assertEqual((again.body, again.parts, again.encoding), ("Dixie Detail: It's booked. Reply STOP to opt out.", 1, "GSM-7"))

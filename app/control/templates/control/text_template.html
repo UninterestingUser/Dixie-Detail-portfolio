@@ -7,15 +7,19 @@
   <dt>Needs</dt><dd>{% if row.rules.needs_consent %}Appointment-text consent{% else %}No consent: it answers the customer's own text{% endif %}</dd>
   <dt>Quiet hours</dt><dd>{% if row.rules.waits_for_quiet_hours %}Waits until they end{% else %}Goes at once{% endif %}</dd>
   <dt>Can use</dt><dd>{{ row.placeholders|join:" " }}</dd>
-  <dt>Must</dt><dd>Start with "Dixie Detail:"{% if row.rules.stop_line %} and end with "Reply STOP to opt out."{% endif %}, and stay within {{ longest }} characters with long details.</dd>
+  <dt>Must</dt><dd>Start with "Dixie Detail:"{% if row.rules.stop_line %} and end with "Reply STOP to opt out."{% endif %}, and fit in {{ most_parts }} text parts with long details: 153 characters a part, or 67 if one character outside the standard text alphabet, such as an emoji, makes it UCS-2. Curly quotes, apostrophes and dashes are made plain when saved.</dd>
 </dl>
 {% if row.not_sent_yet %}<p class="notice">This text is built in a later step; its wording can be settled now.</p>{% endif %}
 
-{% if preview %}
+{% if review.preview %}
 <section aria-labelledby="preview-heading">
   <h2 id="preview-heading">Preview</h2>
-  <p class="help">With made-up long details, {{ preview|length }} characters.</p>
-  <div class="card prewrap">{{ preview }}</div>
+  <p class="help">With made-up long details: {{ review.parts.describe }}.</p>
+  <div class="card prewrap">{{ review.preview }}</div>
+  {% if review.changes %}
+  <p class="notice">Made plain when saved: {% for character, name, replacement, count in review.changes %}{{ count }} {{ name }}{{ count|pluralize }} ({{ character }} to {{ replacement }}){% if not forloop.last %}, {% endif %}{% endfor %}. Curly characters would send the whole text as UCS-2, in more parts.</p>
+  {% endif %}
+  {% for warning in review.warnings %}<p class="notice warn-notice">{{ warning }}</p>{% endfor %}
 </section>
 {% endif %}
 

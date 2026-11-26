@@ -7,8 +7,9 @@ consent a text needs, whether it waits out quiet hours, the placeholders it
 may use and whether it must keep the STOP line. A template with no saved
 wording uses the file's text, which a migration copied in to start.
 
-check_wording refuses wording that breaks the rules, on the edit screen and
-in the tests.
+review makes curly quotes, apostrophes and dashes plain, and refuses
+wording that breaks the rules or runs past two parts for the encoding it
+will use, on the edit screen and in the tests.
 """
 
 import string
@@ -20,11 +21,13 @@ import yaml
 from django.conf import settings
 from django.utils import timezone
 
+from . import sms
+
 PREFIX = "Dixie Detail:"
 STOP_LINE = "Reply STOP to opt out."
-# Carriers split a text longer than 160 characters into parts; every
-# template stays within two parts with the long sample details below.
-LONGEST = 320
+# Every template stays within two parts with the long sample details below,
+# counted for the encoding it will use (messaging.sms).
+MOST_PARTS = 2
 # Long but realistic details, for the preview and the length check.
 SAMPLE = {
     "service": "Monthly Maintenance", "day_and_date": "Wednesday, September 30", "arrival": "8:30 AM",
@@ -130,17 +133,35 @@ def placeholders_in(text):
     return {name for _, name, _, _ in string.Formatter().parse(text) if name is not None}
 
 
-def check_wording(key, text):
-    """The reasons the wording can't be saved for this text, or []."""
+@dataclass
+class Review:
+    """What saving this wording would do: the wording as it would be saved,
+    the curly quotes and dashes made plain, the reasons it can't be saved,
+    warnings, and the preview with its parts."""
+
+    text: str
+    changes: list
+    problems: list
+    warnings: list
+    preview: str = None
+    parts: sms.Parts = None
+
+    @property
+    def ok(self):
+        return not self.problems
+
+
+def review(key, text):
     rules = rules_for(key)
-    text = " ".join((text or "").split())
-    problems = []
+    text, changes = sms.plain(" ".join((text or "").split()))
+    problems, warnings = [], []
     if not text.startswith(PREFIX + " "):
         problems.append(f'Start with "{PREFIX}", then a space.')
     try:
         fields = [(name, conversion, spec) for _, name, spec, conversion in string.Formatter().parse(text) if name is not None]
     except ValueError:
-        return problems + ["A brace is unmatched. Placeholders are written in braces, such as {service}."]
+        problems.append("A brace is unmatched. Placeholders are written in braces, such as {service}.")
+        return Review(text, changes, problems, warnings)
     used = {name for name, _, _ in fields}
     if any(conversion or spec or not name.isidentifier() for name, conversion, spec in fields):
         problems.append("A placeholder is a name in braces, such as {service}, with nothing else inside.")
@@ -150,17 +171,31 @@ def check_wording(key, text):
         problems.append(f"{', '.join('{' + name + '}' for name in sorted(wrong))} can't be used here. This text can use {allowed}.")
     if rules.stop_line and not text.endswith(STOP_LINE):
         problems.append(f'This text must end with "{STOP_LINE}"')
-    if not problems:
-        length = len(Template(rules, text).render(**SAMPLE))
-        if length > LONGEST:
-            problems.append(f"With long details this is {length} characters; keep it to {LONGEST}, two text parts.")
-    return problems
+    if problems:
+        return Review(text, changes, problems, warnings)
+    shown = Template(rules, text).render(**SAMPLE)
+    counted = sms.parts(shown)
+    others = sms.not_gsm(shown)
+    if others:
+        warnings.append(
+            f"{' '.join(others)} {'is' if len(others) == 1 else 'are'} outside the standard text alphabet, so the whole "
+            f"text is sent as UCS-2, {sms.UCS2_PART} characters a part instead of {sms.GSM_PART}."
+        )
+    if counted.count > MOST_PARTS:
+        problems.append(f"With long details this is {counted.describe()}; keep it to {MOST_PARTS} parts.")
+    return Review(text, changes, problems, warnings, shown, counted)
+
+
+def check_wording(key, text):
+    """The reasons the wording can't be saved for this text, or []."""
+    return review(key, text).problems
 
 
 def preview(key, text):
-    """The wording with the sample details, or None when it can't be shown."""
+    """The wording, made plain, with the sample details, or None when it
+    can't be shown."""
     try:
-        return Template(rules_for(key), " ".join(text.split())).render(**SAMPLE)
+        return Template(rules_for(key), sms.plain(" ".join(text.split()))[0]).render(**SAMPLE)
     except (ValueError, KeyError, IndexError):
         return None
 

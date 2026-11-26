@@ -144,4 +144,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0129](0129-a-requests-only-switch.md) | 2026-11-22 | website | A requests-only switch pauses online booking while the request form keeps working | accepted |
 | [0132](0132-the-public-decision-index-lists-only-public-decisions.md) | 2026-11-25 | repository | The public decision index lists only public decisions | accepted |
 | [0133](0133-texting-through-quo.md) | 2026-11-25 | texting | Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours | accepted |
+| [0134](0134-text-parts-counted-by-encoding.md) | 2026-11-25 | texting | Text wording is checked by parts in the encoding it will use, and curly quotes and dashes are made plain | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

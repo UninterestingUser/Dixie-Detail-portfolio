@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-25
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -51,9 +51,11 @@ The wording below is version 2026-11-25, the current version in [data/consent-wo
 
 ## The automated texts
 
-A manager edits each text's wording in the control app, on **Account, Texts, Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decision 0133](../decisions/0133-texting-through-quo.md)):
+A manager edits each text's wording in the control app, on **Account, Texts, Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
 
-- Every text starts with "Dixie Detail:" and stays within 320 characters, two text parts, with long details.
+- Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
+- Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
+- Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
 - The confirmation request, the booking confirmation and the reminder end with "Reply STOP to opt out."
 - Each text may use only its own placeholders, in braces, such as `{service}`, `{day_and_date}`, `{arrival}`, `{street}`, `{total}` and `{business_phone}`; the edit screen lists them.
 - Every one needs appointment-text consent except the reply to HELP, and whether it waits out quiet hours is fixed (the table below).
