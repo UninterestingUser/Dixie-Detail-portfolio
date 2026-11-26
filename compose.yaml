@@ -108,6 +108,7 @@ services:
       TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
+      GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -288,6 +289,7 @@ services:
       TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
+      GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
       TEST_PHONE_NUMBERS: ${TEST_PHONE_NUMBERS:-}
       QUO_API_KEY_FILE: /run/secrets/quo_api_key
     secrets:

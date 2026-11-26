@@ -6,9 +6,11 @@ A text's body is customer data. It is kept here, in the database, and shown
 in the control app; it is never written to a log.
 """
 
+import datetime
 import uuid
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator
 from django.db import models
 
 from simple_history.models import HistoricalRecords
@@ -58,6 +60,9 @@ class Message(models.Model):
         CHANGE_NOTICE = "change_notice", "Change notice"
         CANCELLATION_NOTICE = "cancellation_notice", "Cancellation notice"
         HELP_REPLY = "help_reply", "Reply to HELP"
+        # Queued by the scheduler (messaging.scheduled, decision 0136).
+        REMINDER = "reminder", "Reminder"
+        REVIEW_REQUEST = "review_request", "Review request"
         # Incoming, by what the reply was.
         OPT_OUT = "opt_out", "STOP reply"
         OPT_IN = "opt_in", "START reply"
@@ -93,6 +98,10 @@ class Message(models.Model):
     idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     # A hash of the details the text gives, for the duplicate check.
     fingerprint = models.CharField(max_length=64, blank=True)
+    # A text the scheduler queued: what it is for, such as the job's start
+    # for a reminder. Unique with the job and kind, so running the scheduler
+    # twice never queues a text twice (decision 0136). Empty otherwise.
+    schedule_key = models.CharField(max_length=60, blank=True)
     # When it was first free to go: when queued, or when quiet hours ended.
     # A text still queued 30 minutes after this goes on "needs you".
     due_at = models.DateTimeField(null=True, blank=True)
@@ -125,7 +134,13 @@ class Message(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        constraints = [phone_check("phone", "message_phone_10_digits")]
+        constraints = [
+            phone_check("phone", "message_phone_10_digits"),
+            models.UniqueConstraint(
+                fields=["appointment", "kind", "schedule_key"], condition=~models.Q(schedule_key=""),
+                name="message_scheduled_once",
+            ),
+        ]
         indexes = [models.Index(fields=["status", "send_after"])]
 
     def __str__(self):
@@ -192,3 +207,56 @@ class QuoStatus(models.Model):
 
     def __str__(self):
         return "Quo status"
+
+
+class TextSchedule(models.Model):
+    """The scheduled texts' switches and timing (decision 0136): one row,
+    changed by managers on the control app's Texts screen, with its change
+    history. Eastern times."""
+
+    reminder_on = models.BooleanField("Send reminders", default=True)
+    reminder_time = models.TimeField(
+        default=datetime.time(17, 0), help_text="The evening before the job, Eastern. Outside quiet hours."
+    )
+    review_on = models.BooleanField("Send review requests", default=True)
+    review_delay_minutes = models.PositiveSmallIntegerField(
+        default=120, validators=[MaxValueValidator(24 * 60)],
+        help_text="Minutes after the job is marked completed.",
+    )
+    review_quiet_hours_time = models.TimeField(
+        default=datetime.time(10, 0),
+        help_text="When that falls in quiet hours, it waits until this time, Eastern. Outside quiet hours.",
+    )
+    review_once_in_days = models.PositiveSmallIntegerField(
+        default=90, validators=[MaxValueValidator(730)],
+        help_text="A customer gets at most one review request in this many days.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name_plural = "text schedule"
+
+    def __str__(self):
+        return "Text schedule"
+
+    @classmethod
+    def get(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class PreparationNote(models.Model):
+    """The preparation note the reminder gives for a group of services, as
+    a manager edits it in the control app (decision 0136). Which services
+    each note covers, and the starting notes, are in
+    data/message-templates.yaml; a note with no saved row uses the file's."""
+
+    key = models.SlugField(max_length=40, unique=True)
+    text = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords()
+
+    def __str__(self):
+        return self.key

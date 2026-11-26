@@ -7,6 +7,8 @@ The control app holds neither Quo secret, so it never checks Quo itself: the
 Texts screen shows what the calendar worker and the public service last
 recorded (messaging.status, decision 0135)."""
 
+import datetime
+
 from django import forms
 from django.conf import settings
 from django.contrib import messages
@@ -14,11 +16,11 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from core.fields import format_phone
-from messaging import outbox, status, templates
-from messaging.models import Message, MessageTemplate, OptOut
+from messaging import outbox, scheduled, status, templates
+from messaging.models import Message, MessageTemplate, OptOut, PreparationNote, TextSchedule
 from staff.authorization import user_is_manager
 
 
@@ -36,12 +38,59 @@ MODE_WORDS = {
 }
 
 
-@require_safe
+class TextScheduleForm(forms.ModelForm):
+    """The scheduled texts' switches and timing (decision 0136)."""
+
+    class Meta:
+        model = TextSchedule
+        fields = ["reminder_on", "reminder_time", "review_on", "review_delay_minutes", "review_quiet_hours_time", "review_once_in_days"]
+        labels = {
+            "reminder_time": "Reminder time", "review_delay_minutes": "Review request after",
+            "review_quiet_hours_time": "In quiet hours, wait until", "review_once_in_days": "At most one review request in",
+        }
+        widgets = {
+            "reminder_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "review_quiet_hours_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+        }
+
+    def outside_quiet_hours(self, name):
+        moment = self.cleaned_data[name]
+        if moment is not None and outbox.in_quiet_hours(timezone.make_aware(datetime.datetime.combine(timezone.localdate(), moment))):
+            start, end = outbox.quiet_hours()
+            raise forms.ValidationError(f"Pick a time outside quiet hours, {start:%-I:%M %p} to {end:%-I:%M %p}.")
+        return moment
+
+    def clean_reminder_time(self):
+        return self.outside_quiet_hours("reminder_time")
+
+    def clean_review_quiet_hours_time(self):
+        return self.outside_quiet_hours("review_quiet_hours_time")
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
 def texts_settings(request):
     """The mode, quiet hours and the from number, from .env; changed on the
-    server (docs/operations/texting-through-quo.md), shown here."""
+    server (docs/operations/texting-through-quo.md), shown here. The
+    scheduled texts' switches and timing are changed here, by managers."""
+    schedule = TextSchedule.get()
+    is_manager = user_is_manager(request.user)
+    form = TextScheduleForm(request.POST if request.method == "POST" else None, instance=schedule)
+    if request.method == "POST":
+        if not is_manager:
+            messages.error(request, "Only a manager can change the scheduled texts.")
+            return redirect("texts-settings")
+        if form.is_valid():
+            if form.has_changed():
+                saved = form.save(commit=False)
+                saved._change_reason = "Changed in the control app"
+                saved.save()
+                messages.success(request, "Saved. The scheduler uses the new settings from its next run, within 5 minutes.")
+            return redirect("texts-settings")
     now = timezone.now()
     context = {
+        "schedule": schedule, "schedule_form": form, "is_manager": is_manager,
+        "schedule_history": list(schedule.history.select_related("history_user").order_by("-history_date")[:10]),
+        "review_url": settings.GOOGLE_REVIEW_URL,
         "mode": settings.TEXTS_MODE,
         "mode_words": MODE_WORDS[settings.TEXTS_MODE],
         "quiet_start": outbox.parse_time(settings.TEXTS_QUIET_START),
@@ -99,7 +148,7 @@ LABELS = {
     "updated_estimate": "Updated estimate",
 }
 # Built in later steps of Phase 4: listed, and editable, but not sent yet.
-NOT_SENT_YET = {"reminder", "on_my_way", "payment_link", "receipt", "review_request", "updated_estimate"}
+NOT_SENT_YET = {"on_my_way", "payment_link", "receipt", "updated_estimate"}
 
 
 class TemplateForm(forms.Form):
@@ -133,7 +182,8 @@ def template_row(key, rules):
 @require_safe
 def text_templates(request):
     rows = [template_row(key, rules) for key, rules in templates.all_rules().items()]
-    return render(request, "control/text_templates.html", {"rows": rows, "is_manager": user_is_manager(request.user)})
+    notes = [note_row(key, rules) for key, rules in templates.note_rules().items()]
+    return render(request, "control/text_templates.html", {"rows": rows, "notes": notes, "is_manager": user_is_manager(request.user)})
 
 
 def text_template(request, key):
@@ -173,3 +223,89 @@ def text_template(request, key):
     context = {"row": row, "form": form, "review": checked, "history": history, "is_manager": is_manager,
                "most_parts": templates.MOST_PARTS}
     return render(request, "control/text_template.html", context)
+
+
+# Preparation notes (decision 0136) -----------------------------------------
+
+
+class NoteForm(forms.Form):
+    text = forms.CharField(widget=forms.Textarea(attrs={"rows": 4}), max_length=500, required=False, label="Note")
+
+    def __init__(self, *args, key, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.key = key
+
+    def clean_text(self):
+        self.review = templates.review_note(self.key, self.cleaned_data["text"])
+        if self.review.problems:
+            raise forms.ValidationError(self.review.problems)
+        return self.review.text
+
+
+def note_row(key, rules):
+    saved = PreparationNote.objects.filter(key=key).first()
+    text = saved.text if saved else rules.default_text
+    return {
+        "key": key, "label": rules.label, "rules": rules, "text": text, "saved": saved,
+        "is_starting": text == rules.default_text and bool(text),
+        "review": templates.review_note(key, text),
+    }
+
+
+def preparation_note(request, key):
+    """One preparation note: the whole reminder previewed with it, the
+    checks before saving, and its change history. Saving is for managers."""
+    rules = templates.note_rules().get(key)
+    if rules is None:
+        raise Http404
+    row = note_row(key, rules)
+    is_manager = user_is_manager(request.user)
+    form = NoteForm(request.POST or None, key=key, initial={"text": row["text"]})
+    checked = row["review"]
+    if request.method == "POST":
+        if not is_manager:
+            messages.error(request, "Only a manager can change a preparation note.")
+            return redirect("preparation-note", key=key)
+        valid = form.is_valid()
+        checked = getattr(form, "review", checked)
+        if valid and request.POST.get("action") == "save":
+            text = form.cleaned_data["text"]
+            saved, created = PreparationNote.objects.get_or_create(key=key, defaults={"text": text})
+            if not created and saved.text != text:
+                saved.text = text
+                saved._change_reason = "Note changed in the control app"
+                saved.save()
+            made_plain = "; ".join(f"{count} {name}{'s' if count != 1 else ''} made plain" for _, name, _, count in checked.changes)
+            messages.success(request, "Saved. Reminders queued from now on give this note." + (f" {made_plain.capitalize()}." if made_plain else ""))
+            for warning in checked.warnings:
+                messages.warning(request, warning)
+            return redirect("preparation-note", key=key)
+        if valid:
+            form = NoteForm(key=key, initial={"text": checked.text})
+    history = list(row["saved"].history.select_related("history_user").order_by("-history_date")[:10]) if row["saved"] else []
+    context = {"row": row, "form": form, "review": checked, "history": history, "is_manager": is_manager,
+               "most_parts": templates.MOST_PARTS}
+    return render(request, "control/preparation_note.html", context)
+
+
+@require_POST
+def appointment_review_switch(request, pk):
+    """"Don't ask for a review" on a job, managers only (decision 0136).
+    Turning it on stops a review request already queued."""
+    from appointments.models import Appointment
+
+    job = get_object_or_404(Appointment, pk=pk)
+    if not user_is_manager(request.user):
+        messages.error(request, "Only a manager can change \"Don't ask for a review\".")
+        return redirect("appointment", pk=pk)
+    on = request.POST.get("no_review_request") == "on"
+    if job.no_review_request != on:
+        job.no_review_request = on
+        job._change_reason = "Don't ask for a review: " + ("on" if on else "off")
+        job.save(update_fields=["no_review_request"])
+    if on:
+        stopped = scheduled.stop_review_request(job)
+        messages.success(request, "No review request for this job." + (" The one queued won't be sent." if stopped else ""))
+    else:
+        messages.success(request, "A review request can be sent for this job.")
+    return redirect("appointment", pk=pk)

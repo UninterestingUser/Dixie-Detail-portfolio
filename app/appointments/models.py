@@ -150,6 +150,10 @@ class Appointment(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     confirmation_note = models.CharField(max_length=300, blank=True)
+    # "Don't ask for a review" (decision 0136): set by a manager on the job's
+    # screen; the job sends no review request, and turning it on stops one
+    # already queued.
+    no_review_request = models.BooleanField("Don't ask for a review", default=False, db_default=False)
 
     history = HistoricalRecords()
 

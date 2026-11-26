@@ -15,7 +15,47 @@
   <dt>Numbers that replied STOP</dt><dd>{{ opted_out }}</dd>
 </dl>
 
-<p><a class="button" href="{% url 'text-templates' %}">Text wording</a></p>
+<p><a class="button" href="{% url 'text-templates' %}">Text wording and preparation notes</a></p>
+
+<section aria-labelledby="scheduled-heading">
+  <h2 id="scheduled-heading">Scheduled texts</h2>
+  <p class="help">The calendar worker queues these every 5 minutes (decision 0136); the checks above still run before each one goes, and each job's page lists its texts and why one wasn't sent.</p>
+  <dl class="details">
+    <dt>Reminder</dt><dd>{% if schedule.reminder_on %}<strong>On</strong>: at {{ schedule.reminder_time|time:"g:i A" }} the evening before each booked job, with its preparation notes. Not for a job booked or moved after that day's reminder time. An unconfirmed job's reminder asks for a YES.{% else %}<span class="warn"><strong>Off</strong>: no reminders are sent.</span>{% endif %}</dd>
+    <dt>Review request</dt><dd>{% if schedule.review_on %}<strong>On</strong>: {{ schedule.review_delay_minutes }} minutes after a job is marked completed, once; in quiet hours it waits until {{ schedule.review_quiet_hours_time|time:"g:i A" }}. At most one to a customer in {{ schedule.review_once_in_days }} days, never for a canceled job or one with "Don't ask for a review" on. The link: {{ review_url }} (GOOGLE_REVIEW_URL).{% else %}<span class="warn"><strong>Off</strong>: no review requests are sent.</span>{% endif %}</dd>
+  </dl>
+  {% if is_manager %}
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    {% for error in schedule_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <fieldset>
+      <legend>Reminder</legend>
+      {% include "control/_field.html" with field=schedule_form.reminder_on %}
+      {% include "control/_field.html" with field=schedule_form.reminder_time %}
+    </fieldset>
+    <fieldset>
+      <legend>Review request</legend>
+      {% include "control/_field.html" with field=schedule_form.review_on %}
+      {% include "control/_field.html" with field=schedule_form.review_delay_minutes %}
+      {% include "control/_field.html" with field=schedule_form.review_quiet_hours_time %}
+      {% include "control/_field.html" with field=schedule_form.review_once_in_days %}
+    </fieldset>
+    <div class="actions"><button type="submit" class="primary">Save</button></div>
+  </form>
+  {% else %}
+  <p class="help">Only a manager can change these.</p>
+  {% endif %}
+  {% if schedule_history %}
+  <details>
+    <summary>Changes</summary>
+    <ul class="list">
+      {% for record in schedule_history %}
+        <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub">Reminder {{ record.reminder_on|yesno:"on,off" }} at {{ record.reminder_time|time:"g:i A" }} · review request {{ record.review_on|yesno:"on,off" }}, {{ record.review_delay_minutes }} minutes after, quiet hours until {{ record.review_quiet_hours_time|time:"g:i A" }}, one in {{ record.review_once_in_days }} days</span></li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>
 
 <section aria-labelledby="recent-texts">
   <h2 id="recent-texts">Latest texts</h2>

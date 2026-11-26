@@ -100,6 +100,11 @@ TEXTS_QUIET_END = os.environ.get("TEXTS_QUIET_END", "").strip() or "08:00"
 QUO_FROM_NUMBER = "".join(ch for ch in os.environ.get("QUO_FROM_NUMBER", "") if ch.isdigit())
 if QUO_FROM_NUMBER and len(QUO_FROM_NUMBER) != 10:
     raise ValueError("QUO_FROM_NUMBER must be 10 digits, such as 4235550100")
+# The Google review link the review request gives (decision 0136). Not
+# secret; the business profile's link, also in data/business.yaml.
+GOOGLE_REVIEW_URL = os.environ.get("GOOGLE_REVIEW_URL", "").strip() or "https://g.page/r/CZe2__zuD68oEBM/review"
+if not GOOGLE_REVIEW_URL.startswith("https://"):
+    raise ValueError("GOOGLE_REVIEW_URL must start with https://")
 # Quo's secrets: dixie.settings reads them from their files. The API key is
 # mounted only in the calendar worker, which sends; the webhook secret only
 # in the public service, which takes Quo's webhooks. Empty: nothing is sent,

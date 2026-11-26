@@ -191,6 +191,17 @@
 
 <section aria-labelledby="texts-heading">
   <h2 id="texts-heading">Texts</h2>
+  {% if appointment.status != 'canceled' %}
+  {% if is_manager %}
+  <form method="post" action="{% url 'appointment-review-switch' appointment.pk %}" class="button-row">
+    {% csrf_token %}
+    <label class="choice"><input type="checkbox" role="switch" name="no_review_request" value="on"{% if appointment.no_review_request %} checked{% endif %}> <span>Don't ask for a review <span class="sub">No review request for this job. Turning it on stops one already queued.</span></span></label>
+    <button type="submit">Save</button>
+  </form>
+  {% elif appointment.no_review_request %}
+  <p class="muted">Don't ask for a review: on. Only a manager can change it.</p>
+  {% endif %}
+  {% endif %}
   {% if texts %}
     <ul class="list">{% for text in texts %}{% include "control/_text_row.html" %}{% endfor %}</ul>
   {% else %}
