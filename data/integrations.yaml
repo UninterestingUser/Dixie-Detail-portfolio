@@ -95,6 +95,10 @@ services:
     purpose: Calls, owner texts and automated texts
     phase: 3-5
     status: Built in Phase 4, Step 1 (decision 0133). The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook; TEXTS_MODE stays test until carrier registration is approved and the business number is ported. Account open on a new number, Starter plan; carrier registration not yet submitted; business number not ported
+  - name: Browser push services
+    purpose: Deliver the control app's push notifications to staff devices (Web Push with VAPID; Chrome's Firebase Cloud Messaging, and Firefox's, Edge's and Apple's services)
+    phase: 4
+    status: Built in Phase 4, Step 3 (decision 0140). The calendar worker posts each encrypted push to the device's push service; no account or key with the services, only the business's own VAPID key pair. Free
   - name: Stripe
     purpose: Card payment links, Cash App Pay, Tap to Pay
     phase: 4

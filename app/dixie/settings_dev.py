@@ -30,6 +30,11 @@ PUBLIC_API_CORS_ORIGINS = ["http://localhost:4321"]
 QUO_API_KEY = "made-up-quo-api-key-for-tests"
 QUO_WEBHOOK_SECRET = "whsec_" + base64.b64encode(b"made-up-quo-webhook-secret").decode()
 QUO_FROM_NUMBER = "4235550100"
+# A made-up VAPID pair: the application server's example key from RFC
+# 8291's Appendix A, published with the standard. Tests replace the call to
+# the push service, so nothing is ever sent with it.
+VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"
+VAPID_PUBLIC_KEY = "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"
 TEST_PHONE_NUMBERS = ["4235550199"]
 QUOTE_PHOTO_DIR = Path("/tmp/dixie-quote-photos")
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]

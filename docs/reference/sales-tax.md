@@ -4,9 +4,9 @@ summary: How sales tax is added at the rate for the customer's service address, 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-06
+updated: 2026-11-26
 tags: [sales-tax, tennessee, georgia, compliance]
-related: [docs/decisions/0090-tax-rates-from-the-state-boundaries.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0092-google-fallback-and-locations-set-by-hand.md, docs/operations/addresses-and-sales-tax.md, docs/decisions/0059-quoted-price-is-price-of-record.md, data/service-area.yaml, docs/decisions/0025-sales-tax-by-service-address.md, docs/decisions/0037-approved-out-of-area-addresses.md, docs/reference/bookkeeping-gnucash.md]
+related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0090-tax-rates-from-the-state-boundaries.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0092-google-fallback-and-locations-set-by-hand.md, docs/operations/addresses-and-sales-tax.md, docs/decisions/0059-quoted-price-is-price-of-record.md, data/service-area.yaml, docs/decisions/0025-sales-tax-by-service-address.md, docs/decisions/0037-approved-out-of-area-addresses.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Sales tax
@@ -47,7 +47,7 @@ The state publishes its rate boundaries as a map service, updated quarterly, wit
 - `python manage.py import_tax_rates` loads, for the five counties, every city's and unincorporated area's rate and boundary, and for every other Tennessee county its county rate without a boundary, so an approved out-of-area Tennessee address can take its county's rate. A jurisdiction's first rate is approved as it is loaded. Run it by hand at setup and when the check reports a new area or changed boundaries.
 - **The morning check.** `dixie-tax-rate-check.timer` runs `import_tax_rates --check` every day at 5:15 AM. It compares the state's rates with the stored ones and stores any change to wait for the owner's approval. It never changes a rate in use, a boundary or a jurisdiction. While a change waits, the check's Healthchecks ping fails, so the owner gets an email ([../operations/monitoring.md](../operations/monitoring.md)).
 - **Approving a change.** On the Sales tax screen, a manager approves a waiting rate with the date it takes effect, or rejects it. The rate before it ends the day before. A waiting rate is never used, and a rejected one is not flagged again.
-- Each job is taxed at the rate in effect for its address on the day of service. If a rate changes after a job is booked, the new rate applies to its invoice, and the approval message counts the booked jobs it affects. The price before tax never changes ([decision 0059](../decisions/0059-quoted-price-is-price-of-record.md)). A push alert with the booked total beside the new one comes with push notifications in Phase 4.
+- Each job is taxed at the rate in effect for its address on the day of service. If a rate changes after a job is booked, the new rate applies to its invoice, and the approval message counts the booked jobs it affects. The price before tax never changes ([decision 0059](../decisions/0059-quoted-price-is-price-of-record.md)). A new rate waiting for approval notifies everyone who has push notifications on, as a "needs you" item (decision 0140); the notification says only that a new rate is waiting.
 
 ## Approved out-of-area addresses
 

@@ -1,0 +1,60 @@
+{% extends "control/base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<h1>Notifications</h1>
+<p class="help">Notifications on your phone or computer for new website bookings, new "needs you" items and a morning summary (decision 0140). They show a customer's first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen. Tap one to open its screen.</p>
+<dl class="details">
+  <dt>Sending</dt><dd>{% if sending_ok %}{{ sending }}{% else %}<span class="warn">{{ sending }}</span>{% endif %}<br><span class="muted">As the calendar worker, which sends them, last checked its keys.</span></dd>
+</dl>
+
+<section aria-labelledby="device-heading">
+  <h2 id="device-heading">This device</h2>
+  <form class="stack" data-push data-public-key="{{ public_key }}" data-subscribe-url="{% url 'notification-subscribe' %}" data-unsubscribe-url="{% url 'notification-unsubscribe' %}">
+    {% csrf_token %}
+    {{ endpoints|json_script:"push-endpoints" }}
+    <p data-push-state role="status">Checking this device…</p>
+    <div class="actions">
+      <button type="button" class="primary" data-push-on hidden>Turn on notifications on this device</button>
+      <button type="button" data-push-off hidden>Turn off on this device</button>
+    </div>
+    <noscript><p class="warn">Turning notifications on needs JavaScript.</p></noscript>
+  </form>
+  <p class="help">On a phone, install the app first (Add to Home screen) and turn them on from the installed app. Each person turns them on on each of their own devices.</p>
+</section>
+
+<section aria-labelledby="devices-heading">
+  <h2 id="devices-heading">Your devices</h2>
+  {% if devices %}
+    <ul class="list">
+      {% for device in devices %}
+        <li class="card">
+          <strong>{{ device.device|default:"A device" }}</strong>
+          <span class="sub">Turned on {{ device.created_at|date:"M j, Y" }}{% if device.last_sent_at %} · last notified {{ device.last_sent_at|date:"M j, g:i A" }}{% endif %}{% if device.last_error %} · <span class="warn">last refused: {{ device.last_error }}</span>{% endif %}</span>
+          <form method="post" action="{% url 'notification-device-remove' device.pk %}">
+            {% csrf_token %}
+            <button type="submit">Remove</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'notification-test' %}">
+      {% csrf_token %}
+      <button type="submit">Send a test notification</button>
+    </form>
+  {% else %}
+    <p>No device yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="what-heading">
+  <h2 id="what-heading">What to notify you of</h2>
+  <p class="help">For all your devices. Several within a minute come as one notification.</p>
+  <form method="post" class="stack" novalidate>
+    {% csrf_token %}
+    {% include "control/_field.html" with field=form.bookings %}
+    {% include "control/_field.html" with field=form.needs_you %}
+    {% include "control/_field.html" with field=form.digest %}
+    <div class="actions"><button type="submit" class="primary">Save</button></div>
+  </form>
+</section>
+{% endblock %}

@@ -14,6 +14,13 @@ works and records the result for the control app's Texts screen, which holds
 no Quo key itself (messaging.status, decision 0135). Every 5 minutes it
 queues the scheduled texts that are due, the reminders and review requests
 (messaging.scheduled, decision 0136).
+
+It sends the control app's push notifications too (notifications.notify,
+decision 0140), with the VAPID private key only it holds: at its start and
+every 15 minutes it checks the keys and records the result for the
+Notifications screen; every 30 seconds it looks for new website bookings
+and "needs you" items, and from 7 AM queues the morning summary; every pass
+it sends what is due.
 """
 
 import logging
@@ -28,6 +35,7 @@ from django.utils import timezone
 from calendars import google, sync
 from calendars.models import SyncState
 from messaging import outbox, scheduled, status
+from notifications import notify
 from scheduling.models import SchedulingSettings
 
 log = logging.getLogger(__name__)
@@ -44,7 +52,8 @@ class Command(BaseCommand):
         self.stopping = False
         signal.signal(signal.SIGTERM, self.stop)
         signal.signal(signal.SIGINT, self.stop)
-        last_round = last_quo_check = last_schedule = None
+        last_round = last_quo_check = last_schedule = last_key_check = last_collect = None
+        push_ready = False
         self.stdout.write("Calendar worker started" + ("" if google.connected() else "; the calendars are not connected, so it waits"))
         self.stdout.write(f"Texts: mode {settings.TEXTS_MODE}" + ("" if outbox.can_send() else "; no Quo key or business number, so queued texts wait"))
         while not self.stopping:
@@ -85,6 +94,24 @@ class Command(BaseCommand):
                     self.stdout.write(f"Texts: {texts.line()}")
             except Exception:  # noqa: BLE001 - keep running; the next pass tries again
                 log.exception("Text sending pass failed")
+            try:
+                if last_key_check is None or timezone.now() - last_key_check >= notify.CHECK_EVERY:
+                    last_key_check = timezone.now()
+                    problem = notify.check_keys(last_key_check)
+                    if problem or not push_ready:
+                        self.stdout.write(f"Notifications: {problem or 'ready'}")
+                    push_ready = not problem
+                if last_collect is None or timezone.now() - last_collect >= notify.COLLECT_EVERY:
+                    last_collect = timezone.now()
+                    queued = notify.run(last_collect, sending=push_ready)
+                    if queued.queued:
+                        self.stdout.write(f"Notifications: {queued.queued} queued")
+                if push_ready:
+                    pushes = notify.deliver(timezone.now())
+                    if pushes.sent or pushes.gone or pushes.failed:
+                        self.stdout.write(f"Notifications: {pushes.line()}")
+            except Exception:  # noqa: BLE001 - keep running; the next pass tries again
+                log.exception("Notifications pass failed")
             if once:
                 break
             self.sleep(every)

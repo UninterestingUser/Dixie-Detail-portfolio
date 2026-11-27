@@ -13,7 +13,8 @@
 # (tools/test-deploy.sh), the tunnel firewall's rules in a network
 # namespace of its own (tools/test-tunnel-firewall.sh), the hourly and
 # nightly backups (tools/test-backup.sh), the backup host's scripts and the
-# restore (tools/test-backup-host.sh, which needs openssl), and the
+# restore (tools/test-backup-host.sh, which needs openssl), the VAPID key
+# maker with a fake clipboard (tools/test-vapid-keys.sh, openssl too), and the
 # production host's firewall, UPS, monitor account and requests-only switch
 # (tools/test-host-setup.sh), all with fakes.
 #
@@ -56,6 +57,8 @@ echo "run-tests: testing the tunnel firewall (ops/tunnel-firewall.sh)"
 "$repo/tools/test-tunnel-firewall.sh" >/dev/null || { "$repo/tools/test-tunnel-firewall.sh"; exit 1; }
 echo "run-tests: testing the portfolio publisher (tools/publish-portfolio.sh)"
 "$repo/tools/test-portfolio.sh" >/dev/null || { "$repo/tools/test-portfolio.sh"; exit 1; }
+echo "run-tests: testing the VAPID key maker (tools/vapid-keys.sh)"
+"$repo/tools/test-vapid-keys.sh" >/dev/null || { "$repo/tools/test-vapid-keys.sh"; exit 1; }
 
 echo "run-tests: testing the offline Worker's deploy script (site/workers/offline-replay/deploy.sh)"
 "$repo/tools/test-worker-deploy.sh" >/dev/null || { "$repo/tools/test-worker-deploy.sh"; exit 1; }

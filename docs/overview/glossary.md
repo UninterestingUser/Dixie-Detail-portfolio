@@ -4,9 +4,9 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-21
+updated: 2026-11-26
 tags: [glossary, terms]
-related: [docs/reference/pricing.md, docs/architecture/system-overview.md]
+related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
 
 # Glossary
@@ -52,6 +52,8 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 **Pricing engine.** The one module on the server that works out every price, line and service time from the pricebook. Nothing else does price arithmetic.
 
 **Promotion.** A named offer, such as Friends & Family, Multi-Vehicle or a seasonal offer, defined as a percentage off, a dollar amount off or a fixed price. It appears on a job as its own line.
+
+**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new "needs you" item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **Account, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
 
 **Quote.** The server's record of a priced job before booking: its inputs, lines, totals, pricebook version, tax rate, service time and time on site. It never changes once issued. A booking refers to the quote, and its lines become the appointment's line snapshot. See [../reference/pricing.md](../reference/pricing.md).
 

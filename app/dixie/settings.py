@@ -52,6 +52,10 @@ CLOUDFLARE_PAGES_DEPLOY_HOOK = read_optional_secret("CLOUDFLARE_PAGES_DEPLOY_HOO
 # Bitwarden secrets exist: queued texts then wait, and webhooks are refused.
 QUO_API_KEY = read_optional_secret("QUO_API_KEY_FILE")
 QUO_WEBHOOK_SECRET = read_optional_secret("QUO_WEBHOOK_SECRET_FILE")
+# The VAPID private key for push notifications (decision 0140), in the
+# calendar worker only, which sends them. Empty until the Bitwarden secret
+# exists: nothing is sent, and the Notifications screen says why.
+VAPID_PRIVATE_KEY = read_optional_secret("VAPID_PRIVATE_KEY_FILE")
 DEBUG = False
 # "localhost" is for the container's own health check.
 ALLOWED_HOSTS = [

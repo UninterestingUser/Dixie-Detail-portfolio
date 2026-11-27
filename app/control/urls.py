@@ -2,8 +2,8 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import (
-    approval_views, appointment_views, calendar_views, catalog_views, location_views, pricebook_views, request_views, review_views, schedule_views, site_review_views,
-    scheduling_views, sign_in_views, staff_views, text_views, views,
+    approval_views, appointment_views, calendar_views, catalog_views, location_views, notification_views, pricebook_views, request_views, review_views,
+    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, text_views, views,
 )
 
 urlpatterns = [
@@ -13,6 +13,11 @@ urlpatterns = [
     path("settings/sign-in-lockouts/<int:pk>/clear/", sign_in_views.sign_in_lockout_clear, name="sign-in-lockout-clear"),
     path("sign-out/", auth_views.LogoutView.as_view(), name="sign-out"),
     path("account/", views.account, name="account"),
+    path("account/notifications/", notification_views.notifications, name="notifications"),
+    path("account/notifications/subscribe/", notification_views.notification_subscribe, name="notification-subscribe"),
+    path("account/notifications/unsubscribe/", notification_views.notification_unsubscribe, name="notification-unsubscribe"),
+    path("account/notifications/test/", notification_views.notification_test, name="notification-test"),
+    path("account/notifications/devices/<int:pk>/remove/", notification_views.notification_device_remove, name="notification-device-remove"),
     path("customers/", views.customers, name="customers"),
     path("customers/new/", views.customer_form, name="customer-new"),
     path("customers/<int:pk>/", views.customer, name="customer"),

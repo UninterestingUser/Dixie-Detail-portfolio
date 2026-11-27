@@ -109,6 +109,9 @@ services:
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
+      # Push notifications (decision 0140): the public key only, for the
+      # browsers that turn them on. The worker sends them.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -256,8 +259,9 @@ services:
 
   # The calendar worker (decision 0098): pushes queued changes to the Jobs
   # calendar within seconds and copies the Time Off calendar every few
-  # minutes, and sends the queued texts through Quo (decision 0133). Same
-  # image, settings and secrets as the app, plus the Quo key; it serves nothing.
+  # minutes, sends the queued texts through Quo (decision 0133) and the push
+  # notifications (decision 0140). Same image, settings and secrets as the
+  # app, plus the Quo key and the VAPID private key; it serves nothing.
   # It starts once the app is healthy, so the migrations have run.
   calendar-worker:
     image: dixie-app:local
@@ -292,6 +296,10 @@ services:
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
       TEST_PHONE_NUMBERS: ${TEST_PHONE_NUMBERS:-}
       QUO_API_KEY_FILE: /run/secrets/quo_api_key
+      # It sends the push notifications too (decision 0140), with the
+      # VAPID private key, which only this service has.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY_FILE: /run/secrets/vapid_private_key
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -303,6 +311,8 @@ services:
         target: google_service_account_json
       - source: app_quo_api_key
         target: quo_api_key
+      - source: app_vapid_private_key
+        target: vapid_private_key
     depends_on:
       app:
         condition: service_healthy
@@ -381,6 +391,8 @@ secrets:
     file: /run/dixie-stack/secrets/app/quo_api_key
   app_quo_webhook_secret:
     file: /run/dixie-stack/secrets/app/quo_webhook_secret
+  app_vapid_private_key:
+    file: /run/dixie-stack/secrets/app/vapid_private_key
   tunnel_cloudflared_token:
     file: /run/dixie-stack/secrets/tunnel/cloudflared_token
 
