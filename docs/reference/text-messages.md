@@ -4,9 +4,9 @@ summary: The automated texts and how they are sent (mode, consent, STOP, quiet h
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -82,14 +82,14 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
   - `{vehicle}`, the year, make and model as on the booking, such as "2019 Toyota RAV4".
 
   `{vehicle}` uses whatever is known. An unknown make or model reads "vehicle", so a text never shows a blank. A job with more than one vehicle would read "vehicles". Saving warns when `{make}` and `{model}` are side by side and suggests `{vehicle}`, which reads better when a part is missing. The two-part check counts a long sample vehicle.
-- Every one needs appointment-text consent except the reply to HELP, and whether it waits out quiet hours is fixed (the table below).
+- Every one needs appointment-text consent except the reply to HELP, and its quiet-hours rule is fixed (the table below and [Quiet hours by trigger](#quiet-hours-by-trigger)).
 
 Saving refuses wording that breaks any of these. The carrier registration quotes the texts as samples ([below](#quo-registration-answers)), so settle the wording before registering and keep later changes close in meaning.
 
 | Text | When | Quiet hours |
 | --- | --- | --- |
-| Confirmation request | At booking, for a new customer's website booking with text consent ([below](#the-confirmation-request)) | Waits |
-| Booking confirmation | At booking for a known customer's website booking; after a new customer replies YES; for every booking made in the control app (one for a whole series) | Waits |
+| Confirmation request | At booking, for a new customer's website booking with text consent ([below](#the-confirmation-request)) | Goes at once: the customer caused it |
+| Booking confirmation | At booking for a known customer's website booking; after a new customer replies YES; for every booking made in the control app (one for a whole series) | Goes at once from a website booking or a YES; waits from the control app |
 | Change notice | When a booked job's date, time, services or address change in the control app, unless "Don't text the customer about this change" is ticked | Waits |
 | Cancellation notice | When a job is canceled as "Customer canceled" or "Dixie Detail canceled"; one text for a series visit canceled with the visits after it. Nothing for "Created by mistake" | Waits |
 | Reply to HELP | When a customer texts HELP | Goes at once |
@@ -141,9 +141,27 @@ Every outgoing text is first a queued message in the database (the outbox), writ
 3. **Consent:** the customer's latest appointment-text answer is yes. The reply to HELP needs none.
 4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days.
 5. **No duplicate:** the same kind of text for the same job goes once, unless its details changed.
-6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`): a text the system sends by itself waits until they end. A text someone taps for (On my way, payment link, receipt, **Resend**) and the reply to HELP go at once.
+6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`), by what caused the text and its template's rule ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md), [below](#quiet-hours-by-trigger)).
 
 Quo has no way to tell a send it has seen before, so the worker never simply repeats one: it records each attempt before calling Quo, and after a timeout or a server error it asks Quo whether a text with the same words went to the number since the attempt, and records it as sent if so. Quo allows 10 calls a second; a rate-limited send is tried twice more at once, then waits, 30 seconds doubling up to 15 minutes, for 8 tries in all, and then fails. A text Quo refuses fails with Quo's reason, such as "A2P 10DLC registration not approved". Quo's webhook then reports each text delivered, failed or undelivered.
+
+### Quiet hours by trigger
+
+Each outgoing text records what caused it, its trigger, shown on the job's **Texts** as "Caused by: …" ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md)):
+
+- **The customer, right then:** their website booking, which queues the confirmation request or, for a known customer, the booking confirmation; their YES reply, which queues the booking confirmation; their HELP.
+- **Someone in the control app:** a booking, change or cancellation made there, a quote, offline or second-vehicle request a manager books, On my way, and **Resend**.
+- **The scheduler:** the reminder and the review request.
+
+Each template's rule, `quiet_hours` in `data/message-templates.yaml`, is fixed. It decides with the trigger:
+
+| Rule | Texts | In quiet hours |
+| --- | --- | --- |
+| `wait` | Change notice, cancellation notices, reminder, review request, updated estimate | Waits until they end, whatever caused it |
+| `customer` | Confirmation request, booking confirmation | Goes at once when the customer caused it; otherwise waits |
+| `send` | Reply to HELP, On my way, payment link, receipt | Goes at once |
+
+So a new customer who books at 9 PM gets the confirmation request at once and can reply YES, and the booking confirmation for that YES goes at once too. The same booking confirmation from a booking a manager makes in the control app at 9 PM waits until 8 AM. A text the customer caused counts as "right then" for an hour: one that didn't go within an hour of being queued, because the calendar worker was stopped, waits for quiet hours to end. **Resend** is caused by staff, so a resent booking confirmation or change notice waits too.
 
 A text that failed or wasn't sent has **Resend** on the job's page. A text still queued 30 minutes after it was due, quiet hours not counted, goes on "needs you": usually the calendar worker is stopped, or the Quo key is missing or refused. The control app holds neither Quo secret, so the Texts screen shows what the services that hold them recorded: the calendar worker's check of the key every 15 minutes, and whether each webhook delivery's signature verified. A reading gone stale goes on "needs you" too ([decision 0135](../decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md)). Text bodies are customer data: they are kept in the database and shown in the control app, never written to a log or the repository. The setup is in [../operations/texting-through-quo.md](../operations/texting-through-quo.md).
 

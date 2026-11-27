@@ -4,8 +4,10 @@ on "needs you", and deliveries Quo sends twice. Every number, text and ID
 is made up."""
 
 import base64
+import datetime
 import json
 import time
+from unittest import mock
 
 from django.conf import settings
 from django.test import override_settings
@@ -290,7 +292,7 @@ class HelpTests(WebhookTestCase):
             "Dixie Detail: For help, call or text (423) 380-9120 or email support@dixiedetail.com. "
             "Message and data rates may apply. Reply STOP to opt out.",
         )
-        self.assertTrue(reply.triggered)
+        self.assertEqual(reply.trigger, Message.Trigger.CUSTOMER)
         with override_settings(TEXTS_MODE="live"):
             outbox.send_due()
         reply.refresh_from_db()
@@ -322,6 +324,21 @@ class YesTests(WebhookTestCase):
         self.assertEqual(confirmation_text.appointment, job)
         self.assertIn("is booked for", confirmation_text.body)
         self.assertTrue(confirmation_text.body.endswith("Reply STOP to stop texts."))
+        self.assertEqual(confirmation_text.trigger, Message.Trigger.CUSTOMER)
+
+    @override_settings(TEXTS_QUIET_START="20:00", TEXTS_QUIET_END="08:00", TEXTS_MODE="live")
+    def test_a_yes_in_quiet_hours_gets_its_booking_confirmation_at_once(self):
+        job = self.unconfirmed()
+        Consent.objects.create(customer=job.customer, kind=Consent.Kind.APPOINTMENT, granted=True, phone="4235550142",
+                               source=Consent.Source.PHONE)
+        self.reply("YES")
+        # The YES came in at 11:15 PM, and the worker took the text a minute later.
+        late = timezone.localtime(job.scheduled_start).replace(hour=23, minute=15) - datetime.timedelta(days=1)
+        Message.objects.filter(kind=Message.Kind.BOOKING_CONFIRMATION).update(created_at=late, due_at=late)
+        with mock.patch("django.utils.timezone.now", return_value=late + datetime.timedelta(minutes=1)):
+            outbox.send_due(late + datetime.timedelta(minutes=1))
+        confirmation_text = Message.objects.get(kind=Message.Kind.BOOKING_CONFIRMATION)
+        self.assertEqual((confirmation_text.status, confirmation_text.send_after), (Message.Status.SENT, None))
 
     def test_each_confirming_word_any_case_punctuation_ignored(self):
         for number, word in enumerate(["y", "Y.", "CONFIRM", "confirm!!", " yes "]):

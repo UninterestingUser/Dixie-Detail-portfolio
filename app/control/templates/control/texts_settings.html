@@ -7,7 +7,7 @@
 <dl class="details">
   <dt>Mode</dt><dd><strong>{{ mode|capfirst }}</strong>. {{ mode_words }}</dd>
   {% if mode == "test" %}<dt>Test numbers</dt><dd>{{ test_numbers|join:", "|default:"None: nothing is sent" }}</dd>{% endif %}
-  <dt>Quiet hours</dt><dd>{{ quiet_start|time:"g:i A" }} to {{ quiet_end|time:"g:i A" }}, Eastern{% if in_quiet_hours %} <span class="badge">Now</span>{% endif %}. Texts the system sends by itself wait until they end. On my way, payment links, receipts, Resend and the HELP reply go at once.</dd>
+  <dt>Quiet hours</dt><dd>{{ quiet_start|time:"g:i A" }} to {{ quiet_end|time:"g:i A" }}, Eastern{% if in_quiet_hours %} <span class="badge">Now</span>{% endif %}. Texts the system sends by itself wait until they end, and so do booking texts from the control app. The confirmation request and booking confirmation go at once when the customer's own website booking or YES caused them. On my way, payment links, receipts and the HELP reply go at once.</dd>
   <dt>From number</dt><dd>{{ from_number|default:"Not set (QUO_FROM_NUMBER)" }}</dd>
   <dt>Sending</dt><dd>{% if sending.ok %}{{ sending.text }}{% else %}<span class="warn">{{ sending.text }}</span>{% endif %}<br><span class="muted">As the calendar worker, which holds the Quo key, last checked it with Quo.</span></dd>
   <dt>Taken from Quo's webhook</dt><dd>{% if webhook.ok %}{{ webhook.text }}{% else %}<span class="warn">{{ webhook.text }}</span>{% endif %}<br><span class="muted">Replies and delivery updates, as the public service, which holds the webhook secret, last saw them.</span></dd>

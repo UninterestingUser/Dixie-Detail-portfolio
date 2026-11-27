@@ -1,7 +1,7 @@
 meta:
   title: Text message templates
   summary: The starting wording of each automated text, the rules the owner's edits can't change, and what Quo answers by itself to STOP and START.
-  updated: 2026-11-26
+  updated: 2026-11-27
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -10,8 +10,10 @@ meta:
     a migration copied this wording in, and a template with no saved wording uses the text here.
     consent, quiet_hours, placeholders and stop_line are fixed here, changed only by a pull request:
     consent is "appointment" (the one consent collected, decision 0108) or "none" for a reply to a
-    customer's own HELP; quiet_hours is "wait" for a text the system sends by itself, which waits until
-    quiet hours end, or "send" for a text someone triggers or a reply, which goes at once; placeholders
+    customer's own HELP; quiet_hours is "wait", which waits until quiet hours end whatever caused the text,
+    "send", which goes at once (a text someone taps for, or a reply), or "customer", which goes at once
+    when the customer's own action caused it right then (their website booking or their YES reply) and
+    otherwise waits, as for the same text from the control app or the scheduler (decision 0142); placeholders
     are the only braces the text may use (every text tied to a job may use {make}, {model} and
     {vehicle}, the job's vehicle, and {customer_name}, the customer's first name); stop_line true means the text must end "Reply STOP to stop
     texts." (decision 0139); confirm_line true means an unconfirmed job's text has "Reply YES to confirm." put before
@@ -24,14 +26,14 @@ templates:
     stop_line: true
     placeholders: [service, date, time, phone, make, model, vehicle, customer_name]
     consent: appointment
-    quiet_hours: wait
+    quiet_hours: customer
     sent: At booking, for a new customer's website booking with text consent (decision 0112). A reply of YES, Y or CONFIRM confirms the job.
     text: "Dixie Detail: Please confirm your {service} on {date} at {time}. Reply YES to confirm, or call or text {phone} to change it. Reply STOP to stop texts."
   - key: booking_confirmation
     stop_line: true
     placeholders: [service, date, time, street, price, phone, make, model, vehicle, customer_name]
     consent: appointment
-    quiet_hours: wait
+    quiet_hours: customer
     sent: At booking for a known customer's website booking, after a new customer replies YES, and for a booking made in the control app
     text: "Dixie Detail: Your {service} is booked for {date}, arriving at {time}, at {street}. Estimate {price}. Reply here with questions. Reply STOP to stop texts."
   - key: change_notice

@@ -5,7 +5,7 @@
 <dl class="details">
   <dt>Sent</dt><dd>{{ row.rules.sent }}</dd>
   <dt>Needs</dt><dd>{% if row.rules.needs_consent %}Appointment-text consent{% else %}No consent: it answers the customer's own text{% endif %}</dd>
-  <dt>Quiet hours</dt><dd>{% if row.rules.waits_for_quiet_hours %}Waits until they end{% else %}Goes at once{% endif %}</dd>
+  <dt>Quiet hours</dt><dd>{% if row.rules.quiet_hours == "send" %}Goes at once{% elif row.rules.quiet_hours == "customer" %}Goes at once when the customer's own website booking or YES caused it; otherwise waits until they end{% else %}Waits until they end{% endif %}</dd>
   <dt>Can use</dt><dd>{{ row.placeholders|join:" " }}</dd>
   <dt>Must</dt><dd>Start with "Dixie Detail:"{% if row.rules.stop_line %} and end with "{{ stop_line }}"{% endif %}, and fit in {{ most_parts }} text parts with long details: 153 characters a part, or 67 if one character outside the standard text alphabet, such as an emoji, makes it UCS-2. Curly quotes, apostrophes and dashes are made plain when saved.</dd>
 </dl>

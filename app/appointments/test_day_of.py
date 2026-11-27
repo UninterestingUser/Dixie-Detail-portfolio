@@ -298,7 +298,7 @@ class OnMyWayTests(DayOfTestCase):
         self.tap(local(self.day, 7, 31))
         [text] = self.texts()
         self.assertEqual(text.body, "Dixie Detail: Owner is on the way and should arrive around 8:05.")
-        self.assertTrue(text.triggered)
+        self.assertEqual(text.trigger, Message.Trigger.STAFF)
         with at(local(self.day, 7, 31)):
             outbox.send_due(local(self.day, 7, 31))
         text.refresh_from_db()

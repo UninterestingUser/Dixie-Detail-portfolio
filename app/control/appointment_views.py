@@ -19,6 +19,7 @@ from customers.models import Customer
 from geo import service_area
 from geo.drive import drive_from_home
 from messaging import booking_texts
+from messaging.models import Message
 from pricebook.pricing import PricingError, hand_description, price_job, reference_price
 from scheduling import changes as scheduling_changes
 from scheduling.models import DateException, OpenWeekday, RuleOverride, SchedulingSettings
@@ -98,7 +99,7 @@ def appointment_new(request, customer_pk):
             for appointment in appointments:
                 after_booking(request, appointment)
             # One booking confirmation, for the first visit of a series.
-            booking_texts.booking_confirmation(appointments[0])
+            booking_texts.booking_confirmation(appointments[0], Message.Trigger.STAFF)
             return redirect("appointment", pk=appointments[0].pk)
     context = {"form": form, "customer": customer, "appointment": None, "alert": alert,
                "time_off_warning": calendar_sync.time_off_warning()}

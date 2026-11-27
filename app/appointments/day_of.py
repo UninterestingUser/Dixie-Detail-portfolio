@@ -187,7 +187,7 @@ def on_my_way(job, user, now=None, again=False):
         "sent_before": Message.objects.filter(appointment=job, kind=Message.Kind.ON_MY_WAY).count(),
     }
     message = outbox.queue(Message.Kind.ON_MY_WAY, customer=job.customer, appointment=job, details=details,
-                           template_key="on_my_way" if name else "on_my_way_no_name", triggered=True)
+                           template_key="on_my_way" if name else "on_my_way_no_name", trigger=Message.Trigger.STAFF)
     return message, arrival
 
 
