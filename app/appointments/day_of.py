@@ -31,7 +31,6 @@ from scheduling.models import SchedulingSettings
 from .models import Appointment, DayOfState, Recorded, VisitTimeEdit
 
 METERS_PER_MILE = 1609.344
-ETA_STEP = 5
 
 
 class DayOfError(ValueError):
@@ -144,18 +143,21 @@ def refresh_drives(now):
 
 
 def eta(now, drive_minutes):
-    """Now plus the drive, rounded up to the next 5 minutes."""
-    moment = timezone.localtime(now) + datetime.timedelta(minutes=drive_minutes or 0)
-    whole = moment.replace(second=0, microsecond=0)
-    if whole < moment:
-        whole += datetime.timedelta(minutes=1)
-    return whole + datetime.timedelta(minutes=(-whole.minute) % ETA_STEP)
+    """Now plus the drive, rounded up to the next 5 minutes, the {eta}
+    formatter's rounding (messaging.placeholders)."""
+    from messaging import placeholders
+
+    return placeholders.round_up(timezone.localtime(now) + datetime.timedelta(minutes=drive_minutes or 0))
 
 
 def first_name_of(user):
+    """{staff_name}: the first word of the person's name, through its
+    formatter (recased only when all lowercase or all capitals)."""
+    from messaging import placeholders
+
     staff = getattr(user, "staff_member", None) if user is not None else None
     name = (staff.name if staff else "") or (user.first_name if user is not None else "")
-    return name.split()[0] if name.strip() else ""
+    return placeholders.staff_name(name)
 
 
 def on_my_way_sent(job):
@@ -168,7 +170,7 @@ def on_my_way(job, user, now=None, again=False):
     """Queue the On my way text. Returns (the Message, or None when the
     customer has no number, and the arrival time given), or None when it was
     already sent and again isn't given: the caller asks first."""
-    from messaging import outbox, templates
+    from messaging import outbox, placeholders, templates
     from messaging.models import Message, TextSchedule
 
     now = now or timezone.now()
@@ -180,9 +182,9 @@ def on_my_way(job, user, now=None, again=False):
     arrival = eta(now, job.drive_minutes)
     name = first_name_of(user) if TextSchedule.get().on_my_way_names_staff else ""
     details = {
-        **templates.vehicle_details(templates.job_vehicles(job)),
-        "staff_name": name, "eta": f"{arrival:%-I:%M}", "phone": templates.business_phone(),
-        "customer_name": templates.customer_name(job.customer),
+        **placeholders.vehicle_details(templates.job_vehicles(job)),
+        "staff_name": name, "eta": placeholders.eta(arrival), "phone": templates.business_phone(),
+        "customer_name": placeholders.customer_name(job.customer.first_name),
         # Not in the text: makes a second one, asked for, no duplicate.
         "sent_before": Message.objects.filter(appointment=job, kind=Message.Kind.ON_MY_WAY).count(),
     }

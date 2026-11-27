@@ -16,6 +16,7 @@ The reminder's preparation notes (decision 0136) are edited the same way
 file; notes_for gives a job's.
 """
 
+import datetime
 import re
 import string
 from dataclasses import dataclass
@@ -26,7 +27,7 @@ import yaml
 from django.conf import settings
 from django.utils import timezone
 
-from . import sms
+from . import placeholders, sms
 
 PREFIX = "Dixie Detail:"
 STOP_LINE = "Reply STOP to stop texts."
@@ -38,14 +39,19 @@ CONFIRM_LINE = "Reply YES to confirm."
 # Every template stays within two parts with the long sample details below,
 # counted for the encoding it will use (messaging.sms).
 MOST_PARTS = 2
-# Long but realistic details, for the preview and the length check.
-SAMPLE = {
-    "service": "Monthly Maintenance", "date": "Wednesday, Sep 30", "time": "8:30 AM",
-    "street": "12345 Long Example Mountain Road", "price": "$1,234.56", "phone": "(423) 380-9120",
-    "staff_name": "Jordan", "eta": "8:25 AM", "payment_link": "https://pay.example.com/abcdefghij",
-    "customer_name": "Alexandra", "review": "https://g.page/r/example00000000000/review",
-    "make": "Mercedes-Benz", "model": "Sprinter 2500 High Roof", "vehicle": "2024 Mercedes-Benz Sprinter 2500 High Roof",
-}
+# The sample job the preview and the two-part check show, as raw facts that
+# go through the same formatters as a real text (messaging.placeholders):
+# realistic worst cases, a long street, the longest main service in the
+# catalog, a long vehicle name, the longest weekday and a payment link of a
+# Stripe payment link's length (decision 0143).
+SAMPLE_START = (2026, 9, 30, 10, 30)  # Wednesday, Sep 30 at 10:30 AM
+SAMPLE_ETA = (2026, 9, 30, 10, 32)  # rounds up to 10:35
+SAMPLE_STREET = "10450 Old Long Example Mountain Road NE"
+SAMPLE_TOTAL = Decimal("1234.56")
+SAMPLE_CUSTOMER = "Alexandra"
+SAMPLE_STAFF = "Jordan"
+SAMPLE_VEHICLE = (2024, "Mercedes-Benz", "Sprinter 2500 High Roof")
+SAMPLE_PAYMENT_LINK = "https://buy.stripe.com/a1B2c3D4e5F6g7H8i9J0k1L2m3N4"
 
 
 class TemplateError(ValueError):
@@ -271,10 +277,10 @@ def sample_for(key, preparation=None):
     """The long sample details; the reminder's preparation is the longest
     note, or the one given."""
     if key != "reminder":
-        return SAMPLE
+        return sample()
     if preparation is None:
         preparation = max((note_text(note) for note in all_notes()), key=len, default="")
-    return {**SAMPLE, "prep": preparation}
+    return {**sample(), "prep": preparation}
 
 
 def check_wording(key, text):
@@ -373,20 +379,26 @@ def quo_words():
 
 @lru_cache
 def business_phone():
-    """The business number as data/business.yaml writes it, "(423) 380-9120"."""
-    return yaml.safe_load((settings.DATA_DIR / "business.yaml").read_text())["phone"]["number"]
+    """{phone}: the business number in data/business.yaml, through its
+    formatter, "(423) 380-9120"."""
+    return placeholders.phone(yaml.safe_load((settings.DATA_DIR / "business.yaml").read_text())["phone"]["number"])
 
 
-def money(amount):
-    return f"${Decimal(amount):,.2f}"
+def main_services(appointment):
+    """The job's main services, in line order, never its add-ons: its
+    service lines', or the quote's service when it has none."""
+    names = [
+        line.service.name if line.service_id else line.description
+        for line in appointment.lines.filter(kind="service").select_related("service").order_by("position", "id")
+    ]
+    if not names and appointment.quote_id and appointment.quote.service_id:
+        names = [appointment.quote.service.name]
+    return names
 
 
 def service_name(appointment):
-    """The job's main service: the quote's, or its first service line's."""
-    if appointment.quote_id and appointment.quote.service_id:
-        return appointment.quote.service.name
-    line = appointment.lines.filter(kind="service").order_by("position").first()
-    return line.description if line else "detail"
+    """{service} for a job: "Full Detail", or two joined with " + "."""
+    return placeholders.service(main_services(appointment))
 
 
 def estimate_total(appointment):
@@ -398,64 +410,62 @@ def estimate_total(appointment):
     return total + tax.sales_tax if tax else total
 
 
-# What {make}, {model} and {vehicle} read when the job's vehicle doesn't
-# say, and for a job with more than one vehicle.
-ONE_VEHICLE, SEVERAL_VEHICLES = "vehicle", "vehicles"
-
-
-def vehicle_details(vehicles):
-    """{make}, {model} and {vehicle} for a job's vehicles. {vehicle} is the
-    year, make and model as on the booking, such as "2019 Toyota RAV4", from
-    what is known. A make or model not known reads "vehicle", and a job
-    with more than one vehicle reads "vehicles", so a text never shows a
-    blank or "None". A job has one vehicle today; the list is for a job
-    that one day holds several."""
-    vehicles = [vehicle for vehicle in vehicles if vehicle is not None]
-    if len(vehicles) > 1:
-        return dict.fromkeys(("make", "model", "vehicle"), SEVERAL_VEHICLES)
-    vehicle = vehicles[0] if vehicles else None
-    make = " ".join((vehicle.make or "").split()) if vehicle else ""
-    model = " ".join((vehicle.model or "").split()) if vehicle else ""
-    year = str(vehicle.year) if vehicle and vehicle.year else ""
-    return {
-        "make": make or ONE_VEHICLE,
-        "model": model or ONE_VEHICLE,
-        "vehicle": " ".join(part for part in (year, make, model) if part) or ONE_VEHICLE,
-    }
-
-
 def job_vehicles(appointment):
     return [appointment.vehicle] if appointment.vehicle_id else []
 
 
-MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-
-
-def short_date(moment):
-    """{date}: the weekday and the short month, "Thursday, Dec 3", with no
-    period, whatever the server's locale."""
-    return f"{WEEKDAYS[moment.weekday()]}, {MONTHS[moment.month - 1]} {moment.day}"
-
-
-def customer_name(customer):
-    """{customer_name}: the first name only, or "" when the record has
-    none, which render leaves out: "Hi {customer_name}," reads "Hi,"."""
-    return " ".join((customer.first_name or "").split()) if customer else ""
+def booking_fields(*, start, services, street, total, first_name, vehicles):
+    """The details every booking text may use, each from its formatter."""
+    return {
+        **placeholders.vehicle_details(vehicles),
+        "service": placeholders.service(services),
+        "date": placeholders.date(start),
+        "time": placeholders.time(start),
+        "street": street,
+        "price": placeholders.price(total),
+        "phone": business_phone(),
+        "customer_name": placeholders.customer_name(first_name),
+    }
 
 
 def booking_details(appointment):
     """The details every booking text may use. The address is the street
     only: no city, ZIP or unit, so a text never carries a full address."""
-    local = timezone.localtime(appointment.scheduled_start)
-    address = appointment.service_address
+    return booking_fields(
+        start=appointment.scheduled_start, services=main_services(appointment),
+        street=placeholders.address_street(appointment.service_address), total=estimate_total(appointment),
+        first_name=appointment.customer.first_name if appointment.customer else "", vehicles=job_vehicles(appointment),
+    )
+
+
+@dataclass(frozen=True)
+class SampleVehicle:
+    year: int
+    make: str
+    model: str
+
+
+@lru_cache
+def longest_main_service():
+    services = yaml.safe_load((settings.DATA_DIR / "services.yaml").read_text())["services"]
+    return max((entry["name"] for entry in services if entry.get("kind") == "main"), key=len)
+
+
+def local_moment(parts):
+    return timezone.make_aware(datetime.datetime(*parts))
+
+
+def sample():
+    """The sample job's details, for the preview and the two-part check,
+    made by the same formatters as a real text."""
     return {
-        **vehicle_details(job_vehicles(appointment)),
-        "service": service_name(appointment),
-        "date": short_date(local),
-        "time": f"{local:%-I:%M %p}",
-        "street": address.line1 if address else "the address on your booking",
-        "price": money(estimate_total(appointment)),
-        "phone": business_phone(),
-        "customer_name": customer_name(appointment.customer),
+        **booking_fields(
+            start=local_moment(SAMPLE_START), services=[longest_main_service()],
+            street=placeholders.street(SAMPLE_STREET), total=SAMPLE_TOTAL, first_name=SAMPLE_CUSTOMER,
+            vehicles=[SampleVehicle(*SAMPLE_VEHICLE)],
+        ),
+        "staff_name": placeholders.staff_name(SAMPLE_STAFF),
+        "eta": placeholders.eta(local_moment(SAMPLE_ETA)),
+        "payment_link": SAMPLE_PAYMENT_LINK,
+        "review": settings.GOOGLE_REVIEW_URL,
     }

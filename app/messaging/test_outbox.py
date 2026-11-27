@@ -15,7 +15,7 @@ from appointments.models import Appointment
 from control.fixtures import JobsTestCase, local, open_day
 from customers.models import Consent
 
-from . import booking_texts, outbox, quo, sms, templates
+from . import booking_texts, outbox, placeholders, quo, sms, templates
 from .models import Message, OptOut
 from .testing import FakeQuo
 
@@ -80,7 +80,7 @@ class SendingTests(OutboxTestCase):
         start = timezone.localtime(self.job.scheduled_start)
         self.assertEqual(
             message.body,
-            f"Dixie Detail: Your Full Detail is booked for {templates.short_date(start)}, arriving at 8:00 AM, at 100 Sample Rd. "
+            f"Dixie Detail: Your Full Detail is booked for {placeholders.date(start)}, arriving at 8:00 AM, at 100 Sample Rd. "
             f"Estimate ${self.job.total_before_tax:,.2f}. Reply here with questions. Reply STOP to stop texts.",
         )
 

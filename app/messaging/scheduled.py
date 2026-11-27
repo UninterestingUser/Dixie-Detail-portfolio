@@ -37,7 +37,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from . import outbox, templates
+from . import outbox, placeholders, templates
 from .models import Message, TextSchedule
 
 log = logging.getLogger(__name__)
@@ -182,8 +182,9 @@ def queue_review_requests(now, schedule):
     queued = 0
     for job in jobs:
         due = max(review_due(job.completed_at, schedule), now)
-        details = {"customer_name": templates.customer_name(job.customer), "review": settings.GOOGLE_REVIEW_URL,
-                   "phone": templates.business_phone(), **templates.vehicle_details(templates.job_vehicles(job))}
+        details = {"customer_name": placeholders.customer_name(job.customer.first_name), "review": settings.GOOGLE_REVIEW_URL,
+                   "phone": templates.business_phone(),
+                   **placeholders.vehicle_details(templates.job_vehicles(job))}
         if queue_once(kind=Message.Kind.REVIEW_REQUEST, customer=job.customer, appointment=job, details=details,
                       schedule_key=REVIEW_KEY, due=due):
             queued += 1
