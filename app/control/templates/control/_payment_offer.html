@@ -1,0 +1,20 @@
+{% load control %}
+{# The Tap to Pay offer (decision 0145), checked every few seconds while waiting. Nothing is matched without a tap. #}
+<div id="payment-offer" {% if wait %}hx-get="{% url 'payment-offer' appointment.pk %}" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  {% if wait and offer %}
+  <div class="card" role="status">
+    <strong>{{ offer_text }}</strong>
+    {% if offer.card_label %}<span class="sub">{{ offer.card_label }}</span>{% endif %}
+    <div class="button-row">
+      <form method="post" action="{% url 'charge-match' offer.pk appointment.pk %}">{% csrf_token %}<button type="submit" class="primary">Match</button></form>
+      <form method="post" action="{% url 'wait-pass' wait.pk offer.pk %}">{% csrf_token %}<button type="submit">Not this one</button></form>
+    </div>
+  </div>
+  {% elif wait %}
+  <div class="card" role="status">
+    <strong>Waiting for a Tap to Pay payment of {{ wait.balance|money }} or more</strong>
+    <span class="sub">Until {{ wait.ends_at|local_time }}. Take it in Stripe's app; it shows here when it arrives.</span>
+    <form method="post" action="{% url 'payment-tap-to-pay' appointment.pk %}">{% csrf_token %}<input type="hidden" name="stop" value="yes"><button type="submit">Stop waiting</button></form>
+  </div>
+  {% endif %}
+</div>

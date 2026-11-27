@@ -1,0 +1,13 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Pay by QR code{% endblock %}
+{% block content %}
+{# The pay link as a QR code, full screen, for a customer next to you (decision 0144). The same short link the text gives. #}
+<div class="qr-screen">
+  <h1>{{ balance|money }}</h1>
+  <p>Scan to pay Dixie Detail by card, Apple Pay, Google Pay or Cash App Pay.</p>
+  <div class="qr-code">{{ svg|safe }}</div>
+  <p class="sub">{{ url }}</p>
+  <p><a class="button" href="{% url 'appointment-payments' appointment.pk %}">Done</a></p>
+</div>
+{% endblock %}

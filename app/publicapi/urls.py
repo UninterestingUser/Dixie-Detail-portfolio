@@ -1,6 +1,6 @@
 """The public API, version 1. Caddy's public port and the app's own
-entrance check let only /health and /api/public/ through from the internet
-(decision 0038)."""
+entrance check let only /health, /api/public/ and the short pay link
+/pay/<code> (decision 0144) through from the internet (decision 0038)."""
 
 from django.urls import path
 
@@ -28,4 +28,5 @@ urlpatterns = [
     path("quote-requests", views.create_quote_request, name="api-quote-requests"),
     path("time-requests", views.create_time_request, name="api-time-requests"),
     path("webhooks/quo", views.quo_webhook, name="api-quo-webhook"),
+    path("webhooks/stripe", views.stripe_webhook, name="api-stripe-webhook"),
 ]

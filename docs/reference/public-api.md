@@ -1,12 +1,12 @@
 ---
 title: Public API
-summary: Every endpoint the website calls under /api/public/v1/, what each takes and answers, the quote, booking and quote request rules, and the abuse, privacy and test-record controls.
+summary: Every endpoint under /api/public/v1/ and the short pay link, what each takes and answers, the quote, booking and quote request rules, Quo's and Stripe's webhooks, and the abuse, privacy and test-record controls.
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-25
+updated: 2026-11-27
 tags: [api, booking, website, quotes, photos, reviews, phase-3]
-related: [docs/decisions/0133-texting-through-quo.md, app/messaging/webhooks.py, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/decisions/0100-public-api-quotes-and-bookings.md, docs/decisions/0099-quote-requests-with-photos.md, docs/reference/booking-flow.md, docs/architecture/network-and-access.md, docs/reference/configuration.md, docs/reference/pricing.md, docs/reference/returning-customers.md, docs/reference/text-messages.md, docs/decisions/0038-two-doors-access-model.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, data/consent-wording.yaml]
+related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, app/billing/webhooks.py, app/publicapi/pay.py, docs/decisions/0133-texting-through-quo.md, app/messaging/webhooks.py, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/decisions/0100-public-api-quotes-and-bookings.md, docs/decisions/0099-quote-requests-with-photos.md, docs/reference/booking-flow.md, docs/architecture/network-and-access.md, docs/reference/configuration.md, docs/reference/pricing.md, docs/reference/returning-customers.md, docs/reference/text-messages.md, docs/decisions/0038-two-doors-access-model.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, data/consent-wording.yaml]
 ---
 
 # Public API
@@ -40,6 +40,9 @@ It does what the booking form and the site's build need and nothing more: list s
 | `POST time-requests` | An offline "request a time" form, replayed by Cloudflare and signed | offline |
 | `POST quote-requests/offline` | An offline quote request, without photos, replayed by Cloudflare and signed | offline |
 | `POST webhooks/quo` | Quo's webhook: replies to texts and delivery updates, signed by Quo ([below](#quos-webhook-post-webhooksquo)) | webhook |
+| `POST webhooks/stripe` | Stripe's webhook: pay link payments, Tap to Pay payments and refunds, signed by Stripe ([below](#stripes-webhook-post-webhooksstripe)) | webhook |
+
+One more address is on the public door, outside `/api/public/`: the short pay link `GET /pay/{code}` ([below](#the-pay-link-get-paycode)), rate-limited as kind `pay`.
 
 Cacheable answers carry `Cache-Control: public, max-age=300`; everything else carries `no-store`.
 
@@ -202,9 +205,38 @@ Quo, the texting service, calls this endpoint with each reply a customer texts t
 - **The events:** `message.delivered`, `message.failed` and `message.undelivered` set a text's status, found by Quo's message ID; an update about a text the owner sent from the Quo app is ignored. `message.received` is a customer's reply, handled as [text-messages.md](text-messages.md#replies-from-customers) says. Every other event type is acknowledged and ignored.
 - **Still open in requests mode**, so replies and delivery updates keep arriving while online booking is paused.
 
+## Stripe's webhook: POST webhooks/stripe
+
+Stripe calls this endpoint with each payment and refund ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md), [payments.md](payments.md#stripes-webhook)). No browser calls it, so it has no Turnstile check and sends no CORS headers. It takes `POST` only, JSON up to 256 KB, and is rate-limited per address (kind `webhook`). The endpoint is set up in Stripe's Dashboard with API version `2025-03-31.basil` ([../operations/setting-up-stripe.md](../operations/setting-up-stripe.md)).
+
+- **Signed or refused.** Stripe signs each event in the header `Stripe-Signature: t=<Unix seconds>,v1=<hex HMAC-SHA256>` over "timestamp.raw body", with the endpoint's secret `STRIPE_WEBHOOK_SECRET` (`whsec_…`). An event with no signature, a signature that doesn't match, or a timestamp more than 5 minutes off answers `401` and is read no further. Without the secret, every event is refused.
+- **Handled once.** Each event's ID is kept, in the same transaction as what it records. Stripe sends again anything but a 2xx, for up to 3 days, so a repeat answers `200` and does nothing more. An event that fails part way is undone: it answers `503` when Stripe couldn't be read back, `500` for anything else, and Stripe's retry handles it.
+- **The events:**
+  - `checkout.session.completed` (and `checkout.session.async_payment_succeeded`), when paid: the session's PaymentIntent is read for its charge, the method, the fee and the net, and the payment is recorded on the pay link's job. A session not from a pay link is listed unmatched.
+  - `charge.succeeded`, card-present only (Tap to Pay in Stripe's app): an unmatched Stripe payment ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)). Other charges come through their Checkout session.
+  - `charge.updated`: fills in a fee Stripe hadn't settled yet.
+  - `refund.created` and `refund.updated`, once succeeded: a refund on its payment, once per refund.
+  - Every other event type is acknowledged and ignored.
+- **Still open in requests mode,** so payments keep being recorded while online booking is paused.
+
+## The pay link: GET /pay/{code}
+
+Each job's short pay link, such as `https://api.dixiedetail.com/pay/7KQ4M9XP`, which the payment text and the QR code give ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md), [payments.md](payments.md#the-pay-link-and-the-qr-code)). It is the only public address outside `/api/public/`.
+
+- **Exactly that path:** `/pay/` and 8 characters from `23456789ABCDEFGHJKMNPQRSTVWXYZ`. Caddy's public door and the public service's entrance check let through only that, with the same expression in both, which a test checks. A trailing slash, a lowercase or shorter code, or anything after it is refused.
+- **What it answers:**
+  - **Something owed:** it makes a Stripe Checkout session for the job's balance now, carrying the job's reference, and answers `302` to `checkout.stripe.com`. A session for the same amount made in the last 50 minutes is reused.
+  - **Nothing owed:** "Already paid, thank you".
+  - **An unknown code:** a plain not-found page, `404`.
+  - **A canceled job:** `410`, with the business's number.
+  - **Stripe can't be reached:** `503`.
+  - **Back from Stripe:** `?done=1` says thank you, and `?canceled=1` says nothing was charged.
+- **Plain HTML,** `no-store` and `noindex`. No page names the customer or shows anything about the job beyond the amount on Stripe's page.
+- **Rate-limited** per visitor, 20 every 10 minutes (kind `pay`), answering `429` with a plain page.
+
 ## The requests-only switch
 
-`ops/site-mode.sh requests` pauses online booking for maintenance, a move to a new host or an outage of something the booking flow needs ([decision 0129](../decisions/0129-a-requests-only-switch.md)). While it's on, every endpoint under `/api/public/` answers `503` with `{"error": "requests_only", ...}`, `Retry-After: 600` and the CORS headers, except `POST webhooks/quo`, `POST time-requests` and `POST quote-requests/offline`, which keep working. The website treats the 503 like a server it can't reach and offers the request form from the first step, and Cloudflare's held requests are still delivered. `/health` isn't under `/api/public/`, so the public health check stays green. The mode is a row in the database (`SiteMode`), so it lasts through restarts until `ops/site-mode.sh normal`.
+`ops/site-mode.sh requests` pauses online booking for maintenance, a move to a new host or an outage of something the booking flow needs ([decision 0129](../decisions/0129-a-requests-only-switch.md)). While it's on, every endpoint under `/api/public/` answers `503` with `{"error": "requests_only", ...}`, `Retry-After: 600` and the CORS headers, except `POST webhooks/quo`, `POST webhooks/stripe`, `POST time-requests` and `POST quote-requests/offline`, which keep working. The pay link isn't under `/api/public/` and keeps working too. The website treats the 503 like a server it can't reach and offers the request form from the first step, and Cloudflare's held requests are still delivered. `/health` isn't under `/api/public/`, so the public health check stays green. The mode is a row in the database (`SiteMode`), so it lasts through restarts until `ops/site-mode.sh normal`.
 
 ## Abuse and privacy controls
 

@@ -136,6 +136,9 @@ class Appointment(models.Model):
     intake = models.JSONField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(null=True, blank=True)
+    # When the balance was paid in full (billing.payments, decision 0144);
+    # empty while anything is owed.
+    paid_at = models.DateTimeField(null=True, blank=True)
     # Who canceled a canceled job, who pressed the button and when (decision
     # 0095). Empty on jobs canceled before these were recorded, and on
     # imported canceled jobs.

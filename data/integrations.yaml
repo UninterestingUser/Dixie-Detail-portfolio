@@ -102,7 +102,7 @@ services:
   - name: Stripe
     purpose: Card payment links, Cash App Pay, Tap to Pay
     phase: 4
-    status: Planned for Phase 4. Owner to confirm the account is in the business's name and test Tap to Pay
+    status: Built in Phase 4, Step 5 (decisions 0144 and 0145). The public service makes a Checkout session for each pay link with a restricted key and takes Stripe's webhook (API version 2025-03-31.basil); Tap to Pay payments are taken in Stripe's Dashboard app and matched in the control app. PAYMENTS_LIVE stays off until the launch. Owner to confirm the account is in the business's name, create the key and the webhook, and test Tap to Pay (docs/operations/setting-up-stripe.md)
   - name: GnuCash
     purpose: General ledger, fed by a multi-split CSV export
     phase: 6

@@ -1,31 +1,110 @@
 ---
 title: Payments
-summary: How each payment method is taken at the job and marked paid, and the payment rules that apply to every appointment.
+summary: How each payment method is taken and recorded, the payment screen, Stripe pay links and QR codes, matching Tap to Pay payments, receipts, refunds and unpaid jobs, and the rules for every payment.
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-11-27
 tags: [payments, stripe, billing]
-related: [docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
+related: [docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
 
 # Payments
 
-Payment is due at the time of service, with no deposit and no card on file. The customer's preferred payment method is saved at booking. The website offers one list, one entry per method, in the order of `payment_methods_accepted` in [data/business.yaml](../../data/business.yaml): cash, card, Venmo, PayPal, Cash App and Bitcoin; a Cash App choice is saved as Cash App Pay, and both Cash App routes below stay for recording payments ([decision 0110](../decisions/0110-one-website-list-of-payment-methods.md)). Card and Cash App payments mark themselves paid; the rest use a one-tap "paid" button on the owner's phone. These are settled rules; the payment features are built in Phase 4.
+Payment is due at the time of service, with no deposit and no card on file. The customer's preferred payment method is saved at booking. The website offers one list, one entry per method, in the order of `payment_methods_accepted` in [data/business.yaml](../../data/business.yaml): cash, card, Venmo, PayPal, Cash App and Bitcoin; a Cash App choice is saved as Cash App Pay, and both Cash App routes below stay for recording payments ([decision 0110](../decisions/0110-one-website-list-of-payment-methods.md)).
+
+Recording payments is built (Phase 4, Step 5, [decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)). Card and Cash App Pay payments through the pay link record themselves; Tap to Pay payments are matched with one tap ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)); the rest are recorded by hand on the payment screen. How to take each one is in [../guides/taking-payments.md](../guides/taking-payments.md); connecting Stripe is in [../operations/setting-up-stripe.md](../operations/setting-up-stripe.md).
 
 ## How each method works
 
-| Method | How it is taken at the job | How it gets marked paid |
+| Method | How it is taken at the job | How it is recorded |
 | --- | --- | --- |
-| Credit or debit card | A Stripe payment link texted to the customer, or Tap to Pay on the Pixel through the Stripe Dashboard app | Link: automatically. Tap to Pay: matched by amount and time, then confirmed with one tap |
-| Cash App Pay | Inside the same Stripe payment link | Automatically |
-| Cash App to the owner's $cashtag | Direct transfer | The owner taps "paid" |
-| Venmo | The owner's Venmo link or QR code in the payment text | The owner taps "paid" |
-| PayPal | The owner's PayPal link or QR code in the payment text | The owner taps "paid" |
-| Cash | In hand | The owner taps "paid" |
-| Bitcoin | The owner's wallet QR code | The owner taps "paid" until Phase 7 adds BTCPay invoices |
-| Check (owner only) | Handed to the owner, by arrangement | The owner records it with the check number |
-| Trade (owner only) | Goods instead of money, by arrangement | The owner records what was received and its value |
+| Credit or debit card, Apple Pay, Google Pay | The pay link, texted or shown as a QR code; or Tap to Pay on the Pixel in Stripe's Dashboard app | Pay link: by itself, from Stripe's webhook. Tap to Pay: offered to the job waiting for it, then confirmed with one tap |
+| Cash App Pay | Inside the same pay link | By itself |
+| Cash App to the owner's $cashtag | Direct transfer | By hand, as "Cash App to the owner's $cashtag" |
+| Venmo | The owner's Venmo | By hand |
+| PayPal | The owner's PayPal | By hand |
+| Cash | In hand | By hand |
+| Bitcoin | The owner's wallet QR code | By hand, until Phase 7 adds BTCPay invoices |
+| Check (owner only) | Handed to the owner, by arrangement | By the owner, with the check number |
+| Trade (owner only) | Goods instead of money, by arrangement | By the owner, with what was received and its value |
+
+## The payment screen
+
+Departed opens it, and every job has a **Payment** button ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
+
+- **The balance** is the job's quoted total with tax (its lines, and the sales tax at its address on its day) less what its payments put toward it so far.
+- **Tips** are entered apart from the amount toward the job, are never taxed and never count toward the balance. The amount toward the job is never more than the balance; anything over it is the tip.
+- **A split or a partial payment** is simply one payment per method or per time. A partial payment leaves the rest owed.
+- **Paid in full:** paying the balance in full marks the job paid and texts the receipt.
+- **Card:** **Card by Tap to Pay**, **Text payment link** and **Show QR code**.
+- **By hand:** Cash, Venmo, PayPal, Cash App to the $cashtag and Bitcoin, plus, for the owner only, Check and Trade.
+- **A payment recorded by mistake** can be taken off by a manager, while it isn't in the books and has no refund. A Stripe payment can't be: refund it in Stripe.
+
+## The pay link and the QR code
+
+Each job has one short link on the business's own domain, such as `https://api.dixiedetail.com/pay/7KQ4M9XP` (the setting `PAY_LINK_BASE`). The code is 8 random characters with no 0, O, 1, I, L or U, so it can't be guessed or misread.
+
+- **Opening it** makes a Stripe Checkout session for the job's balance at that moment, carrying the job's reference, and goes to it, so the link never expires and always asks for what is owed. The customer pays by card, Apple Pay, Google Pay or Cash App Pay, as turned on in Stripe.
+- **When nothing is owed** it says "Already paid, thank you". An unknown code gets a plain not-found page.
+- **Text payment link** sends "Dixie Detail: Your total today is $250.00. Pay securely here: https://api.dixiedetail.com/pay/7KQ4M9XP". It goes at once, at any hour, but only while texts are live and to a customer with text consent ([text-messages.md](text-messages.md)).
+- **Show QR code** shows the same link full screen, black on white, for a customer standing next to you.
+- **Stripe's Checkout address is never texted:** it is several hundred characters long and expires within a day.
+
+The public door lets through exactly `/pay/` and a code, rate-limited ([public-api.md](public-api.md#the-pay-link-get-paycode)).
+
+## Stripe's webhook
+
+Stripe reports each payment and refund to `/api/public/v1/webhooks/stripe`, verified with `STRIPE_WEBHOOK_SECRET` and handled once ([public-api.md](public-api.md#stripes-webhook-post-webhooksstripe)).
+
+- **A paid pay link** records the payment on its job by itself, with the method Stripe reports: card, with Apple Pay or Google Pay noted, or Cash App Pay.
+- **A Tap to Pay payment** becomes an unmatched Stripe payment.
+- **A refund made in Stripe** records a refund on its payment.
+- **Every Stripe payment** stores Stripe's fee and the net, for the Phase 6 export.
+
+The server uses a restricted live key, `STRIPE_SECRET_KEY`, with only Checkout Sessions Write and PaymentIntents, Charges and Balance Read. It is held by the public service alone ([../operations/setting-up-stripe.md](../operations/setting-up-stripe.md)).
+
+## Matching Tap to Pay payments
+
+Tap **Card by Tap to Pay**, then take the payment in Stripe's app ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
+
+- **The wait:** for up to 2 hours the job waits for the next card-present payment of at least its balance, and offers it: "$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip".
+- **Nothing is matched without a tap.** **Match** records it, with the extra as the tip. **Not this one** waits for the next.
+- **Two jobs waiting for the same amount** are each offered it; the first confirmed takes it.
+- **Unmatched Stripe payments** are on **Account, Payments, Unmatched Stripe payments**, each with suggested jobs: the same day, owing no more than it, nearest in time first. Match one there, or set it aside as not for a job here, such as a job booked through Setmore. A job's payment screen also lists the last two days' unmatched payments, to match one there.
+- **After the launch,** one still unmatched 24 hours after it arrived goes on "needs you", and the person waiting for a Tap to Pay payment gets a push when one arrives.
+
+**Before the launch** (the setting `PAYMENTS_LIVE`, off by default), the owner takes real Tap to Pay payments in Stripe's app for jobs still booked through Setmore.
+
+- **Listed only:** they arrive and are listed, but none goes on "needs you" or sends a push.
+- **Never to an imported job:** none is matched or suggested to one, automatically or by suggestion.
+- **At the launch,** turning the setting on starts the normal rules for payments from then on. Payments received before stay off "needs you".
+
+## Receipts
+
+When a job is paid in full, the customer gets one text: "Dixie Detail: Thank you! We received $265.00 by cash and card on Thursday, Dec 3 for your Full Detail, including a $15.00 tip."
+
+- **What it gives:**
+  - the total received, tips included;
+  - every method used;
+  - the day of the last payment.
+- **No tip:** the tip part is left out.
+- **Stripe's own email receipt** also goes to a customer with an email on record, for a pay link payment, when it is turned on in Stripe.
+
+## Refunds
+
+- **A card or Cash App Pay refund** is made in Stripe's Dashboard and arrives by webhook. A refund for a Tap to Pay payment not yet matched waits on it, and is recorded when it is matched.
+- **Any other refund** (cash, Venmo, PayPal and the rest) is recorded by a manager on the payment screen with the amount and a reason. The money goes back by hand.
+- **The sales tax in it** is recorded with each refund: the part toward the job (the tip goes back last) times the job's share of tax in its total. It posts as [bookkeeping-gnucash.md](bookkeeping-gnucash.md) says.
+- **The balance stays closed:** a refund doesn't reopen it, so a refunded job isn't listed as unpaid.
+
+## Unpaid jobs
+
+**Account, Payments, Unpaid jobs** lists the completed jobs with a balance, oldest first, with what is owed in all.
+
+- **"Needs you":** one unpaid 3 days after it was completed goes there. The days are the setting **Days before an unpaid job needs you**, changed by a manager on **Account, Payments**, with change history.
+- **Not sent to the books:** receivables live in the control app only. The export sends a job to the books only once it is paid.
+- **Imported jobs are left out:** their payments are in the old books.
 
 ## Paying helpers
 
@@ -50,13 +129,13 @@ Checks and trades are accepted by the owner case by case and are never offered o
 ## Rules for every payment
 
 - **Totals include sales tax,** shown as its own line on the payment link and the receipt.
-- **Tips** are recorded separately and are not taxed. When a customer pays less than the total, the shortfall is recorded as a negative tip, as the Baserow history does, so the job's lines still show the full price.
+- **Tips** are recorded separately and are not taxed. A payment of less than the balance leaves the rest owed. The imported Baserow history records a short payment as a negative tip, so those jobs' lines still show the full price; new payments never have one. To settle for less, change the final price on the job, which adds an on-site adjustment line with its reason.
 - **Card details never touch the server.** Stripe handles them.
 - **Prepayments** are recorded as payments before the job, so the appointment shows as already paid. The one imported gift-card job is such a prepayment.
 - **A job paid two ways,** such as part cash and part check, has one payment for each method.
 - **A job given as a gift** carries a "no charge" line, with a reason, that brings its total to zero. It has no payment.
 - **A final price that differs from the list price** is an on-site adjustment line with a reason. The list price stays on the job's lines.
-- **Unpaid finished jobs** stay as open balances in the control app; they are not sent to the books until paid.
+- **Unpaid finished jobs** stay as open balances in the control app ([above](#unpaid-jobs)); they are not sent to the books until paid.
 
 ## Later options
 
@@ -66,4 +145,4 @@ Checks and trades are accepted by the owner case by case and are never offered o
 
 ## Account checks still open
 
-The owner is to confirm the Stripe account is in the business's name and run a small Tap to Pay test, and to confirm that the Venmo and Cash App accounts are business profiles, because both restrict business use of personal accounts.
+The owner is to confirm the Stripe account is in the business's name, create the restricted key and the webhook, and run a small pay link and Tap to Pay test ([../operations/setting-up-stripe.md](../operations/setting-up-stripe.md)). The owner is also to confirm that the Venmo and Cash App accounts are business profiles, because both restrict business use of personal accounts.

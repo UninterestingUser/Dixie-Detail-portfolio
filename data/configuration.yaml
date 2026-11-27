@@ -185,6 +185,19 @@ settings:
     format: base64url, 87 characters, starting with B; empty means no device can turn notifications on
     used_by: app and calendar-worker containers
     phase: 4
+  - name: PAYMENTS_LIVE
+    example: "off"
+    purpose: Off until the launch (decision 0145). While off, Stripe payments still arrive and are listed, but an unmatched one never goes on "needs you" or sends a push, and none is matched or suggested to an imported job. Turning it on at the launch starts the normal rules for payments from then on; one received before stays off "needs you"
+    format: on, true, yes or 1 for on; anything else, or empty, is off
+    used_by: app, public and calendar-worker containers
+    phase: 4
+  - name: PAY_LINK_BASE
+    example: https://api.dixiedetail.com
+    default: https://api.dixiedetail.com
+    purpose: Where the short pay links point, /pay/<code> on the public door (decision 0144). The texted link and the QR code both use it
+    format: an https:// address with no path; anything else stops the app from starting
+    used_by: app, public and calendar-worker containers
+    phase: 4
   - name: API_SMOKE_TEST_PLACE_ID
     purpose: The Google place ID of a public place in the service area where api_smoke_test books its test job; never a customer's address
     used_by: python manage.py api_smoke_test
@@ -351,8 +364,14 @@ secrets:
     note: Optional for the stack to start; until it exists nothing is sent, and the Notifications screen says so
     phase: 4
   - name: STRIPE_SECRET_KEY
+    purpose: A restricted live key (rk_live_…) with only Checkout Sessions Write, and PaymentIntents, Charges and Balance Read (decision 0144); makes each pay link's Checkout session and reads a payment's charge and fee. docs/operations/setting-up-stripe.md
+    used_by: ops/stack-start.sh (public container only, as the file named by STRIPE_SECRET_KEY_FILE, in memory)
+    note: Optional for the stack to start; until it exists a pay link says it can't open the payment page, and a pay link payment's webhook is answered 503 so Stripe sends it again
     phase: 4
   - name: STRIPE_WEBHOOK_SECRET
+    purpose: The signing secret (whsec_…) Stripe shows for the webhook endpoint https://api.dixiedetail.com/api/public/v1/webhooks/stripe; checks every event (decision 0144)
+    used_by: ops/stack-start.sh (public container only, as the file named by STRIPE_WEBHOOK_SECRET_FILE, in memory)
+    note: Optional for the stack to start; until it exists every webhook is refused, and Stripe retries for up to 3 days
     phase: 4
   - name: BTCPAY_API_KEY
     phase: 7

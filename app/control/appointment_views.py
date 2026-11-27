@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from appointments import booking, confirmation
 from appointments.models import Appointment
+from billing import payments as billing_payments
 from billing.tax import tax_line, tax_line_for_appointment
 from calendars import sync as calendar_sync
 from core.scheduling import time_on_site
@@ -382,6 +383,7 @@ def appointment_context(appointment, user=None, **extra):
         "lines": list(appointment.lines.all()),
         "total": total,
         "payments": payments,
+        "balance": billing_payments.balance(appointment),
         "paid": sum((p.amount for p in payments), 0),
         "stay": time_on_site(appointment.service_minutes, appointment.crew_size) if appointment.service_minutes is not None else None,
         "staff_choices": choices,

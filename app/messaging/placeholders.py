@@ -17,6 +17,9 @@ reads exactly as the text will.
   such as "St" and "NE" in their usual form; otherwise exactly as entered.
   A street from Google, and the catalog's make and model, are never recased.
 - {make}, {model} and {vehicle}: as the catalog writes them.
+- {method}: how a job was paid, in the customer's words, joined with
+  "and": "card", "cash and Venmo" (decision 0144).
+- {tip}: "including a $15.00 tip", or nothing when there was none.
 """
 
 import datetime
@@ -217,3 +220,26 @@ def vehicle_details(vehicles):
         "model": model or ONE_VEHICLE,
         "vehicle": " ".join(part for part in (year, make, model) if part) or ONE_VEHICLE,
     }
+
+
+# Payments (decision 0144) -------------------------------------------------------
+
+# How each method reads in a receipt.
+METHOD_WORDS = {
+    "card": "card", "cash_app_pay": "Cash App", "cash_app_direct": "Cash App", "venmo": "Venmo", "paypal": "PayPal",
+    "cash": "cash", "bitcoin": "Bitcoin", "check": "check", "trade": "trade", "gift_card": "gift card",
+}
+
+
+def method(methods):
+    """{method}: "card", "cash and card", "cash, Venmo and card", each once."""
+    words = list(dict.fromkeys(METHOD_WORDS.get(str(name), str(name)) for name in methods))
+    if len(words) <= 1:
+        return words[0] if words else "payment"
+    return ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def tip(amount):
+    """{tip}: "including a $15.00 tip", or "" for none, which render leaves
+    out with the comma before it."""
+    return f"including a {price(amount)} tip" if amount and Decimal(amount) > 0 else ""

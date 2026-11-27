@@ -56,6 +56,12 @@ QUO_WEBHOOK_SECRET = read_optional_secret("QUO_WEBHOOK_SECRET_FILE")
 # calendar worker only, which sends them. Empty until the Bitwarden secret
 # exists: nothing is sent, and the Notifications screen says why.
 VAPID_PRIVATE_KEY = read_optional_secret("VAPID_PRIVATE_KEY_FILE")
+# Stripe (decision 0144): a restricted live key and the webhook's signing
+# secret, both in the public service only. Empty until the Bitwarden
+# secrets exist: the pay link can't open the payment page, and every
+# webhook is refused.
+STRIPE_SECRET_KEY = read_optional_secret("STRIPE_SECRET_KEY_FILE")
+STRIPE_WEBHOOK_SECRET = read_optional_secret("STRIPE_WEBHOOK_SECRET_FILE")
 DEBUG = False
 # "localhost" is for the container's own health check.
 ALLOWED_HOSTS = [

@@ -2,7 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import (
-    approval_views, appointment_views, calendar_views, catalog_views, day_of_views, location_views, notification_views, pricebook_views, request_views, review_views,
+    approval_views, appointment_views, calendar_views, catalog_views, day_of_views, location_views, notification_views, payment_views, pricebook_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, text_views, views,
 )
 
@@ -52,6 +52,20 @@ urlpatterns = [
     path("customers/<int:customer_pk>/appointments/new/", appointment_views.appointment_new, name="appointment-new"),
     path("customers/<int:customer_pk>/appointments/price/", appointment_views.appointment_price, name="appointment-price-new"),
     path("appointments/<int:pk>/", appointment_views.appointment, name="appointment"),
+    path("appointments/<int:pk>/payments/", payment_views.appointment_payments, name="appointment-payments"),
+    path("appointments/<int:pk>/payments/record/", payment_views.payment_record, name="payment-record"),
+    path("appointments/<int:pk>/payments/text-link/", payment_views.payment_text_link, name="payment-text-link"),
+    path("appointments/<int:pk>/payments/qr/", payment_views.payment_qr, name="payment-qr"),
+    path("appointments/<int:pk>/payments/tap-to-pay/", payment_views.payment_tap_to_pay, name="payment-tap-to-pay"),
+    path("appointments/<int:pk>/payments/offer/", payment_views.payment_offer, name="payment-offer"),
+    path("payments/<int:payment_pk>/refund/", payment_views.payment_refund, name="payment-refund"),
+    path("payments/<int:payment_pk>/remove/", payment_views.payment_remove, name="payment-remove"),
+    path("stripe-payments/<int:charge_pk>/match/<int:job_pk>/", payment_views.charge_match, name="charge-match"),
+    path("stripe-payments/<int:charge_pk>/set-aside/", payment_views.charge_dismiss, name="charge-dismiss"),
+    path("card-waits/<int:wait_pk>/pass/<int:charge_pk>/", payment_views.wait_pass, name="wait-pass"),
+    path("payments/unmatched/", payment_views.unmatched, name="unmatched-payments"),
+    path("payments/unpaid/", payment_views.unpaid, name="unpaid-jobs"),
+    path("account/payments/", payment_views.payment_settings, name="payment-settings"),
     path("appointments/<int:pk>/day-of/<slug:act>/", day_of_views.appointment_day_of, name="appointment-day-of"),
     path("appointments/<int:pk>/directions/", day_of_views.appointment_directions, name="appointment-directions"),
     path("appointments/<int:pk>/visit-times/", day_of_views.appointment_visit_edit, name="appointment-visit-edit"),

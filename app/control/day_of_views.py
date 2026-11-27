@@ -63,7 +63,9 @@ def do(job, act, user, how, latitude=None, longitude=None, again=False):
     if not done:
         return f"{label} was already recorded at {clock(when)}.", None
     if which == "departed":
-        return f"Departed at {clock(when)}. The job is marked completed.", job_url(job, "price")
+        from billing import payments
+
+        return f"Departed at {clock(when)}. The job is marked completed.", payments.payment_screen(job)
     return f"Arrived at {clock(when)}.", None
 
 

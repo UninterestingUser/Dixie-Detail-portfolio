@@ -70,7 +70,7 @@ class RulesTests(TestCase):
 
     def test_an_unwritten_template_cant_be_sent(self):
         with self.assertRaises(templates.TemplateError):
-            templates.get("receipt")
+            templates.get("updated_estimate")
 
     def test_saved_wording_wins_and_the_file_is_the_fallback(self):
         MessageTemplate.objects.filter(key="change_notice").update(text="Dixie Detail: New time {time} on {date}.")

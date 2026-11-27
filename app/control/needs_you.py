@@ -19,7 +19,11 @@ a decision, newest first, with a count (decision 0107):
 - returning-customer differences: review flags from quiet matching;
 - Time Off over a booked job (decision 0098), and a job the calendar sync
   keeps failing to push;
-- sales tax rates waiting for approval (sales-tax.md).
+- sales tax rates waiting for approval (sales-tax.md);
+- a Stripe payment still not on a job 24 hours after it arrived, and a
+  completed job unpaid 3 days (a setting) after it was completed (decisions
+  0144 and 0145). Before the launch (PAYMENTS_LIVE off) no Stripe payment
+  is listed, nor one taken before it.
 
 A new booking is not an item, and neither is staffing: every new booking
 gets the default staff (decision 0107). Push notifications announce new
@@ -243,6 +247,21 @@ def each_item():
         found.append(Item("tax_rate", rate.found_at, f"New sales tax rate: {rate.jurisdiction}",
                           f"{rate.combined_rate}% from {rate.effective_from:%b %-d, %Y}", reverse("sales-tax"),
                           key=f"tax_rate:{rate.pk}"))
+    from billing import payments
+
+    for charge in payments.charges_needing_you():
+        found.append(Item(
+            "unmatched_payment", charge.received_at, f"Stripe payment not on a job: {payments.dollars(charge.amount)}",
+            f"{charge.get_kind_display()}, {when_text(charge.paid_at)}. Match it to its job, or set it aside.",
+            reverse("unmatched-payments"), key=f"unmatched_payment:{charge.pk}",
+        ))
+    for job, owed in payments.unpaid_needing_you():
+        found.append(Item(
+            "unpaid", job.completed_at or job.scheduled_start, f"Unpaid: {job.customer}",
+            f"{payments.dollars(owed)} owed · completed {when_text(job.completed_at or job.scheduled_start)}",
+            payments.payment_screen(job), job.is_test, appointment_id=job.pk, key=f"unpaid:{job.pk}",
+            first_name=first_name(job.customer),
+        ))
     return found
 
 

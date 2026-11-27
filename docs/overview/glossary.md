@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -169,17 +169,25 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Multi-split CSV.** The GnuCash import format the system exports: a row with a date starts a transaction, and the rows below it are its other splits. See [../reference/bookkeeping-gnucash.md](../reference/bookkeeping-gnucash.md).
 
-**Negative tip.** How a short payment is recorded: when a customer pays less than the total, the shortfall is a tip below zero, and the job's lines keep the full price.
+**Negative tip.** How the imported Baserow history records a short payment: the shortfall is a tip below zero, and the job's lines keep the full price. A new payment never has one: a short payment leaves a balance ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
 
 **Owner-only payment method.** Check or trade: accepted by the owner case by case and never offered on the website. See [../reference/payments.md](../reference/payments.md).
 
-**"Paid" button.** The one-tap control the owner uses to mark cash, Venmo, PayPal and Bitcoin payments as received.
+**Pay link.** A job's short payment link on the business's own domain, such as `https://api.dixiedetail.com/pay/7KQ4M9XP`. Opening it makes a Stripe Checkout session for the balance then, so it never expires; it is texted or shown as a QR code ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
+
+**Payment screen.** The control app screen for a job's bill and payments, opened by Departed or a job's **Payment** button: the balance, Tap to Pay, the pay link and QR code, and recording a payment by hand ([../guides/taking-payments.md](../guides/taking-payments.md)).
+
+**"Paid" button.** Now **Record payment** on the payment screen, which records cash, Venmo, PayPal, Cash App to the $cashtag, Bitcoin, and the owner's checks and trades.
 
 **Prepayment.** A payment recorded before the job, so the appointment shows as already paid. The one imported gift-card job is a prepayment.
 
 **Sales Tax Payable.** The GnuCash liability account that holds collected sales tax until it is remitted.
 
-**Split payment.** A job paid with two methods, recorded as one payment for each method.
+**Split payment.** A job paid with two methods, recorded as one payment for each method. A partial payment is one that leaves part of the balance owed.
+
+**Tap to Pay matching.** Confirming which job a Tap to Pay payment from Stripe's app was for: **Card by Tap to Pay** waits 2 hours for a payment of at least the balance and offers it; nothing is matched without a tap ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
+
+**Unmatched Stripe payment.** A Stripe payment not on a job yet, usually a Tap to Pay payment, listed with suggested jobs; after the launch, one still unmatched 24 hours later goes on "needs you".
 
 **Trade.** A job paid in goods instead of money, an owner-only payment method. The goods and their value are recorded; the value is the payment amount. Trades are left out of the GnuCash export and entered by hand.
 
@@ -221,7 +229,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Public API.** The part of the core app the internet can reach, under `/api/public/v1/`: the pricebook, the vehicle lists and lookup, addresses, quotes, open times, bookings, quote requests and offline requests. See [../reference/public-api.md](../reference/public-api.md).
 
-**Public door.** Caddy's port 8080 inside the Docker network, reached only by the Cloudflare Tunnel, answering only `/health` and `/api/public/`.
+**Public door.** Caddy's port 8080 inside the Docker network, reached only by the Cloudflare Tunnel, answering only `/health`, `/api/public/` and the short pay link `/pay/` and its code.
 
 **Backup host.** The former home server, which keeps the backup server's repository on its RAID, prunes it, runs the weekly restore test and can take over production if the production host dies. It has no Bitwarden access (decisions 0126 and 0127).
 

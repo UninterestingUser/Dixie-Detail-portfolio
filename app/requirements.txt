@@ -6,4 +6,5 @@ pillow-heif==1.8.1
 Pillow==13.0.0
 psycopg[binary]==3.3.9
 PyYAML==6.0.3
+segno==1.6.6
 whitenoise==6.12.0
