@@ -17,9 +17,12 @@ stops it as the text's reason:
    customer's 90 days (decision 0136).
 5. No duplicate: the same kind for the same job with the same details
    goes once.
-6. Quiet hours (TEXTS_QUIET_START to TEXTS_QUIET_END, Eastern): a text the
-   system sends by itself waits until they end. One someone tapped for, or
-   a reply, goes at once.
+6. Quiet hours (TEXTS_QUIET_START to TEXTS_QUIET_END, Eastern), by the
+   template's rule and the text's trigger (decision 0142): "wait" waits
+   until they end; "send" goes at once; "customer" goes at once when the
+   customer's own action caused it right then (their website booking or
+   YES reply), and otherwise waits. A customer-caused text not sent within
+   CUSTOMER_MOMENT of being queued (the worker was down) waits too.
 
 Quo has no idempotency key, so a text is never sent twice this way: the
 worker sends only a text it holds in the queued state; it records the
@@ -53,6 +56,8 @@ FIRST_WAIT, LONGEST_WAIT, MAX_ATTEMPTS = 30, 15 * 60, 8
 STUCK = datetime.timedelta(minutes=30)
 # Margin before an attempt when asking Quo whether it went.
 CLOCK_MARGIN = datetime.timedelta(minutes=1)
+# How long a text the customer caused counts as "right then" in quiet hours.
+CUSTOMER_MOMENT = datetime.timedelta(hours=1)
 
 
 # Quiet hours ---------------------------------------------------------------
@@ -108,10 +113,13 @@ def ready_body(text):
     return {"body": body, "parts": counted.count, "encoding": counted.encoding}
 
 
-def queue(kind, *, customer, appointment=None, details=None, template_key=None, triggered=False, phone=None,
+def queue(kind, *, customer, trigger, appointment=None, details=None, template_key=None, phone=None,
           schedule_key="", due=None, unconfirmed=False):
     """Queue one text of kind to the customer's mobile (or phone). Returns
     the Message, or None when there is no number to text.
+
+    trigger is what caused it (Message.Trigger), recorded on the text; with
+    the template's rule it decides whether it waits out quiet hours.
 
     The scheduler gives schedule_key, which makes the text once per job
     (decision 0136), and due, when it is free to go."""
@@ -123,25 +131,27 @@ def queue(kind, *, customer, appointment=None, details=None, template_key=None, 
     details = details if details is not None else templates.booking_details(appointment)
     now = timezone.now()
     due = due or now
-    due = due if triggered else first_due(due, template.waits_for_quiet_hours)
+    due = first_due(due, template.rules.waits(trigger))
     return Message.objects.create(
         direction=Message.Direction.OUTBOUND, kind=kind, customer=customer, appointment=appointment, phone=phone,
         **ready_body(template.render(unconfirmed=unconfirmed, **details)), status=Message.Status.QUEUED,
         fingerprint=fingerprint(key, details), schedule_key=schedule_key,
-        due_at=due, send_after=due if due > now else None, triggered=triggered,
+        due_at=due, send_after=due if due > now else None, trigger=trigger,
     )
 
 
 def resend(message):
     """Queue a failed or blocked text again, as a new text with the same
-    words, sent at once (someone tapped Resend). The checks run again."""
+    words. Someone tapped Resend, so its trigger is staff: it goes at once
+    unless its template waits for a text staff cause (decision 0142). The
+    checks run again."""
     if not message.can_resend:
         raise ValueError("Only a text that failed or wasn't sent can be sent again.")
     now = timezone.now()
     return Message.objects.create(
         direction=Message.Direction.OUTBOUND, kind=message.kind, customer=message.customer,
         appointment=message.appointment, phone=message.phone, **ready_body(message.body), status=Message.Status.QUEUED,
-        fingerprint=message.fingerprint, due_at=now, triggered=True, resent_from=message,
+        fingerprint=message.fingerprint, due_at=now, trigger=Message.Trigger.STAFF, resent_from=message,
     )
 
 
@@ -257,10 +267,21 @@ def verdict(message, now):
     for reason in (still_wanted_reason(message, now), duplicate_reason(message)):
         if reason:
             return Verdict(reason)
-    waits = template.waits_for_quiet_hours if template else True
-    if waits and not message.triggered and in_quiet_hours(now):
+    if in_quiet_hours(now) and waits_now(message, template, now):
         return Verdict(wait_until=quiet_hours_end(now))
     return Verdict()
+
+
+def waits_now(message, template, now):
+    """Whether the text waits out quiet hours: by its template's rule and
+    its trigger, a text with no known template always waits, and one the
+    customer caused counts as theirs only for CUSTOMER_MOMENT."""
+    if template is None:
+        return True
+    trigger = message.trigger
+    if trigger == Message.Trigger.CUSTOMER and message.created_at and now - message.created_at > CUSTOMER_MOMENT:
+        trigger = Message.Trigger.SCHEDULER
+    return template.waits(trigger)
 
 
 # Outcomes ------------------------------------------------------------------

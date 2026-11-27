@@ -31,20 +31,38 @@ class RulesTests(TestCase):
         self.assertEqual({key for key, rules in templates.all_rules().items() if rules.stop_line}, WITH_STOP_LINE)
 
     def test_the_booking_texts_need_consent_and_wait_out_quiet_hours(self):
-        for key in ("confirmation_request", "booking_confirmation", "change_notice", "cancellation_notice", "cancellation_notice_series"):
+        for key in ("change_notice", "cancellation_notice", "cancellation_notice_series", "reminder", "review_request"):
             with self.subTest(key=key):
                 rules = templates.rules_for(key)
-                self.assertTrue(rules.waits_for_quiet_hours)
+                self.assertEqual(rules.quiet_hours, "wait")
                 self.assertTrue(rules.needs_consent)
+                for trigger in Message.Trigger.values:
+                    self.assertTrue(rules.waits(trigger))
+
+    def test_the_confirmation_texts_go_at_once_only_when_the_customer_caused_them(self):
+        for key in ("confirmation_request", "booking_confirmation"):
+            with self.subTest(key=key):
+                rules = templates.rules_for(key)
+                self.assertEqual(rules.quiet_hours, "customer")
+                self.assertTrue(rules.needs_consent)
+                self.assertFalse(rules.waits(Message.Trigger.CUSTOMER))
+                self.assertTrue(rules.waits(Message.Trigger.STAFF))
+                self.assertTrue(rules.waits(Message.Trigger.SCHEDULER))
+                self.assertTrue(rules.waits(""))
 
     def test_the_help_reply_needs_no_consent_and_goes_at_once(self):
         rules = templates.rules_for("help_reply")
         self.assertFalse(rules.needs_consent)
-        self.assertFalse(rules.waits_for_quiet_hours)
+        self.assertFalse(rules.waits(Message.Trigger.CUSTOMER))
 
     def test_texts_someone_triggers_go_at_once(self):
-        for key in ("on_my_way", "payment_link", "receipt"):
-            self.assertFalse(templates.rules_for(key).waits_for_quiet_hours)
+        for key in ("on_my_way", "on_my_way_no_name", "payment_link", "receipt"):
+            self.assertEqual(templates.rules_for(key).quiet_hours, "send")
+            self.assertFalse(templates.rules_for(key).waits(Message.Trigger.STAFF))
+
+    def test_an_unknown_quiet_hours_rule_is_refused(self):
+        with self.assertRaisesMessage(templates.TemplateError, "quiet_hours is wait, send or customer"):
+            templates.quiet_rule({"key": "made_up", "quiet_hours": "sometimes"})
 
     def test_a_missing_detail_is_an_error_not_a_gap(self):
         with self.assertRaisesMessage(templates.TemplateError, "booking_confirmation needs"):
@@ -221,7 +239,7 @@ class EditedWordingIsSentTests(JobsTestCase):
 
     def queue(self):
         with mock.patch("django.utils.timezone.now", return_value=self.noon):
-            return outbox.queue(Message.Kind.CHANGE_NOTICE, customer=self.customer, appointment=self.job)
+            return outbox.queue(Message.Kind.CHANGE_NOTICE, customer=self.customer, appointment=self.job, trigger=Message.Trigger.STAFF)
 
     def test_new_texts_use_the_new_wording_and_queued_ones_keep_theirs(self):
         queued = self.queue()
@@ -288,10 +306,10 @@ class VehiclePlaceholderTests(JobsTestCase):
         MessageTemplate.objects.update_or_create(key="booking_confirmation", defaults={
             "text": "Dixie Detail: Your {make} {model} ({vehicle}) is booked for {date}. Reply STOP to stop texts.",
         })
-        message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job)
+        message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job, trigger=Message.Trigger.STAFF)
         self.assertIn("Your Toyota RAV4 (2019 Toyota RAV4) is booked", message.body)
         job.vehicle = None
-        message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job)
+        message = outbox.queue(Message.Kind.BOOKING_CONFIRMATION, customer=self.customer, appointment=job, trigger=Message.Trigger.STAFF)
         self.assertIn("Your vehicle vehicle (vehicle) is booked", message.body)
         self.assertNotIn("None", message.body)
 

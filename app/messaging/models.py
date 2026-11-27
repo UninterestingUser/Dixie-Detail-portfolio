@@ -53,6 +53,13 @@ class Message(models.Model):
         BLOCKED = "blocked", "Not sent"
         RECEIVED = "received", "Received"
 
+    class Trigger(models.TextChoices):
+        # What caused an outgoing text, which decides quiet hours with its
+        # template's rule (data/message-templates.yaml, decision 0142).
+        CUSTOMER = "customer", "The customer, right then"
+        STAFF = "staff", "Someone in the control app"
+        SCHEDULER = "scheduler", "The scheduler"
+
     class Kind(models.TextChoices):
         # Outgoing, each with its template in data/message-templates.yaml.
         CONFIRMATION_REQUEST = "confirmation_request", "Confirmation request"
@@ -109,9 +116,10 @@ class Message(models.Model):
     due_at = models.DateTimeField(null=True, blank=True)
     # The earliest time it may go: the end of quiet hours, or a retry's wait.
     send_after = models.DateTimeField(null=True, blank=True)
-    # Sent because someone tapped for it, or a reply to the customer: it
-    # goes at once, in quiet hours too.
-    triggered = models.BooleanField(default=False)
+    # What caused it: the customer's own action right then (a website
+    # booking, a YES or HELP reply), someone in the control app, or the
+    # scheduler. Empty for an incoming text.
+    trigger = models.CharField(max_length=10, choices=Trigger.choices, blank=True)
     # Held by a worker until this time.
     claimed_until = models.DateTimeField(null=True, blank=True)
     attempts = models.PositiveSmallIntegerField(default=0)

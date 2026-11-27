@@ -58,7 +58,9 @@ class Rules:
 
     key: str
     consent: str
-    waits_for_quiet_hours: bool
+    # "wait", "send", or "customer": send when the customer's own action
+    # caused it right then, otherwise wait (decision 0142).
+    quiet_hours: str
     placeholders: frozenset
     stop_line: bool
     sent: str
@@ -69,6 +71,12 @@ class Rules:
     def needs_consent(self):
         return self.consent != "none"
 
+    def waits(self, trigger):
+        """Whether a text with this trigger waits out quiet hours."""
+        if self.quiet_hours == "customer":
+            return trigger != "customer"
+        return self.quiet_hours != "send"
+
 
 @dataclass(frozen=True)
 class Template:
@@ -77,7 +85,7 @@ class Template:
 
     key = property(lambda self: self.rules.key)
     consent = property(lambda self: self.rules.consent)
-    waits_for_quiet_hours = property(lambda self: self.rules.waits_for_quiet_hours)
+    quiet_hours = property(lambda self: self.rules.quiet_hours)
     needs_consent = property(lambda self: self.rules.needs_consent)
 
     def placeholders(self):
@@ -113,6 +121,16 @@ def drop_empty(text):
     return " ".join(text.split())
 
 
+QUIET_RULES = ("wait", "send", "customer")
+
+
+def quiet_rule(entry):
+    rule = entry["quiet_hours"]
+    if rule not in QUIET_RULES:
+        raise TemplateError(f"{entry['key']}: quiet_hours is wait, send or customer, not {rule!r}")
+    return rule
+
+
 def load(path=None):
     return yaml.safe_load((path or settings.DATA_DIR / "message-templates.yaml").read_text())
 
@@ -122,7 +140,7 @@ def all_rules():
     """{key: Rules} for every template in the data file, in its order."""
     return {
         entry["key"]: Rules(
-            key=entry["key"], consent=entry["consent"], waits_for_quiet_hours=entry["quiet_hours"] == "wait",
+            key=entry["key"], consent=entry["consent"], quiet_hours=quiet_rule(entry),
             placeholders=frozenset(entry.get("placeholders") or ()), stop_line=bool(entry.get("stop_line")),
             sent=entry.get("sent", ""), default_text=entry.get("text") or "",
             confirm_line=bool(entry.get("confirm_line")),

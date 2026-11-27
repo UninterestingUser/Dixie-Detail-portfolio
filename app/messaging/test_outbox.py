@@ -46,9 +46,9 @@ class OutboxTestCase(JobsTestCase):
             source=Consent.Source.PHONE, recorded_at=when or timezone.now(),
         )
 
-    def queue(self, kind=Message.Kind.BOOKING_CONFIRMATION, at=None, **options):
+    def queue(self, kind=Message.Kind.BOOKING_CONFIRMATION, at=None, trigger=Message.Trigger.STAFF, **options):
         with mock.patch("django.utils.timezone.now", return_value=at or self.noon):
-            return outbox.queue(kind, customer=self.customer, appointment=self.job, **options)
+            return outbox.queue(kind, customer=self.customer, appointment=self.job, trigger=trigger, **options)
 
     def run_worker(self, at=None):
         with mock.patch("django.utils.timezone.now", return_value=at or self.noon):
@@ -282,10 +282,60 @@ class QuietHoursTests(OutboxTestCase):
         message = self.fresh(message)
         self.assertEqual((message.status, message.send_after), (Message.Status.QUEUED, self.morning))
 
-    def test_a_text_someone_triggers_goes_at_once(self):
-        message = self.queue(at=self.evening, triggered=True)
+    def test_a_website_booking_confirmation_goes_at_once_in_quiet_hours(self):
+        message = self.queue(at=self.evening, trigger=Message.Trigger.CUSTOMER)
+        self.assertEqual((message.due_at, message.send_after), (self.evening, None))
         self.run_worker(self.evening)
         self.assertEqual(self.fresh(message).status, Message.Status.SENT)
+
+    def test_a_confirmation_request_goes_at_once_in_quiet_hours(self):
+        Appointment.objects.filter(pk=self.job.pk).update(**confirmation.unconfirmed_fields(text_consent=True))
+        self.job.refresh_from_db()
+        message = self.queue(Message.Kind.CONFIRMATION_REQUEST, at=self.evening, trigger=Message.Trigger.CUSTOMER)
+        self.run_worker(self.evening)
+        self.assertEqual(self.fresh(message).status, Message.Status.SENT)
+
+    def test_the_same_text_from_the_control_app_waits(self):
+        message = self.queue(at=self.evening, trigger=Message.Trigger.STAFF)
+        self.assertEqual(message.send_after, self.morning)
+        self.run_worker(self.evening)
+        self.assertEqual(self.fresh(message).status, Message.Status.QUEUED)
+        self.run_worker(self.morning)
+        self.assertEqual(self.fresh(message).status, Message.Status.SENT)
+
+    def test_a_scheduler_text_waits_whatever_its_template(self):
+        message = self.queue(at=self.evening, trigger=Message.Trigger.SCHEDULER)
+        self.assertEqual(message.send_after, self.morning)
+
+    def test_a_change_notice_waits_even_when_the_customer_caused_it(self):
+        message = self.queue(Message.Kind.CHANGE_NOTICE, at=self.evening, trigger=Message.Trigger.CUSTOMER)
+        self.assertEqual(message.send_after, self.morning)
+
+    def test_a_customer_caused_text_not_sent_right_then_waits(self):
+        message = self.queue(at=self.evening, trigger=Message.Trigger.CUSTOMER)
+        Message.objects.filter(pk=message.pk).update(created_at=self.evening)
+        # The worker was down: an hour and more later it is no longer "right then".
+        late = self.evening + outbox.CUSTOMER_MOMENT + datetime.timedelta(minutes=1)
+        self.run_worker(late)
+        message = self.fresh(message)
+        self.assertEqual((message.status, message.send_after), (Message.Status.QUEUED, self.morning))
+
+    def test_resend_in_quiet_hours_waits_for_a_text_staff_cause(self):
+        message = self.queue(trigger=Message.Trigger.CUSTOMER)
+        Message.objects.filter(pk=message.pk).update(status=Message.Status.FAILED)
+        with mock.patch("django.utils.timezone.now", return_value=self.evening):
+            again = outbox.resend(self.fresh(message))
+        self.assertEqual(again.trigger, Message.Trigger.STAFF)
+        self.run_worker(self.evening)
+        again = self.fresh(again)
+        self.assertEqual((again.status, again.send_after), (Message.Status.QUEUED, self.morning))
+
+    def test_the_job_shows_what_caused_each_text(self):
+        self.queue(trigger=Message.Trigger.CUSTOMER)
+        self.queue(Message.Kind.CHANGE_NOTICE, trigger=Message.Trigger.STAFF)
+        page = self.client.get(reverse("appointment", args=[self.job.pk]))
+        self.assertContains(page, "Caused by: the customer, right then")
+        self.assertContains(page, "Caused by: someone in the control app")
 
     def test_early_morning_is_quiet_too(self):
         self.assertTrue(outbox.in_quiet_hours(local(self.day, 7, 59)))
@@ -405,7 +455,7 @@ class ResendAndStuckTests(OutboxTestCase):
         self.assertContains(page, message.body)
         self.client.post(reverse("message-resend", args=[message.pk]))
         again = Message.objects.get(resent_from=message)
-        self.assertEqual((again.status, again.triggered, again.body), (Message.Status.QUEUED, True, message.body))
+        self.assertEqual((again.status, again.trigger, again.body), (Message.Status.QUEUED, Message.Trigger.STAFF, message.body))
         self.run_worker()
         self.assertEqual(self.fresh(again).status, Message.Status.SENT)
 

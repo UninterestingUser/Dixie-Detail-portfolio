@@ -309,8 +309,9 @@ def book_request(quote, customer, vehicle, start, *, address=None, user=None, ma
     # Booked in the control app: the booking confirmation, if the customer
     # agreed to texts (messaging.outbox checks).
     from messaging import booking_texts
+    from messaging.models import Message
 
-    booking_texts.booking_confirmation(appointment)
+    booking_texts.booking_confirmation(appointment, Message.Trigger.STAFF)
     return appointment
 
 

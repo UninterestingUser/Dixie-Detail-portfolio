@@ -111,11 +111,13 @@ def request_text(appointment):
 
 def queue_request(appointment):
     """Queue the confirmation request text; the calendar worker sends it
-    (messaging.outbox)."""
+    (messaging.outbox). Only a website booking asks, so the customer caused
+    it, and it goes at once in quiet hours too (decision 0142)."""
     from messaging import outbox
     from messaging.models import Message
 
-    return outbox.queue(Message.Kind.CONFIRMATION_REQUEST, customer=appointment.customer, appointment=appointment)
+    return outbox.queue(Message.Kind.CONFIRMATION_REQUEST, customer=appointment.customer, appointment=appointment,
+                        trigger=Message.Trigger.CUSTOMER)
 
 
 @transaction.atomic

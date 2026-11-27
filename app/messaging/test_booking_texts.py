@@ -31,6 +31,8 @@ class ControlAppTests(JobsTestCase):
         job = self.book_in_app()
         [text] = texts()
         self.assertEqual((text.kind, text.appointment, text.phone), (Message.Kind.BOOKING_CONFIRMATION, job, "4235550101"))
+        # Caused by staff, so it waits out quiet hours (decision 0142).
+        self.assertEqual(text.trigger, Message.Trigger.STAFF)
         self.assertIn("at 100 Sample Rd.", text.body)
         self.assertNotIn("Calhoun", text.body)
 

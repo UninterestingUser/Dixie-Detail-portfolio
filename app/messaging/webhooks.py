@@ -208,7 +208,7 @@ def received(resource, context, link):
         kind, done = Message.Kind.OPT_IN, "opted in"
     elif asked == "help":
         outbox.queue(
-            Message.Kind.HELP_REPLY, customer=message.customer, phone=phone, triggered=True,
+            Message.Kind.HELP_REPLY, customer=message.customer, phone=phone, trigger=Message.Trigger.CUSTOMER,
             details={"phone": templates.business_phone()},
         )
         kind, done = Message.Kind.HELP, "help sent"
@@ -269,7 +269,7 @@ def confirm_by_reply(phone, message):
         return False
     confirmation.confirm(job, Appointment.ConfirmedHow.TEXT_REPLY, note="Confirmed by text reply")
     Message.objects.filter(pk=message.pk).update(appointment=job, customer=job.customer)
-    booking_texts.booking_confirmation(job)
+    booking_texts.booking_confirmation(job, Message.Trigger.CUSTOMER)
     return True
 
 

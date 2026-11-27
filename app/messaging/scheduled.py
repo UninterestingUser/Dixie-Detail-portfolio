@@ -73,7 +73,7 @@ def queue_once(**fields):
     """outbox.queue, or None when the schedule key is already taken."""
     try:
         with transaction.atomic():
-            return outbox.queue(**fields)
+            return outbox.queue(trigger=Message.Trigger.SCHEDULER, **fields)
     except IntegrityError:
         return None
 
