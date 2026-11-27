@@ -118,3 +118,91 @@ document.addEventListener("DOMContentLoaded", () => {
   placeNowLine();
   setInterval(placeNowLine, 60000);
 });
+
+// The Notifications screen's "Turn on notifications on this device"
+// (decision 0140): asks the browser for permission, subscribes it with the
+// server's public VAPID key and gives the server the subscription. The
+// calendar worker sends the pushes; the service worker shows them.
+(() => {
+  const form = document.querySelector("[data-push]");
+  if (!form) return;
+  const state = form.querySelector("[data-push-state]");
+  const on = form.querySelector("[data-push-on]");
+  const off = form.querySelector("[data-push-off]");
+  const key = form.dataset.publicKey;
+  const known = JSON.parse(document.getElementById("push-endpoints").textContent);
+  const say = (text) => { state.textContent = text; };
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    say("This browser can't show notifications. On a phone, install the app and open it from the home screen.");
+    return;
+  }
+  if (!key) {
+    say("Notifications aren't set up on the server yet (VAPID_PUBLIC_KEY).");
+    return;
+  }
+  const keyBytes = (text) => {
+    const base64 = text.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - (text.length % 4)) % 4);
+    return Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+  };
+  const sameKey = (subscription) => {
+    const used = subscription.options && subscription.options.applicationServerKey;
+    if (!used) return true;
+    const a = new Uint8Array(used), b = keyBytes(key);
+    return a.length === b.length && a.every((value, i) => value === b[i]);
+  };
+  const post = async (url, fields) => {
+    const body = new FormData();
+    body.append("csrfmiddlewaretoken", form.querySelector('[name="csrfmiddlewaretoken"]').value);
+    Object.entries(fields).forEach(([name, value]) => body.append(name, value));
+    const response = await fetch(url, { method: "POST", body, credentials: "same-origin" });
+    if (!response.ok) throw new Error(await response.text());
+  };
+  const show = (subscription) => {
+    const blocked = Notification.permission === "denied";
+    const isOn = Boolean(subscription) && known.includes(subscription.endpoint) && sameKey(subscription) && Notification.permission === "granted";
+    on.hidden = blocked || isOn;
+    off.hidden = !isOn;
+    say(blocked ? "Notifications are blocked for this app. Allow them in the browser's or phone's settings for this site, then come back."
+      : isOn ? "On: this device gets your notifications." : "Off on this device.");
+  };
+  const registration = () => navigator.serviceWorker.ready;
+  registration().then((reg) => reg.pushManager.getSubscription()).then(show).catch(() => say("Couldn't check this device."));
+  on.addEventListener("click", async () => {
+    on.disabled = true;
+    try {
+      if (await Notification.requestPermission() !== "granted") {
+        show(null);
+        return;
+      }
+      const reg = await registration();
+      let subscription = await reg.pushManager.getSubscription();
+      // One made with an older key, or that the server no longer has, is made again.
+      if (subscription && (!sameKey(subscription) || !known.includes(subscription.endpoint))) {
+        await subscription.unsubscribe();
+        subscription = null;
+      }
+      subscription = subscription || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
+      const json = subscription.toJSON();
+      await post(form.dataset.subscribeUrl, { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth });
+      window.location.reload();
+    } catch (error) {
+      say(`Couldn't turn them on: ${error.message || error}`);
+    } finally {
+      on.disabled = false;
+    }
+  });
+  off.addEventListener("click", async () => {
+    off.disabled = true;
+    try {
+      const subscription = await (await registration()).pushManager.getSubscription();
+      if (subscription) {
+        await post(form.dataset.unsubscribeUrl, { endpoint: subscription.endpoint });
+        await subscription.unsubscribe();
+      }
+      window.location.reload();
+    } catch (error) {
+      say(`Couldn't turn them off: ${error.message || error}`);
+      off.disabled = false;
+    }
+  });
+})();

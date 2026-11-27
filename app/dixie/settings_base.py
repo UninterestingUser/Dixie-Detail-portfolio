@@ -111,6 +111,14 @@ if not GOOGLE_REVIEW_URL.startswith("https://"):
 # and every webhook is refused.
 QUO_API_KEY = ""
 QUO_WEBHOOK_SECRET = ""
+# Push notifications (decision 0140). The public key is not secret: the
+# control app gives it to each browser that turns notifications on, and
+# the calendar worker sends with it. The private key is a Bitwarden secret
+# that dixie.settings reads from its file, in the calendar worker only.
+# tools/vapid-keys.sh makes the pair. Empty: no device can turn
+# notifications on, and nothing is sent.
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+VAPID_PRIVATE_KEY = ""
 # Requests a visitor address may make per window, by kind (public-api.md).
 # Fixed here rather than in .env: changing them is a code review.
 PUBLIC_API_RATE_LIMITS = {
@@ -161,6 +169,7 @@ INSTALLED_APPS = [
     "scheduling",
     "calendars.apps.CalendarsConfig",
     "publicapi",
+    "notifications",
 ]
 
 MIDDLEWARE = [

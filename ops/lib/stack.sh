@@ -78,6 +78,8 @@ stack_write_secrets() {
 	# webhook secret, every webhook is refused.
 	_stack_put app/quo_api_key                   QUO_API_KEY                  "$APP_UID" bws_get_optional || return
 	_stack_put app/quo_webhook_secret            QUO_WEBHOOK_SECRET           "$APP_UID" bws_get_optional || return
+	# Push notifications (decision 0140): without it, nothing is sent.
+	_stack_put app/vapid_private_key             VAPID_PRIVATE_KEY            "$APP_UID" bws_get_optional || return
 }
 
 # stack_write_health_credential

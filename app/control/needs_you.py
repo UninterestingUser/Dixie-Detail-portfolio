@@ -22,10 +22,10 @@ a decision, newest first, with a count (decision 0107):
 - sales tax rates waiting for approval (sales-tax.md).
 
 A new booking is not an item, and neither is staffing: every new booking
-gets the default staff (decision 0107). Push notifications come in Phase 4
-and will announce new bookings; until then the Jobs calendar event on the
-phone is the notice. An appointment has at most one item: when several
-things need a decision on one job, the item names them all.
+gets the default staff (decision 0107). Push notifications announce new
+website bookings and each new item (notifications.notify, decision 0140).
+An appointment has at most one item: when several things need a decision
+on one job, the item names them all.
 """
 
 import uuid
@@ -68,6 +68,11 @@ class Item:
     # A customer's reply: the conversation in the Quo app, and where "Done" posts.
     quo_url: str = ""
     done_url: str = ""
+    # For push notifications (notifications.notify, decision 0140): a key
+    # that names this item while it lasts, and the customer's first name,
+    # the only part of them a lock screen shows.
+    key: str = ""
+    first_name: str = ""
 
 
 def when_text(moment):
@@ -128,11 +133,23 @@ def stop_item(reply):
         "stop_reply", reply.created_at, f"Customer replied STOP: {who}", detail, url,
         reply.customer.is_test if reply.customer else False,
         quo_url=reply.quo_link, done_url=reverse("message-handled", args=[reply.pk]),
+        key=f"stop_reply:{reply.pk}", first_name=first_name(reply.customer),
     )
+
+
+def first_name(customer):
+    return customer.first_name if customer else ""
 
 
 def items(user=None):
     """[Item], newest first."""
+    found = one_per_appointment(each_item())
+    found.sort(key=lambda item: item.when, reverse=True)
+    return found
+
+
+def each_item():
+    """[Item], one for each thing, before the items about one job are folded."""
     from .request_views import contact_links
 
     found = []
@@ -149,6 +166,7 @@ def items(user=None):
             f"{when_text(job.scheduled_start)} · a new customer, {why}", reverse("appointment", args=[job.pk]),
             job.is_test, appointment_id=job.pk, contact=contact_links(job.customer),
             confirm_url=reverse("appointment-confirm", args=[job.pk]),
+            key=f"call_to_confirm:{job.pk}", first_name=first_name(job.customer),
         ))
     flagged = {}
     for flag in MatchFlag.objects.filter(resolution="").select_related("appointment__customer").order_by("created_at"):
@@ -158,7 +176,7 @@ def items(user=None):
         found.append(Item(
             "review", flags[-1].created_at, f"Check the booking: {job.customer}",
             f"The {fields} differ{'s' if len(flags) == 1 else ''} from the record", reverse("match-review", args=[job.pk]), job.is_test,
-            appointment_id=job.pk,
+            appointment_id=job.pk, key=f"review:{job.pk}", first_name=first_name(job.customer),
         ))
     for item in QuoteRequest.objects.filter(status=QuoteRequest.Status.NEW).select_related("customer"):
         found.append(Item(
@@ -166,30 +184,33 @@ def items(user=None):
             (item.vehicle_text or "Vehicle not given") + (" · priced, not booked" if item.quote_id else "")
             + (" · something to check" if item.problem else ""),
             reverse("quote-request", args=[item.pk]), item.is_test,
+            key=f"quote_request:{item.pk}", first_name=first_name(item.customer),
         ))
     for item in TimeRequest.objects.filter(status=TimeRequest.Status.NEW).select_related("customer"):
         detail = "Sent while the server was offline" + (", price differs" if item.price_differs else "")
         # Kept whatever it held (decision 0114): say when something needs checking.
         detail += ", something to check" if item.problem else ""
         found.append(Item("time_request", item.received_at, f"Offline request: {item.customer}", detail,
-                          reverse("time-request", args=[item.pk]), item.is_test))
+                          reverse("time-request", args=[item.pk]), item.is_test,
+                          key=f"time_request:{item.pk}", first_name=first_name(item.customer)))
     for item in SecondVehicleRequest.objects.filter(status=SecondVehicleRequest.Status.NEW).select_related("customer", "vehicle"):
         found.append(Item(
             "second_vehicle", item.created_at, f"Booking request: {item.customer}",
             f"{when_text(item.start)} · {item.vehicle} · {item.get_reason_display().lower()}", reverse("second-vehicle-request", args=[item.pk]), item.is_test,
+            key=f"second_vehicle:{item.pk}", first_name=first_name(item.customer),
         ))
     for flag in CalendarFlag.objects.filter(outcome=CalendarFlag.Outcome.OPEN, kind=CalendarFlag.Kind.CLASH).select_related("appointment__customer"):
         job = flag.appointment
         found.append(Item(
             "clash", flag.created_at, f"Time Off over a booked job: {job.customer if job else flag.summary}",
             flag.summary, reverse("schedule") + "#calendar-flags-heading", job.is_test if job else False,
-            appointment_id=job.pk if job else None,
+            appointment_id=job.pk if job else None, key=f"clash:{flag.pk}", first_name=first_name(job.customer if job else None),
         ))
     for job, task in failed_pushes():
         found.append(Item(
             "sync", task.created_at, f"Calendar sync failing: {job.customer}",
             f"{when_text(job.scheduled_start)} · not on the Jobs calendar after {task.attempts} tries", reverse("appointment", args=[job.pk]),
-            job.is_test, appointment_id=job.pk,
+            job.is_test, appointment_id=job.pk, key=f"sync:{task.pk}", first_name=first_name(job.customer),
         ))
     for reply in Message.objects.filter(
         direction=Message.Direction.INBOUND, kind=Message.Kind.REPLY, handled_at__isnull=True,
@@ -200,6 +221,7 @@ def items(user=None):
             reverse("customer", args=[reply.customer_id]) if reply.customer_id else reply.quo_link or reverse("home"),
             reply.customer.is_test if reply.customer else False,
             quo_url=reply.quo_link, done_url=reverse("message-handled", args=[reply.pk]),
+            key=f"reply:{reply.pk}", first_name=first_name(reply.customer),
         ))
     for reply in Message.objects.filter(
         direction=Message.Direction.INBOUND, kind=Message.Kind.OPT_OUT, handled_at__isnull=True,
@@ -212,14 +234,15 @@ def items(user=None):
             f"{text.get_kind_display()}, due {when_text(text.due_at)}. Check the calendar worker and Quo.",
             reverse("appointment", args=[text.appointment_id]) if text.appointment_id else reverse("texts-settings"),
             text.appointment.is_test if text.appointment else False, appointment_id=text.appointment_id,
+            key=f"text_stuck:{text.pk}", first_name=first_name(text.customer),
         ))
     for problem in status.problems():
-        found.append(Item(problem.kind, problem.when, problem.title, problem.detail, reverse("texts-settings")))
+        # Keyed by kind only: its time moves with each check.
+        found.append(Item(problem.kind, problem.when, problem.title, problem.detail, reverse("texts-settings"), key=problem.kind))
     for rate in TaxRate.objects.filter(approved_at__isnull=True, rejected_at__isnull=True).select_related("jurisdiction"):
         found.append(Item("tax_rate", rate.found_at, f"New sales tax rate: {rate.jurisdiction}",
-                          f"{rate.combined_rate}% from {rate.effective_from:%b %-d, %Y}", reverse("sales-tax")))
-    found = one_per_appointment(found)
-    found.sort(key=lambda item: item.when, reverse=True)
+                          f"{rate.combined_rate}% from {rate.effective_from:%b %-d, %Y}", reverse("sales-tax"),
+                          key=f"tax_rate:{rate.pk}"))
     return found
 
 

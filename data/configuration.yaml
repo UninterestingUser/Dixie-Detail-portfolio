@@ -180,6 +180,11 @@ settings:
     format: 10 digits; empty means nothing is sent and queued texts wait. Anything else stops the app from starting
     used_by: app, public and calendar-worker containers
     phase: 4
+  - name: VAPID_PUBLIC_KEY
+    purpose: The public half of the push notifications' VAPID key pair (decision 0140). The control app gives it to each browser that turns notifications on; the calendar worker sends with it. tools/vapid-keys.sh makes the pair and prints it
+    format: base64url, 87 characters, starting with B; empty means no device can turn notifications on
+    used_by: app and calendar-worker containers
+    phase: 4
   - name: API_SMOKE_TEST_PLACE_ID
     purpose: The Google place ID of a public place in the service area where api_smoke_test books its test job; never a customer's address
     used_by: python manage.py api_smoke_test
@@ -340,6 +345,11 @@ secrets:
     used_by: ops/stack-start.sh (public container only, as the file named by QUO_WEBHOOK_SECRET_FILE, in memory)
     note: Optional for the stack to start; until it exists every webhook is refused, so Quo retries for about 27 hours
     phase: 4
+  - name: VAPID_PRIVATE_KEY
+    purpose: The private half of the push notifications' VAPID key pair, base64url; signs every push (decision 0140). tools/vapid-keys.sh, run once on the workstation, makes it and puts it on the clipboard to paste into Bitwarden, never printing it
+    used_by: ops/stack-start.sh (calendar-worker container only, as the file named by VAPID_PRIVATE_KEY_FILE, in memory)
+    note: Optional for the stack to start; until it exists nothing is sent, and the Notifications screen says so
+    phase: 4
   - name: STRIPE_SECRET_KEY
     phase: 4
   - name: STRIPE_WEBHOOK_SECRET
@@ -420,6 +430,8 @@ development:
       where: a made-up 555 number and the website's local development address in app/dixie/settings_dev.py
     - name: QUO_API_KEY, QUO_WEBHOOK_SECRET and QUO_FROM_NUMBER
       where: made-up values in app/dixie/settings_dev.py; the tests replace the call to Quo (messaging.testing.FakeQuo) and sign webhooks with the made-up secret
+    - name: VAPID_PRIVATE_KEY and VAPID_PUBLIC_KEY
+      where: the example application server key pair published in RFC 8291's Appendix A, in app/dixie/settings_dev.py; the tests replace the call to the push service (notifications.webpush.transport)
 
 stored_on_server:
   - name: bws-token

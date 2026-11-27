@@ -182,6 +182,30 @@ class ControlAppHoldsNoSecretTests(StatusTestCase):
         self.assertContains(page, "Last verified 9:12 AM")
 
 
+def secrets_in(service, names):
+    """[whether each named setting is set] as the production settings load
+    them in this compose.yaml service, with every secret file of the stack
+    present and filled with a made-up value."""
+    compose = yaml.safe_load((pathlib.Path(settings.DATA_DIR).parent / "compose.yaml").read_text())
+    config = compose["services"][service]
+    with tempfile.TemporaryDirectory() as folder:
+        for name in compose["secrets"]:
+            (pathlib.Path(folder) / name.removeprefix("app_")).write_text(f"made-up-{name}")
+        mounted = {entry["target"] for entry in config.get("secrets", [])}
+        env = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "dixie.settings", "PYTHONPATH": str(APP)}
+        for name, value in config.get("environment", {}).items():
+            value = re.sub(r"\$\{[A-Z_]+:\?[^}]*\}", "made-up", str(value))
+            value = re.sub(r"\$\{[A-Z_]+(:-[^}]*)?\}", "", value)
+            if value.startswith("/run/secrets/"):
+                target = value.removeprefix("/run/secrets/")
+                # Docker mounts only the service's own secrets.
+                value = str(pathlib.Path(folder) / target) if target in mounted else "/nonexistent/" + target
+            env[name] = value
+        code = "from django.conf import settings; print(" + ", ".join(f"bool(settings.{name})" for name in names) + ")"
+        out = subprocess.run([sys.executable, "-c", code], env=env, cwd=APP, capture_output=True, text=True, check=True).stdout.split()
+    return [word == "True" for word in out]
+
+
 class SecretsTests(SimpleTestCase):
     def test_the_control_app_code_never_reads_a_quo_secret(self):
         control = APP / "control"
@@ -192,29 +216,8 @@ class SecretsTests(SimpleTestCase):
                     self.assertNotIn(name, text, f"{path.relative_to(control)} uses {name}")
 
     def settings_of(self, service):
-        """(has the Quo key, has the webhook secret) as the production
-        settings load them in this compose.yaml service, with every secret
-        file of the stack present and filled with a made-up value."""
-        compose = yaml.safe_load((pathlib.Path(settings.DATA_DIR).parent / "compose.yaml").read_text())
-        config = compose["services"][service]
-        with tempfile.TemporaryDirectory() as folder:
-            for name in compose["secrets"]:
-                (pathlib.Path(folder) / name.removeprefix("app_")).write_text(f"made-up-{name}")
-            mounted = {entry["target"] for entry in config.get("secrets", [])}
-            env = {"PATH": os.environ["PATH"], "DJANGO_SETTINGS_MODULE": "dixie.settings", "PYTHONPATH": str(APP)}
-            for name, value in config.get("environment", {}).items():
-                value = re.sub(r"\$\{[A-Z_]+:\?[^}]*\}", "made-up", str(value))
-                value = re.sub(r"\$\{[A-Z_]+(:-[^}]*)?\}", "", value)
-                if value.startswith("/run/secrets/"):
-                    target = value.removeprefix("/run/secrets/")
-                    # Docker mounts only the service's own secrets.
-                    value = str(pathlib.Path(folder) / target) if target in mounted else "/nonexistent/" + target
-                env[name] = value
-            out = subprocess.run(
-                [sys.executable, "-c", "from django.conf import settings; print(bool(settings.QUO_API_KEY), bool(settings.QUO_WEBHOOK_SECRET))"],
-                env=env, cwd=APP, capture_output=True, text=True, check=True,
-            ).stdout.split()
-        return tuple(word == "True" for word in out)
+        """(has the Quo key, has the webhook secret) in this service."""
+        return tuple(secrets_in(service, ["QUO_API_KEY", "QUO_WEBHOOK_SECRET"]))
 
     def test_the_control_app_service_has_neither_quo_secret(self):
         self.assertEqual(self.settings_of("app"), (False, False))

@@ -98,6 +98,7 @@ phases:
     built:
       - "Step 1: texting through Quo - the Quo client, the outbox the calendar worker sends, TEXTS_MODE (test until registration), consent and STOP, quiet hours, the webhook for replies and delivery updates, YES confirming a new customer's job, and the booking confirmation, change and cancellation texts (decision 0133)"
       - "Step 2: the scheduled texts - a scheduler in the calendar worker that queues each once; the evening-before reminder with the preparation notes managers edit, asking an unconfirmed job for a YES; one review request 2 hours after completion, at most one to a customer in 90 days, with a Don't ask for a review switch per job; each scheduled text's switch and timing on the Texts screen (decision 0136)"
+      - "Step 3: push notifications in the control app - Web Push with VAPID through its service worker, sent by the calendar worker; turned on per device by each staff member; new website bookings, each new needs-you item and a 7 AM summary, a setting each per person, grouped per minute; first name, service and date only on the lock screen; buttons ready for Step 4 (decision 0140)"
     scope_from_plan_review: [arrival and departure taps]
     scope_from_review_fixes: [send the queued confirmation requests, confirm a job from a YES reply, put other replies and undeliverable confirmation texts on needs you (decision 0112)]
     done_when: One test appointment runs from booking through reminder, payment by every method and review request
