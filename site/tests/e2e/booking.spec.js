@@ -736,6 +736,21 @@ test("a day the server lists without a start time is grayed out and can't be pic
   await expect(page.locator("[data-time]")).toHaveCount(0);
 });
 
+test("late in a month with no open day left in it, the calendar opens on the next month", async ({ page, request }) => {
+  // Friday, November 27: the window starts Sunday the 29th, and the 29th
+  // and 30th are both closed in the fake, so November has no open day.
+  await request.post("/__fake/mode", { data: { today: "2026-11-27" } });
+  await page.clock.setFixedTime(new Date("2026-11-27T10:00:00-05:00"));
+  await toDateStep(page);
+  const bar = page.locator(".month-bar");
+  await expect(bar.locator("strong")).toHaveText("December 2026");
+  await expect(page.locator("[data-day]").first()).toHaveAttribute("data-day", "2026-12-01");
+  // November is still there, every day grayed out.
+  await bar.getByRole("button", { name: "← Earlier" }).click();
+  await expect(bar.locator("strong")).toHaveText("November 2026");
+  await expect(page.locator("[data-day]")).toHaveCount(0);
+});
+
 test("on a phone the bar's Start over asks first, and only clears the form when confirmed @phone", async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone only");
   await pickVehicle(page, 2019, "Toyota", "RAV4");

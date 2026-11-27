@@ -264,8 +264,12 @@ export function createFakeApi() {
     const web = state.quotes.get(params.get("quote"));
     if (!web) return [404, { error: "not_found", message: "That quote wasn't found." }];
     if (!state.quotePlaces.has(web.number)) return [422, { error: "address_needed", message: "Enter the service address first." }];
-    const today = new Date();
-    const first = params.get("from") ? new Date(params.get("from") + "T12:00:00") : addDays(today, 2);
+    // mode.today pins the fake's today (a date), for tests that need one.
+    const today = state.mode.today ? new Date(`${state.mode.today}T12:00:00`) : new Date();
+    // Like the real API, never before the first bookable day, 2 days out.
+    const soonest = addDays(today, 2);
+    const asked = params.get("from") ? new Date(params.get("from") + "T12:00:00") : soonest;
+    const first = asked < soonest ? soonest : asked;
     const days = [];
     for (let i = 0; i < Number(params.get("days") || 14); i++) {
       const day = addDays(first, i);
