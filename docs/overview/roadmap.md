@@ -49,7 +49,7 @@ The returning-customer review queue, listed for Phase 1 in the first plan, moved
 
 The class photo cards carried over from Phase 2 show their pictures. The possible future vehicle classes in [data/vehicle-classes.yaml](../../data/vehicle-classes.yaml) (Oversized Vans & Trucks, RVs priced by the foot, Boats by quote) are still not built; any class set to be booked by quote uses the quote request form with no new code.
 
-**Phase 4, texts, alerts and payments, is under way.** Step 1, texting through Quo, is built and stays in test mode until carrier registration is approved ([decision 0133](../decisions/0133-texting-through-quo.md)). Step 2 adds the scheduled texts: the evening-before reminder with preparation notes, and one review request after a completed job ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). Step 3 adds push notifications in the control app for new website bookings, each new "needs you" item and a 7 AM summary ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)). Customers keep booking through Setmore until the Phase 5 launch.
+**Phase 4, texts, alerts and payments, is under way.** Step 1, texting through Quo, is built and stays in test mode until carrier registration is approved ([decision 0133](../decisions/0133-texting-through-quo.md)). Step 2 adds the scheduled texts: the evening-before reminder with preparation notes, and one review request after a completed job ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). Step 3 adds push notifications in the control app for new website bookings, each new "needs you" item and a 7 AM summary ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)). Step 4 adds the day of a job: the morning drive refresh, the time-to-leave alert, On my way, and Arrived and Departed with the time-on-site report ([decision 0141](../decisions/0141-the-day-of-a-job.md)). Customers keep booking through Setmore until the Phase 5 launch.
 
 Phase 1 started with two carry-overs from Phase 0, both done: `DEPLOY_REMOTE` and `DEPLOY_BRANCH` are in the server's `.env` and `ops/deploy.sh` works (confirmed by the owner 2026-10-17; the deploy key secret was renamed from `DEPLOY_KEY` to `DEPLOY_SSH_KEY` on 2026-10-13), and the restore test passed on 2026-10-14. Two more were done in the documentation migration on 2026-10-13: `BWS_SERVER_URL` is in `.env.example` and every script that calls `bws` uses it, and the secret names in `.env.example` and [data/configuration.yaml](../../data/configuration.yaml) match what the scripts fetch.
 
@@ -81,7 +81,7 @@ Before Phase 1 Step 3 the owner reviewed the plan and agreed ten changes, record
 | Phase 1 Step 5b | Staff authorization per service, its two screens, and assigning staff from the qualified list (built) |
 | Phase 2 | Vehicle classification rules as data, with overrides, a preview and vehicle class settings (built) |
 | Phase 3 | The scheduling settings screen, the availability check, the calendar sync and conflict rules, and staff assignment for website bookings (the default staff, decision 0107) (built) |
-| Phase 4 | Arrival and departure taps |
+| Phase 4 | Arrival and departure taps (built in Step 4, decision 0141) |
 
 ## The phases
 

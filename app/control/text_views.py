@@ -43,7 +43,8 @@ class TextScheduleForm(forms.ModelForm):
 
     class Meta:
         model = TextSchedule
-        fields = ["reminder_on", "reminder_time", "review_on", "review_delay_minutes", "review_quiet_hours_time", "review_once_in_days"]
+        fields = ["reminder_on", "reminder_time", "review_on", "review_delay_minutes", "review_quiet_hours_time", "review_once_in_days",
+                  "on_my_way_names_staff"]
         labels = {
             "reminder_time": "Reminder time", "review_delay_minutes": "Review request after",
             "review_quiet_hours_time": "In quiet hours, wait until", "review_once_in_days": "At most one review request in",
@@ -142,13 +143,14 @@ LABELS = {
     "help_reply": "Reply to HELP",
     "reminder": "Reminder",
     "on_my_way": "On my way",
+    "on_my_way_no_name": "On my way, without a name",
     "payment_link": "Payment link",
     "receipt": "Receipt",
     "review_request": "Review request",
     "updated_estimate": "Updated estimate",
 }
 # Built in later steps of Phase 4: listed, and editable, but not sent yet.
-NOT_SENT_YET = {"on_my_way", "payment_link", "receipt", "updated_estimate"}
+NOT_SENT_YET = {"payment_link", "receipt", "updated_estimate"}
 
 
 class TemplateForm(forms.Form):

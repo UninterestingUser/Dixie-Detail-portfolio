@@ -137,7 +137,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Time on site.** How long the crew is at the customer's address: setup + service time + breakdown, rounded to the nearest 15 minutes. The Jobs calendar event and the estimate card show time on site.
 
-**Time-to-leave alert.** A push notification sent at drive time plus 10 minutes before a job's arrival time.
+**Time-to-leave alert.** A push notification to the staff on a job at its drive time plus 10 minutes before the arrival time, with On my way and Directions ([decision 0141](../decisions/0141-the-day-of-a-job.md)).
 
 ## Customer terms
 

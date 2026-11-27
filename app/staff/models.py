@@ -44,6 +44,10 @@ class StaffMember(models.Model):
     starting_address = models.CharField(
         max_length=300, blank=True, help_text="Where this person's drive times start."
     )
+    # Its point, from the Census geocoder when a manager saves it (decision
+    # 0141). Empty: drive times start at the home base.
+    start_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    start_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     active = models.BooleanField(default=True)
 
     class Meta:

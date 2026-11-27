@@ -4,7 +4,7 @@ summary: "The index of task-based guides for using the Dixie Detail system day t
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-11-26
 tags: [guides, how-to, index]
 related: [docs/overview/roadmap.md, docs/reference/control-app.md, docs/operations/deploying-changes.md]
 ---
@@ -22,6 +22,7 @@ Running the server itself (deploying, backups, monitoring) is covered in [../ope
 | [Finding a customer and their history](finding-a-customer.md) | Owner and staff |
 | [Installing the control app on a phone or computer](installing-the-control-app.md) | Owner and staff |
 | [Booking a job](booking-a-job.md) | Owner and staff |
+| [Running a job day](running-a-job-day.md): time to leave, On my way, Arrived and Departed | Owner and staff |
 | [Assigning staff and the services they may do](assigning-staff.md) | Owner |
 | [Editing and publishing the pricebook](editing-the-pricebook.md) | Owner |
 | [Handling website bookings](handling-website-bookings.md) | Owner and staff |
@@ -35,7 +36,6 @@ Running the server itself (deploying, backups, monitoring) is covered in [../ope
 | Closing a day or taking a holiday | Phase 3 |
 | Approving an out-of-area address | Phase 3 |
 | Reviewing new vehicle models in the queue | Phase 2 |
-| Running a job day: on my way, complete, paid | Phase 4 |
 | Taking each kind of payment | Phase 4 |
 | Editing text-message templates | Phase 4 |
 | Exporting to GnuCash and remitting sales tax | Phase 6 |
@@ -45,5 +45,4 @@ Running the server itself (deploying, backups, monitoring) is covered in [../ope
 
 | Guide | Written in |
 | --- | --- |
-| Seeing today's job and getting directions | Phase 4 |
-| Sending "on my way" and marking a job complete | Phase 4 |
+| Getting paid on site | Phase 4 |

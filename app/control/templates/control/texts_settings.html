@@ -23,6 +23,7 @@
   <dl class="details">
     <dt>Reminder</dt><dd>{% if schedule.reminder_on %}<strong>On</strong>: at {{ schedule.reminder_time|time:"g:i A" }} the evening before each booked job, with its preparation notes. Not for a job booked or moved after that day's reminder time. An unconfirmed job's reminder asks for a YES.{% else %}<span class="warn"><strong>Off</strong>: no reminders are sent.</span>{% endif %}</dd>
     <dt>Review request</dt><dd>{% if schedule.review_on %}<strong>On</strong>: {{ schedule.review_delay_minutes }} minutes after a job is marked completed, once; in quiet hours it waits until {{ schedule.review_quiet_hours_time|time:"g:i A" }}. At most one to a customer in {{ schedule.review_once_in_days }} days, never for a canceled job or one with "Don't ask for a review" on. The link: {{ review_url }} (GOOGLE_REVIEW_URL).{% else %}<span class="warn"><strong>Off</strong>: no review requests are sent.</span>{% endif %}</dd>
+    <dt>On my way</dt><dd>Sent when someone taps On my way, from the time-to-leave notification or the job screen, at once, quiet hours or not: {% if schedule.on_my_way_names_staff %}"Dixie Detail: Kris is on the way and should arrive around 8:05.", with the first name of whoever tapped{% else %}"Dixie Detail: We're on the way and should arrive around 8:05."{% endif %} Once per job; a second asks first.</dd>
   </dl>
   {% if is_manager %}
   <form method="post" class="stack" novalidate>
@@ -39,6 +40,10 @@
       {% include "control/_field.html" with field=schedule_form.review_delay_minutes %}
       {% include "control/_field.html" with field=schedule_form.review_quiet_hours_time %}
       {% include "control/_field.html" with field=schedule_form.review_once_in_days %}
+    </fieldset>
+    <fieldset>
+      <legend>On my way</legend>
+      {% include "control/_field.html" with field=schedule_form.on_my_way_names_staff %}
     </fieldset>
     <div class="actions"><button type="submit" class="primary">Save</button></div>
   </form>

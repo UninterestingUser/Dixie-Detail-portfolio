@@ -51,6 +51,7 @@
   <p class="help">For all your devices. Several within a minute come as one notification.</p>
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
+    {% include "control/_field.html" with field=form.job_alerts %}
     {% include "control/_field.html" with field=form.bookings %}
     {% include "control/_field.html" with field=form.needs_you %}
     {% include "control/_field.html" with field=form.digest %}

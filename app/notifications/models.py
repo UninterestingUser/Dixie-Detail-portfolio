@@ -40,6 +40,7 @@ class Preference(models.Model):
     bookings = models.BooleanField("New website bookings", default=True)
     needs_you = models.BooleanField('New "needs you" items', default=True)
     digest = models.BooleanField("Morning summary at 7 AM", default=True)
+    job_alerts = models.BooleanField("Alerts for your own jobs", default=True)
 
     @classmethod
     def of(cls, user):
@@ -57,6 +58,10 @@ class Pending(models.Model):
         NEEDS_YOU = "needs_you", "Needs you"
         DIGEST = "digest", "Morning summary"
         TEST = "test", "Test"
+        # To the staff assigned to a job (decision 0141).
+        LEAVE = "leave", "Time to leave"
+        ARRIVED = "arrived", "Arrived?"
+        DEPARTED = "departed", "Departed?"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     category = models.CharField(max_length=10, choices=Category.choices)
@@ -98,3 +103,15 @@ class State(models.Model):
     @classmethod
     def get(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+
+class JobAlert(models.Model):
+    """A job's time-to-leave, Arrived or Departed push, once each (decision
+    0141), recorded when it was queued, whoever it went to."""
+
+    appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="+")
+    kind = models.CharField(max_length=10, choices=[(c.value, c.label) for c in (Pending.Category.LEAVE, Pending.Category.ARRIVED, Pending.Category.DEPARTED)])
+    at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["appointment", "kind"], name="one_job_alert_of_each_kind")]

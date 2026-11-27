@@ -62,9 +62,11 @@
     {% include "control/_field.html" with field=form.stale_copy_warning_minutes %}
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
-    <legend>Jobs calendar</legend>
-    <p class="help">Each job's "Drive to job" block starts this many minutes before the drive, so it begins at the leave time.</p>
+    <legend>Leaving for a job</legend>
+    <p class="help">The leave time is the drive plus this buffer before the arrival time: the time-to-leave notification goes then, and each job's "Drive to job" block on the Jobs calendar starts then (decision 0141). Each morning the drives of the day's jobs are measured again with traffic, from the person's start point or the previous job.</p>
     {% include "control/_field.html" with field=form.leave_buffer_minutes %}
+    {% include "control/_field.html" with field=form.drive_refresh_time %}
+    {% include "control/_field.html" with field=form.drive_change_note_minutes %}
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Staff</legend>

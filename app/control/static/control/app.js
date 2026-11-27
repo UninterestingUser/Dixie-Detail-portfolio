@@ -206,3 +206,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 })();
+
+// Arrived and Departed on the job screen (decision 0141): one location
+// reading, if allowed, sent with the tap. The server keeps only the
+// distance from the job's address. Without permission, or after 10
+// seconds, the tap goes without it.
+document.addEventListener("submit", (event) => {
+  const form = event.target.closest("form[data-locate]");
+  if (!form || form.dataset.located || !navigator.geolocation) return;
+  event.preventDefault();
+  const send = () => { form.dataset.located = "yes"; form.requestSubmit ? form.requestSubmit() : form.submit(); };
+  navigator.geolocation.getCurrentPosition((position) => {
+    form.querySelector('[name="latitude"]').value = position.coords.latitude;
+    form.querySelector('[name="longitude"]').value = position.coords.longitude;
+    send();
+  }, send, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+});
