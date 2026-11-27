@@ -602,6 +602,14 @@ async function loadTimes(from) {
   } catch (error) {
     return failed(error);
   }
+  // The first look opens on the month of the first open day: late in a
+  // month, the days left in it may all be closed, and an empty month reads
+  // as "nothing open". "← Earlier" still goes back to it.
+  if (!from) {
+    const firstOpen = S.times.days.find((day) => day.times.length);
+    const month = S.times.from.slice(0, 7);
+    if (firstOpen && !firstOpen.date.startsWith(month)) return loadTimes(isoDate(monthStart(localDate(firstOpen.date))));
+  }
   render();
 }
 
