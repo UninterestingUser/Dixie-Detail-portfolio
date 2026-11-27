@@ -38,6 +38,16 @@ class RecurringSeries(models.Model):
         return f"{self.get_frequency_display()} {self.service} for {self.customer}"
 
 
+class Recorded(models.TextChoices):
+    """How an arrival or departure was recorded (decision 0062). Automatic
+    is for the companion app, a later add-on."""
+
+    NOTIFICATION = "notification", "From the notification"
+    JOB_SCREEN = "job_screen", "On the job screen"
+    EDITED = "edited", "Edited"
+    AUTOMATIC = "automatic", "Automatic"
+
+
 class Appointment(models.Model):
     """One job: one vehicle at one address on one day, with its priced lines."""
 
@@ -154,6 +164,22 @@ class Appointment(models.Model):
     # screen; the job sends no review request, and turning it on stops one
     # already queued.
     no_review_request = models.BooleanField("Don't ask for a review", default=False, db_default=False)
+    # The morning drive refresh (appointments.day_of, decision 0141): where
+    # drive_minutes was last measured from ("home base", "start point" or
+    # "previous job"; empty for the drive at booking), when, and a note when
+    # it changed by more than the setting.
+    drive_from = models.CharField(max_length=20, blank=True)
+    drive_checked_at = models.DateTimeField(null=True, blank=True)
+    drive_note = models.CharField(max_length=300, blank=True)
+    # Arrived and Departed, one tap each (decision 0062): when, how it was
+    # recorded, and, from a tap on the job screen with location allowed, how
+    # far the phone was from the job's address. Never the coordinates.
+    arrived_at = models.DateTimeField(null=True, blank=True)
+    arrived_how = models.CharField(max_length=12, choices=Recorded.choices, blank=True)
+    arrived_distance_meters = models.PositiveIntegerField(null=True, blank=True)
+    departed_at = models.DateTimeField(null=True, blank=True)
+    departed_how = models.CharField(max_length=12, choices=Recorded.choices, blank=True)
+    departed_distance_meters = models.PositiveIntegerField(null=True, blank=True)
 
     history = HistoricalRecords()
 
@@ -183,6 +209,13 @@ class Appointment(models.Model):
         """Setup + service time + breakdown, or None when any is missing."""
         parts = (self.setup_minutes, self.service_minutes, self.breakdown_minutes)
         return None if None in parts else sum(parts)
+
+    @property
+    def minutes_on_site(self):
+        """The actual time on site, from Arrived to Departed, or None."""
+        if self.arrived_at is None or self.departed_at is None or self.departed_at < self.arrived_at:
+            return None
+        return round((self.departed_at - self.arrived_at).total_seconds() / 60)
 
     @property
     def ends_at(self):
@@ -371,3 +404,33 @@ class RepricingDecision(models.Model):
     def __str__(self):
         return f"{self.get_choice_display()} for {self.appointment}"
 
+
+
+class VisitTimeEdit(models.Model):
+    """A change by hand to a job's Arrived or Departed time (decision 0062):
+    what it was, what it became, who and when."""
+
+    class Which(models.TextChoices):
+        ARRIVED = "arrived", "Arrived"
+        DEPARTED = "departed", "Departed"
+
+    appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name="visit_time_edits")
+    which = models.CharField(max_length=10, choices=Which.choices)
+    before = models.DateTimeField(null=True, blank=True)
+    before_how = models.CharField(max_length=12, choices=Recorded.choices, blank=True)
+    after = models.DateTimeField(null=True, blank=True)
+    edited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+    edited_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-edited_at", "-pk"]
+
+
+class DayOfState(models.Model):
+    """One row: the day the morning drive refresh last ran (day_of)."""
+
+    drives_refreshed_on = models.DateField(null=True, blank=True)
+
+    @classmethod
+    def get(cls):
+        return cls.objects.get_or_create(pk=1)[0]

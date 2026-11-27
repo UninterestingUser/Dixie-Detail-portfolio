@@ -2,7 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import (
-    approval_views, appointment_views, calendar_views, catalog_views, location_views, notification_views, pricebook_views, request_views, review_views,
+    approval_views, appointment_views, calendar_views, catalog_views, day_of_views, location_views, notification_views, pricebook_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, text_views, views,
 )
 
@@ -52,6 +52,11 @@ urlpatterns = [
     path("customers/<int:customer_pk>/appointments/new/", appointment_views.appointment_new, name="appointment-new"),
     path("customers/<int:customer_pk>/appointments/price/", appointment_views.appointment_price, name="appointment-price-new"),
     path("appointments/<int:pk>/", appointment_views.appointment, name="appointment"),
+    path("appointments/<int:pk>/day-of/<slug:act>/", day_of_views.appointment_day_of, name="appointment-day-of"),
+    path("appointments/<int:pk>/directions/", day_of_views.appointment_directions, name="appointment-directions"),
+    path("appointments/<int:pk>/visit-times/", day_of_views.appointment_visit_edit, name="appointment-visit-edit"),
+    path("notifications/act/<str:token>/", day_of_views.notification_act, name="notification-act"),
+    path("reports/time-on-site/", day_of_views.time_on_site_report, name="time-on-site"),
     path("appointments/<int:pk>/edit/", appointment_views.appointment_edit, name="appointment-edit"),
     path("appointments/<int:pk>/price/", appointment_views.appointment_price, name="appointment-price"),
     path("appointments/<int:pk>/status/", appointment_views.appointment_status, name="appointment-status"),
@@ -80,6 +85,7 @@ urlpatterns = [
     # Staff and the services they are authorized for.
     path("staff/", staff_views.staff_list, name="staff"),
     path("staff/<int:pk>/", staff_views.staff_member, name="staff-member"),
+    path("staff/<int:pk>/start-point/", staff_views.staff_start_point, name="staff-start-point"),
     path("services/", staff_views.service_list, name="services"),
     path("services/<int:pk>/", staff_views.service, name="service"),
     path("staff/<int:staff_pk>/services/<int:service_pk>/", staff_views.authorization_toggle, name="authorization"),

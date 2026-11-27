@@ -19,8 +19,11 @@ It sends the control app's push notifications too (notifications.notify,
 decision 0140), with the VAPID private key only it holds: at its start and
 every 15 minutes it checks the keys and records the result for the
 Notifications screen; every 30 seconds it looks for new website bookings
-and "needs you" items, and from 7 AM queues the morning summary; every pass
-it sends what is due.
+and "needs you" items, and from 7 AM queues the morning summary, and to
+the staff on today's jobs the time-to-leave, Arrived and Departed alerts;
+every pass it sends what is due. From 6 AM it measures today's drives again
+with traffic, once (appointments.day_of, decision 0141), which moves each
+job's Drive to job block.
 """
 
 import logging
@@ -34,6 +37,7 @@ from django.utils import timezone
 
 from calendars import google, sync
 from calendars.models import SyncState
+from appointments import day_of
 from messaging import outbox, scheduled, status
 from notifications import notify
 from scheduling.models import SchedulingSettings
@@ -112,6 +116,12 @@ class Command(BaseCommand):
                         self.stdout.write(f"Notifications: {pushes.line()}")
             except Exception:  # noqa: BLE001 - keep running; the next pass tries again
                 log.exception("Notifications pass failed")
+            try:
+                measured = day_of.refresh_drives(timezone.now())
+                if measured is not None:
+                    self.stdout.write(f"Drives: {measured} of today's job(s) measured again")
+            except Exception:  # noqa: BLE001 - keep running; tomorrow tries again
+                log.exception("Morning drive refresh failed")
             if once:
                 break
             self.sleep(every)

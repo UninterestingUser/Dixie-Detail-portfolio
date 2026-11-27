@@ -77,6 +77,8 @@ time_to_leave_alert:
   buffer_minutes: 10             # seeds the time-to-leave buffer setting (decision 0098); also sets the Drive to job block's start
   counts_back_from: the arrival time (the start of setup)
   drive_time_from: home base, or the earlier job's address for a later job that day
+  morning_refresh_time: "06:00"  # seeds the setting: today's drives measured again with traffic (decision 0141)
+  note_change_over_minutes: 10   # seeds the setting: a drive that moves by more than this notes itself on the job
   traffic: predicted for that time of day
   computed: at booking and again on the morning of the job
   delivery: push notification from the control app to every assigned staff member

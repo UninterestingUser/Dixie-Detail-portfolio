@@ -1,0 +1,53 @@
+{% load control %}
+{# The day of the job (decision 0141): leave time, On my way, Arrived and Departed. #}
+<section aria-labelledby="day-of-heading" id="day-of">
+  <h2 id="day-of-heading">Day of the job</h2>
+  <dl class="details">
+    {% if leave_at %}<dt>Leave by</dt><dd>{{ leave_at|local_time }} <span class="muted">({{ appointment.drive_minutes }}-minute drive plus the time-to-leave buffer)</span>{% if appointment.service_address %} · <a href="{% url 'appointment-directions' appointment.pk %}">Directions</a>{% endif %}</dd>{% endif %}
+    <dt>On my way</dt><dd>{% if on_my_way_sent %}Texted {{ on_my_way_sent.created_at|date:"M j" }}, {{ on_my_way_sent.created_at|local_time }} · {{ on_my_way_sent.get_status_display }}{% if on_my_way_sent.reason %}: {{ on_my_way_sent.reason }}{% endif %}{% else %}<span class="muted">Not sent</span>{% endif %}</dd>
+    <dt>Arrived</dt><dd>{% if appointment.arrived_at %}{{ appointment.arrived_at|date:"M j" }}, {{ appointment.arrived_at|local_time }} <span class="muted">· {{ appointment.get_arrived_how_display|lower }}{% if appointment.arrived_distance_meters is not None %}, {{ appointment.arrived_distance_meters }} m from the address{% endif %}</span>{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+    <dt>Departed</dt><dd>{% if appointment.departed_at %}{{ appointment.departed_at|date:"M j" }}, {{ appointment.departed_at|local_time }} <span class="muted">· {{ appointment.get_departed_how_display|lower }}{% if appointment.departed_distance_meters is not None %}, {{ appointment.departed_distance_meters }} m from the address{% endif %}</span>{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+    {% if appointment.minutes_on_site is not None %}<dt>Actual time on site</dt><dd>{{ appointment.minutes_on_site|duration }}{% if stay %} <span class="muted">· estimated {{ stay.total_minutes|duration }}</span>{% endif %}</dd>{% endif %}
+  </dl>
+  {% if appointment.status == 'booked' %}
+  <div class="actions">
+    {% if not on_my_way_sent %}
+      <form method="post" action="{% url 'appointment-day-of' appointment.pk 'on_my_way' %}">{% csrf_token %}<button type="submit" class="primary">On my way</button></form>
+    {% endif %}
+    {% if not appointment.arrived_at %}
+      <form method="post" action="{% url 'appointment-day-of' appointment.pk 'arrived' %}" data-locate>{% csrf_token %}<input type="hidden" name="latitude"><input type="hidden" name="longitude"><button type="submit"{% if on_my_way_sent %} class="primary"{% endif %}>Arrived</button></form>
+    {% endif %}
+    <form method="post" action="{% url 'appointment-day-of' appointment.pk 'departed' %}" data-locate>{% csrf_token %}<input type="hidden" name="latitude"><input type="hidden" name="longitude"><button type="submit"{% if appointment.arrived_at %} class="primary"{% endif %}>Departed</button></form>
+  </div>
+  {% if on_my_way_sent %}
+  <details>
+    <summary>Send On my way again</summary>
+    <form method="post" action="{% url 'appointment-day-of' appointment.pk 'on_my_way' %}" class="stack">
+      {% csrf_token %}<input type="hidden" name="again" value="yes">
+      <p class="help">It was already sent. Send it again, with a new arrival time?</p>
+      <button type="submit">Yes, send it again</button>
+    </form>
+  </details>
+  {% endif %}
+  <p class="help">Arrived and Departed are for us only: the customer gets no text. On the job screen they take one location reading, if you allow it, and keep only how far you were from the address. Departed marks the job completed.</p>
+  {% endif %}
+  {% if can_edit_times and appointment.status != 'canceled' %}
+  <details>
+    <summary>Change Arrived or Departed</summary>
+    <form method="post" action="{% url 'appointment-visit-edit' appointment.pk %}" class="stack">
+      {% csrf_token %}
+      {% include "control/_field.html" with field=visit_form.arrived_at %}
+      {% include "control/_field.html" with field=visit_form.departed_at %}
+      <div class="actions"><button type="submit">Save times</button></div>
+    </form>
+  </details>
+  {% endif %}
+  {% if visit_edits %}
+  <details>
+    <summary>Changes to the times</summary>
+    <ul class="list">
+      {% for edit in visit_edits %}<li class="card">{{ edit.get_which_display }}: {% if edit.before %}{{ edit.before|date:"M j" }}, {{ edit.before|local_time }}{% else %}none{% endif %} to {% if edit.after %}{{ edit.after|date:"M j" }}, {{ edit.after|local_time }}{% else %}none{% endif %}<span class="sub">{{ edit.edited_by|default:"Someone no longer here" }}, {{ edit.edited_at|date:"M j, Y, g:i A" }}</span></li>{% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+</section>

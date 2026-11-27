@@ -70,8 +70,14 @@ templates:
     placeholders: [staff_name, eta, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
-    sent: One tap from the time-to-leave alert (a later step of Phase 4)
+    sent: "One tap on On my way, from the time-to-leave notification or the job screen (decision 0141): {staff_name} is the first name of whoever tapped, and {eta} is now plus the drive, rounded up to 5 minutes. Once per job; a second asks first. On my way is the only text sent on the day of a job."
     text: "Dixie Detail: {staff_name} is on the way and should arrive around {eta}."
+  - key: on_my_way_no_name
+    placeholders: [eta, phone, make, model, vehicle, customer_name]
+    consent: appointment
+    quiet_hours: send
+    sent: "On my way, when the setting On my way gives the first name is off (Account, Texts), or the person who tapped has no name on record (decision 0141)."
+    text: "Dixie Detail: We're on the way and should arrive around {eta}."
   - key: payment_link
     placeholders: [price, payment_link, phone, make, model, vehicle, customer_name]
     consent: appointment

@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-26
 tags: [guides, control-app, install, tailscale, sign-in, notifications]
-related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
+related: [docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
 ---
 
 # Installing the control app on a phone or computer
@@ -51,7 +51,7 @@ The control app can notify you of each new website booking, each new "needs you"
 1. Open the installed app (on the Pixel, from the home screen icon, not a Chrome tab), then tap **Account**, then **Notifications**.
 2. Tap **Turn on notifications on this device**, and **Allow** when the phone or browser asks.
 3. The screen says "On: this device gets your notifications.", and the device appears under **Your devices**. Tap **Send a test notification**; it arrives within a few seconds.
-4. Under **What to notify you of**, untick what you don't want (new website bookings, new "needs you" items, the morning summary) and tap **Save**. It applies to all your devices.
+4. Under **What to notify you of**, untick what you don't want (the alerts for your own jobs, new website bookings, new "needs you" items, the morning summary) and tap **Save**. It applies to all your devices. The alerts for your own jobs are the time to leave, Arrived and Departed ([running-a-job-day.md](running-a-job-day.md)).
 
 Notifications show a customer's first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen. Several within a minute come as one, such as "3 need you", which opens the home screen; a single one opens its own screen. Tapping one opens the app, so Tailscale must be on to see the screen, though the notification itself arrives without it.
 

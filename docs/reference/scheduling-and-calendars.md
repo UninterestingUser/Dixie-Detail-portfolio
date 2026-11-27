@@ -1,12 +1,12 @@
 ---
 title: Scheduling, calendars and time-to-leave alerts
-summary: The scheduling settings and the one availability check that decide which days and start times are open, time on site, the calendar sync and conflict rules, time-to-leave alerts and arrival taps.
+summary: The scheduling settings and the one availability check that decide which days and start times are open, time on site, the calendar sync and conflict rules, the morning drives, time-to-leave alerts and arrival taps.
 audience: [owner, staff, developer]
 visibility: internal
 status: current
 updated: 2026-11-26
 tags: [scheduling, availability, calendar, alerts, settings]
-related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
+related: [docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
 
 # Scheduling, calendars and time-to-leave alerts
@@ -35,6 +35,8 @@ Every scheduling rule is a setting, so a new working pattern needs only new sett
 | Time Off check | Every 5 minutes, and again when a booking is submitted |
 | Warning when the last Time Off copy is old | Older than 60 minutes |
 | Time-to-leave buffer | 10 minutes before the drive: the Drive to job block and the time-to-leave alert start at the drive time plus this before arrival |
+| Measure today's drives again at | 6:00 AM Eastern, once a day ([decision 0141](../decisions/0141-the-day-of-a-job.md)) |
+| Note a drive that changes by more than | 10 minutes: the morning refresh notes it on the job |
 | Unconfirmed bookings per new customer's number | 1: past it, a website booking becomes a request ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)) |
 | Unconfirmed bookings from new customers at once | 5: past it, a website booking becomes a request |
 | List unconfirmed jobs starting within | 48 hours: the Schedule screen's banner |
@@ -166,7 +168,7 @@ The database is the only record of appointments ([decision 0057](../decisions/00
 1. Each booked or completed appointment has one event and one "Drive to job" block, linked to it by an ID stored on the appointment (its calendar key) and in the events' private extended properties. The event IDs are made from the key.
    - **The job event** covers the whole time on site. Its title is the service and the vehicle, such as "Full Detail · 2019 Toyota RAV4, blue"; its location is the job address; its notes hold the customer's name and phone, the services, the total and the payment method. A job imported without its times shows as an hour.
    - **An unconfirmed job's event** uses Google's yellow event color, Banana (color 5), and its notes add "Not confirmed yet: call to confirm." or "… waiting for a text reply." Once the job is confirmed the event has no color of its own, so it shows in the calendar's color again ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)).
-   - **The Drive to job block** runs from the leave time to the arrival time, with a notification at the leave time. The leave time is the drive time from the home base plus the time-to-leave buffer (10 minutes at launch) before arrival. A job with no drive time recorded, such as one with no address location, has no block.
+   - **The Drive to job block** runs from the leave time to the arrival time, with a notification at the leave time. The leave time is the job's drive time plus the time-to-leave buffer (10 minutes at launch) before arrival: the drive from the home base at booking, and on the day the drive the morning refresh measured, which moves the block ([Time-to-leave alerts](#time-to-leave-alerts)). A job with no drive time recorded, such as one with no address location, has no block.
    - A canceled or removed job's events are deleted, so the Jobs calendar never shows canceled jobs.
    - A test record, such as the smoke test's booking, never goes on the Jobs calendar ([public-api.md](public-api.md#test-records)).
 2. Booking, moving or canceling an appointment updates its events within a minute. If Google is down, the change waits in a queue and retries; a booking never waits for Google.
@@ -191,14 +193,27 @@ The database is the only record of appointments ([decision 0057](../decisions/00
 
 ## Time-to-leave alerts
 
-Each job sends a push alert when it is time to leave: the drive time plus 10 minutes before the arrival time. A 32-minute drive produces the alert 42 minutes before the arrival time.
+Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md), from [decision 0023](../decisions/0023-time-to-leave-alert.md)). Each job sends a push when it is time to leave: the drive time plus the time-to-leave buffer (10 minutes) before the arrival time. A 25-minute drive to an 8:00 job gives "Leave by 7:25 for Sam's Full Detail at 8:00 (25 min)".
 
-- **Drive time** is measured from the home base to the job address with predicted traffic for that time of day. For a later job the same day, it is measured from the earlier job's address.
-- **Kept fresh.** It is worked out at booking and again on the morning of the job.
-- **Delivery.** A normal push notification from the control app installed on the Pixel, sent to every staff member assigned to the job.
-- **Contents.** The customer's name, the address as a one-tap navigation link, and an "On my way" button that texts the customer.
-- **Backup.** A "Drive to job" block on the Jobs calendar from the leave time to the arrival time, with a calendar notification.
-- **Settings.** The 10-minute buffer (the time-to-leave buffer on the scheduling settings screen), the home base and each staff member's starting point are settings.
+- **Drive time** is measured at booking from the home base, and again on the morning of the job.
+- **The morning refresh.** At 6 AM Eastern (the setting **Measure today's drives again at**), once a day, the calendar worker measures the drive of each of today's booked jobs not started yet, asking Google with that morning's traffic even when the drive is cached.
+  - **From where.** A later job the same day starts from the previous job's address, for the same person, or any earlier job when nobody is assigned. The first job starts from the first assigned person's start point: their own, set by a manager on their staff page, or the home base.
+  - **Within Google's daily caps.** When Google can't be asked, a drive Google measured is kept rather than replaced by an estimate.
+  - **A drive that changes by more than 10 minutes** (a setting) notes itself on the job, such as "Drive 38 min from the previous job on Dec 3 at 6:00 AM, was 25 min."
+  - The job's **Drive to job** block on the Jobs calendar moves with it.
+- **Delivery.** A push notification from the control app ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)) to each staff member assigned to the job who has notifications on and **Alerts for your own jobs** left on. One missed while the worker was down isn't sent after the arrival time.
+- **Contents.** The leave time, the customer's first name and the service, the arrival time and the drive; never the address. Its buttons are **On my way**, which texts the customer at once, and **Directions**, which opens Google Maps directions to the address.
+- **Backup.** The "Drive to job" block on the Jobs calendar from the leave time to the arrival time, with a calendar notification.
+- **Settings.** The buffer, the refresh time and the change worth noting are on the scheduling settings screen; the home base on Location settings; each person's start point on their staff page.
+
+## On my way
+
+**On my way**, from the time-to-leave notification or the job screen, texts the customer "Dixie Detail: Kris is on the way and should arrive around 8:05." ([text-messages.md](text-messages.md)).
+
+- The time is now plus the job's current drive, rounded up to 5 minutes.
+- The name is the first name of whoever tapped. With the setting **On my way gives the first name** off (**Account, Texts**), it reads "Dixie Detail: We're on the way and should arrive around 8:05."
+- Once per job. A second tap says when it went; the job screen asks "Send it again?" first.
+- The texts mode and consent apply; quiet hours don't, since someone tapped it. It is the only text sent on the day of a job.
 
 ## Drive times
 
@@ -214,13 +229,15 @@ Drive times come from Google Maps Platform, inside its free monthly allowance; e
 
 ## Arrival and departure times by one tap
 
-Each appointment will record when the crew arrived and departed ([decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md)). This is built in Phase 4, with the time-to-leave alert and "On my way".
+Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md), from [decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md)). Each appointment records when the crew arrived and departed.
 
-- **Arrived.** A push at the scheduled arrival time asks "Arrived?", and one tap records it, from the notification or the job screen. A tap on the job screen also takes a single location reading to confirm the address.
-- **Departed** works the same way, with a reminder at the expected end time.
-- **No background location.** The control app is a web app, and a web app cannot use location in the background.
-- **What is stored.** Each appointment stores its arrival and departure times and how each was recorded: tap, automatic or edited. Corrections are logged.
+- **Arrived.** A push at the arrival time asks "Arrived?", with an **Arrived** button; the job screen has the same button. It isn't asked once recorded.
+- **Departed** works the same way, with a push at the expected end (for up to 3 hours after it). Departed marks the job completed at that time, which starts the review request's timing, and opens the job's Price section.
+- **Location.** A tap on the job screen takes one location reading, if the browser allows it, and stores only how far the phone was from the job's address, in meters; never the coordinates. A tap on the notification records the time only. No background location: the control app is a web app, which can't use it.
+- **What is stored.** Each time, and how it was recorded: from the notification, on the job screen, edited, or automatic (for the companion app, later). A second tap changes nothing.
+- **Edits.** A manager changes either time under **Change Arrived or Departed** on the job screen; each change is logged with the time before and after, who and when.
+- **Only for us.** Arrived and Departed never text the customer; On my way is the only text on the day.
 - **Staff.** With staff, times are recorded only at job addresses during their assigned jobs, with their agreement.
-- **Why it is recorded.** The control app compares actual time on site with the estimate, to show where service times need adjusting.
+- **Why it is recorded.** **Account, Time on site** compares each job's actual time on site, Arrived to Departed, with the estimate it was booked with, and averages the difference per service and vehicle class, so the pricebook's hours can be checked.
 
 Automatic arrival and departure is a later add-on, not scheduled: a small native Android companion app using Android geofencing. It is described in [decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md) and listed in the [roadmap](../overview/roadmap.md).

@@ -5,8 +5,10 @@
 //
 // It also shows the push notifications (decision 0140). Each push is
 // {title, body, url, tag?, actions?}: tapping it opens url, and each action,
-// {action, title, url}, is a button that opens its own url. The calendar
-// worker sends them, already cut to what a lock screen may show.
+// {action, title, url, post?}, is a button that opens its own url, or, with
+// post, posts to it (a signed link: decision 0141) and shows the answer,
+// opening the screen the answer names. The calendar worker sends them,
+// already cut to what a lock screen may show.
 const CACHE = "dixie-offline-v1";
 const OFFLINE = "{% url 'offline' %}";
 const ICON = "{% static 'control/icons/icon-192.png' %}";
@@ -76,9 +78,34 @@ async function openScreen(url) {
   await self.clients.openWindow(url);
 }
 
+// A button that does its job at once, such as Arrived: post to its signed
+// link while signed in, then say what happened. Anything else (signed out,
+// no Tailscale, an error) opens the notification's own screen instead.
+async function act(action, fallback) {
+  try {
+    const target = new URL(action.url, self.location.origin);
+    if (target.origin !== self.location.origin) throw new Error("not this app");
+    const response = await fetch(target.href, { method: "POST", credentials: "include", headers: { Accept: "application/json" } });
+    const type = response.headers.get("Content-Type") || "";
+    if (!type.includes("application/json")) throw new Error("not signed in");
+    const answer = await response.json();
+    if (!response.ok) throw new Error(answer.message || "refused");
+    if (answer.message) {
+      await self.registration.showNotification(answer.message, { icon: ICON, tag: "done", data: { url: answer.open || fallback, actions: [] } });
+    }
+    if (answer.open) await openScreen(safeUrl(answer.open));
+  } catch (error) {
+    await openScreen(safeUrl(fallback));
+  }
+}
+
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const chosen = (data.actions || []).find((a) => a.action === event.action);
+  if (chosen && chosen.post) {
+    event.waitUntil(act(chosen, data.url));
+    return;
+  }
   event.waitUntil(openScreen(safeUrl((chosen && chosen.url) || data.url)));
 });

@@ -1,0 +1,35 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Time on site{% endblock %}
+{% block content %}
+<h1>Time on site</h1>
+<p class="help">The actual time on site, from Arrived to Departed, against the estimate the job was booked with (setup, service time for the crew and breakdown), so the pricebook's hours can be checked (decision 0062). Only jobs with both times recorded are counted. A positive difference means the job took longer than estimated.</p>
+
+<section aria-labelledby="averages-heading">
+  <h2 id="averages-heading">By service and vehicle class</h2>
+  {% if averages %}
+  <table class="lines">
+    <thead><tr><th>Service</th><th>Class</th><th class="amount">Jobs</th><th class="amount">Estimate</th><th class="amount">Actual</th><th class="amount">Difference</th></tr></thead>
+    <tbody>
+      {% for row in averages %}<tr><td>{{ row.service }}</td><td>{{ row.vehicle_class }}</td><td class="amount">{{ row.jobs }}</td><td class="amount">{{ row.estimate }} min</td><td class="amount">{{ row.actual }} min</td><td class="amount">{% if row.difference > 0 %}+{% endif %}{{ row.difference }} min</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No job has both Arrived and Departed with an estimate yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="jobs-heading">
+  <h2 id="jobs-heading">Each job</h2>
+  {% if rows %}
+  <table class="lines">
+    <thead><tr><th>Job</th><th>Service</th><th>Class</th><th class="amount">Estimate</th><th class="amount">Actual</th><th class="amount">Difference</th></tr></thead>
+    <tbody>
+      {% for row in rows %}<tr><td><a href="{% url 'appointment' row.job.pk %}">{{ row.job.scheduled_start|date:"M j, Y" }}</a> · {{ row.job.customer }}{% if row.job.crew_size == 2 %} <span class="badge">2 people</span>{% endif %}</td><td>{{ row.service }}</td><td>{{ row.vehicle_class }}</td><td class="amount">{% if row.estimate is not None %}{{ row.estimate }} min{% else %}—{% endif %}</td><td class="amount">{{ row.actual }} min</td><td class="amount">{% if row.difference is not None %}{% if row.difference > 0 %}+{% endif %}{{ row.difference }} min{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>No job has both Arrived and Departed recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

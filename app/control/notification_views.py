@@ -18,8 +18,9 @@ from notifications.models import Preference, Subscription
 class PreferenceForm(forms.ModelForm):
     class Meta:
         model = Preference
-        fields = ["bookings", "needs_you", "digest"]
+        fields = ["job_alerts", "bookings", "needs_you", "digest"]
         help_texts = {
+            "job_alerts": "For the jobs you're assigned to: time to leave, with On my way and Directions; Arrived?; Departed?",
             "bookings": "Each booking made on the website, confirmed or not.",
             "needs_you": "Each new item on the home screen's list: a reply, a job to call and confirm, a request, a calendar problem, a text that is stuck.",
             "digest": "Today's jobs and the unconfirmed jobs in the next 48 hours.",

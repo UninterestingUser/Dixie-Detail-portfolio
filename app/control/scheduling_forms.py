@@ -64,9 +64,10 @@ class SchedulingSettingsForm(forms.ModelForm):
             "setup_minutes_one_person", "breakdown_minutes_one_person", "time_on_site_rounding_minutes",
             "jobs_per_day", "minimum_gap_minutes", "round_start_up_to_minutes",
             "time_off_buffer_minutes", "time_off_check_minutes", "stale_copy_warning_minutes",
-            "leave_buffer_minutes", "default_staff",
+            "leave_buffer_minutes", "drive_refresh_time", "drive_change_note_minutes", "default_staff",
             "unconfirmed_per_number", "unconfirmed_new_customers", "unconfirmed_banner_hours",
         ]
+        widgets = {"drive_refresh_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
         labels = {
             "setup_minutes_one_person": "Setup minutes, one person",
             "breakdown_minutes_one_person": "Breakdown minutes, one person",
@@ -77,6 +78,8 @@ class SchedulingSettingsForm(forms.ModelForm):
             "time_off_check_minutes": "Check Time Off every, minutes",
             "stale_copy_warning_minutes": "Warn when the Time Off copy is older than, minutes",
             "leave_buffer_minutes": "Time-to-leave buffer, minutes",
+            "drive_refresh_time": "Measure today's drives again at",
+            "drive_change_note_minutes": "Note a drive that changes by more than, minutes",
             "default_staff": "Default staff for new bookings",
             "unconfirmed_per_number": "Unconfirmed bookings per new customer's number",
             "unconfirmed_new_customers": "Unconfirmed bookings from new customers at once",

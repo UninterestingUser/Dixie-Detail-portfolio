@@ -63,6 +63,8 @@ class Message(models.Model):
         # Queued by the scheduler (messaging.scheduled, decision 0136).
         REMINDER = "reminder", "Reminder"
         REVIEW_REQUEST = "review_request", "Review request"
+        # Tapped by staff on the day (decision 0141).
+        ON_MY_WAY = "on_my_way", "On my way"
         # Incoming, by what the reply was.
         OPT_OUT = "opt_out", "STOP reply"
         OPT_IN = "opt_in", "START reply"
@@ -230,6 +232,11 @@ class TextSchedule(models.Model):
     review_once_in_days = models.PositiveSmallIntegerField(
         default=90, validators=[MaxValueValidator(730)],
         help_text="A customer gets at most one review request in this many days.",
+    )
+    # On my way (decision 0141): the tapper's first name, or "We're on the way".
+    on_my_way_names_staff = models.BooleanField(
+        "On my way gives the first name", default=True,
+        help_text="Off: \"Dixie Detail: We're on the way and should arrive around 8:05.\"",
     )
     updated_at = models.DateTimeField(auto_now=True)
 

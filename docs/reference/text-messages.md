@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-26
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -95,7 +95,8 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 | Reply to HELP | When a customer texts HELP | Goes at once |
 | Reminder | The evening before each booked job, at 5 PM (a setting), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
 | Review request | 2 hours after a job is marked completed (a setting), once, at most one to a customer in 90 days ([below](#the-reminder-and-the-review-request)) | Waits until 10 AM (a setting) |
-| On my way, payment link, receipt | Later steps of Phase 4 | Go at once |
+| On my way | A tap on On my way, from the time-to-leave notification or the job screen (decision 0141); once per job, a second asks first | Go at once |
+| Payment link, receipt | Later steps of Phase 4 | Go at once |
 
 The booking confirmation and the change notice give the service, the day and date, the arrival time, the street only (no town, ZIP or unit) and the estimate total with tax:
 

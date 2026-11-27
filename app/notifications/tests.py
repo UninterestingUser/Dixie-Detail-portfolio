@@ -510,7 +510,7 @@ class ScreenTests(PushTestCase):
     def test_preferences_are_per_person(self):
         self.client.post(reverse("notifications"), {"bookings": "on", "digest": "on"})
         preference = Preference.objects.get(user=self.owner_user)
-        self.assertEqual((preference.bookings, preference.needs_you, preference.digest), (True, False, True))
+        self.assertEqual((preference.job_alerts, preference.bookings, preference.needs_you, preference.digest), (False, True, False, True))
         self.assertFalse(Preference.objects.filter(user=self.helper_user).exists())
 
     def test_the_screen_shows_the_workers_key_check(self):
@@ -538,7 +538,7 @@ class ActionTests(PushTestCase):
                      actions=[notify.Action("confirm", "Mark confirmed", "/appointments/1/#confirm")], users=[self.owner_user])
         self.deliver()
         [payload] = self.payloads()
-        self.assertEqual(payload["actions"], [{"action": "confirm", "title": "Mark confirmed", "url": "/appointments/1/#confirm"}])
+        self.assertEqual(payload["actions"], [{"action": "confirm", "title": "Mark confirmed", "url": "/appointments/1/#confirm", "post": False}])
 
     def test_the_service_worker_shows_pushes_and_opens_their_screen_or_action(self):
         script = self.client.get(reverse("service-worker")).content.decode()

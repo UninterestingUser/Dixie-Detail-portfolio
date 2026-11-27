@@ -21,7 +21,7 @@
   <dt>Customer</dt><dd><a href="{% url 'customer' appointment.customer.pk %}">{{ appointment.customer }}</a>{% if appointment.customer.mobile %} · <a href="tel:+1{{ appointment.customer.mobile }}">{{ appointment.customer.mobile|phone }}</a>{% endif %}</dd>
   <dt>Vehicle</dt><dd>{{ appointment.vehicle|default:"None recorded" }}</dd>
   <dt>Address</dt><dd>{{ appointment.service_address|default:"None recorded" }}{% if area and not area.in_area %} <span class="badge">{{ area.reason }}</span>{% endif %}</dd>
-  {% if appointment.drive_minutes is not None %}<dt>Drive from home base</dt><dd>{{ appointment.drive_minutes|duration }}{% if appointment.drive_estimated %} <span class="badge">Estimated</span>{% endif %}</dd>{% endif %}
+  {% if appointment.drive_minutes is not None %}<dt>Drive from {{ appointment.drive_from|default:"home base" }}</dt><dd>{{ appointment.drive_minutes|duration }}{% if appointment.drive_estimated %} <span class="badge">Estimated</span>{% endif %}{% if appointment.drive_checked_at %} <span class="muted">· measured {{ appointment.drive_checked_at|date:"M j, g:i A" }}</span>{% endif %}{% if appointment.drive_note %}<br><span class="warn">{{ appointment.drive_note }}</span>{% endif %}</dd>{% endif %}
   <dt>On site</dt><dd>{% if appointment.ends_at %}{{ appointment.scheduled_start|local_time }} to {{ appointment.ends_at|local_time }}{% else %}<span class="muted">No times recorded</span>{% endif %}</dd>
   {% if stay %}
   <dt>Service time</dt><dd>{{ stay.service_minutes|duration }} for {{ appointment.crew_size }} {% if appointment.crew_size == 1 %}person{% else %}people{% endif %}</dd>
@@ -33,6 +33,7 @@
 {% endif %}
 {% if appointment.status == 'booked' or appointment.status == 'completed' %}
 <p><a class="button" href="{% url 'appointment-edit' appointment.pk %}">Change job</a></p>
+{% include "control/_day_of.html" %}
 {% endif %}
 
 {% if appointment.reference or open_flags or resolved_flags %}

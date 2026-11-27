@@ -9,15 +9,23 @@ worker runs it: it holds VAPID_PRIVATE_KEY, which the control app doesn't.
   The first pass ever only records what is already there.
 - digest, from DIGEST_TIME (7 AM Eastern) until DIGEST_UNTIL, once a day:
   today's jobs and the unconfirmed jobs in the next 48 hours.
+- job_alerts, every COLLECT_EVERY (decision 0141): to the staff assigned to
+  each of today's jobs, "Time to leave" at the leave time (the drive plus
+  the time-to-leave buffer before arrival), with On my way and Directions;
+  "Arrived?" at the arrival time; "Departed?" at the expected end. Once each
+  (JobAlert), and only while it still makes sense: a leave alert before the
+  arrival time, Arrived before the end, Departed within DEPARTED_FOR.
 - deliver, every pass: a person's bookings and "needs you" items wait
   GROUP_WINDOW from the first one and then go as one notification, so ten
   items in a minute make one. The summary and a test go at once. An item
   handled before its push goes is dropped.
 
 Lock screens show notifications, so a push carries only a customer's first
-name, the service and the date: never a phone number, an address, a last
-name or a message's text. Tapping one opens its screen; a push may carry
-buttons (Action), each opening its own screen.
+name, the service and the date (a job alert also its times): never a
+phone number, an address, a last name or a message's text. Tapping one
+opens its screen; a push may carry buttons (Action), each opening its own
+screen, or, with post, doing its job at once through a signed link
+(action_url) that the service worker posts to.
 """
 
 import datetime
@@ -28,6 +36,7 @@ from functools import lru_cache
 import yaml
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core import signing
 from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -45,27 +54,38 @@ DIGEST_TIME = datetime.time(7, 0)
 # A summary the worker missed (it was down at 7) still goes until then.
 DIGEST_UNTIL = datetime.time(12, 0)
 UNCONFIRMED_WITHIN = datetime.timedelta(hours=48)
+# A Departed alert the worker missed by more than this isn't sent.
+DEPARTED_FOR = datetime.timedelta(hours=3)
+# How long a button's signed link works.
+ACTION_LIFETIME = datetime.timedelta(hours=24)
+ACTION_SALT = "notifications.action"
+JOB_ALERTS = (Pending.Category.LEAVE, Pending.Category.ARRIVED, Pending.Category.DEPARTED)
 # Lines in one notification before "and 3 more".
 LINES = 4
 DIGEST_LINES = 6
 # How long a push service keeps trying a device that is off, and how hard.
 TTL = {Pending.Category.BOOKING: 24 * 3600, Pending.Category.NEEDS_YOU: 24 * 3600,
-       Pending.Category.DIGEST: 6 * 3600, Pending.Category.TEST: 600}
+       Pending.Category.DIGEST: 6 * 3600, Pending.Category.TEST: 600,
+       Pending.Category.LEAVE: 1800, Pending.Category.ARRIVED: 3600, Pending.Category.DEPARTED: 3 * 3600}
 URGENCY = {Pending.Category.BOOKING: "high", Pending.Category.NEEDS_YOU: "high",
-           Pending.Category.DIGEST: "normal", Pending.Category.TEST: "high"}
+           Pending.Category.DIGEST: "normal", Pending.Category.TEST: "high",
+           Pending.Category.LEAVE: "high", Pending.Category.ARRIVED: "high", Pending.Category.DEPARTED: "high"}
 GROUPED = (Pending.Category.BOOKING, Pending.Category.NEEDS_YOU)
-PREFERENCE = {Pending.Category.BOOKING: "bookings", Pending.Category.NEEDS_YOU: "needs_you", Pending.Category.DIGEST: "digest"}
+PREFERENCE = {Pending.Category.BOOKING: "bookings", Pending.Category.NEEDS_YOU: "needs_you", Pending.Category.DIGEST: "digest",
+              **{category: "job_alerts" for category in JOB_ALERTS}}
 
 
 @dataclass
 class Action:
-    """A button on a notification (Step 4 and later): it opens url, a
-    control app screen, where whatever it does is done. Chrome shows at
-    most two."""
+    """A button on a notification. It opens url, a control app screen
+    where whatever it does is done; with post, the service worker posts to
+    url instead (a signed link, action_url) and shows the answer, opening
+    the screen the answer names, if any. Chrome shows at most two."""
 
     action: str
     title: str
     url: str
+    post: bool = False
 
 
 @dataclass
@@ -210,6 +230,93 @@ def digest(now):
         return queue(Pending.Category.DIGEST, now, title=title, body=cut(lines, DIGEST_LINES), url=reverse("schedule"))
 
 
+def action_url(appointment, act):
+    """A link that does act (on_my_way, arrived or departed) for the job when
+    posted to by someone signed in, for ACTION_LIFETIME."""
+    token = signing.dumps({"job": appointment.pk, "act": act}, salt=ACTION_SALT, compress=True)
+    return reverse("notification-act", args=[token])
+
+
+def read_action(token):
+    """(appointment id, act) from a link, or None when it is altered or old."""
+    try:
+        data = signing.loads(token, salt=ACTION_SALT, max_age=ACTION_LIFETIME)
+    except signing.BadSignature:
+        return None
+    return data.get("job"), data.get("act")
+
+
+def job_recipients(job, category):
+    """The assigned staff who get a job alert."""
+    user_ids = set(job.assignments.exclude(staff_member__user=None).values_list("staff_member__user_id", flat=True))
+    return [user for user in recipients(category) if user.pk in user_ids]
+
+
+def possessive(name):
+    return f"{name}'" if name.endswith("s") else f"{name}'s"
+
+
+def job_alert(job, category, now):
+    """(title, body, actions) for one job alert."""
+    from appointments import day_of
+    from messaging.templates import service_name
+
+    whose = f"{possessive(job.customer.first_name)} " if job.customer.first_name else ""
+    what = f"{whose}{service_name(job)}"
+    arrival = timezone.localtime(job.scheduled_start)
+    if category == Pending.Category.LEAVE:
+        leave = timezone.localtime(day_of.leave_at(job))
+        body = f"Leave by {leave:%-I:%M} for {what} at {arrival:%-I:%M} ({job.drive_minutes} min)"
+        actions = [Action("on_my_way", "On my way", action_url(job, "on_my_way"), post=True),
+                   Action("directions", "Directions", reverse("appointment-directions", args=[job.pk]))]
+        return "Time to leave", body, actions
+    if category == Pending.Category.ARRIVED:
+        return "Arrived?", f"{what} at {arrival:%-I:%M %p}", [Action("arrived", "Arrived", action_url(job, "arrived"), post=True)]
+    end = timezone.localtime(job.ends_at)
+    return "Departed?", f"{what}, expected to end at {end:%-I:%M %p}", [Action("departed", "Departed", action_url(job, "departed"), post=True)]
+
+
+def due_job_alerts(job, now, buffer_minutes):
+    """The job alerts due now, each still worth sending."""
+    from appointments import day_of
+
+    due = []
+    start, end = job.scheduled_start, job.ends_at
+    leave = day_of.leave_at(job, buffer_minutes)
+    if leave is not None and leave <= now < start:
+        due.append(Pending.Category.LEAVE)
+    if job.arrived_at is None and start <= now < (end or start + datetime.timedelta(hours=1)):
+        due.append(Pending.Category.ARRIVED)
+    if job.departed_at is None and end is not None and end <= now < end + DEPARTED_FOR:
+        due.append(Pending.Category.DEPARTED)
+    return due
+
+
+def job_alerts(now):
+    """Queue the time-to-leave, Arrived and Departed pushes that are due."""
+    from appointments import day_of
+    from scheduling.models import SchedulingSettings
+
+    from .models import JobAlert
+
+    buffer_minutes = SchedulingSettings.get().leave_buffer_minutes
+    local = timezone.localtime(now)
+    jobs = day_of.jobs_on(local.date())
+    # A job that started yesterday evening and runs past midnight isn't
+    # likely; today's jobs are enough.
+    sent = set(JobAlert.objects.filter(appointment__in=jobs).values_list("appointment_id", "kind"))
+    queued = 0
+    for job in jobs:
+        for category in due_job_alerts(job, now, buffer_minutes):
+            if (job.pk, category) in sent:
+                continue
+            JobAlert.objects.create(appointment=job, kind=category, at=now)
+            title, body, actions = job_alert(job, category, now)
+            queued += queue(category, now, title=title, body=body, url=reverse("appointment", args=[job.pk]) + "#day-of",
+                            actions=actions, users=job_recipients(job, category))
+    return queued
+
+
 def queue_test(user, now=None):
     """A test push to every device the person turned on."""
     return queue(Pending.Category.TEST, now or timezone.now(), title="Test notification",
@@ -224,8 +331,9 @@ def cut(lines, most):
 
 
 def payload_of(row):
-    return {"title": row.title, "body": row.body, "url": row.url, "actions": row.actions,
-            **({"tag": "digest"} if row.category == Pending.Category.DIGEST else {})}
+    tag = "digest" if row.category == Pending.Category.DIGEST else row.url if row.category in JOB_ALERTS else ""
+    # A job's alerts share a tag, so Arrived? takes the place of Time to leave.
+    return {"title": row.title, "body": row.body, "url": row.url, "actions": row.actions, **({"tag": tag} if tag else {})}
 
 
 def grouped(rows):
@@ -295,7 +403,7 @@ def run(now, *, sending):
     report = Report()
     report.queued = collect(now, sending=sending)
     if sending:
-        report.queued += digest(now)
+        report.queued += digest(now) + job_alerts(now)
     return report
 
 

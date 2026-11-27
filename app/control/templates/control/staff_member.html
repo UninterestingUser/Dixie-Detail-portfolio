@@ -3,6 +3,25 @@
 {% block content %}
 <h1>{{ member }}</h1>
 <p class="muted">{{ member.get_role_display }}{% if member.is_manager %}, manager{% endif %}{% if not member.active %}, inactive{% endif %}</p>
+<h2>Where drives start</h2>
+<p>{% if member.start_latitude is not None %}{{ member.starting_address }}{% else %}The home base{% endif %}</p>
+<p class="help">The morning drive refresh measures {{ member }}'s first job of the day from here, and each later job from the job before it (decision 0141).</p>
+{% if can_edit %}
+<details>
+  <summary>Change where drives start</summary>
+  <form method="post" action="{% url 'staff-start-point' member.pk %}" class="stack">
+    {% csrf_token %}
+    {% include "control/_field.html" with field=start_form.line1 %}
+    {% include "control/_field.html" with field=start_form.city %}
+    {% include "control/_field.html" with field=start_form.state %}
+    {% include "control/_field.html" with field=start_form.zip_code %}
+    <div class="actions"><button type="submit">Save</button></div>
+  </form>
+  {% if member.start_latitude is not None %}
+  <form method="post" action="{% url 'staff-start-point' member.pk %}">{% csrf_token %}<input type="hidden" name="clear" value="yes"><button type="submit">Use the home base</button></form>
+  {% endif %}
+</details>
+{% endif %}
 <h2>Services {{ member }} may perform</h2>
 {% if member.is_manager %}<p class="help">A manager is authorized for every service, including new ones.</p>
 {% elif not can_edit %}<p class="help">Only a manager can change these.</p>{% endif %}

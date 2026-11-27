@@ -65,6 +65,13 @@ class SchedulingSettings(models.Model):
     leave_buffer_minutes = models.PositiveSmallIntegerField(
         default=10, help_text="Added to the drive time to set the leave time: the Drive to job block and the time-to-leave alert."
     )
+    # The morning drive refresh (decision 0141).
+    drive_refresh_time = models.TimeField(
+        default=datetime.time(6, 0), help_text="Each morning, today's drive times are measured again with traffic, Eastern."
+    )
+    drive_change_note_minutes = models.PositiveSmallIntegerField(
+        default=10, help_text="A drive that changes by more than this in the morning notes itself on the job."
+    )
     # Confirming website bookings from new customers (decision 0112).
     unconfirmed_per_number = models.PositiveSmallIntegerField(
         default=1, help_text="Open unconfirmed bookings one new customer's number may hold. Past it, a booking becomes a request."
@@ -301,6 +308,8 @@ def seed_from_launch_values():
         "time_off_check_minutes": time_off["check_every_minutes"],
         "stale_copy_warning_minutes": time_off["stale_copy_warning_minutes"],
         "leave_buffer_minutes": rules["time_to_leave_alert"]["buffer_minutes"],
+        "drive_refresh_time": datetime.time.fromisoformat(rules["time_to_leave_alert"]["morning_refresh_time"]),
+        "drive_change_note_minutes": rules["time_to_leave_alert"]["note_change_over_minutes"],
         "unconfirmed_per_number": rules["new_customer_confirmation"]["unconfirmed_per_number"],
         "unconfirmed_new_customers": rules["new_customer_confirmation"]["unconfirmed_new_customers"],
         "unconfirmed_banner_hours": rules["new_customer_confirmation"]["banner_hours"],

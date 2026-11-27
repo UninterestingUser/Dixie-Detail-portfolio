@@ -402,6 +402,10 @@ def appointment_context(appointment, user=None, **extra):
         # Its texts, sent and received, newest first (decision 0133).
         "texts": list(appointment.messages.order_by("-created_at")[:30]),
     }
+    # The day of the job: drive, leave time, On my way, Arrived and Departed (decision 0141).
+    from .day_of_views import day_of_context
+
+    context.update(day_of_context(appointment, user))
     context.update(extra)
     return context
 
