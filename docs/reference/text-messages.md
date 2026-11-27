@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-27
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -57,23 +57,40 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
 - Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
 - The confirmation request, the booking confirmation and the reminder end with "Reply STOP to stop texts." ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)); saving refuses the old "Reply STOP to opt out." and names the new line. The reply to HELP keeps the Text Message Terms' own words. An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
-- Each text may use only its own placeholders, in braces; the edit screen lists them ([decision 0138](../decisions/0138-the-owners-placeholder-names.md)):
+- Each text may use only its own placeholders, in braces; the edit screen lists them ([decision 0138](../decisions/0138-the-owners-placeholder-names.md)). Each placeholder has one formatter (`app/messaging/placeholders.py`, [decision 0143](../decisions/0143-one-formatter-per-placeholder.md)). A real text, the **Text wording** preview and the two-part check all use it, so the preview reads exactly as the text will:
 
-  | Placeholder | Gives |
-  | --- | --- |
-  | `{service}` | The job's main service, "Full Detail" |
-  | `{date}` | The weekday and the short month, "Thursday, Dec 3" (Jan, Feb, … Dec, no period) |
-  | `{time}` | The arrival time, "8:00 AM" |
-  | `{street}` | The street only, "100 Sample Rd" |
-  | `{price}` | "$250.00": the estimate total with tax, or the amount due in the payment link |
-  | `{phone}` | The business number, "(423) 380-9120" |
-  | `{customer_name}` | The customer's first name, "Pat". Left out when the record has none: "Hi {customer_name}," reads "Hi," |
-  | `{prep}` | The job's preparation notes (the reminder) |
-  | `{staff_name}` | The staff member's first name, "Kris" (On my way) |
-  | `{eta}` | The expected arrival (On my way) |
-  | `{payment_link}` | The payment link |
-  | `{review}` | The Google review link (the review request) |
-  | `{make}`, `{model}`, `{vehicle}` | The job's vehicle (below) |
+  | Placeholder | Gives | Format | Example |
+  | --- | --- | --- | --- |
+  | `{service}` | The job's main services | Main services only, never add-ons; two main services joined with " + " | "Full Detail", "Full Detail + 1-Step Paint Correction" |
+  | `{date}` | The job's day | The weekday and the short month (Jan, Feb, … Dec, no period), Eastern | "Thursday, Dec 3" |
+  | `{time}` | The arrival time | Hour and minutes with AM or PM, Eastern | "8:00 AM" |
+  | `{eta}` | The expected arrival (On my way) | Now plus the drive, rounded up to 5 minutes; hour and minutes with no AM or PM | "8:05" |
+  | `{street}` | The street only, never the town, ZIP or unit | A typed street is recased only when it is all lowercase or all capitals (below); a street from Google is as Google wrote it | "100 Sample Rd" |
+  | `{price}` | The estimate total with tax, or the amount due in the payment link | Always with cents, half a cent rounded up | "$250.00", "$1,234.56" |
+  | `{phone}` | The business number | Area code in parentheses, from `data/business.yaml` | "(423) 380-9120" |
+  | `{customer_name}` | The customer's first name | Recased only when all lowercase or all capitals (below). Left out when the record has none: "Hi {customer_name}," reads "Hi," | "Pat" |
+  | `{staff_name}` | The first name of whoever tapped On my way | The first word of their name, recased only when all lowercase or all capitals | "Kris" |
+  | `{make}`, `{model}`, `{vehicle}` | The job's vehicle (below) | As the catalog writes them, never recased | "Toyota", "RAV4", "2019 Toyota RAV4" |
+  | `{prep}` | The job's preparation notes (the reminder) | As written on **Account, Texts** | "Empty the cup holders." |
+  | `{payment_link}` | The payment link | As Stripe gives it | "https://buy.stripe.com/…" |
+  | `{review}` | The Google review link (the review request) | The setting `GOOGLE_REVIEW_URL` | "https://g.page/r/…/review" |
+
+  **Typed values** (`{customer_name}`, `{staff_name}` and a typed `{street}`) are left exactly as entered unless the whole value is lowercase or all capitals. Then they are title cased:
+  - "pat" and "PAT" read "Pat", "o'brien" reads "O'Brien" and "MCDONALD" reads "McDonald";
+  - "DeShawn" stays "DeShawn";
+  - "100 SAMPLE RD NE" reads "100 Sample Rd NE": a street's short words keep their usual form (St, Rd, Ave, Dr, Ln, Ct, Blvd, Hwy, N, S, E, W, NE, NW, SE, SW, PO, US, SR), an ordinal stays "1st", and "of" and "the" stay lowercase inside it.
+
+  An address picked from Google's suggestions is never recased, nor are the catalog's make and model names.
+
+  **The sample job** that the preview and the two-part check use is built from realistic worst cases and goes through the same formatters:
+  - a long street, "10450 Old Long Example Mountain Road NE";
+  - the longest main service in `data/services.yaml`;
+  - "2024 Mercedes-Benz Sprinter 2500 High Roof";
+  - the longest weekday;
+  - "10:30 AM" and "$1,234.56";
+  - a payment link as long as a Stripe payment link.
+
+  A test checks that this job, booked and sent for real, reads exactly as the preview.
 
   `{customer_name}`, `{make}`, `{model}` and `{vehicle}` are allowed in every text tied to a job, which is all but the reply to HELP. The old names (`{day_and_date}`, `{arrival}`, `{total}`, `{business_phone}`, `{preparation}`, `{staff_first_name}`, `{first_name}`, `{review_link}`) are refused on save with the new one named, such as "{arrival} is now {time}."
 - Every text tied to a job (all but the reply to HELP) may name the job's vehicle ([decision 0137](../decisions/0137-vehicle-placeholders.md)):

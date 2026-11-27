@@ -18,7 +18,7 @@ from control.fixtures import TailnetClient, local
 from pricebook.models import Service
 from publicapi.testing import PublicClient
 
-from . import scheduled, templates
+from . import placeholders, scheduled, templates
 from .models import Message, PreparationNote, TextSchedule
 from .test_outbox import LIVE, OutboxTestCase
 from .testing import post_webhook, received
@@ -69,7 +69,7 @@ class ReminderTests(ScheduledTestCase):
         start = timezone.localtime(self.job.scheduled_start)
         self.assertEqual(
             reminder.body,
-            f"Dixie Detail: Reminder: your Full Detail is tomorrow, {templates.short_date(start)}, arriving at 8:00 AM, "
+            f"Dixie Detail: Reminder: your Full Detail is tomorrow, {placeholders.date(start)}, arriving at 8:00 AM, "
             "at 100 Sample Rd. Full Detail prep note: replace this in the control app. Reply STOP to stop texts.",
         )
         self.run_worker(self.evening + datetime.timedelta(minutes=1))
@@ -435,7 +435,7 @@ class NoteScreenTests(ScheduledTestCase):
 
     def test_the_preview_is_the_whole_reminder(self):
         response = self.client.post(reverse("preparation-note", args=["interior_only"]), {"text": "Empty the cup holders.", "action": "preview"})
-        self.assertContains(response, "12345 Long Example Mountain Road. Empty the cup holders. Reply YES to confirm. Reply STOP to stop texts.")
+        self.assertContains(response, "10450 Old Long Example Mountain Road NE. Empty the cup holders. Reply YES to confirm. Reply STOP to stop texts.")
         self.assertFalse(PreparationNote.objects.exists())
 
     def test_braces_and_a_note_too_long_for_two_parts_are_refused(self):

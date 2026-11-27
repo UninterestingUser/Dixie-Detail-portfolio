@@ -153,4 +153,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0140](0140-push-notifications-in-the-control-app.md) | 2026-11-26 | control-app | Push notifications in the control app | accepted |
 | [0141](0141-the-day-of-a-job.md) | 2026-11-26 | scheduling | The day of a job: morning drives, time to leave, On my way, Arrived and Departed | accepted |
 | [0142](0142-quiet-hours-by-trigger.md) | 2026-11-27 | texting | Quiet hours by trigger: a text the customer just caused goes at once | accepted |
+| [0143](0143-one-formatter-per-placeholder.md) | 2026-11-27 | texting | One formatter per text placeholder, shared by sending, the preview and the two-part check | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

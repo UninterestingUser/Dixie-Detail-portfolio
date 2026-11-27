@@ -13,7 +13,7 @@ from django.urls import reverse
 from control.fixtures import JobsTestCase, local, open_day
 from customers.models import Consent
 
-from . import outbox, templates
+from . import outbox, placeholders, templates
 from .models import Message, MessageTemplate
 from .testing import FakeQuo
 
@@ -167,7 +167,7 @@ class EditScreenTests(JobsTestCase):
         self.assertEqual((record.history_user, record.history_change_reason), (self.owner_user, "Wording changed in the control app"))
         page = self.client.get(self.url())
         self.assertContains(page, "Changes")
-        self.assertContains(page, "12345 Long Example Mountain Road")  # the preview
+        self.assertContains(page, "10450 Old Long Example Mountain Road NE")  # the preview
 
     def test_wording_that_breaks_a_rule_is_refused(self):
         before = MessageTemplate.objects.get(key="booking_confirmation").text
@@ -181,7 +181,7 @@ class EditScreenTests(JobsTestCase):
     def test_preview_shows_without_saving(self):
         before = MessageTemplate.objects.get(key="change_notice").text
         page = self.client.post(self.url("change_notice"), {"text": "Dixie Detail: Moved to {date}, {time}.", "action": "preview"})
-        self.assertContains(page, "Dixie Detail: Moved to Wednesday, Sep 30, 8:30 AM.")
+        self.assertContains(page, "Dixie Detail: Moved to Wednesday, Sep 30, 10:30 AM.")
         self.assertEqual(MessageTemplate.objects.get(key="change_notice").text, before)
 
     def test_only_a_manager_saves(self):
@@ -197,7 +197,7 @@ class EditScreenTests(JobsTestCase):
         text = "Dixie Detail: Your {service} is booked \u2014 {date}, {time}, {street}. It\u2019s {price}. Reply STOP to stop texts."
         page = self.client.post(self.url(), {"text": text, "action": "preview"})
         self.assertContains(page, "Made plain when saved: 1 em dash (\u2014 to -), 1 curly apostrophe (\u2019 to &#x27;)")
-        self.assertContains(page, "Dixie Detail: Your Monthly Maintenance is booked - Wednesday")
+        self.assertContains(page, "Dixie Detail: Your 1-Step Paint Correction is booked - Wednesday")
         self.assertContains(page, "GSM-7")
         response = self.client.post(self.url(), {"text": text, "action": "save"}, follow=True)
         self.assertContains(response, "1 em dash made plain; 1 curly apostrophe made plain.")
@@ -276,7 +276,7 @@ class VehiclePlaceholderTests(JobsTestCase):
 
     def test_a_known_vehicle(self):
         self.assertEqual(
-            templates.vehicle_details([self.vehicle]),
+            placeholders.vehicle_details([self.vehicle]),
             {"make": "Toyota", "model": "RAV4", "vehicle": "2019 Toyota RAV4"},
         )
 
@@ -290,13 +290,13 @@ class VehiclePlaceholderTests(JobsTestCase):
         ]
         for fields, expected in cases:
             with self.subTest(fields=fields):
-                self.assertEqual(templates.vehicle_details([self.made_up(**fields)]), expected)
+                self.assertEqual(placeholders.vehicle_details([self.made_up(**fields)]), expected)
 
     def test_no_vehicle_reads_vehicle_and_several_read_vehicles(self):
-        self.assertEqual(templates.vehicle_details([]), dict.fromkeys(("make", "model", "vehicle"), "vehicle"))
-        self.assertEqual(templates.vehicle_details([None]), dict.fromkeys(("make", "model", "vehicle"), "vehicle"))
+        self.assertEqual(placeholders.vehicle_details([]), dict.fromkeys(("make", "model", "vehicle"), "vehicle"))
+        self.assertEqual(placeholders.vehicle_details([None]), dict.fromkeys(("make", "model", "vehicle"), "vehicle"))
         two = [self.vehicle, self.made_up(year=2021, make="Honda", model="Civic")]
-        self.assertEqual(templates.vehicle_details(two), dict.fromkeys(("make", "model", "vehicle"), "vehicles"))
+        self.assertEqual(placeholders.vehicle_details(two), dict.fromkeys(("make", "model", "vehicle"), "vehicles"))
 
     def test_a_queued_text_fills_them_in(self):
         from appointments import booking
@@ -319,7 +319,7 @@ class VehiclePlaceholderTests(JobsTestCase):
         plain_parts = templates.review("booking_confirmation", wording)
         vehicle_parts = templates.review("booking_confirmation", with_vehicle)
         self.assertIn("2024 Mercedes-Benz Sprinter 2500 High Roof", vehicle_parts.preview)
-        self.assertEqual(vehicle_parts.parts.length - plain_parts.parts.length, len(templates.SAMPLE["vehicle"]) + 1)
+        self.assertEqual(vehicle_parts.parts.length - plain_parts.parts.length, len(templates.sample()["vehicle"]) + 1)
         too_long = with_vehicle.replace("Reply STOP", "{make} {model} {vehicle} {vehicle} {vehicle} Reply STOP")
         self.assertTrue(templates.check_wording("booking_confirmation", too_long))
 
@@ -367,17 +367,17 @@ class RenamedPlaceholderTests(JobsTestCase):
         for number, month in enumerate(months, start=1):
             with self.subTest(month=month):
                 moment = local(datetime.date(2026, number, 3), 8)
-                self.assertEqual(templates.short_date(moment), f"{moment:%A}, {month} 3")
-        self.assertEqual(templates.short_date(local(datetime.date(2026, 12, 3), 8)), "Thursday, Dec 3")
-        self.assertEqual(templates.SAMPLE["date"], "Wednesday, Sep 30")
+                self.assertEqual(placeholders.date(moment), f"{moment:%A}, {month} 3")
+        self.assertEqual(placeholders.date(local(datetime.date(2026, 12, 3), 8)), "Thursday, Dec 3")
+        self.assertEqual(templates.sample()["date"], "Wednesday, Sep 30")
 
     def test_customer_name_is_for_every_text_tied_to_a_job(self):
         for key, rules in templates.all_rules().items():
             with self.subTest(key=key):
                 self.assertEqual("customer_name" in rules.placeholders, key != "help_reply")
-        self.assertEqual(templates.customer_name(self.customer), "Pat")
+        self.assertEqual(placeholders.customer_name(self.customer.first_name), "Pat")
         self.customer.first_name = "  "
-        self.assertEqual(templates.customer_name(self.customer), "")
+        self.assertEqual(placeholders.customer_name(self.customer.first_name), "")
 
     def test_with_no_first_name_the_placeholder_is_left_out(self):
         cases = {
@@ -390,10 +390,10 @@ class RenamedPlaceholderTests(JobsTestCase):
         template = templates.get("booking_confirmation")
         for wording, expected in cases.items():
             with self.subTest(wording=wording):
-                shown = templates.Template(template.rules, wording).render(**{**templates.SAMPLE, "service": "Full Detail", "customer_name": ""})
+                shown = templates.Template(template.rules, wording).render(**{**templates.sample(), "service": "Full Detail", "customer_name": ""})
                 self.assertEqual(shown, expected)
                 self.assertNotIn("\x00", shown)
-        named = templates.Template(template.rules, "Dixie Detail: Hi {customer_name}, thanks.").render(**{**templates.SAMPLE, "customer_name": "Pat"})
+        named = templates.Template(template.rules, "Dixie Detail: Hi {customer_name}, thanks.").render(**{**templates.sample(), "customer_name": "Pat"})
         self.assertEqual(named, "Dixie Detail: Hi Pat, thanks.")
 
     def test_the_migration_renames_saved_wording_with_history_and_back(self):
