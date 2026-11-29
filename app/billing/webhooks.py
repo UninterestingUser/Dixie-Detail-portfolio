@@ -13,7 +13,8 @@ part way is undone, answered 500 and sent again by Stripe.
   Other charges come through their Checkout session.
 - charge.updated: fills in a fee Stripe hadn't settled yet.
 - refund.created and refund.updated, once succeeded: a refund on its
-  payment.
+  payment. One of a gift card's Tap to Pay sale is kept on the charge and
+  shown on the card, for a manager to void it (decision 0146).
 """
 
 import logging
@@ -23,7 +24,7 @@ from django.db import IntegrityError, transaction
 
 from . import payments, stripe
 from .methods import PaymentMethod
-from .models import PayLink, Payment, StripeCharge, StripeEvent
+from .models import GiftCard, PayLink, Payment, StripeCharge, StripeEvent
 
 log = logging.getLogger(__name__)
 
@@ -172,6 +173,8 @@ def charge_updated(charge):
     stored.save(update_fields=["fee", "net", "balance_transaction_id"])
     if stored.payment_id:
         Payment.objects.filter(pk=stored.payment_id).update(processor_fee=fee, net_amount=net)
+    if stored.gift_card_id:
+        GiftCard.objects.filter(pk=stored.gift_card_id).update(processor_fee=fee, net_amount=net)
     return "fee recorded"
 
 
@@ -190,4 +193,8 @@ def refunded(refund):
     reason = "Refunded in Stripe" + (f": {REASONS.get(refund.get('reason'), refund.get('reason'))}" if refund.get("reason") else "")
     done = payments.refund_from_stripe(stored, str(refund["id"])[:100], stripe.dollars(refund.get("amount")),
                                        stripe.moment(refund.get("created")), reason)
-    return "refund recorded" if done else "refund kept until the payment is matched" if stored.payment_id is None else "already recorded"
+    if done:
+        return "refund recorded"
+    if stored.gift_card_id:
+        return "refund kept on the gift card's sale"
+    return "refund kept until the payment is matched" if stored.payment_id is None else "already recorded"

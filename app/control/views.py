@@ -15,6 +15,7 @@ from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_safe
 
 from appointments.models import Appointment
+from billing import gift_cards
 from billing.models import Payment
 from customers.models import Consent, Customer
 from messaging.models import OptOut
@@ -96,6 +97,8 @@ def customer(request, pk):
         "consent_history": list(customer.consents.order_by("-recorded_at", "-id")),
         "opted_out": OptOut.objects.filter(phone=customer.mobile, active=True).first() if customer.mobile else None,
         "texts": list(customer.messages.order_by("-created_at")[:20]),
+        # Cards bought or received (decision 0146).
+        "gift_cards": list(gift_cards.for_customer(customer)),
     }
     # Canceled jobs are listed apart, below the appointments (decision 0095).
     rows = appointment_rows(customer)

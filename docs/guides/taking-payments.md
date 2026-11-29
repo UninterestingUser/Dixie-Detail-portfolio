@@ -1,12 +1,12 @@
 ---
 title: Taking payments
-summary: "How to get paid at the job in the control app: the payment screen, Tap to Pay, the texted pay link and its QR code, cash and the other methods, split payments, tips, matching a Stripe payment, refunds and unpaid jobs."
+summary: "How to get paid at the job in the control app: the payment screen, Tap to Pay, the pay link and its QR code, cash and the other methods, gift cards, split payments, tips, matching, refunds and unpaid jobs."
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [guides, payments, stripe, tap-to-pay, control-app]
-related: [docs/reference/payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
+related: [docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Taking payments
@@ -37,6 +37,10 @@ Under **Record a payment**, pick the method, check the amount toward the job (it
 - **Bitcoin** is recorded by hand.
 - **Check** and **Trade** are the owner's only. For a trade, say what was received and its value.
 
+## Gift card
+
+Under **Gift card**, type the card's code, tap **Check balance**, then **Apply gift card**. The card pays up to its balance; take the rest another way. Selling cards and the rest are in [selling-and-using-gift-cards.md](selling-and-using-gift-cards.md).
+
 ## Paid two ways, or in parts
 
 Record each method as its own payment: $100.00 cash, then the rest by Tap to Pay, for example. A payment for part of the balance leaves the rest owed. The job is marked **Paid in full** when the balance reaches $0.00, and the receipt text goes once, with every method and the tip: "Dixie Detail: Thank you! We received $265.00 by cash and card on Thursday, Dec 3 for your Full Detail, including a $15.00 tip."
@@ -52,7 +56,7 @@ A manager can tap **Take off, recorded by mistake** on a payment recorded by han
 - **Card and Cash App Pay:** refund it in Stripe's Dashboard. The refund shows on the payment by itself.
 - **Anything else:** give the money back, then a manager opens **Record a refund** on the payment, enters the amount and the reason, and taps **Record refund**.
 
-A refund doesn't put the job back on the unpaid list.
+A refund doesn't put the job back on the unpaid list. A refund of a gift-card payment goes back onto the card.
 
 ## Unpaid jobs
 

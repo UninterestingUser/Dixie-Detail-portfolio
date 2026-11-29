@@ -1,12 +1,12 @@
 ---
 title: Bookkeeping with GnuCash
-summary: How paid jobs, fees, payouts and refunds become balanced GnuCash transactions, which accounts each event posts to, and the CSV layout the owner imports.
+summary: How paid jobs, fees, payouts, refunds and gift cards become balanced GnuCash transactions, which accounts each event posts to, and the CSV layout the owner imports.
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [bookkeeping, gnucash, accounting, export]
-related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, data/gnucash-accounts.yaml, docs/reference/payments.md, docs/reference/sales-tax.md, docs/decisions/0010-gnucash-stays.md, docs/decisions/0035-gnucash-account-mapping.md, docs/decisions/0054-gift-cards-and-vouchers.md]
+related: [docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, data/gnucash-accounts.yaml, docs/reference/payments.md, docs/reference/sales-tax.md, docs/decisions/0010-gnucash-stays.md, docs/decisions/0035-gnucash-account-mapping.md, docs/decisions/0054-gift-cards-and-vouchers.md]
 ---
 
 # Bookkeeping with GnuCash
@@ -34,9 +34,10 @@ GnuCash stays the general ledger. The system keeps the sales side and hands GnuC
 | Paid in bitcoin | Left out of the export and listed for manual entry until Phase 7 adds an account | The same three |
 | Paid by check (owner only) | Assets:Current Assets:Checking Account, as a direct deposit | The same three |
 | Paid in a trade (owner only) | Left out of the export and listed for manual entry, with the goods received and their value | The same three |
-| Gift card sold | The account the buyer paid into | Liabilities:Gift Cards Outstanding, the whole amount, with no sales tax |
+| Gift card sold | The account the buyer paid into, by the sale's method (a Tap to Pay sale: Assets:Current Assets:Stripe, with its own fee entry) | Liabilities:Gift Cards Outstanding, the whole amount, with no sales tax |
 | Paid with a gift card's balance | Liabilities:Gift Cards Outstanding | The same three as any paid job |
 | The imported gift-card prepayment (no card record) | Listed for manual entry | The same three |
+| Gift card voided | Not posted yet: the entry is settled in Phase 6 | Not posted yet |
 | Free voucher given | Nothing is posted | Nothing |
 | Free voucher used on a job | Income:Discounts & Refunds, the value used, as an extra split | None; tax is charged on the reduced price |
 | Promotion or discount on a job | Income:Discounts & Refunds, as an extra split | None; tax is charged on the discounted price |
@@ -58,6 +59,16 @@ A refund posts from the payment it gives money back on, to the account that paym
 - **Recorded by hand:** any other refund is recorded by a manager in the control app, with the amount and a reason, and credits the payment's own account, such as Petty Cash for cash.
 - **Its debits:** each refund stores the sales tax in it, so the debit splits between Liabilities:Sales Tax Payable (the tax refunded) and Income:Discounts & Refunds (the rest). The tax refunded is the part of the refund toward the job, not the tip, which goes back last, times the job's share of tax in its total, rounded to the cent. A $100.00 refund on a $274.38 job with $24.38 tax refunds $8.89 of tax.
 - **The job stays paid:** a refund doesn't reopen the job's balance, so it is never listed as unpaid.
+
+## Gift cards
+
+Gift cards post as [decision 0054](../decisions/0054-gift-cards-and-vouchers.md) says, from what the control app stores ([decision 0146](../decisions/0146-selling-and-redeeming-gift-cards.md)):
+
+- **The sale:** each card keeps the day sold, the amount, the method (which gives the account the buyer paid into), its reference and, for a Tap to Pay sale, Stripe's fee and net. The sale has its own export batch, so it is exported once. A sale in bitcoin is listed for manual entry, like a bitcoin payment.
+- **Each use:** a gift-card payment on its job, with the card, posts like any paid job, with Liabilities:Gift Cards Outstanding as the payment account.
+- **A refund of a gift-card payment** credits Liabilities:Gift Cards Outstanding, the account it was paid from, and the amount goes back onto the card.
+- **A void** stores the balance it released, the reason, who and when, and how the balance went back to the buyer (card refunded in Stripe, or a method by hand, with a reference) or that it wasn't given back. It has an export batch of its own. How a void posts is settled in Phase 6 with the owner's accountant, before the first export that includes a voided card.
+- **The balance of Liabilities:Gift Cards Outstanding** should match the total outstanding on **Account, Gift cards**, once the export runs.
 
 ## What the owner keeps entering by hand
 

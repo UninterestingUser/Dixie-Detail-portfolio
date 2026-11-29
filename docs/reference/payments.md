@@ -1,12 +1,12 @@
 ---
 title: Payments
-summary: How each payment method is taken and recorded, the payment screen, Stripe pay links and QR codes, matching Tap to Pay payments, receipts, refunds and unpaid jobs, and the rules for every payment.
+summary: How each payment method is taken and recorded, the payment screen, Stripe pay links, Tap to Pay matching, receipts, refunds, unpaid jobs, gift cards and the rules for every payment.
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [payments, stripe, billing]
-related: [docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
+related: [docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
 
 # Payments
@@ -28,6 +28,7 @@ Recording payments is built (Phase 4, Step 5, [decision 0144](../decisions/0144-
 | Bitcoin | The owner's wallet QR code | By hand, until Phase 7 adds BTCPay invoices |
 | Check (owner only) | Handed to the owner, by arrangement | By the owner, with the check number |
 | Trade (owner only) | Goods instead of money, by arrangement | By the owner, with what was received and its value |
+| Gift card | The card's code, given by the customer | On the payment screen, by its code, up to its balance ([Gift cards](#paying-with-a-gift-card)) |
 
 ## The payment screen
 
@@ -117,10 +118,34 @@ The accounts are in [bookkeeping-gnucash.md](bookkeeping-gnucash.md). Helpers' n
 
 ## Gift cards and vouchers
 
-- **A gift card** is sold as a dollar balance, with sales tax included in that amount. It has a code, the buyer and, if given, the recipient. The balance is money owed until it is used, and it can be spent across several jobs.
-- **Paying with a gift card** uses as much of the balance as the bill needs. A card never goes below zero: when the balance does not cover the bill, the rest is paid another way, as a second payment.
+A gift card is sold as a dollar balance, with sales tax included in that amount. The balance is money owed until it is used, and it can be spent across several jobs ([decision 0054](../decisions/0054-gift-cards-and-vouchers.md)). Selling, redeeming and voiding cards is built (Phase 4, Step 6, [decision 0146](../decisions/0146-selling-and-redeeming-gift-cards.md)); how to do each is in [../guides/selling-and-using-gift-cards.md](../guides/selling-and-using-gift-cards.md).
+
+### Selling a gift card
+
+- **The amount** is from $5.00 to $2,000.00, sales tax included. No sales tax is charged at the sale: the tax is charged when the card is used on a job.
+- **The buyer** is a customer on record, or a first name and mobile number. A number already on record is that customer; any other makes a new customer record, with no text consent.
+- **The recipient** is optional, a name only. Nothing is texted to the recipient, who hasn't consented, or to the buyer.
+- **The payment** is cash, Venmo, PayPal, Cash App to the $cashtag, Bitcoin, check (owner only), or a card by Tap to Pay: the Tap to Pay payment, of exactly the card's amount with no tip, is picked from the last two days' unmatched Stripe payments, and brings Stripe's fee and net. A card is never sold for a trade or with a pay link.
+- **The code** reads like DD-7KQ4-M9XP, eight random characters with no 0, O, 1, I, L or U. It is found however it is typed. The card screen shows the code, the amount, the recipient and the business's details, to show, copy or print.
+
+### Paying with a gift card
+
+- **Gift card** on the payment screen takes the code and shows the card's balance. **Apply gift card** takes up to the card's balance and the job's balance, as a gift-card payment.
+- **A card never goes below zero:** when the balance does not cover the bill, the rest is paid another way, as a second payment. What is left on the card is spent on a later job.
+- **A card pays no tip,** since its use posts to income and sales tax only.
+- **A wrong code** says only that no card has that code. A used-up or voided card says so and takes nothing.
+- **A refund of a gift-card payment** goes back onto the card.
+
+### Gift card history, the total outstanding and voids
+
+- **Each card's history** lists the sale, each use with its job, each refund back onto it and any void, with the balance after each. Cards keep change history.
+- **Account, Gift cards** shows the total outstanding, what is left on cards not voided. It is a liability: Liabilities:Gift Cards Outstanding in GnuCash. It also shows what was sold, used and released by voids, and lists cards with a balance, used up or voided.
+- **A void** is a manager's only, with a reason. It ends the card and records the balance released and how it went back to the buyer, if it did. What the card already paid stays on its jobs. A card refund is made in Stripe's Dashboard first; one made in Stripe is shown on the card.
+
+### Free vouchers
+
 - **A free voucher** is a promotion with a code and a dollar value. It appears on the job as a promotion line, and never takes more than the job's price.
-- How each posts in GnuCash is in [bookkeeping-gnucash.md](bookkeeping-gnucash.md). See [decision 0054](../decisions/0054-gift-cards-and-vouchers.md).
+- How gift cards and vouchers post in GnuCash is in [bookkeeping-gnucash.md](bookkeeping-gnucash.md).
 
 ## Owner-only methods
 

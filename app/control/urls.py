@@ -2,7 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from . import (
-    approval_views, appointment_views, calendar_views, catalog_views, day_of_views, location_views, notification_views, payment_views, pricebook_views, request_views, review_views,
+    approval_views, appointment_views, calendar_views, catalog_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, pricebook_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, text_views, views,
 )
 
@@ -58,6 +58,13 @@ urlpatterns = [
     path("appointments/<int:pk>/payments/qr/", payment_views.payment_qr, name="payment-qr"),
     path("appointments/<int:pk>/payments/tap-to-pay/", payment_views.payment_tap_to_pay, name="payment-tap-to-pay"),
     path("appointments/<int:pk>/payments/offer/", payment_views.payment_offer, name="payment-offer"),
+    path("appointments/<int:pk>/payments/gift-card/", gift_card_views.payment_gift_card, name="payment-gift-card"),
+    # Gift cards (decision 0146).
+    path("gift-cards/", gift_card_views.gift_card_list, name="gift-cards"),
+    path("gift-cards/find/", gift_card_views.gift_card_find, name="gift-card-find"),
+    path("gift-cards/sell/", gift_card_views.sell, name="gift-card-sell"),
+    path("gift-cards/<int:pk>/", gift_card_views.gift_card, name="gift-card"),
+    path("gift-cards/<int:pk>/void/", gift_card_views.gift_card_void, name="gift-card-void"),
     path("payments/<int:payment_pk>/refund/", payment_views.payment_refund, name="payment-refund"),
     path("payments/<int:payment_pk>/remove/", payment_views.payment_remove, name="payment-remove"),
     path("stripe-payments/<int:charge_pk>/match/<int:job_pk>/", payment_views.charge_match, name="charge-match"),

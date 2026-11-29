@@ -1,0 +1,41 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Gift cards{% endblock %}
+{% block content %}
+{# Gift cards (decisions 0054 and 0146): what is outstanding, a liability, and each card by state. #}
+<h1>Gift cards</h1>
+<p><a class="button primary" href="{% url 'gift-card-sell' %}">Sell a gift card</a></p>
+
+<div class="card">
+  <table class="lines">
+    <tr class="total"><td>Outstanding</td><td class="amount">{{ totals.outstanding|money }}</td></tr>
+    <tr><td>Sold</td><td class="amount">{{ totals.sold|money }}</td></tr>
+    <tr><td>Used on jobs</td><td class="amount">{{ totals.used|money }}</td></tr>
+    <tr><td>Released by voids</td><td class="amount">{{ totals.voided|money }}</td></tr>
+  </table>
+  <span class="sub">Outstanding is what the business owes on {{ totals.open_cards }} card{{ totals.open_cards|pluralize }} with a balance: a liability, Liabilities:Gift Cards Outstanding in GnuCash, until each is used.</span>
+</div>
+
+<form method="post" action="{% url 'gift-card-find' %}" class="stack">
+  {% csrf_token %}
+  <div class="field">
+    <label for="find-code">Find a card by its code</label>
+    <input id="find-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DD-7KQ4-M9XP" required>
+  </div>
+  <button type="submit">Find</button>
+</form>
+
+<nav class="gift-states" aria-label="Which cards">
+  {% for value, label in states.items %}<a href="{% url 'gift-cards' %}?state={{ value }}"{% if value == state %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% if cards %}
+<ul class="list">
+  {% for card in cards %}
+  <li><a class="row" href="{% url 'gift-card' card.pk %}">
+    <div class="card-head"><strong>{{ card.code }}</strong><span>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}{{ card.balance|money }} left{% endif %}</span></div>
+    <span class="sub">{{ card.amount|money }} sold {{ card.sold_at|date:"M j, Y" }} to {{ card.buyer }}{% if card.recipient_name %}, for {{ card.recipient_name }}{% elif card.recipient %}, for {{ card.recipient }}{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted">No cards here.</p>{% endif %}
+{% endblock %}

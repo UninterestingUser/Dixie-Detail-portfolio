@@ -1,0 +1,34 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Sell a gift card{% endblock %}
+{% block content %}
+{# Selling a gift card (decision 0146): no sales tax at the sale, and nothing texted to anyone. #}
+<p><a href="{% if buyer %}{% url 'customer' buyer.pk %}{% else %}{% url 'gift-cards' %}{% endif %}">← {% if buyer %}{{ buyer }}{% else %}Gift cards{% endif %}</a></p>
+<h1>Sell a gift card</h1>
+<form method="post" class="stack" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  {% include "control/_field.html" with field=form.amount %}
+  {{ form.buyer }}
+  {% if buyer %}
+  <p>Bought by <strong>{{ buyer }}</strong>{% if buyer.mobile %}, {{ buyer.mobile|phone }}{% endif %}.</p>
+  {% else %}
+  {% include "control/_field.html" with field=form.first_name %}
+  {% include "control/_field.html" with field=form.last_name %}
+  {% include "control/_field.html" with field=form.mobile %}
+  <p class="help">To sell to a customer already on record, you can also start from their page.</p>
+  {% endif %}
+  {% include "control/_field.html" with field=form.recipient_name %}
+  <fieldset class="field{% if form.paid_by.errors %} has-error{% endif %}">
+    <legend>{{ form.paid_by.label }}</legend>
+    <ul class="choice-list">
+      {% for choice in form.paid_by %}<li><label class="choice">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label></li>{% endfor %}
+    </ul>
+    {% for error in form.paid_by.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <p class="help">By card: take the amount in Stripe's app with Tap to Pay, with no tip, then pick it here{% if not has_charges %} once it arrives; none has in the last 2 days{% endif %}.{% if not owner %} Check is the owner's only.{% endif %} A gift card isn't sold for a trade.</p>
+  </fieldset>
+  {% include "control/_field.html" with field=form.reference %}
+  {% include "control/_field.html" with field=form.notes %}
+  <button type="submit" class="primary">Sell gift card</button>
+</form>
+{% endblock %}

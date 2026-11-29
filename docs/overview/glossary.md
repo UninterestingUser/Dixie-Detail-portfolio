@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -163,7 +163,11 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Check.** A payment by paper check, an owner-only payment method. It posts to the business checking account in GnuCash.
 
-**Gift card.** A dollar balance sold in advance, with sales tax included, identified by a code and recording the buyer and any recipient. The balance is money owed until it is used, can be spent across several jobs, and never goes below zero. See [../reference/payments.md](../reference/payments.md).
+**Gift card.** A dollar balance sold in advance, with sales tax included, identified by a code such as DD-7KQ4-M9XP and recording the buyer and any recipient. The balance is money owed until it is used, can be spent across several jobs, and never goes below zero. See [../reference/payments.md](../reference/payments.md).
+
+**Gift cards outstanding.** The total balance left on gift cards not voided: what the business owes on them, a liability, kept in GnuCash as Liabilities:Gift Cards Outstanding and shown on **Account, Gift cards**.
+
+**Void (gift card).** Ending a gift card, by a manager with a reason. It releases the balance left, recording whether and how that went back to the buyer; what the card already paid stays on its jobs.
 
 **Jurisdiction.** The city or county whose local sales tax rate applies to a service address.
 

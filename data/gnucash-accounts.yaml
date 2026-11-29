@@ -1,7 +1,7 @@
 meta:
   title: GnuCash account mapping
   summary: Which GnuCash accounts each payment, fee, payout, discount and refund posts to, by full account name, for the CSV export.
-  updated: 2026-10-17
+  updated: 2026-11-29
   status: current
   explained_in: docs/reference/bookkeeping-gnucash.md
 
@@ -44,11 +44,20 @@ other_postings:
   gift_card_sale:
     debit: the payment account the buyer paid into
     credit: Liabilities:Gift Cards Outstanding
-    note: The whole amount, which includes sales tax. No sales tax is posted at the sale (decision 0054)
+    note: The whole amount, which includes sales tax. No sales tax is posted at the sale (decision 0054). A Tap to Pay sale debits Stripe and has its own fee entry; a bitcoin sale is listed for manual entry (decision 0146)
   gift_card_used:
     debit: Liabilities:Gift Cards Outstanding
     credit: [Income:Detailing Services, Liabilities:Sales Tax Payable]
     note: As for any paid job, one income split per line
+  gift_card_payment_refunded:
+    debit: [Income:Discounts & Refunds, Liabilities:Sales Tax Payable (tax refunded)]
+    credit: Liabilities:Gift Cards Outstanding
+    note: The refund goes back onto the card (decision 0146)
+  gift_card_void:
+    debit: null
+    credit: null
+    status: planned
+    note: Not posted yet. The control app stores the balance released, the reason, and how it went back to the buyer or that it didn't; Phase 6 settles the entry with the owner's accountant (decision 0146)
   voucher:
     when_given: nothing
     when_used:

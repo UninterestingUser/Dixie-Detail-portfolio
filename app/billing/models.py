@@ -1,4 +1,4 @@
-"""Sales tax rates, invoices, gift cards, payments and refunds, and the
+"""Sales tax rates, invoices, gift cards (decision 0146), payments and refunds, and the
 Stripe records behind card payments (decision 0144): each Stripe charge,
 each webhook event handled, each job's pay link and a job waiting for a Tap
 to Pay payment. The rules are in billing.payments."""
@@ -146,7 +146,9 @@ class GiftCard(models.Model):
 
     The balance is money owed until it is used, and can be spent across several
     jobs. Each use is a gift-card payment on a job; the balance is the amount
-    sold less those payments, and never goes below zero.
+    sold less those payments, plus any refund of one, which goes back onto the
+    card, and never goes below zero. The rules are in billing.gift_cards
+    (decision 0146).
     """
 
     code = models.CharField(max_length=40, unique=True)
@@ -163,50 +165,75 @@ class GiftCard(models.Model):
         related_name="gift_cards_received",
     )
     recipient_name = models.CharField(max_length=150, blank=True)
+    # The sale, for the Phase 6 export: the day, the method (the account the
+    # buyer paid into) and its reference, and for a Tap to Pay sale Stripe's
+    # fee and net (its StripeCharge points here). No sales tax is charged.
     sold_at = models.DateTimeField()
     sale_method = models.CharField(max_length=20, choices=PaymentMethod.choices)
     sale_reference = models.CharField(max_length=200, blank=True)
+    processor_fee = MoneyField(null=True, blank=True)
+    net_amount = MoneyField(null=True, blank=True)
+    sold_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     notes = models.TextField(blank=True)
     export_batch = models.ForeignKey(
         "bookkeeping.ExportBatch", on_delete=models.PROTECT, null=True, blank=True, related_name="gift_cards"
     )
+    # A void, by a manager with a reason: the balance it released, and how
+    # that went back to the buyer, if it did (empty when it didn't). How a
+    # void posts in GnuCash is settled in Phase 6 (decision 0146); its own
+    # export batch keeps it apart from the sale's.
+    voided_at = models.DateTimeField(null=True, blank=True)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    void_reason = models.TextField(blank=True)
+    void_balance = MoneyField(null=True, blank=True, help_text="The balance the void released.")
+    void_given_back_method = models.CharField(
+        max_length=20, choices=PaymentMethod.choices, blank=True,
+        help_text="How the released balance went back to the buyer; empty when it didn't.",
+    )
+    void_given_back_reference = models.CharField(max_length=200, blank=True)
+    void_export_batch = models.ForeignKey(
+        "bookkeeping.ExportBatch", on_delete=models.PROTECT, null=True, blank=True, related_name="gift_card_voids"
+    )
+
+    history = HistoricalRecords()
 
     class Meta:
         ordering = ["-sold_at"]
         constraints = [
             models.CheckConstraint(condition=Q(amount__gt=0), name="gift_card_amount_positive"),
+            models.CheckConstraint(
+                condition=Q(voided_at__isnull=True) | (~Q(void_reason="") & Q(void_balance__isnull=False)),
+                name="gift_card_void_has_reason",
+            ),
+            models.CheckConstraint(condition=~Q(sale_method="gift_card"), name="gift_card_not_sold_by_gift_card"),
         ]
 
     def __str__(self):
         return f"Gift card {self.code}"
 
     def used(self, excluding=None):
+        """What its payments took, less what refunds of them put back."""
         payments = self.payments.all()
         if excluding is not None:
             payments = payments.exclude(pk=excluding)
-        return payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        spent = payments.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        returned = Refund.objects.filter(payment__in=payments).aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+        return spent - returned
 
     @property
     def balance(self):
+        """What is left to spend: nothing once voided."""
+        if self.voided_at is not None:
+            return Decimal("0.00")
         return self.amount - self.used()
 
-    def redeem(self, appointment, amount_due, paid_at, **fields):
-        """Pay as much of amount_due as the balance allows, and return the
-        payment. The rest of the bill is paid another way."""
-        with transaction.atomic():
-            card = GiftCard.objects.select_for_update().get(pk=self.pk)
-            amount = min(card.balance, amount_due)
-            if amount <= 0:
-                raise GiftCardBalanceError(f"Gift card {card.code} has no balance left.")
-            return Payment.objects.create(
-                appointment=appointment,
-                method=PaymentMethod.GIFT_CARD,
-                gift_card=card,
-                amount=amount,
-                paid_at=paid_at,
-                reference=card.code,
-                **fields,
-            )
+    @property
+    def is_voided(self):
+        return self.voided_at is not None
 
 
 class Payment(models.Model):
@@ -215,8 +242,9 @@ class Payment(models.Model):
     A job paid two ways has two payments. A gift card or prepayment is a
     payment recorded before the job. The tip may be negative: a customer who
     paid less than the total is recorded with a negative tip. A gift-card
-    payment uses a card's balance; the one imported gift-card job has no card
-    and stays a plain prepayment (decision 0054).
+    payment uses a card's balance, and a refund of one goes back onto the
+    card; the one imported gift-card job has no card and stays a plain
+    prepayment (decision 0054).
     """
 
     appointment = models.ForeignKey(
@@ -279,6 +307,8 @@ class Payment(models.Model):
         with transaction.atomic():
             # Lock the card so two payments cannot both spend the same balance.
             card = GiftCard.objects.select_for_update().get(pk=self.gift_card_id)
+            if self._state.adding and card.is_voided:
+                raise GiftCardBalanceError(f"Gift card {card.code} is voided.")
             if self.amount > card.amount - card.used(excluding=self.pk):
                 raise GiftCardBalanceError(f"Gift card {card.code} does not have {self.amount} left.")
             super().save(*args, **kwargs)
@@ -412,6 +442,8 @@ class StripeCharge(models.Model):
     # never pushed, never matched or suggested to an imported job.
     before_launch = models.BooleanField(default=False)
     payment = models.OneToOneField(Payment, on_delete=models.SET_NULL, null=True, blank=True, related_name="stripe_charge")
+    # Or the gift card it paid for: a Tap to Pay sale (decision 0146).
+    gift_card = models.OneToOneField(GiftCard, on_delete=models.SET_NULL, null=True, blank=True, related_name="stripe_charge")
     # Refunds that came before the charge was matched, applied when it is.
     pending_refunds = models.JSONField(default=list, blank=True)
     # "Not for a job here", such as a job still booked through Setmore.
@@ -427,7 +459,7 @@ class StripeCharge(models.Model):
 
     @property
     def is_open(self):
-        return self.payment_id is None and self.dismissed_at is None
+        return self.payment_id is None and self.gift_card_id is None and self.dismissed_at is None
 
 
 class CardWait(models.Model):
