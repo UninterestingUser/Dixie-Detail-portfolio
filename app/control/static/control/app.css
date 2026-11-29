@@ -372,3 +372,15 @@ dl.facts dd { margin: 0; }
 .qr-screen h1 { font-size: 2.5rem; margin-bottom: 4px; }
 .qr-code { background: #ffffff; padding: 12px; border-radius: var(--radius); display: inline-block; max-width: 100%; }
 .qr-code svg { width: min(80vw, 420px); height: auto; display: block; }
+
+/* A gift card (decision 0146): the code large, and only the card when printed. */
+.gift-card { text-align: center; padding: 24px 16px; }
+.gift-card .gift-code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: clamp(1.6rem, 8vw, 2.4rem); letter-spacing: 0.08em; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+.gift-card .gift-amount { font-size: 2rem; font-weight: 700; margin: 0; }
+.gift-states { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.gift-states a[aria-current] { font-weight: 700; text-decoration: none; }
+@media print {
+  .top, .tabbar, .messages, .texts-mode, .no-print { display: none !important; }
+  body.printing-card main > :not(.gift-card) { display: none !important; }
+  .gift-card { border: 2px solid #000; color: #000; background: #fff; }
+}

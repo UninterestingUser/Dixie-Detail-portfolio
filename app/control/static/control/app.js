@@ -222,3 +222,23 @@ document.addEventListener("submit", (event) => {
     send();
   }, send, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
 });
+
+// A gift card's screen (decision 0146): copy the code, or print only the card.
+document.addEventListener("click", (event) => {
+  const copier = event.target.closest("[data-copy]");
+  if (copier && navigator.clipboard) {
+    event.preventDefault();
+    navigator.clipboard.writeText(copier.dataset.copy).then(() => {
+      const label = copier.textContent;
+      copier.textContent = "Copied";
+      setTimeout(() => { copier.textContent = label; }, 2000);
+    });
+    return;
+  }
+  if (event.target.closest("[data-print-card]")) {
+    event.preventDefault();
+    document.body.classList.add("printing-card");
+    window.print();
+    document.body.classList.remove("printing-card");
+  }
+});

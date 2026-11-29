@@ -19,6 +19,7 @@
     </form>
     {% empty %}<span class="sub">No job that day owes this much or less. Open the job's payment screen to match it there.</span>
     {% endfor %}
+    <a class="button" href="{% url 'gift-card-sell' %}?charge={{ charge.pk }}">Sell a gift card with it</a>
     <details>
       <summary>Not for a job here</summary>
       <form method="post" action="{% url 'charge-dismiss' charge.pk %}" class="stack">

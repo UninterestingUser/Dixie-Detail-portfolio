@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-25
+updated: 2026-11-29
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -156,4 +156,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0143](0143-one-formatter-per-placeholder.md) | 2026-11-27 | texting | One formatter per text placeholder, shared by sending, the preview and the two-part check | accepted |
 | [0144](0144-recording-payments-and-stripe-pay-links.md) | 2026-11-27 | payments | Recording payments, short Stripe pay links, receipts and refunds | accepted |
 | [0145](0145-matching-tap-to-pay-payments.md) | 2026-11-27 | payments | Matching Tap to Pay payments, and payments before the launch | accepted |
+| [0146](0146-selling-and-redeeming-gift-cards.md) | 2026-11-29 | payments | Selling, redeeming and voiding gift cards | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

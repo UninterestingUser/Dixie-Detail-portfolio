@@ -70,7 +70,7 @@ def context_for(request, job, record_form=None):
     wait = payments.active_wait(job)
     link = getattr(job, "pay_link", None)
     rows = []
-    for payment in job.payments.select_related("recorded_by").prefetch_related("refunds").order_by("paid_at"):
+    for payment in job.payments.select_related("recorded_by", "gift_card").prefetch_related("refunds").order_by("paid_at"):
         rows.append({"payment": payment, "refunds": list(payment.refunds.order_by("refunded_at")),
                      "refundable": payments.refundable(payment)})
     # Unmatched Stripe payments from the last two days, to match by hand.

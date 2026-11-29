@@ -4,7 +4,7 @@ summary: "The index of task-based guides for using the Dixie Detail system day t
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-11-29
 tags: [guides, how-to, index]
 related: [docs/overview/roadmap.md, docs/reference/control-app.md, docs/operations/deploying-changes.md]
 ---
@@ -24,6 +24,7 @@ Running the server itself (deploying, backups, monitoring) is covered in [../ope
 | [Booking a job](booking-a-job.md) | Owner and staff |
 | [Running a job day](running-a-job-day.md): time to leave, On my way, Arrived and Departed | Owner and staff |
 | [Taking payments](taking-payments.md): Tap to Pay, the pay link and QR code, cash and the rest, refunds and unpaid jobs | Owner and staff |
+| [Selling and using gift cards](selling-and-using-gift-cards.md): selling a card, the code, taking a card on a job, balances and voids | Owner and staff |
 | [Assigning staff and the services they may do](assigning-staff.md) | Owner |
 | [Editing and publishing the pricebook](editing-the-pricebook.md) | Owner |
 | [Handling website bookings](handling-website-bookings.md) | Owner and staff |

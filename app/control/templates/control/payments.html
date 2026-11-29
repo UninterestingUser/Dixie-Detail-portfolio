@@ -30,14 +30,14 @@
       {% if payment.processor_fee is not None %}<span class="sub">Stripe fee {{ payment.processor_fee|money }}, net {{ payment.net_amount|money }}</span>{% elif payment.is_stripe %}<span class="sub">Stripe fee not settled yet</span>{% endif %}
       {% if payment.notes %}<span class="sub warn">{{ payment.notes }}</span>{% endif %}
       {% for refund in row.refunds %}<span class="sub warn">Refunded {{ refund.amount|money }} on {{ refund.refunded_at|date:"M j, Y" }}{% if refund.tax_refunded %} (sales tax {{ refund.tax_refunded|money }}){% endif %}: {{ refund.reason }}</span>{% endfor %}
-      {% if is_manager and not payment.is_stripe and row.refundable > 0 %}
+      {% if is_manager and not payment.is_stripe and row.refundable > 0 and not payment.gift_card.is_voided %}
       <details>
         <summary>Record a refund</summary>
         <form method="post" action="{% url 'payment-refund' payment.pk %}" class="stack">
           {% csrf_token %}
           {% include "control/_field.html" with field=refund_form.amount %}
           {% include "control/_field.html" with field=refund_form.reason %}
-          <p class="help">Up to {{ row.refundable|money }}. The money goes back the way it came, by hand.</p>
+          <p class="help">Up to {{ row.refundable|money }}. {% if payment.gift_card_id %}It goes back onto gift card {{ payment.gift_card.code }}.{% else %}The money goes back the way it came, by hand.{% endif %}</p>
           <button type="submit">Record refund</button>
         </form>
       </details>
@@ -65,6 +65,41 @@
     <a class="button" href="{% url 'payment-qr' appointment.pk %}">Show QR code</a>
   </div>
   <p class="help">The link pays the balance by card, Apple Pay, Google Pay or Cash App Pay through Stripe, and records itself.{% if pay_url %} {{ pay_url }}{% endif %}</p>
+</section>
+
+<section aria-labelledby="gift-card-heading">
+  <h2 id="gift-card-heading">Gift card</h2>
+  {# The code is posted, never put in the address (decision 0146). #}
+  <form method="post" action="{% url 'payment-gift-card' appointment.pk %}" class="stack">
+    {% csrf_token %}
+    <div class="field{% if gift_card_error and not gift_card %} has-error{% endif %}">
+      <label for="gift-card-code">Code</label>
+      <input id="gift-card-code" name="code" value="{{ gift_card_code }}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DD-7KQ4-M9XP" required>
+      {% if gift_card_error and not gift_card %}<p class="error" role="alert">{{ gift_card_error }}</p>{% endif %}
+    </div>
+    <button type="submit">Check balance</button>
+  </form>
+  {% if gift_card %}
+  <div class="card">
+    <div class="card-head"><strong><a href="{% url 'gift-card' gift_card.pk %}">{{ gift_card.code }}</a></strong><span>{{ gift_card.balance|money }} left</span></div>
+    {% if gift_card.is_voided %}<span class="sub warn">Voided: it can't be used.</span>
+    {% elif gift_card.balance <= 0 %}<span class="sub warn">Used up. Take the {{ bill.balance|money }} another way.</span>
+    {% else %}
+    <form method="post" action="{% url 'payment-gift-card' appointment.pk %}" class="stack">
+      {% csrf_token %}
+      <input type="hidden" name="code" value="{{ gift_card.code }}">
+      <input type="hidden" name="apply" value="yes">
+      {% if gift_card_error %}<p class="error" role="alert">{{ gift_card_error }}</p>{% endif %}
+      <div class="field">
+        <label for="gift-card-amount">Take from the card</label>
+        <input id="gift-card-amount" name="amount" inputmode="decimal" value="{{ gift_card_most }}">
+        <p class="help">Up to {{ gift_card_most|money }}.{% if gift_card_rest > 0 %} The other {{ gift_card_rest|money }} is paid another way.{% endif %}</p>
+      </div>
+      <button type="submit" class="primary">Apply gift card</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
 </section>
 
 <section aria-labelledby="record-heading">

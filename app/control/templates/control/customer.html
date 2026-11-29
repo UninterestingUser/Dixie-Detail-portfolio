@@ -152,6 +152,21 @@
   {% endif %}
 </section>
 
+<section aria-labelledby="gift-cards">
+  <h2 id="gift-cards">Gift cards</h2>
+  {% if gift_cards %}
+  <ul class="list">
+    {% for card in gift_cards %}
+    <li><a class="row" href="{% url 'gift-card' card.pk %}">
+      <div class="card-head"><strong>{{ card.code }}</strong><span>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}{{ card.balance|money }} left{% endif %}</span></div>
+      <span class="sub">{% if card.buyer_id == customer.pk %}Bought{% else %}Received{% endif %} {{ card.sold_at|date:"M j, Y" }}, {{ card.amount|money }}{% if card.buyer_id == customer.pk and card.recipient_name %}, for {{ card.recipient_name }}{% endif %}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p><a class="button" href="{% url 'gift-card-sell' %}?buyer={{ customer.pk }}">Sell a gift card</a></p>
+</section>
+
 {% if canceled %}
 <section aria-labelledby="canceled">
   <h2 id="canceled">Canceled jobs</h2>

@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-11-26
+  updated: 2026-11-29
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -101,6 +101,7 @@ phases:
       - "Step 3: push notifications in the control app - Web Push with VAPID through its service worker, sent by the calendar worker; turned on per device by each staff member; new website bookings, each new needs-you item and a 7 AM summary, a setting each per person, grouped per minute; first name, service and date only on the lock screen; buttons ready for Step 4 (decision 0140)"
       - "Step 4: the day of a job - today's drives measured again at 6 AM from each person's start point or the previous job, moving the Drive to job blocks; the time-to-leave push with On my way and Directions; On my way texted once per job, with the tapper's first name; Arrived and Departed by one tap from the notification or the job screen (distance only, never coordinates), Departed completing the job; edits logged; the time-on-site report (decisions 0062 and 0141)"
       - "Step 5: payments - the payment screen from Departed or any job, with split and partial payments and tips apart; short pay links on the business's domain that open a fresh Stripe Checkout session, texted or as a QR code; Stripe's webhook recording pay link payments, fees and refunds once each; Tap to Pay payments matched with one tap; the receipt text; manager refunds with a reason; unpaid jobs on needs you after 3 days; PAYMENTS_LIVE off until the launch (decisions 0144 and 0145)"
+      - "Step 6: gift cards - selling a card by hand or by a Tap to Pay payment of the same amount, to a customer or a name and mobile, with an optional recipient who is never texted; a DD-XXXX-XXXX code with no look-alike characters; the card screen to show, copy or print; Gift card on the payment screen, applying up to the balance, across several jobs; refunds back onto the card; each card's history, the total outstanding, and a manager's void with a reason, its GnuCash entry left to Phase 6 (decision 0146)"
     scope_from_plan_review: [arrival and departure taps]
     scope_from_review_fixes: [send the queued confirmation requests, confirm a job from a YES reply, put other replies and undeliverable confirmation texts on needs you (decision 0112)]
     done_when: One test appointment runs from booking through reminder, payment by every method and review request

@@ -207,7 +207,8 @@ def refundable(payment):
 
 def refund_by_hand(payment, amount, reason, user, refunded_at=None):
     """A refund of a payment not made through Stripe, recorded by a
-    manager with a reason."""
+    manager with a reason. A refund of a gift-card payment goes back onto
+    the card (decision 0146)."""
     from staff.authorization import user_is_manager
 
     if not user_is_manager(user):
@@ -221,6 +222,8 @@ def refund_by_hand(payment, amount, reason, user, refunded_at=None):
         raise PaymentError(f"That's more than the {dollars(refundable(payment))} left on this payment.")
     if not (reason or "").strip():
         raise PaymentError("Give the reason for the refund.")
+    if payment.gift_card_id and payment.gift_card.is_voided:
+        raise PaymentError("That gift card is voided, so nothing can go back onto it.")
     return Refund.objects.create(payment=payment, amount=amount, tax_refunded=tax_in(payment, amount),
                                  reason=reason.strip(), refunded_at=refunded_at or timezone.now(), recorded_by=user)
 
@@ -273,6 +276,8 @@ def record_charge_on(job, charge, user=None, trigger=None):
         charge = StripeCharge.objects.select_for_update().get(pk=charge.pk)
         if charge.payment_id:
             raise PaymentError("That payment is already on a job.")
+        if charge.gift_card_id:
+            raise PaymentError("That payment paid for a gift card.")
         if charge.dismissed_at:
             raise PaymentError("That payment was marked as not for a job here.")
         owed = balance(job)
@@ -290,7 +295,7 @@ def record_charge_on(job, charge, user=None, trigger=None):
 
 def dismiss(charge, user, reason):
     if not charge.is_open:
-        raise PaymentError("That payment is already on a job or set aside.")
+        raise PaymentError("That payment is already on a job or a gift card, or set aside.")
     if not (reason or "").strip():
         raise PaymentError("Say what it was for, such as a job booked through Setmore.")
     charge.dismissed_at, charge.dismissed_by, charge.dismissed_reason = timezone.now(), user, reason.strip()[:200]
@@ -308,7 +313,8 @@ def may_match(job, charge):
 
 
 def open_charges():
-    return StripeCharge.objects.filter(payment__isnull=True, dismissed_at__isnull=True)
+    """Stripe payments not on a job, not a gift card's sale and not set aside."""
+    return StripeCharge.objects.filter(payment__isnull=True, gift_card__isnull=True, dismissed_at__isnull=True)
 
 
 # Tap to Pay -----------------------------------------------------------------
