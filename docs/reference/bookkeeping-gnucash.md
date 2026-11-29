@@ -4,9 +4,9 @@ summary: How paid jobs, fees, payouts and refunds become balanced GnuCash transa
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-10-17
+updated: 2026-11-27
 tags: [bookkeeping, gnucash, accounting, export]
-related: [data/gnucash-accounts.yaml, docs/reference/payments.md, docs/reference/sales-tax.md, docs/decisions/0010-gnucash-stays.md, docs/decisions/0035-gnucash-account-mapping.md, docs/decisions/0054-gift-cards-and-vouchers.md]
+related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, data/gnucash-accounts.yaml, docs/reference/payments.md, docs/reference/sales-tax.md, docs/decisions/0010-gnucash-stays.md, docs/decisions/0035-gnucash-account-mapping.md, docs/decisions/0054-gift-cards-and-vouchers.md]
 ---
 
 # Bookkeeping with GnuCash
@@ -17,7 +17,7 @@ GnuCash stays the general ledger. The system keeps the sales side and hands GnuC
 
 1. Every paid job produces one transaction, dated the day it was paid. The payment account is debited for the total. Income:Detailing Services is credited once per line (service, condition and each add-on, named in the memo), Income:Tips takes any tip, and Liabilities:Sales Tax Payable takes the tax.
 2. Jobs finished but not yet paid stay in the control app's open balances. The export never posts to Accounts Receivable; jobs are booked when paid.
-3. Stripe fees and payouts produce their own transactions, so the Stripe balance reconciles to the bank deposits.
+3. Stripe fees and payouts produce their own transactions, so the Stripe balance reconciles to the bank deposits. Every Stripe payment, by pay link or Tap to Pay, stores Stripe's fee and the net from its balance transaction as it arrives ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)), so the export has them without asking Stripe again.
 4. The control app exports any date range as one file in GnuCash's multi-split CSV layout, using full account names.
 5. The owner imports it in GnuCash with a saved preset. GnuCash's importer supports multi-split files, saved settings and duplicate matching.
 6. Payments and helper payouts imported from Baserow are already in the books. They belong to the export batch "Already in GnuCash: Baserow import", so the export never sends them ([decision 0066](../decisions/0066-imported-payments-already-in-the-books.md)).
@@ -49,6 +49,15 @@ GnuCash stays the general ledger. The system keeps the sales side and hands GnuC
 Helper pay posts by the helper's pay type, copied onto each payout, not to one fixed account. Family helpers are paid as professional services on the advice of the owner's accountant; that is not a rule for every helper. The owner confirmed the Expenses:Professional Services account on 2026-10-17; how family helpers are paid will be revisited when their help becomes regular. See [decision 0053](../decisions/0053-check-and-trade-owner-only.md).
 
 Sales Tax Payable and Loans are Liability-type accounts in the owner's chart. Gift Cards Outstanding is a Liability account, created in GnuCash on 2026-10-14; its balance is what the business owes on unused cards (decision 0054). Sales Tax Payable stays a plain Liability, not Accounts Payable.
+
+## Refunds
+
+A refund posts from the payment it gives money back on, to the account that payment came into ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)):
+
+- **Made in Stripe:** a card or Cash App Pay refund is made in Stripe's Dashboard. It arrives by webhook with Stripe's refund ID, so it is recorded once, and credits Assets:Current Assets:Stripe.
+- **Recorded by hand:** any other refund is recorded by a manager in the control app, with the amount and a reason, and credits the payment's own account, such as Petty Cash for cash.
+- **Its debits:** each refund stores the sales tax in it, so the debit splits between Liabilities:Sales Tax Payable (the tax refunded) and Income:Discounts & Refunds (the rest). The tax refunded is the part of the refund toward the job, not the tip, which goes back last, times the job's share of tax in its total, rounded to the cent. A $100.00 refund on a $274.38 job with $24.38 tax refunds $8.89 of tax.
+- **The job stays paid:** a refund doesn't reopen the job's balance, so it is never listed as unpaid.
 
 ## What the owner keeps entering by hand
 

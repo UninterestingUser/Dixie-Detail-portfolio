@@ -119,6 +119,20 @@ QUO_WEBHOOK_SECRET = ""
 # notifications on, and nothing is sent.
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
 VAPID_PRIVATE_KEY = ""
+# Payments (decisions 0144 and 0145). PAYMENTS_LIVE stays off until the
+# launch: Stripe payments still arrive and are listed, but an unmatched one
+# never goes on "needs you" or sends a push, and none is matched or
+# suggested to an imported job. PAY_LINK_BASE is where the short pay links
+# point, the public door's own address. Stripe's secrets: dixie.settings
+# reads them from their files, in the public service only, which makes
+# Checkout sessions and takes Stripe's webhooks. Empty: the pay link says
+# it can't open the payment page, and every webhook is refused.
+PAYMENTS_LIVE = os.environ.get("PAYMENTS_LIVE", "").strip().lower() in ("1", "true", "yes", "on")
+PAY_LINK_BASE = (os.environ.get("PAY_LINK_BASE", "").strip() or "https://api.dixiedetail.com").rstrip("/")
+if not PAY_LINK_BASE.startswith("https://"):
+    raise ValueError("PAY_LINK_BASE must start with https://")
+STRIPE_SECRET_KEY = ""
+STRIPE_WEBHOOK_SECRET = ""
 # Requests a visitor address may make per window, by kind (public-api.md).
 # Fixed here rather than in .env: changing them is a code review.
 PUBLIC_API_RATE_LIMITS = {
@@ -133,8 +147,10 @@ PUBLIC_API_RATE_LIMITS = {
     "photo": (60, 60),
     # Replayed offline requests all come from Cloudflare, and are signed.
     "offline": (600, 10),
-    # Quo's webhooks all come from Quo, and are signed (decision 0133).
+    # Quo's and Stripe's webhooks all come from them, and are signed (decisions 0133 and 0144).
     "webhook": (600, 10),
+    # Opening a pay link makes a Stripe Checkout session (decision 0144).
+    "pay": (20, 10),
 }
 # Secrets: dixie.settings reads them from their files. Empty means the
 # Turnstile check fails, so nothing is booked, and offline requests are

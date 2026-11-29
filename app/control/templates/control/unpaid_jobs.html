@@ -1,0 +1,16 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Unpaid jobs{% endblock %}
+{% block content %}
+{# Completed jobs with a balance: the open balances, kept here and never sent to the books (decision 0144). #}
+<h1>Unpaid jobs</h1>
+<p class="help">Completed jobs with a balance, oldest first. One unpaid {{ days }} day{{ days|pluralize }} after it was completed goes on "needs you". These stay in the control app; the export sends a job to the books only when it is paid.</p>
+{% if rows %}
+<p><strong>{{ total|money }}</strong> owed on {{ rows|length }} job{{ rows|length|pluralize }}.</p>
+<ul class="list">
+  {% for job, owed in rows %}
+  <li><a class="row" href="{% url 'appointment-payments' job.pk %}"><strong>{{ job.customer }}: {{ owed|money }}</strong><span class="sub">{{ job.scheduled_start|date:"D M j, Y" }}{% if job.completed_at %} · completed {{ job.completed_at|date:"M j" }}{% endif %}</span></a></li>
+  {% endfor %}
+</ul>
+{% else %}<p class="muted">None. Every completed job is paid.</p>{% endif %}
+{% endblock %}

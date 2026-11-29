@@ -366,3 +366,9 @@ dl.facts dd { margin: 0; }
 .confirm-form input[name="note"] { flex: 1 1 12rem; }
 .heading.unconfirmed { padding: 8px 12px; border-radius: var(--radius); }
 .texts-mode { margin: 0 0 16px; }
+
+/* The pay link's QR code, full screen (decision 0144): black on white whatever the theme, so any phone reads it. */
+.qr-screen { text-align: center; }
+.qr-screen h1 { font-size: 2.5rem; margin-bottom: 4px; }
+.qr-code { background: #ffffff; padding: 12px; border-radius: var(--radius); display: inline-block; max-width: 100%; }
+.qr-code svg { width: min(80vw, 420px); height: auto; display: block; }

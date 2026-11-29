@@ -105,6 +105,8 @@ services:
       # The texts settings (decision 0133), each empty for the default, shown
       # on the control app's Texts screen. No Quo secret: the app only queues.
       TEXTS_MODE: ${TEXTS_MODE:-}
+      PAYMENTS_LIVE: ${PAYMENTS_LIVE:-}
+      PAY_LINK_BASE: ${PAY_LINK_BASE:-}
       TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
@@ -188,13 +190,19 @@ services:
       # Quo's webhook (decision 0133): replies and delivery updates arrive
       # here, signed with this secret. The texts settings, for its replies.
       QUO_WEBHOOK_SECRET_FILE: /run/secrets/quo_webhook_secret
+      # Stripe (decision 0144): pay links make Checkout sessions with the
+      # restricted key, and Stripe's webhook is verified with its secret.
+      STRIPE_SECRET_KEY_FILE: /run/secrets/stripe_secret_key
+      STRIPE_WEBHOOK_SECRET_FILE: /run/secrets/stripe_webhook_secret
       TEXTS_MODE: ${TEXTS_MODE:-}
+      PAYMENTS_LIVE: ${PAYMENTS_LIVE:-}
+      PAY_LINK_BASE: ${PAY_LINK_BASE:-}
       TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
     # The same secret files as the app, less the website's deploy hook, which
     # only publishing a pricebook in the control app uses, plus Quo's
-    # webhook secret, which only this service uses.
+    # webhook secret and Stripe's two secrets, which only this service uses.
     secrets:
       - source: app_django_secret_key
         target: django_secret_key
@@ -210,6 +218,10 @@ services:
         target: offline_requests_signing_key
       - source: app_quo_webhook_secret
         target: quo_webhook_secret
+      - source: app_stripe_secret_key
+        target: stripe_secret_key
+      - source: app_stripe_webhook_secret
+        target: stripe_webhook_secret
     # The app runs the migrations as it starts; this waits for it.
     depends_on:
       app:
@@ -290,6 +302,8 @@ services:
       # It sends the texts (decision 0133): the settings, and the Quo key,
       # which only this service has.
       TEXTS_MODE: ${TEXTS_MODE:-}
+      PAYMENTS_LIVE: ${PAYMENTS_LIVE:-}
+      PAY_LINK_BASE: ${PAY_LINK_BASE:-}
       TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
@@ -393,6 +407,10 @@ secrets:
     file: /run/dixie-stack/secrets/app/quo_webhook_secret
   app_vapid_private_key:
     file: /run/dixie-stack/secrets/app/vapid_private_key
+  app_stripe_secret_key:
+    file: /run/dixie-stack/secrets/app/stripe_secret_key
+  app_stripe_webhook_secret:
+    file: /run/dixie-stack/secrets/app/stripe_webhook_secret
   tunnel_cloudflared_token:
     file: /run/dixie-stack/secrets/tunnel/cloudflared_token
 

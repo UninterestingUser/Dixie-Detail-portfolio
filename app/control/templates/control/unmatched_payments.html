@@ -1,0 +1,34 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Unmatched Stripe payments{% endblock %}
+{% block content %}
+{# Stripe payments not on a job yet (decision 0145), with suggested jobs. Nothing is matched without a tap. #}
+<h1>Unmatched Stripe payments</h1>
+{% if not payments_live %}<p class="notice">Before the launch (PAYMENTS_LIVE is off): these are listed only. None goes on "needs you" or sends a push, and none is matched or suggested to an imported job. Set aside one taken for a job booked through Setmore.</p>
+{% else %}<p class="help">One still here after 24 hours goes on "needs you".</p>{% endif %}
+{% if rows %}
+<ul class="list">
+  {% for row in rows %}{% with charge=row.charge %}
+  <li class="card">
+    <div class="card-head"><strong>{{ charge.amount|money }}</strong><span class="sub">{{ charge.paid_at|date:"D M j" }}, {{ charge.paid_at|local_time }}</span></div>
+    <span class="sub">{{ charge.get_kind_display }}{% if charge.card_label %} · {{ charge.card_label }}{% endif %}{% if charge.before_launch %} · before the launch{% endif %}</span>
+    {% for job, owed in row.suggestions %}
+    <form method="post" action="{% url 'charge-match' charge.pk job.pk %}" class="inline-form">
+      {% csrf_token %}
+      <button type="submit">Match to {{ job.customer }}, {{ job.scheduled_start|local_time }}, owing {{ owed|money }}</button>
+    </form>
+    {% empty %}<span class="sub">No job that day owes this much or less. Open the job's payment screen to match it there.</span>
+    {% endfor %}
+    <details>
+      <summary>Not for a job here</summary>
+      <form method="post" action="{% url 'charge-dismiss' charge.pk %}" class="stack">
+        {% csrf_token %}
+        <label>What it was for <input name="reason" maxlength="200" required placeholder="A job booked through Setmore"></label>
+        <button type="submit">Set aside</button>
+      </form>
+    </details>
+  </li>
+  {% endwith %}{% endfor %}
+</ul>
+{% else %}<p class="muted">None. Every Stripe payment is on a job.</p>{% endif %}
+{% endblock %}

@@ -84,14 +84,14 @@ templates:
     placeholders: [price, payment_link, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
-    sent: At completion (a later step of Phase 4)
-    text: "Dixie Detail: Your detail is complete. Total due is {price}. Pay here: {payment_link} Thank you!"
+    sent: When someone taps "Text payment link" on the job's payment screen (decision 0144). {price} is the balance then; {payment_link} is the job's short link on the business's own domain
+    text: "Dixie Detail: Your total today is {price}. Pay securely here: {payment_link}"
   - key: receipt
-    placeholders: [price, phone, make, model, vehicle, customer_name]
+    placeholders: [price, method, date, service, tip, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
-    sent: When payment is recorded (a later step of Phase 4)
-    text: null
+    sent: Once, when a job is paid in full (decision 0144). {price} is everything received, tips included; {date} the day of the last payment
+    text: "Dixie Detail: Thank you! We received {price} by {method} on {date} for your {service}, {tip}."
   - key: review_request
     placeholders: [customer_name, review, phone, make, model, vehicle]
     consent: appointment

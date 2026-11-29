@@ -72,6 +72,9 @@ class Message(models.Model):
         REVIEW_REQUEST = "review_request", "Review request"
         # Tapped by staff on the day (decision 0141).
         ON_MY_WAY = "on_my_way", "On my way"
+        # The payment screen and a job paid in full (decision 0144).
+        PAYMENT_LINK = "payment_link", "Payment link"
+        RECEIPT = "receipt", "Receipt"
         # Incoming, by what the reply was.
         OPT_OUT = "opt_out", "STOP reply"
         OPT_IN = "opt_in", "START reply"

@@ -1,0 +1,100 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Payment · {{ appointment.customer }}{% endblock %}
+{% block content %}
+{# The payment screen (decision 0144): the bill, the payments, the balance and each way to take it. #}
+<p><a href="{% url 'appointment' appointment.pk %}">← {{ appointment.customer }}, {{ appointment.scheduled_start|date:"M j" }}</a></p>
+<h1>Payment</h1>
+
+<div class="card">
+  <table class="lines">
+    <tr><td>Total before tax</td><td class="amount">{{ bill.before_tax|money }}</td></tr>
+    <tr><td>Sales tax</td><td class="amount">{{ bill.tax|money }}</td></tr>
+    <tr class="total"><td>Total</td><td class="amount">{{ bill.total|money }}</td></tr>
+    <tr><td>Paid toward it</td><td class="amount">{{ bill.paid|money }}</td></tr>
+    <tr class="total"><td>Balance</td><td class="amount">{{ bill.balance|money }}</td></tr>
+  </table>
+  {% if bill.tips %}<span class="sub">Tips {{ bill.tips|money }}, recorded apart and never taxed.</span>{% endif %}
+  {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}, {{ appointment.paid_at|local_time }}</span>{% endif %}
+</div>
+
+{% if rows %}
+<section aria-labelledby="payments-heading">
+  <h2 id="payments-heading">Payments</h2>
+  <ul class="list">
+    {% for row in rows %}{% with payment=row.payment %}
+    <li class="card">
+      <div class="card-head"><strong>{{ payment.received|money }} by {{ payment.get_method_display }}</strong><span class="sub">{{ payment.paid_at|date:"M j" }}, {{ payment.paid_at|local_time }}</span></div>
+      <span class="sub">{{ payment.amount|money }} toward the job{% if payment.tip %}, {{ payment.tip|money }} tip{% endif %}{% if payment.reference %} · {{ payment.reference }}{% endif %}{% if payment.recorded_by %} · recorded by {{ payment.recorded_by.get_full_name|default:payment.recorded_by.get_username }}{% endif %}</span>
+      {% if payment.goods_description %}<span class="sub">Received: {{ payment.goods_description }}</span>{% endif %}
+      {% if payment.processor_fee is not None %}<span class="sub">Stripe fee {{ payment.processor_fee|money }}, net {{ payment.net_amount|money }}</span>{% elif payment.is_stripe %}<span class="sub">Stripe fee not settled yet</span>{% endif %}
+      {% if payment.notes %}<span class="sub warn">{{ payment.notes }}</span>{% endif %}
+      {% for refund in row.refunds %}<span class="sub warn">Refunded {{ refund.amount|money }} on {{ refund.refunded_at|date:"M j, Y" }}{% if refund.tax_refunded %} (sales tax {{ refund.tax_refunded|money }}){% endif %}: {{ refund.reason }}</span>{% endfor %}
+      {% if is_manager and not payment.is_stripe and row.refundable > 0 %}
+      <details>
+        <summary>Record a refund</summary>
+        <form method="post" action="{% url 'payment-refund' payment.pk %}" class="stack">
+          {% csrf_token %}
+          {% include "control/_field.html" with field=refund_form.amount %}
+          {% include "control/_field.html" with field=refund_form.reason %}
+          <p class="help">Up to {{ row.refundable|money }}. The money goes back the way it came, by hand.</p>
+          <button type="submit">Record refund</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if payment.is_stripe %}<span class="sub">Refund a card payment in Stripe's Dashboard; it shows here by itself.</span>{% endif %}
+      {% if is_manager and not payment.is_stripe and not payment.export_batch_id and not payment.import_key and not row.refunds %}
+      <form method="post" action="{% url 'payment-remove' payment.pk %}">{% csrf_token %}<button type="submit" class="danger">Take off, recorded by mistake</button></form>
+      {% endif %}
+    </li>
+    {% endwith %}{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if appointment.status != 'canceled' and bill.balance > 0 %}
+<section aria-labelledby="card-heading">
+  <h2 id="card-heading">Card</h2>
+  {% include "control/_payment_offer.html" %}
+  {% if not wait %}
+  <form method="post" action="{% url 'payment-tap-to-pay' appointment.pk %}">{% csrf_token %}<button type="submit" class="primary">Card by Tap to Pay</button></form>
+  <p class="help">Then take {{ bill.balance|money }}, plus any tip, in Stripe's app. The payment is offered here when it arrives, for up to 2 hours.</p>
+  {% endif %}
+  <div class="button-row">
+    <form method="post" action="{% url 'payment-text-link' appointment.pk %}">{% csrf_token %}<button type="submit">Text payment link</button></form>
+    <a class="button" href="{% url 'payment-qr' appointment.pk %}">Show QR code</a>
+  </div>
+  <p class="help">The link pays the balance by card, Apple Pay, Google Pay or Cash App Pay through Stripe, and records itself.{% if pay_url %} {{ pay_url }}{% endif %}</p>
+</section>
+
+<section aria-labelledby="record-heading">
+  <h2 id="record-heading">Record a payment</h2>
+  <form method="post" action="{% url 'payment-record' appointment.pk %}" class="stack" novalidate>
+    {% csrf_token %}
+    {% for error in record_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% include "control/_field.html" with field=record_form.method %}
+    {% include "control/_field.html" with field=record_form.amount %}
+    {% include "control/_field.html" with field=record_form.tip %}
+    {% include "control/_field.html" with field=record_form.reference %}
+    {% include "control/_field.html" with field=record_form.goods %}
+    <p class="help">Part of the balance is fine: record each method as its own payment. Bitcoin is recorded by hand.{% if not owner %} Check and Trade are the owner's only.{% endif %}</p>
+    <button type="submit">Record payment</button>
+  </form>
+</section>
+{% endif %}
+
+{% if open_charges %}
+<section aria-labelledby="unmatched-heading">
+  <h2 id="unmatched-heading">Unmatched Stripe payments</h2>
+  <ul class="list">
+    {% for charge in open_charges %}
+    <li class="card">
+      <strong>{{ charge.amount|money }} at {{ charge.paid_at|local_time }}, {{ charge.paid_at|date:"M j" }}</strong>
+      <span class="sub">{{ charge.get_kind_display }}{% if charge.card_label %} · {{ charge.card_label }}{% endif %}</span>
+      {% if bill.balance > 0 %}<form method="post" action="{% url 'charge-match' charge.pk appointment.pk %}">{% csrf_token %}<button type="submit">Match to this job</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endblock %}

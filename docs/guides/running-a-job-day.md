@@ -4,9 +4,9 @@ summary: "How the day of a job works in the control app: the morning drive, the 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-11-27
 tags: [guides, jobs, alerts, on-my-way, arrival, control-app]
-related: [docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0023-time-to-leave-alert.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/installing-the-control-app.md, docs/guides/booking-a-job.md, docs/guides/assigning-staff.md]
+related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0023-time-to-leave-alert.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/installing-the-control-app.md, docs/guides/booking-a-job.md, docs/guides/assigning-staff.md]
 ---
 
 # Running a job day
@@ -40,7 +40,7 @@ At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expect
 
 - From the notification only the time is recorded.
 - On the job screen the phone may ask to use your location, once. If you allow it, the app keeps only how far you were from the job's address, such as "40 m from the address", never where you were. If you don't, only the time is recorded.
-- **Departed** marks the job completed, which starts the two-hour wait before the review request, and opens the job's **Price**, where its payments are listed.
+- **Departed** marks the job completed, which starts the two-hour wait before the review request, and opens the job's payment screen ([taking-payments.md](taking-payments.md)).
 - Neither one texts the customer.
 - If you're signed out, or Tailscale is off, a notification button opens the job instead; tap the button there.
 

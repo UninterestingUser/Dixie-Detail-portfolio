@@ -139,8 +139,9 @@ class SampleTests(SimpleTestCase):
         self.assertEqual((shown["price"], shown["phone"]), ("$1,234.56", "(423) 380-9120"))
         self.assertEqual(shown["vehicle"], "2024 Mercedes-Benz Sprinter 2500 High Roof")
         self.assertGreaterEqual(len(shown["street"]), 35)
-        self.assertTrue(shown["payment_link"].startswith("https://buy.stripe.com/"))
-        self.assertGreaterEqual(len(shown["payment_link"]), 50)
+        # The short pay link on the business's own domain (decision 0144).
+        self.assertRegex(shown["payment_link"], r"^https://api\.dixiedetail\.com/pay/[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$")
+        self.assertEqual((shown["method"], shown["tip"]), ("Cash App, PayPal and card", "including a $123.45 tip"))
 
 
 @override_settings(TEXTS_MODE="live", TEXTS_QUIET_START="00:00", TEXTS_QUIET_END="00:00")

@@ -2,6 +2,7 @@
 Each view checks its input strictly and answers JSON; http.api_view adds
 CORS, the rate limit and the generic errors."""
 
+import json
 import logging
 
 from django.contrib.auth.decorators import login_not_required
@@ -202,6 +203,54 @@ def quo_webhook(request):
         response = ApiError(400, "bad_request", "That isn't a webhook event.").response()
     except Exception:
         log.exception("Quo webhook failed")
+        response = ApiError(500, "server_error", "Something went wrong on our side.").response()
+    response["Cache-Control"] = "no-store"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@login_not_required
+@csrf_exempt
+def stripe_webhook(request):
+    """Stripe's webhook (billing.webhooks, decision 0144): POST only, signed
+    with STRIPE_WEBHOOK_SECRET, rate-limited like the rest of the API, each
+    event handled once. No Turnstile and no CORS: only Stripe's servers
+    call it. Anything unsigned is refused with 401 and never read further.
+    An event that fails part way is undone and answered 500, so Stripe
+    sends it again."""
+    from billing import stripe, webhooks
+
+    try:
+        if request.method != "POST":
+            raise ApiError(405, "method_not_allowed", "That isn't allowed here.")
+        check_rate(request, "webhook")
+        length = int(request.META.get("CONTENT_LENGTH") or 0)
+        if length > stripe.MAX_BODY_BYTES:
+            raise ApiError(413, "too_large", "That is too large.")
+        body = request.body
+        try:
+            stripe.verify(request.headers.get("Stripe-Signature", ""), body)
+        except stripe.SignatureError as error:
+            log.warning("Stripe webhook refused: %s", error)
+            raise ApiError(401, "unsigned", "This needs a valid signature.") from error
+        try:
+            event = json.loads(body.decode("utf-8"))
+            if not isinstance(event, dict):
+                raise ValueError("not an object")
+        except (UnicodeDecodeError, ValueError) as error:
+            raise ApiError(400, "bad_request", "That isn't a webhook event.") from error
+        done = webhooks.handle(event)
+        log.info("Stripe webhook %s: %s", str(event.get("type", ""))[:60], done)
+        response = JsonResponse({"ok": True})
+    except ApiError as error:
+        response = error.response()
+    except stripe.StripeError as error:
+        log.warning("Stripe webhook: Stripe couldn't be read: %s", error)
+        response = ApiError(503, "unavailable", "Try again later.").response()
+    except ValueError:
+        response = ApiError(400, "bad_request", "That isn't a webhook event.").response()
+    except Exception:
+        log.exception("Stripe webhook failed")
         response = ApiError(500, "server_error", "Something went wrong on our side.").response()
     response["Cache-Control"] = "no-store"
     response["X-Content-Type-Options"] = "nosniff"

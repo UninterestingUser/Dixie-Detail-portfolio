@@ -255,11 +255,11 @@ class NotificationButtonTests(PushCase):
         with at(moment + datetime.timedelta(minutes=5)):
             self.assertEqual(self.client.post(self.button("arrived")).json()["message"], "Arrived was already recorded at 8:02 AM.")
 
-    def test_departed_from_the_notification_completes_the_job_and_opens_its_price(self):
+    def test_departed_from_the_notification_completes_the_job_and_opens_its_payment_screen(self):
         moment = local(self.day, 13, 10)
         with at(moment):
             answer = self.client.post(self.button("departed")).json()
-        self.assertEqual(answer["open"], reverse("appointment", args=[self.job.pk]) + "#price")
+        self.assertEqual(answer["open"], reverse("appointment-payments", args=[self.job.pk]))
         job = self.fresh(self.job)
         self.assertEqual((job.status, job.completed_at, job.departed_how), (Appointment.Status.COMPLETED, moment, Recorded.NOTIFICATION))
 
@@ -382,7 +382,7 @@ class ArrivedDepartedTests(DayOfTestCase):
         self.consent()
         self.tap("arrived", local(self.day, 8, 3))
         response = self.tap("departed", local(self.day, 13, 0))
-        self.assertEqual(response["Location"], reverse("appointment", args=[self.job.pk]) + "#price")
+        self.assertEqual(response["Location"], reverse("appointment-payments", args=[self.job.pk]))
         job = self.fresh(self.job)
         self.assertEqual((job.status, job.completed_at), (Appointment.Status.COMPLETED, local(self.day, 13, 0)))
         self.assertEqual(job.minutes_on_site, 297)

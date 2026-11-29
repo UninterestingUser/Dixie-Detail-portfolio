@@ -100,6 +100,7 @@ phases:
       - "Step 2: the scheduled texts - a scheduler in the calendar worker that queues each once; the evening-before reminder with the preparation notes managers edit, asking an unconfirmed job for a YES; one review request 2 hours after completion, at most one to a customer in 90 days, with a Don't ask for a review switch per job; each scheduled text's switch and timing on the Texts screen (decision 0136)"
       - "Step 3: push notifications in the control app - Web Push with VAPID through its service worker, sent by the calendar worker; turned on per device by each staff member; new website bookings, each new needs-you item and a 7 AM summary, a setting each per person, grouped per minute; first name, service and date only on the lock screen; buttons ready for Step 4 (decision 0140)"
       - "Step 4: the day of a job - today's drives measured again at 6 AM from each person's start point or the previous job, moving the Drive to job blocks; the time-to-leave push with On my way and Directions; On my way texted once per job, with the tapper's first name; Arrived and Departed by one tap from the notification or the job screen (distance only, never coordinates), Departed completing the job; edits logged; the time-on-site report (decisions 0062 and 0141)"
+      - "Step 5: payments - the payment screen from Departed or any job, with split and partial payments and tips apart; short pay links on the business's domain that open a fresh Stripe Checkout session, texted or as a QR code; Stripe's webhook recording pay link payments, fees and refunds once each; Tap to Pay payments matched with one tap; the receipt text; manager refunds with a reason; unpaid jobs on needs you after 3 days; PAYMENTS_LIVE off until the launch (decisions 0144 and 0145)"
     scope_from_plan_review: [arrival and departure taps]
     scope_from_review_fixes: [send the queued confirmation requests, confirm a job from a YES reply, put other replies and undeliverable confirmation texts on needs you (decision 0112)]
     done_when: One test appointment runs from booking through reminder, payment by every method and review request
@@ -135,5 +136,6 @@ owner_actions_open:        # answers and checks only the owner can give
   - Phase 5 - the new Privacy Policy and Text Message Terms take the effective date of the day the new site goes live. The WordPress pages stay as they are until the cutover
   - Always - reviews live only in the control app's Reviews screen (decision 0109). They never go in data files, fixtures or the portfolio copy
   # Before Phase 4 (docs/reference/payments.md).
-  - Stripe account check and Tap to Pay test
+  - Stripe account check, the restricted key and webhook, and a pay link and Tap to Pay test (docs/operations/setting-up-stripe.md)
+  - At the launch - set PAYMENTS_LIVE=on (docs/operations/setting-up-stripe.md, step 6)
   - Confirm Venmo and Cash App accounts are business profiles

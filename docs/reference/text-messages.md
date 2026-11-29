@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-11-27
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -72,7 +72,9 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
   | `{staff_name}` | The first name of whoever tapped On my way | The first word of their name, recased only when all lowercase or all capitals | "Kris" |
   | `{make}`, `{model}`, `{vehicle}` | The job's vehicle (below) | As the catalog writes them, never recased | "Toyota", "RAV4", "2019 Toyota RAV4" |
   | `{prep}` | The job's preparation notes (the reminder) | As written on **Account, Texts** | "Empty the cup holders." |
-  | `{payment_link}` | The payment link | As Stripe gives it | "https://buy.stripe.com/…" |
+  | `{payment_link}` | The job's short pay link (the payment link text, [decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)) | On the business's own domain, never Stripe's Checkout address | "https://api.dixiedetail.com/pay/7KQ4M9XP" |
+  | `{method}` | How the job was paid (the receipt) | Each method once, in the customer's words, joined with "and" | "card", "cash and Venmo", "Cash App, PayPal and card" |
+  | `{tip}` | The tips on the job (the receipt) | "including a" and the amount with cents; left out, with the comma before it, when there was none | "including a $15.00 tip" |
   | `{review}` | The Google review link (the review request) | The setting `GOOGLE_REVIEW_URL` | "https://g.page/r/…/review" |
 
   **Typed values** (`{customer_name}`, `{staff_name}` and a typed `{street}`) are left exactly as entered unless the whole value is lowercase or all capitals. Then they are title cased:
@@ -88,7 +90,8 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
   - "2024 Mercedes-Benz Sprinter 2500 High Roof";
   - the longest weekday;
   - "10:30 AM" and "$1,234.56";
-  - a payment link as long as a Stripe payment link.
+  - the short pay link;
+  - a receipt paid three ways ("Cash App, PayPal and card") with a $123.45 tip.
 
   A test checks that this job, booked and sent for real, reads exactly as the preview.
 
@@ -113,7 +116,8 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 | Reminder | The evening before each booked job, at 5 PM (a setting), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
 | Review request | 2 hours after a job is marked completed (a setting), once, at most one to a customer in 90 days ([below](#the-reminder-and-the-review-request)) | Waits until 10 AM (a setting) |
 | On my way | A tap on On my way, from the time-to-leave notification or the job screen (decision 0141); once per job, a second asks first | Go at once |
-| Payment link, receipt | Later steps of Phase 4 | Go at once |
+| Payment link | A tap on **Text payment link** on the job's payment screen: "Dixie Detail: Your total today is $250.00. Pay securely here: https://api.dixiedetail.com/pay/7KQ4M9XP", the balance then and the job's short link ([payments.md](payments.md#the-pay-link-and-the-qr-code)) | Goes at once |
+| Receipt | Once, when a job is paid in full: "Dixie Detail: Thank you! We received $265.00 by cash and card on Thursday, Dec 3 for your Full Detail, including a $15.00 tip." ([payments.md](payments.md#receipts)) | Goes at once |
 
 The booking confirmation and the change notice give the service, the day and date, the arrival time, the street only (no town, ZIP or unit) and the estimate total with tax:
 
@@ -156,7 +160,7 @@ Every outgoing text is first a queued message in the database (the outbox), writ
 1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **Account, Texts**, and a banner on every screen while it isn't live.
 2. **STOP:** nothing goes to a number that replied STOP until it replies START.
 3. **Consent:** the customer's latest appointment-text answer is yes. The reply to HELP needs none.
-4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days.
+4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.
 5. **No duplicate:** the same kind of text for the same job goes once, unless its details changed.
 6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`), by what caused the text and its template's rule ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md), [below](#quiet-hours-by-trigger)).
 

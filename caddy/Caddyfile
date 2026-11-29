@@ -35,12 +35,19 @@
 }
 
 # Public entrance, reached only by cloudflared over the tunnel network: the
-# health page and the public API, nothing else, served by the public service
-# (decision 0123). The public service checks the same rule
-# (core/middleware.py).
+# health page, the public API and the short pay link, nothing else, served
+# by the public service (decisions 0123 and 0144). The public service
+# checks the same rule (core/middleware.py); a test checks the pay link's
+# expression is the same in both.
 :8080 {
 	@public path /health /api/public/*
 	handle @public {
+		reverse_proxy public:8000 {
+			header_up X-Dixie-Entrance public
+		}
+	}
+	@pay path_regexp ^/pay/[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$
+	handle @pay {
 		reverse_proxy public:8000 {
 			header_up X-Dixie-Entrance public
 		}

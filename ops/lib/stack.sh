@@ -80,6 +80,10 @@ stack_write_secrets() {
 	_stack_put app/quo_webhook_secret            QUO_WEBHOOK_SECRET           "$APP_UID" bws_get_optional || return
 	# Push notifications (decision 0140): without it, nothing is sent.
 	_stack_put app/vapid_private_key             VAPID_PRIVATE_KEY            "$APP_UID" bws_get_optional || return
+	# Stripe (decision 0144): without the key, a pay link can't open the
+	# payment page; without the webhook secret, every webhook is refused.
+	_stack_put app/stripe_secret_key             STRIPE_SECRET_KEY            "$APP_UID" bws_get_optional || return
+	_stack_put app/stripe_webhook_secret         STRIPE_WEBHOOK_SECRET        "$APP_UID" bws_get_optional || return
 }
 
 # stack_write_health_credential

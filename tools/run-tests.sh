@@ -92,10 +92,11 @@ ready || { "$engine" logs "$db" >&2; echo "run-tests: PostgreSQL did not start" 
 
 echo "run-tests: running pytest"
 # compose.yaml too, so a test can check which secrets each service gets
-# (messaging/test_status.py).
+# (messaging/test_status.py), and the Caddyfile, so a test can check its
+# public door lets through what the public entrance check does (core/tests.py).
 "$engine" run --rm --network "container:$db" --security-opt label=disable \
 	-v "$repo/app:/srv/app:ro" -v "$repo/data:/srv/data:ro" \
-	-v "$repo/compose.yaml:/srv/compose.yaml:ro" dixie-app-test:local python -m pytest "$@"
+	-v "$repo/compose.yaml:/srv/compose.yaml:ro" -v "$repo/caddy/Caddyfile:/srv/Caddyfile:ro" dixie-app-test:local python -m pytest "$@"
 
 echo "run-tests: checking the production image leaves out the development settings"
 "$engine" build -q -t dixie-app:test-check "$repo/app" >/dev/null

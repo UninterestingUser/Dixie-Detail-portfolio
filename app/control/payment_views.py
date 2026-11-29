@@ -1,0 +1,297 @@
+"""Payments in the control app (payments.md, decisions 0144 and 0145).
+
+- The payment screen, opened by Departed or from any job: the bill, what
+  was paid, the balance, and each way to take the rest: Card by Tap to
+  Pay, the pay link (texted, or as a QR code on screen), or a method
+  recorded by hand. Split and partial payments are separate payments.
+- A job waiting for a Tap to Pay payment checks for it every few seconds
+  and offers it; nothing is matched until someone confirms.
+- Unmatched Stripe payments, with suggested jobs; unpaid jobs; and the
+  payment settings on Account, Payments.
+- Refunds: a card refund is made in Stripe and arrives by webhook; any
+  other is recorded here by a manager, with a reason.
+"""
+
+import datetime
+import io
+from decimal import Decimal
+
+from django import forms
+from django.conf import settings
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST, require_safe
+
+from appointments.models import Appointment
+from billing import payments
+from billing.methods import OWNER_ONLY_METHODS, PaymentMethod
+from billing.models import CardWait, Payment, PaymentSettings, StripeCharge, StripeEvent
+from staff.authorization import user_is_manager
+
+MONEY = {"max_digits": 10, "decimal_places": 2, "min_value": Decimal("0.00")}
+
+
+def screen(job):
+    return payments.payment_screen(job)
+
+
+def job_of(pk):
+    return get_object_or_404(Appointment.objects.select_related("customer", "service_address", "vehicle"), pk=pk)
+
+
+class RecordForm(forms.Form):
+    method = forms.ChoiceField(label="Method")
+    amount = forms.DecimalField(label="Toward the job", **MONEY)
+    tip = forms.DecimalField(label="Tip", required=False, help_text="Entered apart, never taxed.", **MONEY)
+    reference = forms.CharField(label="Reference", required=False, max_length=200,
+                                help_text="The check number, or the Venmo, PayPal or Cash App note.")
+    goods = forms.CharField(label="What was received", required=False, widget=forms.Textarea(attrs={"rows": 2}),
+                            help_text="For a trade: the goods and their value.")
+
+    def __init__(self, *args, owner=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["method"].choices = [
+            (method.value, method.label) for method in payments.BY_HAND if owner or method not in OWNER_ONLY_METHODS
+        ]
+
+
+class RefundForm(forms.Form):
+    amount = forms.DecimalField(label="Amount given back", **MONEY)
+    reason = forms.CharField(label="Reason", max_length=500)
+
+
+def context_for(request, job, record_form=None):
+    bill = payments.bill(job)
+    owner = user_is_manager(request.user)
+    wait = payments.active_wait(job)
+    link = getattr(job, "pay_link", None)
+    rows = []
+    for payment in job.payments.select_related("recorded_by").prefetch_related("refunds").order_by("paid_at"):
+        rows.append({"payment": payment, "refunds": list(payment.refunds.order_by("refunded_at")),
+                     "refundable": payments.refundable(payment)})
+    # Unmatched Stripe payments from the last two days, to match by hand.
+    recent = timezone.now() - datetime.timedelta(days=2)
+    today_open = [charge for charge in payments.open_charges().filter(paid_at__gte=recent) if payments.may_match(job, charge)]
+    return {
+        "appointment": job, "bill": bill, "rows": rows, "owner": owner, "is_manager": owner,
+        "record_form": record_form or RecordForm(owner=owner, initial={"amount": bill.balance, "tip": Decimal("0.00")}),
+        "wait": wait, "offer": payments.offer(wait), "offer_text": offer_text(wait, job), "pay_link": link, "pay_url": payments.pay_url(link) if link else "",
+        "refund_form": RefundForm(), "open_charges": today_open, "payments_live": settings.PAYMENTS_LIVE,
+    }
+
+
+def offer_text(wait, job):
+    found = payments.offer(wait)
+    return payments.offer_text(found, job) if found else ""
+
+
+@require_safe
+def appointment_payments(request, pk):
+    job = job_of(pk)
+    return render(request, "control/payments.html", context_for(request, job))
+
+
+@require_POST
+def payment_record(request, pk):
+    job = job_of(pk)
+    owner = user_is_manager(request.user)
+    form = RecordForm(request.POST, owner=owner)
+    if form.is_valid():
+        data = form.cleaned_data
+        if data["method"] in OWNER_ONLY_METHODS and not owner:
+            raise PermissionDenied
+        try:
+            payment = payments.record(job, data["method"], data["amount"], tip=data["tip"] or 0, user=request.user,
+                                      reference=data["reference"], goods=data["goods"])
+        except payments.PaymentError as error:
+            form.add_error(None, str(error))
+        else:
+            job.refresh_from_db()
+            messages.success(request, f"Recorded {payments.dollars(payment.amount + payment.tip)} by {payment.get_method_display()}."
+                             + (" The job is paid in full." if job.paid_at else f" {payments.dollars(payments.balance(job))} still owed."))
+            return redirect(screen(job))
+    return render(request, "control/payments.html", context_for(request, job, form), status=400)
+
+
+@require_POST
+def payment_text_link(request, pk):
+    job = job_of(pk)
+    try:
+        message = payments.text_pay_link(job, request.user)
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Payment link queued to text. The job's texts show when it goes, or why not."
+                         if message else "No mobile number on record.")
+    return redirect(screen(job))
+
+
+@require_safe
+def payment_qr(request, pk):
+    """The pay link full screen as a QR code, for a customer next to you."""
+    import segno
+
+    job = job_of(pk)
+    owed = payments.balance(job)
+    link = payments.pay_link(job)
+    url = payments.pay_url(link)
+    svg = io.BytesIO()
+    segno.make(url, error="m").save(svg, kind="svg", scale=10, border=4, dark="#000000", light="#ffffff", xmldecl=False,
+                                     svgns=True, title="Payment link", nl=False)
+    return render(request, "control/pay_qr.html", {"appointment": job, "balance": owed, "url": url,
+                                                   "svg": svg.getvalue().decode()})
+
+
+@require_POST
+def payment_tap_to_pay(request, pk):
+    job = job_of(pk)
+    if request.POST.get("stop") == "yes":
+        CardWait.objects.filter(appointment=job, ended_at__isnull=True).update(ended_at=timezone.now())
+        messages.success(request, "Stopped waiting for a Tap to Pay payment.")
+        return redirect(screen(job))
+    try:
+        wait = payments.start_wait(job, request.user)
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Take {payments.dollars(wait.balance)} or more in Stripe's app. This screen offers the "
+                         "payment when it arrives; nothing is matched until you confirm.")
+    return redirect(screen(job))
+
+
+@require_safe
+def payment_offer(request, pk):
+    """The Tap to Pay offer, for the payment screen to check every few seconds."""
+    job = job_of(pk)
+    wait = payments.active_wait(job)
+    return render(request, "control/_payment_offer.html", {"appointment": job, "wait": wait, "offer": payments.offer(wait),
+                                                           "offer_text": offer_text(wait, job)})
+
+
+@require_POST
+def charge_match(request, charge_pk, job_pk):
+    """Confirm a Stripe payment is for this job."""
+    charge = get_object_or_404(StripeCharge, pk=charge_pk)
+    job = job_of(job_pk)
+    if not payments.may_match(job, charge):
+        messages.error(request, "This payment can't go on that job: it was taken before the launch, and the job is imported.")
+        return redirect(screen(job))
+    try:
+        payment = payments.record_charge_on(job, charge, user=request.user)
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+        return redirect(request.POST.get("next") or screen(job))
+    job.refresh_from_db()
+    text = f"Matched {payments.dollars(charge.amount)} to this job"
+    if payment.tip:
+        text += f", {payments.dollars(payment.tip)} as the tip"
+    messages.success(request, text + (". The job is paid in full." if job.paid_at else "."))
+    return redirect(screen(job))
+
+
+@require_POST
+def wait_pass(request, wait_pk, charge_pk):
+    """"Not this one": keep waiting for the next payment."""
+    wait = get_object_or_404(CardWait, pk=wait_pk)
+    payments.pass_on(wait, get_object_or_404(StripeCharge, pk=charge_pk))
+    messages.success(request, "Still waiting for the payment.")
+    return redirect(screen(wait.appointment))
+
+
+@require_POST
+def payment_refund(request, payment_pk):
+    payment = get_object_or_404(Payment.objects.select_related("appointment"), pk=payment_pk)
+    form = RefundForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Give the amount and the reason.")
+        return redirect(screen(payment.appointment))
+    try:
+        refund = payments.refund_by_hand(payment, form.cleaned_data["amount"], form.cleaned_data["reason"], request.user)
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Recorded a refund of {payments.dollars(refund.amount)}.")
+    return redirect(screen(payment.appointment))
+
+
+@require_POST
+def payment_remove(request, payment_pk):
+    if not user_is_manager(request.user):
+        raise PermissionDenied
+    payment = get_object_or_404(Payment.objects.select_related("appointment"), pk=payment_pk)
+    job = payment.appointment
+    try:
+        payments.remove(payment, request.user)
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Payment taken off.")
+    return redirect(screen(job))
+
+
+# Lists ------------------------------------------------------------------------
+
+
+@require_safe
+def unmatched(request):
+    rows = [{"charge": charge, "suggestions": payments.suggestions(charge)}
+            for charge in payments.open_charges().order_by("-paid_at")[:100]]
+    return render(request, "control/unmatched_payments.html", {"rows": rows, "payments_live": settings.PAYMENTS_LIVE,
+                                                               "needs_you_after": payments.UNMATCHED_FOR})
+
+
+@require_POST
+def charge_dismiss(request, charge_pk):
+    charge = get_object_or_404(StripeCharge, pk=charge_pk)
+    try:
+        payments.dismiss(charge, request.user, request.POST.get("reason", ""))
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Set aside: not for a job here.")
+    return redirect("unmatched-payments")
+
+
+@require_safe
+def unpaid(request):
+    rows = payments.unpaid_jobs()
+    return render(request, "control/unpaid_jobs.html", {"rows": rows, "total": sum((owed for _, owed in rows), Decimal("0.00")),
+                                                        "days": PaymentSettings.get().unpaid_days})
+
+
+class PaymentSettingsForm(forms.ModelForm):
+    class Meta:
+        model = PaymentSettings
+        fields = ["unpaid_days"]
+        widgets = {"unpaid_days": forms.NumberInput(attrs={"min": 1, "max": 60})}
+
+    def clean_unpaid_days(self):
+        days = self.cleaned_data["unpaid_days"]
+        if not 1 <= days <= 60:
+            raise forms.ValidationError("Between 1 and 60 days.")
+        return days
+
+
+def payment_settings(request):
+    current = PaymentSettings.get()
+    is_manager = user_is_manager(request.user)
+    form = PaymentSettingsForm(request.POST or None, instance=current)
+    if request.method == "POST":
+        if not is_manager:
+            raise PermissionDenied
+        if form.is_valid():
+            current._change_reason = "Changed in the control app"
+            form.save()
+            messages.success(request, "Payment settings saved.")
+            return redirect("payment-settings")
+    last_event = StripeEvent.objects.order_by("-received_at").first()
+    return render(request, "control/payment_settings.html", {
+        "form": form, "is_manager": is_manager, "payments_live": settings.PAYMENTS_LIVE,
+        "last_event": last_event, "history": current.history.select_related("history_user").order_by("-history_date")[:20],
+        "unmatched_count": payments.open_charges().count(), "unpaid_count": len(payments.unpaid_jobs()),
+        "pay_link_base": settings.PAY_LINK_BASE,
+    })

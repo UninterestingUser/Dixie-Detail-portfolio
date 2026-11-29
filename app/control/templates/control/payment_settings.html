@@ -1,0 +1,26 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Payments{% endblock %}
+{% block content %}
+<h1>Payments</h1>
+<ul class="list">
+  <li><a class="row" href="{% url 'unpaid-jobs' %}"><strong>Unpaid jobs</strong><span class="sub">{{ unpaid_count }} completed job{{ unpaid_count|pluralize }} with a balance</span></a></li>
+  <li><a class="row" href="{% url 'unmatched-payments' %}"><strong>Unmatched Stripe payments</strong><span class="sub">{{ unmatched_count }} not on a job yet</span></a></li>
+</ul>
+<dl class="details">
+  <dt>Payments live</dt><dd>{% if payments_live %}On{% else %}Off, until the launch{% endif %} <span class="muted">(the setting PAYMENTS_LIVE, in .env)</span></dd>
+  <dt>Pay links</dt><dd>{{ pay_link_base }}/pay/… <span class="muted">(PAY_LINK_BASE)</span></dd>
+  <dt>Stripe's webhook</dt><dd>{% if last_event %}Last event {{ last_event.received_at|date:"M j" }}, {{ last_event.received_at|local_time }}{% else %}None received yet{% endif %}</dd>
+</dl>
+<form method="post" class="stack">
+  {% csrf_token %}
+  {% include "control/_field.html" with field=form.unpaid_days %}
+  {% if is_manager %}<button type="submit">Save</button>{% else %}<p class="help">Only a manager can change this.</p>{% endif %}
+</form>
+{% if history %}
+<details>
+  <summary>Changes</summary>
+  <ul class="list">{% for record in history %}<li class="card">{{ record.unpaid_days }} days<span class="sub">{{ record.history_user|default:"Set up" }}, {{ record.history_date|date:"M j, Y, g:i A" }}</span></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

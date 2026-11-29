@@ -1,0 +1,542 @@
+"""Recording payments (payments.md, decisions 0144 and 0145).
+
+- A job's bill is its quoted total with tax (its lines and the sales tax at
+  its address on its day). Its balance is that less what its payments put
+  toward it so far; tips are recorded apart, never taxed, and never count
+  toward the balance. A refund doesn't reopen the balance: it is money
+  given back on a paid job, booked to Discounts & Refunds.
+- A payment is by one method; a job paid two ways (a split), or in parts
+  over time (partial), has a payment for each. Paying the balance in full
+  marks the job paid (Appointment.paid_at) and texts the receipt.
+- Check and Trade are the owner's only (decision 0053).
+- A pay link payment is recorded on its job by itself, from Stripe's
+  webhook. A Tap to Pay payment is a card-present Stripe charge: it waits
+  unmatched until someone confirms its job, from the job's wait ("Card by
+  Tap to Pay") or the list of unmatched payments, with suggestions.
+- Before the launch (PAYMENTS_LIVE off), a Stripe payment is listed but
+  never goes on "needs you" or sends a push, and is never matched or
+  suggested to an imported job.
+"""
+
+import datetime
+import secrets
+from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Sum
+from django.urls import reverse
+from django.utils import timezone
+
+from .methods import OWNER_ONLY_METHODS, PaymentMethod
+from .models import CardWait, PayLink, Payment, PaymentSettings, Refund, StripeCharge
+
+ZERO = Decimal("0.00")
+CENT = Decimal("0.01")
+# How long "Card by Tap to Pay" waits for the payment (decision 0145).
+CARD_WAIT = datetime.timedelta(hours=2)
+# An unmatched Stripe payment this old goes on "needs you", after the launch.
+UNMATCHED_FOR = datetime.timedelta(hours=24)
+# A Tap to Pay payment taken just before "Card by Tap to Pay" was tapped
+# still counts: the phone's clock and Stripe's differ a little.
+CLOCK_SLACK = datetime.timedelta(minutes=5)
+# Pay link codes: 8 characters with no 0, O, 1, I, L or U, so one read
+# aloud or copied by hand can't be mistaken. 30**8 is about 6.6e11.
+CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
+CODE_LENGTH = 8
+# The methods the payment screen records by hand, in its order. Card and
+# Cash App Pay come through Stripe: the pay link or Tap to Pay.
+BY_HAND = [
+    PaymentMethod.CASH, PaymentMethod.VENMO, PaymentMethod.PAYPAL, PaymentMethod.CASH_APP_DIRECT,
+    PaymentMethod.BITCOIN, PaymentMethod.CHECK, PaymentMethod.TRADE,
+]
+
+
+class PaymentError(ValueError):
+    """Something the payment screen can't do, said plainly."""
+
+
+def money(amount):
+    return Decimal(amount).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def dollars(amount):
+    return f"${money(amount):,}"
+
+
+# The bill -------------------------------------------------------------------
+
+
+def tax_of(job):
+    from .tax import tax_line_for_appointment
+
+    line = tax_line_for_appointment(job)
+    return money(line.sales_tax) if line else ZERO
+
+
+@dataclass
+class Bill:
+    before_tax: Decimal
+    tax: Decimal
+    total: Decimal
+    paid: Decimal
+    tips: Decimal
+    refunded: Decimal
+    balance: Decimal
+
+    @property
+    def is_paid(self):
+        return self.balance <= 0 and (self.total > 0 or self.paid > 0)
+
+
+def bill(job):
+    """The job's total with tax, what its payments put toward it, its tips,
+    its refunds and the balance."""
+    before_tax = money(job.total_before_tax)
+    tax = tax_of(job)
+    totals = job.payments.aggregate(paid=Sum("amount"), tips=Sum("tip"))
+    refunded = Refund.objects.filter(payment__appointment=job).aggregate(total=Sum("amount"))["total"] or ZERO
+    total = before_tax + tax
+    paid = totals["paid"] or ZERO
+    return Bill(before_tax, tax, total, paid, totals["tips"] or ZERO, refunded, max(total - paid, ZERO))
+
+
+def balance(job):
+    return bill(job).balance
+
+
+def owner_only_allowed(user):
+    from staff.authorization import user_is_manager
+
+    return user_is_manager(user)
+
+
+def job_reference(job):
+    """The job's reference: the website's, such as "B7K4M9P2", or "J-1042"."""
+    return job.reference or f"J-{job.pk}"
+
+
+# Recording ------------------------------------------------------------------
+
+
+def record(job, method, amount, *, tip=ZERO, user=None, paid_at=None, reference="", goods="", notes="",
+           trigger=None, **stripe_fields):
+    """Record one payment on the job and mark it paid when the balance is
+    met. amount is toward the job, never more than the balance; anything
+    over it is the tip, entered apart. Returns the Payment."""
+    from messaging.models import Message
+
+    amount, tip = money(amount or 0), money(tip or 0)
+    if amount < 0 or tip < 0:
+        raise PaymentError("An amount can't be negative.")
+    if amount + tip <= 0:
+        raise PaymentError("Enter what was received.")
+    if method in OWNER_ONLY_METHODS and user is not None and not owner_only_allowed(user):
+        raise PaymentError("Only the owner records a check or a trade.")
+    if method == PaymentMethod.TRADE and not goods.strip():
+        raise PaymentError("For a trade, say what was received.")
+    with transaction.atomic():
+        from appointments.models import Appointment
+
+        Appointment.objects.select_for_update().filter(pk=job.pk).first()
+        if job.status == Appointment.Status.CANCELED:
+            raise PaymentError("The job is canceled.")
+        owed = balance(job)
+        if amount > owed:
+            raise PaymentError(f"That's more than the balance of {dollars(owed)}. Enter the rest as the tip.")
+        payment = Payment.objects.create(
+            appointment=job, method=method, amount=amount, tip=tip, paid_at=paid_at or timezone.now(),
+            reference=reference.strip()[:200], goods_description=goods.strip(), notes=notes.strip(), recorded_by=user,
+            **stripe_fields,
+        )
+        settle(job, trigger or Message.Trigger.STAFF)
+    return payment
+
+
+def settle(job, trigger):
+    """Mark the job paid when its balance is met, and text the receipt
+    once; clear it when a payment taken off leaves a balance."""
+    owed = bill(job)
+    last = job.payments.order_by("-paid_at").first()
+    if owed.is_paid and job.paid_at is None:
+        job.paid_at = last.paid_at
+        job._change_reason = "Paid in full"
+        job.save(update_fields=["paid_at"])
+        receipt(job, trigger)
+    elif not owed.is_paid and job.paid_at is not None:
+        job.paid_at = None
+        job._change_reason = "A balance is owed again"
+        job.save(update_fields=["paid_at"])
+
+
+def remove(payment, user):
+    """Take off a payment recorded by mistake: by hand only, not yet sent to
+    the books, with no refund on it."""
+    from messaging.models import Message
+
+    if payment.is_stripe:
+        raise PaymentError("A Stripe payment can't be taken off. Refund it in Stripe instead.")
+    if payment.export_batch_id or payment.import_key:
+        raise PaymentError("This payment is already in the books.")
+    if payment.refunds.exists():
+        raise PaymentError("This payment has a refund.")
+    job = payment.appointment
+    with transaction.atomic():
+        payment.delete()
+        settle(job, Message.Trigger.STAFF)
+
+
+# Refunds ----------------------------------------------------------------------
+
+
+def tax_in(payment, amount):
+    """The sales tax in a refund: the part of it toward the job (the tip
+    goes back last) times the job's share of tax in its total."""
+    job_bill = bill(payment.appointment)
+    if job_bill.total <= 0 or job_bill.tax <= 0:
+        return ZERO
+    already = payment.refunds.aggregate(total=Sum("amount"))["total"] or ZERO
+    toward_job = max(min(money(amount), payment.amount - already), ZERO)
+    return money(toward_job * job_bill.tax / job_bill.total)
+
+
+def refundable(payment):
+    return payment.amount + payment.tip - payment.refunded
+
+
+def refund_by_hand(payment, amount, reason, user, refunded_at=None):
+    """A refund of a payment not made through Stripe, recorded by a
+    manager with a reason."""
+    from staff.authorization import user_is_manager
+
+    if not user_is_manager(user):
+        raise PaymentError("Only a manager records a refund.")
+    if payment.is_stripe:
+        raise PaymentError("Refund a card payment in Stripe; it arrives here by itself.")
+    amount = money(amount or 0)
+    if amount <= 0:
+        raise PaymentError("Enter the amount given back.")
+    if amount > refundable(payment):
+        raise PaymentError(f"That's more than the {dollars(refundable(payment))} left on this payment.")
+    if not (reason or "").strip():
+        raise PaymentError("Give the reason for the refund.")
+    return Refund.objects.create(payment=payment, amount=amount, tax_refunded=tax_in(payment, amount),
+                                 reason=reason.strip(), refunded_at=refunded_at or timezone.now(), recorded_by=user)
+
+
+def refund_from_stripe(charge, refund_id, amount, refunded_at, reason):
+    """A refund made in Stripe, recorded on its payment once. When the
+    charge isn't on a job yet, it is kept on the charge and recorded when
+    the charge is matched."""
+    if Refund.objects.filter(stripe_refund_id=refund_id).exists():
+        return None
+    entry = {"id": refund_id, "amount": str(money(amount)), "at": refunded_at.isoformat(), "reason": reason}
+    if charge.payment_id is None:
+        if refund_id not in {kept["id"] for kept in charge.pending_refunds}:
+            charge.pending_refunds = [*charge.pending_refunds, entry]
+            charge.save(update_fields=["pending_refunds"])
+        return None
+    return stripe_refund_on(charge.payment, entry)
+
+
+def stripe_refund_on(payment, entry):
+    amount = min(money(entry["amount"]), refundable(payment))
+    return Refund.objects.create(payment=payment, amount=amount, tax_refunded=tax_in(payment, amount), reason=entry["reason"],
+                                 refunded_at=datetime.datetime.fromisoformat(entry["at"]), stripe_refund_id=entry["id"])
+
+
+def apply_pending_refunds(charge):
+    """The refunds made in Stripe before the charge was matched."""
+    for entry in charge.pending_refunds:
+        if not Refund.objects.filter(stripe_refund_id=entry["id"]).exists():
+            stripe_refund_on(charge.payment, entry)
+    if charge.pending_refunds:
+        charge.pending_refunds = []
+        charge.save(update_fields=["pending_refunds"])
+
+
+# Stripe payments ------------------------------------------------------------------
+
+
+def stripe_fields(charge):
+    return {"reference": charge.charge_id, "stripe_charge_id": charge.charge_id,
+            "processor_fee": charge.fee, "net_amount": charge.net}
+
+
+def record_charge_on(job, charge, user=None, trigger=None):
+    """Record a Stripe charge on the job: toward the balance, at most all of
+    it, and the rest as the tip. Returns the Payment."""
+    from messaging.models import Message
+
+    with transaction.atomic():
+        charge = StripeCharge.objects.select_for_update().get(pk=charge.pk)
+        if charge.payment_id:
+            raise PaymentError("That payment is already on a job.")
+        if charge.dismissed_at:
+            raise PaymentError("That payment was marked as not for a job here.")
+        owed = balance(job)
+        toward = min(charge.amount, owed)
+        notes = "" if charge.amount <= owed or charge.kind == StripeCharge.Kind.CARD_PRESENT else (
+            "Paid by pay link for more than the balance when it arrived: the rest is recorded as the tip.")
+        payment = record(job, charge.method, toward, tip=charge.amount - toward, user=user, paid_at=charge.paid_at,
+                         notes=notes, trigger=trigger or Message.Trigger.STAFF, **stripe_fields(charge))
+        charge.payment = payment
+        charge.save(update_fields=["payment"])
+        CardWait.objects.filter(appointment=job, ended_at__isnull=True).update(ended_at=timezone.now())
+        apply_pending_refunds(charge)
+    return payment
+
+
+def dismiss(charge, user, reason):
+    if not charge.is_open:
+        raise PaymentError("That payment is already on a job or set aside.")
+    if not (reason or "").strip():
+        raise PaymentError("Say what it was for, such as a job booked through Setmore.")
+    charge.dismissed_at, charge.dismissed_by, charge.dismissed_reason = timezone.now(), user, reason.strip()[:200]
+    charge.save(update_fields=["dismissed_at", "dismissed_by", "dismissed_reason"])
+
+
+def may_match(job, charge):
+    """Before the launch, or for a payment taken before it, an imported job
+    is never matched or suggested (decision 0145)."""
+    from appointments.models import Appointment
+
+    if job.source == Appointment.Source.IMPORT and (not settings.PAYMENTS_LIVE or charge.before_launch):
+        return False
+    return job.status != Appointment.Status.CANCELED
+
+
+def open_charges():
+    return StripeCharge.objects.filter(payment__isnull=True, dismissed_at__isnull=True)
+
+
+# Tap to Pay -----------------------------------------------------------------
+
+
+def start_wait(job, user, now=None):
+    """"Card by Tap to Pay": wait up to CARD_WAIT for the payment."""
+    now = now or timezone.now()
+    owed = balance(job)
+    if owed <= 0:
+        raise PaymentError("Nothing is owed on this job.")
+    CardWait.objects.filter(appointment=job, ended_at__isnull=True).update(ended_at=now)
+    return CardWait.objects.create(appointment=job, started_at=now, started_by=user, balance=owed, ends_at=now + CARD_WAIT)
+
+
+def active_wait(job, now=None):
+    now = now or timezone.now()
+    return CardWait.objects.filter(appointment=job, ended_at__isnull=True, ends_at__gt=now).first()
+
+
+def offer(wait):
+    """The next card-present payment of at least the wait's balance, taken
+    after it started and within CARD_WAIT, not on a job and not passed: the
+    one to offer, or None."""
+    if wait is None:
+        return None
+    candidates = open_charges().filter(
+        kind=StripeCharge.Kind.CARD_PRESENT, amount__gte=wait.balance,
+        paid_at__gte=wait.started_at - CLOCK_SLACK, paid_at__lte=wait.ends_at,
+    ).exclude(pk__in=wait.passed.values("pk")).order_by("paid_at")
+    return next((charge for charge in candidates if may_match(wait.appointment, charge)), None)
+
+
+def offer_text(charge, job):
+    """"$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip"."""
+    owed = balance(job)
+    text = f"{dollars(charge.amount)} at {timezone.localtime(charge.paid_at):%-I:%M %p}: match to this job?"
+    over = charge.amount - owed
+    if over > 0:
+        text += f" {dollars(over)} over the balance as a tip"
+    elif over < 0:
+        text += f" {dollars(-over)} short: the rest stays owed"
+    return text
+
+
+def pass_on(wait, charge):
+    wait.passed.add(charge)
+
+
+def waits_for(charge):
+    """The open waits this card-present payment fits."""
+    return [
+        wait for wait in CardWait.objects.filter(
+            ended_at__isnull=True, ends_at__gte=charge.paid_at, started_at__lte=charge.paid_at + CLOCK_SLACK,
+            balance__lte=charge.amount,
+        ).select_related("appointment__customer", "started_by")
+        if may_match(wait.appointment, charge) and offer(wait) == charge
+    ]
+
+
+def suggestions(charge):
+    """Jobs an unmatched payment may be for: the same day in Eastern time,
+    owing no more than it, soonest to the payment first."""
+    from appointments.models import Appointment
+
+    day = timezone.localtime(charge.paid_at).date()
+    start = timezone.make_aware(datetime.datetime.combine(day, datetime.time.min))
+    jobs = Appointment.objects.filter(
+        scheduled_start__gte=start, scheduled_start__lt=start + datetime.timedelta(days=1), paid_at__isnull=True,
+        is_test=False,
+    ).exclude(status=Appointment.Status.CANCELED).select_related("customer")
+    found = []
+    for job in jobs:
+        owed = balance(job)
+        if owed > 0 and owed <= charge.amount and may_match(job, charge):
+            found.append((abs((job.scheduled_start - charge.paid_at).total_seconds()), job, owed))
+    return [(job, owed) for _, job, owed in sorted(found, key=lambda row: row[0])]
+
+
+def charges_needing_you(now=None):
+    """Unmatched Stripe payments 24 hours old, after the launch only."""
+    if not settings.PAYMENTS_LIVE:
+        return StripeCharge.objects.none()
+    now = now or timezone.now()
+    return open_charges().filter(before_launch=False, received_at__lte=now - UNMATCHED_FOR)
+
+
+# Unpaid jobs ----------------------------------------------------------------
+
+
+def unpaid_jobs():
+    """Completed jobs with a balance, oldest first, as (job, balance). Not
+    imported jobs, which the old books hold, nor test records."""
+    from appointments.models import Appointment
+
+    jobs = Appointment.objects.filter(status=Appointment.Status.COMPLETED, paid_at__isnull=True, is_test=False).exclude(
+        source=Appointment.Source.IMPORT).select_related("customer").order_by("completed_at", "scheduled_start")
+    return [(job, owed) for job in jobs for owed in [balance(job)] if owed > 0]
+
+
+def unpaid_needing_you(now=None):
+    now = now or timezone.now()
+    days = PaymentSettings.get().unpaid_days
+    cutoff = now - datetime.timedelta(days=days)
+    return [(job, owed) for job, owed in unpaid_jobs() if (job.completed_at or job.scheduled_start) <= cutoff]
+
+
+# The pay link and its texts -------------------------------------------------------
+
+
+def new_code():
+    return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+
+
+def pay_link(job):
+    """The job's PayLink, made the first time."""
+    link = PayLink.objects.filter(appointment=job).first()
+    if link:
+        return link
+    for _ in range(5):
+        code = new_code()
+        if not PayLink.objects.filter(code=code).exists():
+            return PayLink.objects.get_or_create(appointment=job, defaults={"code": code})[0]
+    raise PaymentError("Couldn't make a pay link code. Try again.")
+
+
+def pay_url(link):
+    return f"{settings.PAY_LINK_BASE}/pay/{link.code}"
+
+
+def text_pay_link(job, user):
+    """Text "Your total today is $X. Pay securely here: {link}". Someone
+    tapped it: the mode and consent checks apply, quiet hours don't."""
+    from messaging import outbox, placeholders, templates
+    from messaging.models import Message
+
+    owed = balance(job)
+    if owed <= 0:
+        raise PaymentError("Nothing is owed on this job.")
+    if not job.customer.mobile:
+        raise PaymentError("No mobile number on record. Show the QR code instead.")
+    details = {
+        **placeholders.vehicle_details(templates.job_vehicles(job)),
+        "price": placeholders.price(owed), "payment_link": pay_url(pay_link(job)), "phone": templates.business_phone(),
+        "customer_name": placeholders.customer_name(job.customer.first_name),
+    }
+    return outbox.queue(Message.Kind.PAYMENT_LINK, customer=job.customer, appointment=job, details=details,
+                        trigger=Message.Trigger.STAFF)
+
+
+def receipt(job, trigger):
+    """The receipt text, once, when a job is paid in full: what was
+    received in all, by which methods, on the day of the last payment, for
+    the job's service, with the tip if any."""
+    from messaging import outbox, placeholders, templates
+    from messaging.models import Message
+
+    payments = list(job.payments.order_by("paid_at"))
+    if not payments or not job.customer.mobile:
+        return None
+    received = sum((payment.amount + payment.tip for payment in payments), ZERO)
+    tips = sum((payment.tip for payment in payments), ZERO)
+    details = {
+        **placeholders.vehicle_details(templates.job_vehicles(job)),
+        "price": placeholders.price(received), "method": placeholders.method([payment.method for payment in payments]),
+        "date": placeholders.date(payments[-1].paid_at), "service": templates.service_name(job),
+        "tip": placeholders.tip(tips), "phone": templates.business_phone(),
+        "customer_name": placeholders.customer_name(job.customer.first_name),
+    }
+    return outbox.queue(Message.Kind.RECEIPT, customer=job.customer, appointment=job, details=details, trigger=trigger)
+
+
+def payment_screen(job):
+    return reverse("appointment-payments", args=[job.pk])
+
+
+# Checkout from the pay link ---------------------------------------------------
+
+# A Checkout session is made for an hour, and reused for the same amount
+# while it has at least REUSE_MARGIN left, so opening the link twice, or a
+# phone's link preview, doesn't make a new one each time.
+SESSION_LIFETIME = datetime.timedelta(hours=1)
+REUSE_MARGIN = datetime.timedelta(minutes=10)
+# The only place the pay link ever redirects to.
+STRIPE_CHECKOUT = "https://checkout.stripe.com/"
+
+
+def checkout_url(link, now=None):
+    """The Stripe Checkout address for the job's balance now: a fresh
+    session, or the last one when it is for the same amount and still open.
+    Raises stripe.StripeError when Stripe can't be reached."""
+    from messaging import placeholders, templates
+
+    from . import stripe
+
+    now = now or timezone.now()
+    with transaction.atomic():
+        link = PayLink.objects.select_for_update().select_related("appointment__customer").get(pk=link.pk)
+        job = link.appointment
+        owed = balance(job)
+        if (link.session_url and link.session_amount == owed and link.session_expires_at
+                and link.session_expires_at - REUSE_MARGIN > now):
+            return link.session_url
+        reference = job_reference(job)
+        metadata = {"pay_code": link.code, "job_reference": reference}
+        params = {
+            "mode": "payment",
+            "line_items": [{
+                "quantity": 1,
+                "price_data": {"currency": "usd", "unit_amount": stripe.cents(owed), "product_data": {
+                    "name": f"{templates.service_name(job)} on {placeholders.date(job.scheduled_start)}",
+                    "description": f"Dixie Detail, job {reference}. The balance due, sales tax included.",
+                }},
+            }],
+            "client_reference_id": reference,
+            "metadata": metadata,
+            "payment_intent_data": {"metadata": metadata, "description": f"Dixie Detail job {reference}"},
+            "success_url": f"{pay_url(link)}?done=1",
+            "cancel_url": f"{pay_url(link)}?canceled=1",
+            "expires_at": int((now + SESSION_LIFETIME).timestamp()),
+        }
+        if job.customer.email:
+            # Stripe's own email receipt goes here, if turned on in Stripe.
+            params["customer_email"] = job.customer.email
+        session = stripe.create_checkout_session(params, idempotency_key=f"pay-{link.code}-{stripe.cents(owed)}-{int(now.timestamp()) // 60}")
+        if not str(session.get("url", "")).startswith(STRIPE_CHECKOUT):
+            raise stripe.StripeError(None, "Stripe gave no Checkout address")
+        link.session_id, link.session_url = str(session.get("id", ""))[:100], str(session.get("url", ""))
+        link.session_amount, link.session_expires_at = owed, now + SESSION_LIFETIME
+        link.save(update_fields=["session_id", "session_url", "session_amount", "session_expires_at"])
+        return link.session_url

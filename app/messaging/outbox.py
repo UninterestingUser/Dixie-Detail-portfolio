@@ -14,7 +14,8 @@ stops it as the text's reason:
    unconfirmed, a booking text only while its job is booked and ahead; a
    reminder only on the evening before, for the job's time as queued; a
    review request only for a completed job, with its switch and the
-   customer's 90 days (decision 0136).
+   customer's 90 days (decision 0136); a payment link only while the job
+   is owed something (decision 0144).
 5. No duplicate: the same kind for the same job with the same details
    goes once.
 6. Quiet hours (TEXTS_QUIET_START to TEXTS_QUIET_END, Eastern), by the
@@ -222,6 +223,13 @@ def still_wanted_reason(message, now):
             return "The job's time has passed."
     if kind == Message.Kind.CANCELLATION_NOTICE and job.status != Appointment.Status.CANCELED:
         return "The job is no longer canceled."
+    if kind == Message.Kind.PAYMENT_LINK:
+        from billing import payments
+
+        if job.status == Appointment.Status.CANCELED:
+            return "The job is canceled."
+        if payments.balance(job) <= 0:
+            return "The job is paid."
     if kind == Message.Kind.REMINDER:
         from . import scheduled
 

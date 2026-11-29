@@ -100,7 +100,9 @@
     </table>
     {% if tax %}<span class="sub">Sales tax at the rate in effect on the day of service.</span>{% else %}<span class="sub">No service address, so no sales tax yet.</span>{% endif %}
     {% for payment in payments %}<span class="sub">Paid {{ payment.amount|money }} by {{ payment.get_method_display }}{% if payment.tip %}, tip {{ payment.tip|money }}{% endif %}, {{ payment.paid_at|date:"M j, Y" }}</span>{% endfor %}
+    {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}</span>{% elif appointment.status != 'canceled' %}<span class="sub">Balance {{ balance|money }}</span>{% endif %}
   </div>
+  {% if appointment.status != 'canceled' or payments %}<p><a class="button{% if appointment.status == 'completed' and not appointment.paid_at %} primary{% endif %}" href="{% url 'appointment-payments' appointment.pk %}">Payment</a></p>{% endif %}
   {% if appointment.status != 'canceled' %}
   <form method="post" action="{% url 'appointment-final-price' appointment.pk %}" class="inline-form" novalidate>
     {% csrf_token %}

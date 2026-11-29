@@ -62,6 +62,8 @@ class Pending(models.Model):
         LEAVE = "leave", "Time to leave"
         ARRIVED = "arrived", "Arrived?"
         DEPARTED = "departed", "Departed?"
+        # To whoever chose "Card by Tap to Pay" on a job (decision 0145).
+        PAYMENT = "payment", "Card payment to match"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
     category = models.CharField(max_length=10, choices=Category.choices)

@@ -54,7 +54,8 @@ class SiteModeTests(TestCase):
     def test_requests_mode_keeps_the_offline_endpoints_and_health(self):
         self.switch("requests")
         client = Client()
-        for path in ("/api/public/v1/time-requests", "/api/public/v1/quote-requests/offline"):
+        for path in ("/api/public/v1/time-requests", "/api/public/v1/quote-requests/offline",
+                     "/api/public/v1/webhooks/quo", "/api/public/v1/webhooks/stripe"):
             answer = client.post(path, data="{}", content_type="application/json", headers=PUBLIC)
             self.assertFalse(paused(answer), path)
         self.assertEqual(client.get("/health", headers=PUBLIC).status_code, 200)

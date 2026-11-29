@@ -1,4 +1,7 @@
-"""Sales tax rates, invoices, gift cards, payments and refunds."""
+"""Sales tax rates, invoices, gift cards, payments and refunds, and the
+Stripe records behind card payments (decision 0144): each Stripe charge,
+each webhook event handled, each job's pay link and a job waiting for a Tap
+to Pay payment. The rules are in billing.payments."""
 
 from decimal import Decimal
 
@@ -236,7 +239,12 @@ class Payment(models.Model):
     gift_card = models.ForeignKey(
         GiftCard, on_delete=models.PROTECT, null=True, blank=True, related_name="payments"
     )
+    # Stripe's fee and what reached the Stripe balance, for every Stripe
+    # payment (the Phase 6 export). Empty for every other payment.
     processor_fee = MoneyField(null=True, blank=True)
+    net_amount = MoneyField(null=True, blank=True)
+    # The Stripe charge (ch_...) a card or Cash App Pay payment came from.
+    stripe_charge_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
     notes = models.TextField(blank=True)
     recorded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
@@ -276,12 +284,36 @@ class Payment(models.Model):
             super().save(*args, **kwargs)
 
 
+    @property
+    def received(self):
+        """Everything received: toward the job and the tip."""
+        return self.amount + self.tip
+
+    @property
+    def refunded(self):
+        return self.refunds.aggregate(total=Sum("amount"))["total"] or Decimal("0.00")
+
+    @property
+    def is_stripe(self):
+        return bool(self.stripe_charge_id)
+
+
 class Refund(models.Model):
+    """Money given back on a payment. A card refund is made in Stripe and
+    arrives by webhook; any other is recorded by a manager with a reason.
+    tax_refunded is the sales tax in it, by the job's share of tax
+    (billing.payments.tax_in)."""
+
     payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refunds")
     amount = MoneyField()
     tax_refunded = MoneyField(default=0)
     reason = models.TextField()
     refunded_at = models.DateTimeField()
+    # Stripe's refund (re_...), for one made in Stripe. Empty otherwise.
+    stripe_refund_id = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     export_batch = models.ForeignKey(
         "bookkeeping.ExportBatch", on_delete=models.PROTECT, null=True, blank=True, related_name="refunds"
     )
@@ -294,3 +326,128 @@ class Refund(models.Model):
 
     def __str__(self):
         return f"Refund {self.amount} on {self.payment}"
+
+
+class PaymentSettings(models.Model):
+    """One row: the payment settings a manager changes on Account, Payments,
+    with change history (decision 0144)."""
+
+    unpaid_days = models.PositiveSmallIntegerField(
+        "Days before an unpaid job needs you", default=3,
+        help_text='A completed job with a balance this many days after it was completed goes on "needs you".',
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name_plural = "payment settings"
+
+    def __str__(self):
+        return "Payment settings"
+
+    @classmethod
+    def get(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+
+class PayLink(models.Model):
+    """A job's short payment link, https://api.dixiedetail.com/pay/<code>
+    (decision 0144). The code is random and unguessable, one per job, and
+    never expires: opening it makes a Stripe Checkout session for the job's
+    balance then, and reuses one made shortly before for the same amount."""
+
+    appointment = models.OneToOneField("appointments.Appointment", on_delete=models.CASCADE, related_name="pay_link")
+    code = models.CharField(max_length=8, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # The last Checkout session made for it.
+    session_id = models.CharField(max_length=100, blank=True)
+    session_url = models.TextField(blank=True)
+    session_amount = MoneyField(null=True, blank=True)
+    session_expires_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Pay link {self.code}"
+
+
+class StripeEvent(models.Model):
+    """A Stripe webhook event already handled, by its ID, so one Stripe
+    sends again is answered without doing it twice."""
+
+    event_id = models.CharField(max_length=100, unique=True)
+    event_type = models.CharField(max_length=60)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.event_id
+
+
+class StripeCharge(models.Model):
+    """One successful Stripe charge. One from a job's pay link is recorded
+    on its job at once; a card-present one (Tap to Pay in Stripe's app)
+    waits unmatched until someone confirms which job it was for, or says it
+    wasn't for one (decision 0145)."""
+
+    class Kind(models.TextChoices):
+        LINK = "link", "Pay link"
+        CARD_PRESENT = "card_present", "Tap to Pay"
+        OTHER = "other", "Other Stripe payment"
+
+    charge_id = models.CharField(max_length=100, unique=True)
+    payment_intent_id = models.CharField(max_length=100, blank=True)
+    checkout_session_id = models.CharField(max_length=100, blank=True)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    # The whole charge, tip included; Stripe's fee and the net, once known.
+    amount = MoneyField()
+    fee = MoneyField(null=True, blank=True)
+    net = MoneyField(null=True, blank=True)
+    balance_transaction_id = models.CharField(max_length=100, blank=True)
+    # The method saved: card, or Cash App Pay; and the wallet, such as Apple Pay.
+    method = models.CharField(max_length=20, choices=PaymentMethod.choices)
+    wallet = models.CharField(max_length=30, blank=True)
+    # The card's brand and last four digits, to tell two charges apart.
+    card_label = models.CharField(max_length=40, blank=True)
+    paid_at = models.DateTimeField()
+    received_at = models.DateTimeField(auto_now_add=True)
+    # Received while PAYMENTS_LIVE was off: listed, never on "needs you",
+    # never pushed, never matched or suggested to an imported job.
+    before_launch = models.BooleanField(default=False)
+    payment = models.OneToOneField(Payment, on_delete=models.SET_NULL, null=True, blank=True, related_name="stripe_charge")
+    # Refunds that came before the charge was matched, applied when it is.
+    pending_refunds = models.JSONField(default=list, blank=True)
+    # "Not for a job here", such as a job still booked through Setmore.
+    dismissed_at = models.DateTimeField(null=True, blank=True)
+    dismissed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    dismissed_reason = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-paid_at"]
+
+    def __str__(self):
+        return f"Stripe charge {self.amount} at {self.paid_at:%Y-%m-%d %H:%M}"
+
+    @property
+    def is_open(self):
+        return self.payment_id is None and self.dismissed_at is None
+
+
+class CardWait(models.Model):
+    """A job waiting for a Tap to Pay payment: chosen "Card by Tap to Pay",
+    it is offered the next card-present payment of at least its balance
+    within 2 hours (decision 0145). Nothing is matched until someone
+    confirms."""
+
+    appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="card_waits")
+    started_at = models.DateTimeField()
+    started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # The balance when it started; a payment of at least this is offered.
+    balance = MoneyField()
+    ends_at = models.DateTimeField()
+    ended_at = models.DateTimeField(null=True, blank=True)
+    # Charges someone said weren't for this job.
+    passed = models.ManyToManyField(StripeCharge, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-started_at"]
+
+    def __str__(self):
+        return f"Waiting for Tap to Pay on {self.appointment_id}"

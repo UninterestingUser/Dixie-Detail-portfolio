@@ -42,8 +42,8 @@ MOST_PARTS = 2
 # The sample job the preview and the two-part check show, as raw facts that
 # go through the same formatters as a real text (messaging.placeholders):
 # realistic worst cases, a long street, the longest main service in the
-# catalog, a long vehicle name, the longest weekday and a payment link of a
-# Stripe payment link's length (decision 0143).
+# catalog, a long vehicle name, the longest weekday (decision 0143), and the
+# short pay link and a receipt paid three ways with a tip (decision 0144).
 SAMPLE_START = (2026, 9, 30, 10, 30)  # Wednesday, Sep 30 at 10:30 AM
 SAMPLE_ETA = (2026, 9, 30, 10, 32)  # rounds up to 10:35
 SAMPLE_STREET = "10450 Old Long Example Mountain Road NE"
@@ -51,7 +51,11 @@ SAMPLE_TOTAL = Decimal("1234.56")
 SAMPLE_CUSTOMER = "Alexandra"
 SAMPLE_STAFF = "Jordan"
 SAMPLE_VEHICLE = (2024, "Mercedes-Benz", "Sprinter 2500 High Roof")
-SAMPLE_PAYMENT_LINK = "https://buy.stripe.com/a1B2c3D4e5F6g7H8i9J0k1L2m3N4"
+# The short pay link on the business's own domain (decision 0144).
+SAMPLE_PAYMENT_LINK = "https://api.dixiedetail.com/pay/7KQ4M9XP"
+# A receipt paid three ways, with a tip.
+SAMPLE_METHODS = ("cash_app_direct", "paypal", "card")
+SAMPLE_TIP = Decimal("123.45")
 
 
 class TemplateError(ValueError):
@@ -467,5 +471,7 @@ def sample():
         "staff_name": placeholders.staff_name(SAMPLE_STAFF),
         "eta": placeholders.eta(local_moment(SAMPLE_ETA)),
         "payment_link": SAMPLE_PAYMENT_LINK,
+        "method": placeholders.method(SAMPLE_METHODS),
+        "tip": placeholders.tip(SAMPLE_TIP),
         "review": settings.GOOGLE_REVIEW_URL,
     }

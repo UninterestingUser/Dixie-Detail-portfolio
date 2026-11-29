@@ -21,9 +21,10 @@ log = logging.getLogger("publicapi")
 
 PREFIX = "/api/public/"
 # Still answered in requests mode: the endpoints Cloudflare's offline
-# piece replays, in any version of the API, and Quo's webhook, so replies
-# and delivery updates keep arriving (decision 0133).
-STILL_OPEN = re.compile(r"^/api/public/v\d+/(time-requests|quote-requests/offline|webhooks/quo)/?$")
+# piece replays, in any version of the API, Quo's webhook, so replies and
+# delivery updates keep arriving (decision 0133), and Stripe's, so payments
+# keep being recorded (decision 0144). The pay link isn't under PREFIX.
+STILL_OPEN = re.compile(r"^/api/public/v\d+/(time-requests|quote-requests/offline|webhooks/quo|webhooks/stripe)/?$")
 
 
 def refused(path):

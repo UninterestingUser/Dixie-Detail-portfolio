@@ -66,13 +66,15 @@ DIGEST_LINES = 6
 # How long a push service keeps trying a device that is off, and how hard.
 TTL = {Pending.Category.BOOKING: 24 * 3600, Pending.Category.NEEDS_YOU: 24 * 3600,
        Pending.Category.DIGEST: 6 * 3600, Pending.Category.TEST: 600,
-       Pending.Category.LEAVE: 1800, Pending.Category.ARRIVED: 3600, Pending.Category.DEPARTED: 3 * 3600}
+       Pending.Category.LEAVE: 1800, Pending.Category.ARRIVED: 3600, Pending.Category.DEPARTED: 3 * 3600,
+       Pending.Category.PAYMENT: 2 * 3600}
 URGENCY = {Pending.Category.BOOKING: "high", Pending.Category.NEEDS_YOU: "high",
            Pending.Category.DIGEST: "normal", Pending.Category.TEST: "high",
-           Pending.Category.LEAVE: "high", Pending.Category.ARRIVED: "high", Pending.Category.DEPARTED: "high"}
+           Pending.Category.LEAVE: "high", Pending.Category.ARRIVED: "high", Pending.Category.DEPARTED: "high",
+           Pending.Category.PAYMENT: "high"}
 GROUPED = (Pending.Category.BOOKING, Pending.Category.NEEDS_YOU)
 PREFERENCE = {Pending.Category.BOOKING: "bookings", Pending.Category.NEEDS_YOU: "needs_you", Pending.Category.DIGEST: "digest",
-              **{category: "job_alerts" for category in JOB_ALERTS}}
+              **{category: "job_alerts" for category in (*JOB_ALERTS, Pending.Category.PAYMENT)}}
 
 
 @dataclass

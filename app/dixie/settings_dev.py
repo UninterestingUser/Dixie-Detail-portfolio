@@ -36,6 +36,11 @@ QUO_FROM_NUMBER = "4235550100"
 VAPID_PRIVATE_KEY = "yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"
 VAPID_PUBLIC_KEY = "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"
 TEST_PHONE_NUMBERS = ["4235550199"]
+# Made-up Stripe values: tests replace every call to Stripe, so neither is
+# ever sent anywhere. Built here so no literal looks like a real key.
+STRIPE_SECRET_KEY = "rk_" + "test_made-up-restricted-key-for-tests"
+STRIPE_WEBHOOK_SECRET = "whsec_" + "made-up-stripe-webhook-secret"
+PAY_LINK_BASE = "https://api.example.com"
 QUOTE_PHOTO_DIR = Path("/tmp/dixie-quote-photos")
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
