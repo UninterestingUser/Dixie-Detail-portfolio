@@ -38,7 +38,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 
 BASE_URL = "https://api.stripe.com"
-API_VERSION = "2025-03-31.basil"
+API_VERSION = "2025-08-27.basil"
 TIMEOUT = 15
 TOLERANCE = 300
 MAX_BODY_BYTES = 256 * 1024
