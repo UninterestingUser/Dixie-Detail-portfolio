@@ -1,0 +1,9 @@
+{% extends "control/base.html" %}
+{% block title %}Call or text{% endblock %}
+{% block content %}
+<h1>Call or text</h1>
+<p class="help">Quo isn't installed on this phone, so this opens the phone's own app instead (decision 0149).</p>
+<p class="button-row"><a class="button primary" data-phone-fallback hidden>Open</a></p>
+<p data-phone-missing hidden>There is no number to call or text here. Go back and tap the button again.</p>
+<noscript><p class="warn">Opening the phone's app from here needs JavaScript. Go back and use the number on the screen.</p></noscript>
+{% endblock %}

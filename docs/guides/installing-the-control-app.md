@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-02
 tags: [guides, control-app, install, tailscale, sign-in, notifications]
-related: [docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
+related: [docs/decisions/0149-call-and-text-buttons-open-quo.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
 ---
 
 # Installing the control app on a phone or computer
@@ -82,6 +82,8 @@ Make a new pair only if the private key may have leaked: every device then stops
 ## Using it with one hand
 
 The bar along the bottom of the phone screen has the five places you need: **Schedule**, **Customers**, **Staff**, **Pricebook** and **Account**. The app opens on today's schedule. The search box and the **Save** and **Cancel** buttons sit just above that bar, within reach of your thumb.
+
+**Calls and texts go through Quo.** On the Pixel, every **Call** and **Text** button opens the Quo app directly: a call with the number in Quo's dialer, a text in the customer's conversation from the business number ([decision 0149](../decisions/0149-call-and-text-buttons-open-quo.md)). There is no "Open with" question, and nothing to change in the phone's settings. Install Quo and sign in to it first. Without Quo, the buttons open a **Call or text** page that hands the number to the phone's own app. On a computer they open whatever the computer uses for calls and texts.
 
 ## When it will not open or sign in
 

@@ -180,6 +180,12 @@ settings:
     format: 10 digits; empty means nothing is sent and queued texts wait. Anything else stops the app from starting
     used_by: app, public and calendar-worker containers
     phase: 4
+  - name: QUO_ANDROID_PACKAGE
+    example: com.openphone
+    purpose: Quo's Android app. On Android, the control app's call and text buttons are intent links that name it, so they open Quo instead of the app chooser, without changing the phone's default apps; off Android, and where Quo isn't installed, they are plain tel and sms links (decision 0149)
+    format: an Android package name; empty for com.openphone. Anything else stops the app from starting
+    used_by: app container
+    phase: 4
   - name: VAPID_PUBLIC_KEY
     purpose: The public half of the push notifications' VAPID key pair (decision 0140). The control app gives it to each browser that turns notifications on; the calendar worker sends with it. tools/vapid-keys.sh makes the pair and prints it
     format: base64url, 87 characters, starting with B; empty means no device can turn notifications on

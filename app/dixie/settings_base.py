@@ -3,6 +3,7 @@
 """
 
 import os
+import re
 from pathlib import Path
 
 from dixie.origins import parse_cors_origins
@@ -100,6 +101,11 @@ TEXTS_QUIET_END = os.environ.get("TEXTS_QUIET_END", "").strip() or "08:00"
 QUO_FROM_NUMBER = "".join(ch for ch in os.environ.get("QUO_FROM_NUMBER", "") if ch.isdigit())
 if QUO_FROM_NUMBER and len(QUO_FROM_NUMBER) != 10:
     raise ValueError("QUO_FROM_NUMBER must be 10 digits, such as 4235550100")
+# Quo's Android app (decision 0149): the control app's call and text buttons
+# name it, so on Android they open Quo, not the app chooser. Not secret.
+QUO_ANDROID_PACKAGE = os.environ.get("QUO_ANDROID_PACKAGE", "").strip() or "com.openphone"
+if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", QUO_ANDROID_PACKAGE):
+    raise ValueError("QUO_ANDROID_PACKAGE must be an Android package name, such as com.openphone")
 # The Google review link the review request gives (decision 0136). Not
 # secret; the business profile's link, also in data/business.yaml.
 GOOGLE_REVIEW_URL = os.environ.get("GOOGLE_REVIEW_URL", "").strip() or "https://g.page/r/CZe2__zuD68oEBM/review"

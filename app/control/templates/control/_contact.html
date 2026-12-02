@@ -1,7 +1,7 @@
-{# The customer's number with call and text links. Texts only with consent on record (text-messages.md). #}
+{% load control %}{# The customer's number with call and text buttons, which open Quo on Android (control.phone_links, decision 0149). Texts only with consent on record (text-messages.md). #}
 {% if contact %}
 <p class="button-row">
-  <a class="button" href="{{ contact.call }}">Call {{ contact.number }}</a>
-  {% if contact.text %}<a class="button" href="{{ contact.text }}">Text {{ contact.number }}</a>{% else %}<span class="sub">No consent to texts on record: call instead.</span>{% endif %}
+  <a class="button" href="{% call_url contact.phone %}">Call {{ contact.number }}</a>
+  {% if contact.can_text %}<a class="button" href="{% text_url contact.phone contact.body %}">Text {{ contact.number }}</a>{% else %}<span class="sub">No consent to texts on record: call instead.</span>{% endif %}
 </p>
 {% endif %}

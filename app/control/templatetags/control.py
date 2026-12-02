@@ -4,6 +4,7 @@ from django import template
 from django.utils import timezone
 
 from core.fields import format_phone
+from control import phone_links
 from core.scheduling import format_minutes
 
 register = template.Library()
@@ -80,3 +81,15 @@ def pretty_json(value):
     import json
 
     return json.dumps(value, indent=2, ensure_ascii=False, sort_keys=True)
+
+
+@register.simple_tag(takes_context=True)
+def call_url(context, number):
+    """A call link for 10 stored digits: Quo's dialer on Android (decision 0149)."""
+    return phone_links.call_url(number, context.get("request"))
+
+
+@register.simple_tag(takes_context=True)
+def text_url(context, number, body=""):
+    """A text link for 10 stored digits: Quo's conversation on Android (decision 0149)."""
+    return phone_links.text_url(number, body, context.get("request"))
