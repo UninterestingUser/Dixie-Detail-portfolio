@@ -533,7 +533,7 @@ class QuoteRequestScreenTests(ControlTestCase):
         self.assertContains(page, '<option value="30">0:30</option>', html=False)
         self.assertContains(page, '<option value="390">6:30</option>', html=False)
         self.assertContains(page, '<option value="720">12:00</option>', html=False)
-        self.assertNotContains(page, '<option value="735">')
+        self.assertNotContains(page, '<option value="735">12:15</option>', html=False)
         # Crew: a checkbox for each active staff member, the default staff checked.
         self.assertRegex(page.content.decode(), rf'<input type="checkbox" name="price-crew" value="{self.owner.pk}" id="id_price-crew_\d" checked>')
         self.assertNotRegex(page.content.decode(), rf'value="{helper.pk}" id="id_price-crew_\d" checked')

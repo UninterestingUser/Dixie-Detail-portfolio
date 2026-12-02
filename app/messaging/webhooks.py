@@ -26,13 +26,14 @@ The events:
   - START or UNSTOP, alone: the opt-out cleared, and the consent a STOP
     withdrew restored. Quo answers by itself.
   - HELP: the help text from the Text Message Terms (Quo doesn't answer
-    HELP).
+    HELP), and "needs you" as "Customer replied HELP" (decision 0148).
   - YES, Y or CONFIRM, any case, punctuation ignored: the number's soonest
     unconfirmed job is confirmed by text reply and its booking confirmation
     queued.
   - Anything else, a YES with no job to confirm included: "needs you" as
-    "Customer replied", with a link to the conversation in the Quo app.
-    The system never answers free text.
+    "Customer replied", with a link to the conversation in the Quo app,
+    and a push to whoever turned on SMS text notifications (decision
+    0148). The system never answers free text.
 """
 
 import base64
@@ -219,9 +220,16 @@ def received(resource, context, link):
     # A reply the system acts on needs no one; anything else does. A STOP
     # is acted on as an opt-out only, but goes on "needs you" too: the
     # customer may mean "cancel my appointment" (decision 0139). Nothing
-    # is ever canceled here.
-    handled = timezone.now() if kind not in (Message.Kind.REPLY, Message.Kind.OPT_OUT) else None
+    # is ever canceled here. A HELP is answered, and goes on "needs you"
+    # too, since the customer may need a person (decision 0148).
+    handled = timezone.now() if kind not in (Message.Kind.REPLY, Message.Kind.OPT_OUT, Message.Kind.HELP) else None
     Message.objects.filter(pk=message.pk).update(kind=kind, handled_at=handled)
+    if kind == Message.Kind.REPLY:
+        # Told only to people with SMS text notifications on (decision 0148).
+        from notifications import notify
+
+        message.kind = kind
+        notify.text_received(message)
     return done
 
 

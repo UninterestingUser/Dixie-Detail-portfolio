@@ -43,6 +43,7 @@ from billing.methods import saved_method, website_label
 from customers import matching
 from messaging import booking_texts
 from messaging.models import Message
+from notifications import notify
 from scheduling.availability import local_midnight
 from scheduling.models import SchedulingSettings
 from staff.authorization import auto_assign
@@ -293,6 +294,7 @@ def write_booking(web, form, start, typed, known):
     )
     matching.raise_flags(appointment, appointment.intake)
     auto_assign(appointment)
+    notify.appointment_booked(appointment)
     if known:
         # The customer's own booking, right then: it goes in quiet hours too.
         booking_texts.booking_confirmation(appointment, Message.Trigger.CUSTOMER)

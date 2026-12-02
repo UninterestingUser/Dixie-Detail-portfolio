@@ -384,3 +384,13 @@ dl.facts dd { margin: 0; }
   body.printing-card main > :not(.gift-card) { display: none !important; }
   .gift-card { border: 2px solid #000; color: #000; background: #fff; }
 }
+
+/* Account, Notifications (decision 0148): a checkbox left of each setting's heading, its description under it. */
+.settings-list { display: grid; gap: 4px; }
+.setting { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; }
+.setting > input[type="checkbox"] { margin-top: 2px; }
+.setting-heading { display: block; font-weight: 600; }
+.setting-heading select { display: inline-block; width: auto; min-height: 36px; padding: 2px 8px; margin-left: 4px; font-weight: 400; }
+.setting-heading select:disabled { opacity: 0.45; cursor: default; }
+.setting .help { margin-top: 2px; }
+.log-reason { color: var(--muted); }

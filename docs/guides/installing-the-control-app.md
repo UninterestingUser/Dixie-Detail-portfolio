@@ -4,9 +4,9 @@ summary: How to get a control app account, connect to Tailscale, sign in, instal
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-12-02
 tags: [guides, control-app, install, tailscale, sign-in, notifications]
-related: [docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
+related: [docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
 ---
 
 # Installing the control app on a phone or computer
@@ -46,14 +46,27 @@ Open the control app's address in Chrome and sign in with your username and pass
 
 ## Step 5: Turn on notifications
 
-The control app can notify you of each new website booking, each new "needs you" item and a summary of the day at 7 AM ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)). Each person turns them on on each of their own devices.
+The control app can notify you of new appointments and changes to your jobs, new action items, a morning digest, your day's jobs and, if you want, customers' texts ([decisions 0140](../decisions/0140-push-notifications-in-the-control-app.md) and [0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). Each person turns them on on each of their own devices.
 
 1. Open the installed app (on the Pixel, from the home screen icon, not a Chrome tab), then tap **Account**, then **Notifications**.
 2. Tap **Turn on notifications on this device**, and **Allow** when the phone or browser asks.
 3. The screen says "On: this device gets your notifications.", and the device appears under **Your devices**. Tap **Send a test notification**; it arrives within a few seconds.
-4. Under **What to notify you of**, untick what you don't want (the alerts for your own jobs, new website bookings, new "needs you" items, the morning summary) and tap **Save**. It applies to all your devices. The alerts for your own jobs are the time to leave, Arrived and Departed ([running-a-job-day.md](running-a-job-day.md)).
+4. Under **What to notify you of**, tick what you want and untick what you don't, then tap **Save**. It applies to all your devices.
 
-Notifications show a customer's first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen. Several within a minute come as one, such as "3 need you", which opens the home screen; a single one opens its own screen. Tapping one opens the app, so Tailscale must be on to see the screen, though the notification itself arrives without it.
+| Setting | What it notifies you of | To start |
+| --- | --- | --- |
+| **New appointments** | Each job booked and assigned to you, on the website, in the app or from a request, and being added to a job's crew | On |
+| **Appointment changes** | A change to a job assigned to you: its date and time, its services, or a cancellation, old value then new, such as "Tue Dec 8, 8:00 AM → Wed Dec 9, 8:30 AM" or "Booked → Canceled" | On |
+| **New action items** | Each new item on "needs you": a job to call and confirm, a request, a calendar problem, a stuck text, a STOP or HELP reply | On |
+| **Morning digest at** | Today's jobs and the unconfirmed jobs in the next 48 hours, at the time you pick, from 1:00 to 10:00 in the morning; "No jobs today" on a day without any | On, 7:00 |
+| **Today's job alerts** | Time to leave, Arrived and Departed for your jobs ([running-a-job-day.md](running-a-job-day.md)), and a Tap to Pay payment you're waiting for | On |
+| **SMS text notifications** | Each ordinary text from a customer, separate from the phone's own text notifications. Off, customers' texts aren't on your "needs you" list either; they are still saved on the customer's record | Off |
+
+You're never notified of a job you booked or changed yourself. A job with nobody assigned notifies the default staff member. Test bookings notify like real ones, with "(test)" after the title.
+
+5. At the bottom of the screen, **Your last notifications** lists the last 20 sent to you, and **Not sent** the last 20 that didn't go, with why, such as "You booked it yourself", "Appointment changes is off" or "No device turned on".
+
+Notifications show a customer's first name, the service and the date (and the times, for a change or a job alert), never a phone number, an address or a text's words, since they appear on the lock screen. Several within a minute come as one, such as "1 new appointment, 3 need you", which opens the home screen; a single one opens its own screen. Tapping one opens the app, so Tailscale must be on to see the screen, though the notification itself arrives without it.
 
 To stop them on a device, tap **Turn off on this device** there, or **Remove** next to it under **Your devices** from any of your devices.
 
@@ -79,4 +92,5 @@ The bar along the bottom of the phone screen has the five places you need: **Sch
 - **No "Install" option in Chrome:** the page was not opened over `https://` at the tailnet address. Only that address can be installed.
 - **"Notifications are blocked for this app":** the permission was refused once. On the Pixel, long-press the app icon, tap **App info**, then **Notifications**, and allow them; in Chrome on a computer, click the icon left of the address and allow **Notifications**. Then open **Account, Notifications** again.
 - **"Notifications aren't set up on the server yet (VAPID_PUBLIC_KEY)":** the owner hasn't made the key pair yet (Step 5).
+- **A notification you expected never came:** look under **Not sent** at the bottom of **Account, Notifications**; it says why, such as a setting that is off or no device turned on. One under **Your last notifications** marked "not delivered" names the device's refusal.
 - **The test notification never arrives:** check **Sending** at the top of **Account, Notifications**. "Not sending" names what is wrong. "It may be stopped" means the calendar worker isn't running ([../operations/troubleshooting.md](../operations/troubleshooting.md)). A device showing "last refused" was turned down by its push service: tap **Turn off on this device**, then turn it on again. On the Pixel, also check that battery saver isn't holding back Chrome.

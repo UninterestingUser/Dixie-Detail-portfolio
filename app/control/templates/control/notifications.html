@@ -2,7 +2,7 @@
 {% block title %}Notifications{% endblock %}
 {% block content %}
 <h1>Notifications</h1>
-<p class="help">Notifications on your phone or computer for new website bookings, new "needs you" items and a morning summary (decision 0140). They show a customer's first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen. Tap one to open its screen.</p>
+<p class="help">Notifications on your phone or computer for your appointments, action items, a morning digest, your day's jobs and, if you want them, customers' texts (decisions 0140 and 0148). They show a customer's first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen. Tap one to open its screen.</p>
 <dl class="details">
   <dt>Sending</dt><dd>{% if sending_ok %}{{ sending }}{% else %}<span class="warn">{{ sending }}</span>{% endif %}<br><span class="muted">As the calendar worker, which sends them, last checked its keys.</span></dd>
 </dl>
@@ -48,14 +48,63 @@
 
 <section aria-labelledby="what-heading">
   <h2 id="what-heading">What to notify you of</h2>
-  <p class="help">For all your devices. Several within a minute come as one notification.</p>
+  <p class="help">For all your devices. Several within a minute come as one notification. You're never notified of a job you booked or changed yourself.</p>
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
-    {% include "control/_field.html" with field=form.job_alerts %}
-    {% include "control/_field.html" with field=form.bookings %}
-    {% include "control/_field.html" with field=form.needs_you %}
-    {% include "control/_field.html" with field=form.digest %}
+    {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+    <div class="settings-list">
+      {% for field in settings %}
+        <div class="setting">
+          {{ field }}
+          <div>
+            {% if field.name == "digest" %}
+              <span class="setting-heading"><label for="{{ field.id_for_label }}">{{ field.label }} at</label> {{ form.digest_time }}</span>
+              {% for error in form.digest_time.errors %}<p class="error">{{ error }}</p>{% endfor %}
+            {% else %}
+              <label class="setting-heading" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {% endif %}
+            <p class="help" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</p>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
     <div class="actions"><button type="submit" class="primary">Save</button></div>
   </form>
+</section>
+
+<section aria-labelledby="sent-heading">
+  <h2 id="sent-heading">Your last notifications</h2>
+  <p class="help">The last {{ shown }} sent to you, newest first. Kept for 30 days.</p>
+  {% if pushes %}
+    <ul class="list">
+      {% for entry in pushes %}
+        <li class="card">
+          <strong>{{ entry.title }}</strong>
+          {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
+          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|date:"M j, g:i A" }} · {% if entry.outcome == "sent" %}sent to {{ entry.devices }} device{{ entry.devices|pluralize }}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>None yet.</p>
+  {% endif %}
+</section>
+
+<section aria-labelledby="not-sent-heading">
+  <h2 id="not-sent-heading">Not sent</h2>
+  <p class="help">The last {{ shown }} times a notification was meant for you, or had nobody to go to, and didn't go, with why.</p>
+  {% if skipped %}
+    <ul class="list">
+      {% for entry in skipped %}
+        <li class="card">
+          <strong>{{ entry.title }}</strong>
+          {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
+          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|date:"M j, g:i A" }} · <span class="log-reason">{{ entry.reason }}</span></span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>None.</p>
+  {% endif %}
 </section>
 {% endblock %}

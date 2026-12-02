@@ -21,6 +21,7 @@ from geo import service_area
 from geo.drive import drive_from_home
 from messaging import booking_texts
 from messaging.models import Message
+from notifications import notify
 from pricebook.pricing import PricingError, hand_description, price_job, reference_price
 from scheduling import changes as scheduling_changes
 from scheduling.models import DateException, OpenWeekday, RuleOverride, SchedulingSettings
@@ -99,6 +100,7 @@ def appointment_new(request, customer_pk):
             log_add_on_overrides(request, appointments, form)
             for appointment in appointments:
                 after_booking(request, appointment)
+                notify.appointment_booked(appointment, actor=request.user)
             # One booking confirmation, for the first visit of a series.
             booking_texts.booking_confirmation(appointments[0], Message.Trigger.STAFF)
             return redirect("appointment", pk=appointments[0].pk)
@@ -239,6 +241,7 @@ def same_inputs(old, new):
 
 def appointment_edit(request, pk):
     appointment = get_object_or_404(Appointment.objects.select_related("customer"), pk=pk)
+    before = notify.snapshot(appointment)
     initial, old_inputs = edit_initial(appointment)
     form = AppointmentForm(request.POST or None, customer=appointment.customer, editing=True, initial=initial,
                            is_manager=user_is_manager(request.user))
@@ -282,6 +285,7 @@ def appointment_edit(request, pk):
             log_add_on_overrides(request, [appointment], form)
             if moved:
                 scheduling_changes.job_moved(appointment, request.user)
+            notify.appointment_changed(appointment, before, actor=request.user)
             warn_overlaps(request, appointment)
             return redirect("appointment", pk=appointment.pk)
     context = {"form": form, "customer": appointment.customer, "appointment": appointment, "alert": alert,
@@ -467,6 +471,7 @@ def appointment_cancel(request, pk):
     if choice == "mistake":
         # Without the popup's second step: ask once more on a page.
         return render(request, "control/appointment_remove.html", {"appointment": appointment, "later": later})
+    befores = {job.pk: notify.snapshot(job) for job in booking.visits_from(appointment, later)}
     try:
         jobs = booking.cancel(appointment, choice, request.user, later)
     except booking.BookingError as error:
@@ -474,6 +479,7 @@ def appointment_cancel(request, pk):
         return redirect("appointment", pk=pk)
     for job in jobs:
         scheduling_changes.job_moved(job, request.user, canceled=True)
+        notify.appointment_changed(job, befores[job.pk], actor=request.user)
     # One cancellation notice, for the visit canceled and any after it.
     booking_texts.cancellation_notice(appointment, with_later_visits=len(jobs) > 1)
     who = Appointment.CanceledBy(choice).label
@@ -518,11 +524,14 @@ def appointment_staff(request, pk):
             "needs_reason": confirmed and not reason.strip(),
         }
         return render(request, "control/appointment.html", appointment_context(appointment, request.user, staff_warning=warning), status=400)
+    had = set(appointment.assignments.values_list("staff_member_id", flat=True))
     try:
         assign_crew(appointment, members, training_reason=reason, by_manager=user_is_manager(request.user))
     except CrewError as error:
         messages.error(request, str(error))
         return redirect("appointment", pk=pk)
+    if appointment.status == Appointment.Status.BOOKED:
+        notify.assigned(appointment, [member.user for member in members if member.pk not in had and member.user_id], actor=request.user)
     if members and len(members) != appointment.crew_size:
         booking.change_crew_size(appointment, len(members))
         stay = time_on_site(appointment.service_minutes, appointment.crew_size) if appointment.service_minutes is not None else None

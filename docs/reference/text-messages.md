@@ -4,7 +4,7 @@ summary: The automated texts and how they are sent (mode, consent, STOP, quiet h
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-12-02
 tags: [texting, sms, consent, compliance, quo]
 related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
@@ -194,9 +194,9 @@ Quo sends each reply to the business number to the public API's webhook ([public
 | --- | --- |
 | STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone | Every consent the number's customers have is withdrawn, recorded with when and the word ("Replied STOP"), and nothing more is sent to the number. Quo answers by itself (below); the system sends nothing. It also goes on "needs you" as "Customer replied STOP", with the customer, their next appointment, **Open in Quo** and **Done**, since a customer may mean "cancel my appointment" ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). The system treats it only as a text opt-out and never cancels anything: call them if they may have meant to cancel. |
 | START or UNSTOP, alone | The STOP is cleared, and each consent a text reply withdrew is given back, recorded the same way. A customer who never agreed to texts doesn't get consent from START. Quo answers by itself. |
-| HELP | The help text from the Text Message Terms, at once. |
+| HELP | The help text from the Text Message Terms, at once. It also goes on "needs you" as "Customer replied HELP", with **Open in Quo** and **Done**, in case they need a person ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). |
 | YES, Y or CONFIRM, in any case, punctuation ignored ("yes!", "Y.", "Confirm") | The soonest unconfirmed job for the number is confirmed, recorded as confirmed by text reply, and its booking confirmation is queued. A second unconfirmed job stays as it is until the next YES. |
-| Anything else, or a YES with no job to confirm | "Needs you" lists it as "Customer replied", with the words, the customer and **Open in Quo**. Answer from the Quo app, then tap **Done**. The system never answers free text. |
+| Anything else, or a YES with no job to confirm | "Needs you" lists it as "Customer replied", with the words, the customer and **Open in Quo**, for people with **SMS text notifications** on, who also get a push ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). Answer from the Quo app, then tap **Done**. The system never answers free text. It is saved on the customer's record either way. |
 
 Only a message of the single word counts, as with Quo: "Please stop by at 9" is a reply to read, not an opt-out.
 

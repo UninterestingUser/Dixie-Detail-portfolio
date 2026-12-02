@@ -240,6 +240,29 @@ class TimeToLeaveTests(PushCase):
         Preference.objects.create(user=self.owner_user, job_alerts=False)
         self.assertEqual(self.alerts(local(self.day, 7, 25)), [])
 
+    def test_a_job_with_nobody_assigned_goes_to_the_default_staff(self):
+        from scheduling.models import SchedulingSettings
+
+        Assignment.objects.filter(appointment=self.job).delete()
+        SchedulingSettings.get()
+        SchedulingSettings.objects.filter(pk=1).update(default_staff=self.helper)
+        [(endpoint, payload)] = self.alerts(local(self.day, 7, 25))
+        self.assertTrue(endpoint.endswith("helper"))
+        self.assertEqual(payload["title"], "Time to leave")
+
+    def test_a_test_job_alerts_like_a_real_one_marked_test(self):
+        Appointment.objects.filter(pk=self.job.pk).update(is_test=True)
+        [(_, payload)] = self.alerts(local(self.day, 7, 25))
+        self.assertEqual(payload["title"], "Time to leave (test)")
+
+    def test_nobody_to_tell_is_logged(self):
+        from notifications.models import Log
+
+        Assignment.objects.filter(appointment=self.job).delete()
+        self.assertEqual(self.alerts(local(self.day, 7, 25)), [])
+        entry = Log.objects.get(user=None)
+        self.assertEqual((entry.title, entry.reason), ("Time to leave", "Nobody is assigned to the job and there is no default staff member"))
+
 
 class NotificationButtonTests(PushCase):
     def button(self, act):
