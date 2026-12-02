@@ -59,11 +59,14 @@ def local_day_bounds(day):
     return start, start + datetime.timedelta(days=1)
 
 
-def jobs_on(day):
+def jobs_on(day, tests=False):
+    """The day's booked jobs, test jobs only with tests (the job alerts,
+    notifications.notify, notify about them like real ones)."""
     start, end = local_day_bounds(day)
-    return list(Appointment.objects.filter(
-        status=Appointment.Status.BOOKED, is_test=False, scheduled_start__gte=start, scheduled_start__lt=end,
-    ).select_related("customer", "service_address").prefetch_related("assignments").order_by("scheduled_start"))
+    jobs = Appointment.objects.filter(status=Appointment.Status.BOOKED, scheduled_start__gte=start, scheduled_start__lt=end)
+    if not tests:
+        jobs = jobs.filter(is_test=False)
+    return list(jobs.select_related("customer", "service_address").prefetch_related("assignments").order_by("scheduled_start"))
 
 
 def origin_for(job, earlier):

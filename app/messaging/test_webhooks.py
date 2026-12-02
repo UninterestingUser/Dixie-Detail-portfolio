@@ -33,7 +33,8 @@ def control_client(username):
     from django.contrib.auth import get_user_model
 
     client = TailnetClient()
-    client.force_login(get_user_model().objects.create_user(username, password="an-invented-password-1"))
+    client.session_user = get_user_model().objects.create_user(username, password="an-invented-password-1")
+    client.force_login(client.session_user)
     return client
 
 
@@ -377,7 +378,13 @@ class YesTests(WebhookTestCase):
 
 class FreeTextTests(WebhookTestCase):
     def control(self):
-        return control_client("owner-reply")
+        """Someone with SMS text notifications on, who sees customers'
+        texts on "needs you" (decision 0148)."""
+        from notifications.models import Preference
+
+        client = control_client("owner-reply")
+        Preference.objects.create(user=client.session_user, texts=True)
+        return client
 
     def test_free_text_goes_on_needs_you_with_the_quo_link_and_no_answer(self):
         job = self.unconfirmed()

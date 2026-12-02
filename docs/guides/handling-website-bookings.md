@@ -4,7 +4,7 @@ summary: How to work through the home screen's "needs you" list - calls to confi
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-12-02
 tags: [guides, booking, website, matching, requests, control-app]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
 ---
@@ -15,7 +15,7 @@ Website bookings land in the control app on their own. They are matched to retur
 
 ## A new booking is not a "needs you" item
 
-A new website booking needs no decision, so it isn't listed, and neither is assigning staff. A push notification announces it, "New booking" or "New booking, unconfirmed", if you have turned notifications on ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)); the Jobs calendar event on your phone is a notice too. The exception is a new customer who didn't agree to texts: that booking needs a call (below).
+A new website booking needs no decision, so it isn't listed, and neither is assigning staff. A push notification announces it to whoever is assigned to it, "New appointment" or "New appointment, unconfirmed", if they have turned notifications on ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)); the Jobs calendar event on your phone is a notice too. The exception is a new customer who didn't agree to texts: that booking needs a call (below).
 
 ## Confirming a new customer's booking
 

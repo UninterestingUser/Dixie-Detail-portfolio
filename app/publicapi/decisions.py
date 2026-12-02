@@ -35,17 +35,23 @@ class DecisionError(ValueError):
     """The request can't be decided as asked."""
 
 
-def after_booking(appointment, intake, crew=()):
+def after_booking(appointment, intake, crew=(), user=None):
     """Put the request's address and vehicle on the record, raise its review
     flags and assign the crew: the people checked when it was priced, or
-    else the default staff (decision 0107). Returns the first person
-    assigned, or None."""
+    else the default staff (decision 0107), who are told of it unless they
+    booked it (user, decision 0148). Returns the first person assigned, or
+    None."""
+    from notifications import notify
+
     matching.release(appointment, intake)
     crew = list(crew)
     if crew:
         assign_crew(appointment, crew)
-        return crew[0]
-    return auto_assign(appointment)
+        first = crew[0]
+    else:
+        first = auto_assign(appointment)
+    notify.appointment_booked(appointment, actor=user)
+    return first
 
 
 def decline(item, reason, user):
@@ -124,7 +130,7 @@ def book_quote_request(item, start, user, may_override=False, override_reason=""
     )
     item.appointment, item.status = appointment, QuoteRequest.Status.BOOKED
     item.save()
-    return appointment, after_booking(appointment, item.intake, item.crew.filter(active=True))
+    return appointment, after_booking(appointment, item.intake, item.crew.filter(active=True), user)
 
 
 # Offline requests ---------------------------------------------------------------
@@ -173,7 +179,7 @@ def book_time_request(item, start, user, may_override=False, override_reason="",
     item.appointment, item.status = appointment, TimeRequest.Status.BOOKED
     item.decided_at, item.decided_by = timezone.now(), user
     item.save()
-    return appointment, after_booking(appointment, item.intake)
+    return appointment, after_booking(appointment, item.intake, user=user)
 
 
 # A second vehicle the same day ------------------------------------------------
@@ -193,4 +199,4 @@ def approve_second_vehicle(item, start, user, may_override=False, override_reaso
     item.appointment, item.status = appointment, SecondVehicleRequest.Status.BOOKED
     item.decided_at, item.decided_by = timezone.now(), user
     item.save()
-    return appointment, after_booking(appointment, item.intake)
+    return appointment, after_booking(appointment, item.intake, user=user)

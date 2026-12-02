@@ -146,20 +146,11 @@ def charge_succeeded(charge):
 def notify_waits(charge):
     """A push to whoever is waiting for this Tap to Pay payment on a job:
     the customer's first name and service only on the lock screen."""
-    from django.utils import timezone
-
-    from messaging.templates import service_name
     from notifications import notify
-    from notifications.models import Pending
 
     for wait in payments.waits_for(charge):
-        if wait.started_by is None:
-            continue
-        users = [user for user in notify.recipients(Pending.Category.PAYMENT) if user.pk == wait.started_by_id]
-        job = wait.appointment
-        notify.queue(Pending.Category.PAYMENT, timezone.now(), title="Card payment to match",
-                     body=", ".join(part for part in (job.customer.first_name, service_name(job)) if part),
-                     url=payments.payment_screen(job), key=f"card:{charge.pk}:{job.pk}", users=users)
+        if wait.started_by is not None:
+            notify.payment_to_match(charge, wait.appointment, wait.started_by)
 
 
 def charge_updated(charge):

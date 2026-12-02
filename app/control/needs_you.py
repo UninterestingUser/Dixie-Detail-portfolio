@@ -5,10 +5,13 @@ a decision, newest first, with a count (decision 0107):
   text couldn't be sent or delivered, to call and confirm (decisions 0112
   and 0133), with call and text links and "Mark confirmed";
 - a customer's reply that the system doesn't act on, with the text and a
-  link to the conversation in the Quo app, and "Done" (decision 0133);
+  link to the conversation in the Quo app, and "Done" (decision 0133),
+  only for people with SMS text notifications on (decision 0148);
 - a customer's STOP (or another opt-out word), with their next
   appointment, Open in Quo and "Done": the system only stops texts to the
   number, but the customer may mean "cancel my appointment" (decision 0139);
+- a customer's HELP, answered with the help text, for a person to follow
+  up (decision 0148), whatever the SMS setting;
 - a text still queued 30 minutes after it was due (decision 0133), and
   texting through Quo gone stale: sending not checked for 30 minutes or
   refused, or no verified webhook delivery since a text sent 30 minutes ago
@@ -26,8 +29,8 @@ a decision, newest first, with a count (decision 0107):
   is listed, nor one taken before it.
 
 A new booking is not an item, and neither is staffing: every new booking
-gets the default staff (decision 0107). Push notifications announce new
-website bookings and each new item (notifications.notify, decision 0140).
+gets the default staff (decision 0107). Push notifications announce each
+new item (notifications.notify, decisions 0140 and 0148).
 An appointment has at most one item: when several things need a decision
 on one job, the item names them all.
 """
@@ -49,6 +52,9 @@ from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
 
 # The most items the home screen lists; the count is always the full number.
 SHOWN = 30
+# A customer's ordinary text: listed, and told as a text, only for people
+# with SMS text notifications on (decision 0148).
+TEXT_KINDS = ("reply",)
 # A calendar push that has failed this many times in a row is listed; the
 # worker keeps trying, but one failure is usually just a slow moment at Google.
 FAILED_PUSHES = 3
@@ -141,13 +147,34 @@ def stop_item(reply):
     )
 
 
+def help_item(reply):
+    who = reply.customer or f"unknown number {format_phone(reply.phone)}"
+    url = reverse("customer", args=[reply.customer_id]) if reply.customer_id else reply.quo_link or reverse("home")
+    return Item(
+        "help_reply", reply.created_at, f"Customer replied HELP: {who}",
+        "They asked for help by text. Call them if they need more.", url,
+        reply.customer.is_test if reply.customer else False,
+        quo_url=reply.quo_link, done_url=reverse("message-handled", args=[reply.pk]),
+        key=f"help_reply:{reply.pk}", first_name=first_name(reply.customer),
+    )
+
+
 def first_name(customer):
     return customer.first_name if customer else ""
 
 
+def sees_texts(user):
+    from notifications.models import Preference
+
+    return user is None or Preference.of(user).texts
+
+
 def items(user=None):
-    """[Item], newest first."""
-    found = one_per_appointment(each_item())
+    """[Item], newest first: the list as user sees it (everything when None)."""
+    found = each_item()
+    if not sees_texts(user):
+        found = [item for item in found if item.kind not in TEXT_KINDS]
+    found = one_per_appointment(found)
     found.sort(key=lambda item: item.when, reverse=True)
     return found
 
@@ -231,6 +258,10 @@ def each_item():
         direction=Message.Direction.INBOUND, kind=Message.Kind.OPT_OUT, handled_at__isnull=True,
     ).select_related("customer"):
         found.append(stop_item(reply))
+    for reply in Message.objects.filter(
+        direction=Message.Direction.INBOUND, kind=Message.Kind.HELP, handled_at__isnull=True,
+    ).select_related("customer"):
+        found.append(help_item(reply))
     for text in outbox.stuck():
         who = text.customer or format_phone(text.phone)
         found.append(Item(

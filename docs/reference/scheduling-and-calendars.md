@@ -4,7 +4,7 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-12-02
 tags: [scheduling, availability, calendar, alerts, settings]
 related: [docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
@@ -201,7 +201,7 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
   - **Within Google's daily caps.** When Google can't be asked, a drive Google measured is kept rather than replaced by an estimate.
   - **A drive that changes by more than 10 minutes** (a setting) notes itself on the job, such as "Drive 38 min from the previous job on Dec 3 at 6:00 AM, was 25 min."
   - The job's **Drive to job** block on the Jobs calendar moves with it.
-- **Delivery.** A push notification from the control app ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)) to each staff member assigned to the job who has notifications on and **Alerts for your own jobs** left on. One missed while the worker was down isn't sent after the arrival time.
+- **Delivery.** A push notification from the control app ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)) to each staff member assigned to the job, or the default staff member when nobody is ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)), who has notifications on and **Today's job alerts** left on. One missed while the worker was down isn't sent after the arrival time.
 - **Contents.** The leave time, the customer's first name and the service, the arrival time and the drive; never the address. Its buttons are **On my way**, which texts the customer at once, and **Directions**, which opens Google Maps directions to the address.
 - **Backup.** The "Drive to job" block on the Jobs calendar from the leave time to the arrival time, with a calendar notification.
 - **Settings.** The buffer, the refresh time and the change worth noting are on the scheduling settings screen; the home base on Location settings; each person's start point on their staff page.

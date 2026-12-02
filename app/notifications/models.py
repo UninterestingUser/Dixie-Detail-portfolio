@@ -1,7 +1,10 @@
-"""Push notifications in the control app (decision 0140): each staff
-member's devices and what they want to hear about, the pushes waiting to go,
-and what has already been announced. The calendar worker sends them; the
-control app only stores subscriptions and queues."""
+"""Push notifications in the control app (decisions 0140 and 0148): each
+staff member's devices and what they want to hear about, the pushes waiting
+to go, what has already been announced, and a log of every push and every
+one decided against. Every service queues through notify.send; the calendar
+worker sends them."""
+
+import datetime
 
 from django.conf import settings
 from django.db import models
@@ -34,13 +37,20 @@ class Subscription(models.Model):
 
 
 class Preference(models.Model):
-    """What one person is notified of, on every device they turned on."""
+    """What one person is notified of, on every device they turned on
+    (decision 0148). A person without a row has the defaults."""
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_preference")
-    bookings = models.BooleanField("New website bookings", default=True)
-    needs_you = models.BooleanField('New "needs you" items', default=True)
-    digest = models.BooleanField("Morning summary at 7 AM", default=True)
-    job_alerts = models.BooleanField("Alerts for your own jobs", default=True)
+    bookings = models.BooleanField("New appointments", default=True)
+    changes = models.BooleanField("Appointment changes", default=True)
+    needs_you = models.BooleanField("New action items", default=True)
+    digest = models.BooleanField("Morning digest", default=True)
+    # Eastern, from 1:00 to 10:00 in the morning, in half hours.
+    digest_time = models.TimeField(default=datetime.time(7, 0))
+    job_alerts = models.BooleanField("Today's job alerts", default=True)
+    texts = models.BooleanField("SMS text notifications", default=False)
+    # The day this person's morning digest was last decided (sent or not).
+    digest_on = models.DateField(null=True, blank=True, editable=False)
 
     @classmethod
     def of(cls, user):
@@ -48,15 +58,18 @@ class Preference(models.Model):
 
 
 class Pending(models.Model):
-    """One push waiting to go to one person. A booking or "needs you" item
-    waits GROUP_WINDOW from the first one, so a burst goes as one
-    notification; the summary and a test go at once. Each is deleted once
-    sent. The text is already cut to what a lock screen may show."""
+    """One push waiting to go to one person. A new appointment, a change, an
+    action item or a text waits GROUP_WINDOW from the first one, so a burst
+    goes as one notification; the rest go at once. Each is deleted once sent
+    (its Log row says how it went). The text is already cut to what a lock
+    screen may show."""
 
     class Category(models.TextChoices):
-        BOOKING = "booking", "New booking"
-        NEEDS_YOU = "needs_you", "Needs you"
-        DIGEST = "digest", "Morning summary"
+        BOOKING = "booking", "New appointment"
+        CHANGE = "change", "Appointment change"
+        NEEDS_YOU = "needs_you", "New action item"
+        DIGEST = "digest", "Morning digest"
+        TEXT = "text", "Text message"
         TEST = "test", "Test"
         # To the staff assigned to a job (decision 0141).
         LEAVE = "leave", "Time to leave"
@@ -75,9 +88,38 @@ class Pending(models.Model):
     # Buttons on the notification: [{"action", "title", "url"}] (notify.Action).
     actions = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField()
+    log = models.ForeignKey("Log", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
         ordering = ["created_at", "pk"]
+
+
+class Log(models.Model):
+    """Each push notify.send queued for a person, and each it decided not to
+    send, with the reason, for the Notifications screen. A decision with
+    nobody to tell has no user. Kept for KEEP_LOG days."""
+
+    class Outcome(models.TextChoices):
+        QUEUED = "queued", "Waiting to go"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Not delivered"
+        NOT_SENT = "not_sent", "Not sent"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True, blank=True, related_name="+")
+    category = models.CharField(max_length=10, choices=Pending.Category.choices)
+    title = models.CharField(max_length=100)
+    body = models.CharField(max_length=600, blank=True)
+    url = models.CharField(max_length=300, blank=True)
+    outcome = models.CharField(max_length=10, choices=Outcome.choices)
+    # Why it wasn't sent or delivered; empty otherwise.
+    reason = models.CharField(max_length=200, blank=True)
+    devices = models.PositiveSmallIntegerField(default=0)
+    at = models.DateTimeField()
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-at", "-pk"]
+        indexes = [models.Index(fields=["user", "-at"], name="notification_log_user_at")]
 
 
 class Announced(models.Model):
@@ -92,12 +134,11 @@ class Announced(models.Model):
 
 class State(models.Model):
     """The worker's notifier, one row: whether it has started (its first
-    pass announces nothing, only records what is already there), the day
-    of the last morning summary, and whether its VAPID keys work, for the
-    Notifications screen, since the control app holds no private key."""
+    pass announces nothing, only records what is already there), and
+    whether its VAPID keys work, for the Notifications screen, since the
+    control app holds no private key."""
 
     started_at = models.DateTimeField(null=True, blank=True)
-    digest_on = models.DateField(null=True, blank=True)
     keys_checked_at = models.DateTimeField(null=True, blank=True)
     # Empty when the keys work; otherwise why not, never a key.
     key_problem = models.CharField(max_length=200, blank=True)

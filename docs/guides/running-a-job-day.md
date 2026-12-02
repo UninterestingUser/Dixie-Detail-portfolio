@@ -4,14 +4,14 @@ summary: "How the day of a job works in the control app: the morning drive, the 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-27
+updated: 2026-12-02
 tags: [guides, jobs, alerts, on-my-way, arrival, control-app]
 related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0023-time-to-leave-alert.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/installing-the-control-app.md, docs/guides/booking-a-job.md, docs/guides/assigning-staff.md]
 ---
 
 # Running a job day
 
-On the day of a job the control app tells you when to leave, texts the customer that you're on the way when you tap it, and records when you arrive and leave ([decision 0141](../decisions/0141-the-day-of-a-job.md)). Turn notifications on first, on the phone you take to jobs ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)), and leave **Alerts for your own jobs** ticked. The alerts go to whoever is assigned to the job ([assigning-staff.md](assigning-staff.md)).
+On the day of a job the control app tells you when to leave, texts the customer that you're on the way when you tap it, and records when you arrive and leave ([decision 0141](../decisions/0141-the-day-of-a-job.md)). Turn notifications on first, on the phone you take to jobs ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)), and leave **Today's job alerts** ticked. The alerts go to whoever is assigned to the job ([assigning-staff.md](assigning-staff.md)), or to the default staff member when nobody is.
 
 ## Before you leave
 

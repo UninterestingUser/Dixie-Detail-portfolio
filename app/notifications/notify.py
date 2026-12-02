@@ -1,30 +1,42 @@
-"""What the control app notifies, and when (decision 0140). The calendar
-worker runs it: it holds VAPID_PRIVATE_KEY, which the control app doesn't.
+"""What the control app notifies, and when (decisions 0140, 0141 and 0148).
 
-- collect, every COLLECT_EVERY: a new website booking (confirmed or not, in
-  the last BOOKINGS_FOR) and each new "needs you" item (control.needs_you)
-  is queued for everyone who wants that kind and has a device turned on.
-  What has been announced is recorded (Announced) while it lasts, so each
-  item is announced once, and again only if it goes away and comes back.
-  The first pass ever only records what is already there.
-- digest, from DIGEST_TIME (7 AM Eastern) until DIGEST_UNTIL, once a day:
-  today's jobs and the unconfirmed jobs in the next 48 hours.
-- job_alerts, every COLLECT_EVERY (decision 0141): to the staff assigned to
-  each of today's jobs, "Time to leave" at the leave time (the drive plus
-  the time-to-leave buffer before arrival), with On my way and Directions;
-  "Arrived?" at the arrival time; "Departed?" at the expected end. Once each
-  (JobAlert), and only while it still makes sense: a leave alert before the
-  arrival time, Arrived before the end, Departed within DEPARTED_FOR.
-- deliver, every pass: a person's bookings and "needs you" items wait
-  GROUP_WINDOW from the first one and then go as one notification, so ten
-  items in a minute make one. The summary and a test go at once. An item
-  handled before its push goes is dropped.
+Every notification goes through send(), whichever service or path triggers
+it: the control app (a booking, a change, a cancellation, assigning staff,
+a test), the public service (a website booking, a customer's text, a Stripe
+payment) and the calendar worker (action items, the morning digest, the
+job alerts). send() decides for each person whether a push goes, queues it
+(Pending) and records the decision with its reason (Log), so the
+Notifications screen shows what was sent and what wasn't, and why. Only the
+calendar worker sends, with the VAPID private key only it holds (deliver).
+
+Who is told, each kind under its own setting (Preference):
+
+- New appointments (BOOKING): a job booked anywhere, and a person newly
+  assigned to a job, to its assigned staff.
+- Appointment changes (CHANGE): a job's date and time, its services or a
+  cancellation, old value then new, to its assigned staff.
+- New action items (NEEDS_YOU): each new "needs you" item, to everyone.
+  The worker finds them every COLLECT_EVERY (collect), since they come
+  from many places; each is announced once while it lasts (Announced).
+- Morning digest (DIGEST): today's jobs and the unconfirmed jobs in the
+  next 48 hours, at each person's own time, "No jobs today" on a day
+  without any. Sent until DIGEST_UNTIL if the worker was down.
+- Today's job alerts (LEAVE, ARRIVED, DEPARTED, and PAYMENT): to the
+  job's assigned staff (decision 0141); a Tap to Pay payment to match, to
+  whoever is waiting for it (decision 0145).
+- SMS text notifications (TEXT): an ordinary text from a customer, to
+  everyone who turned it on. Off by default.
+
+A job's people are its assigned staff with a login, or, with nobody
+assigned, the default staff member. Nobody is told of a job they booked or
+changed themselves (actor). Test records notify like real ones, with
+"(test)" after the title.
 
 Lock screens show notifications, so a push carries only a customer's first
-name, the service and the date (a job alert also its times): never a
-phone number, an address, a last name or a message's text. Tapping one
-opens its screen; a push may carry buttons (Action), each opening its own
-screen, or, with post, doing its job at once through a signed link
+name, the service and the date (a job alert and a change also the times):
+never a phone number, an address, a last name or a message's text. Tapping
+one opens its screen; a push may carry buttons (Action), each opening its
+own screen, or, with post, doing its job at once through a signed link
 (action_url) that the service worker posts to.
 """
 
@@ -42,39 +54,44 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import webpush
-from .models import Announced, Pending, Preference, State, Subscription
+from .models import Announced, Log, Pending, Preference, State, Subscription
 
 log = logging.getLogger(__name__)
 
 COLLECT_EVERY = datetime.timedelta(seconds=30)
 GROUP_WINDOW = datetime.timedelta(seconds=60)
 CHECK_EVERY = datetime.timedelta(minutes=15)
-BOOKINGS_FOR = datetime.timedelta(days=2)
-DIGEST_TIME = datetime.time(7, 0)
-# A summary the worker missed (it was down at 7) still goes until then.
+# A digest the worker missed (it was down at the person's time) still goes until then.
 DIGEST_UNTIL = datetime.time(12, 0)
+# The times a person can pick for the morning digest: 1:00 to 10:00, in half hours.
+DIGEST_TIMES = [datetime.time(hour, minute) for hour in range(1, 11) for minute in (0, 30) if (hour, minute) != (10, 30)]
 UNCONFIRMED_WITHIN = datetime.timedelta(hours=48)
 # A Departed alert the worker missed by more than this isn't sent.
 DEPARTED_FOR = datetime.timedelta(hours=3)
 # How long a button's signed link works.
 ACTION_LIFETIME = datetime.timedelta(hours=24)
 ACTION_SALT = "notifications.action"
-JOB_ALERTS = (Pending.Category.LEAVE, Pending.Category.ARRIVED, Pending.Category.DEPARTED)
+KEEP_LOG = datetime.timedelta(days=30)
+# The pushes and the decisions not to send listed on the Notifications screen.
+SHOWN = 20
+C = Pending.Category
+JOB_ALERTS = (C.LEAVE, C.ARRIVED, C.DEPARTED)
 # Lines in one notification before "and 3 more".
 LINES = 4
 DIGEST_LINES = 6
 # How long a push service keeps trying a device that is off, and how hard.
-TTL = {Pending.Category.BOOKING: 24 * 3600, Pending.Category.NEEDS_YOU: 24 * 3600,
-       Pending.Category.DIGEST: 6 * 3600, Pending.Category.TEST: 600,
-       Pending.Category.LEAVE: 1800, Pending.Category.ARRIVED: 3600, Pending.Category.DEPARTED: 3 * 3600,
-       Pending.Category.PAYMENT: 2 * 3600}
-URGENCY = {Pending.Category.BOOKING: "high", Pending.Category.NEEDS_YOU: "high",
-           Pending.Category.DIGEST: "normal", Pending.Category.TEST: "high",
-           Pending.Category.LEAVE: "high", Pending.Category.ARRIVED: "high", Pending.Category.DEPARTED: "high",
-           Pending.Category.PAYMENT: "high"}
-GROUPED = (Pending.Category.BOOKING, Pending.Category.NEEDS_YOU)
-PREFERENCE = {Pending.Category.BOOKING: "bookings", Pending.Category.NEEDS_YOU: "needs_you", Pending.Category.DIGEST: "digest",
-              **{category: "job_alerts" for category in (*JOB_ALERTS, Pending.Category.PAYMENT)}}
+# A push still waiting after this (the worker was down) isn't sent.
+TTL = {C.BOOKING: 24 * 3600, C.CHANGE: 24 * 3600, C.NEEDS_YOU: 24 * 3600, C.TEXT: 24 * 3600,
+       C.DIGEST: 6 * 3600, C.TEST: 600, C.LEAVE: 1800, C.ARRIVED: 3600, C.DEPARTED: 3 * 3600, C.PAYMENT: 2 * 3600}
+URGENCY = {category: "normal" if category == C.DIGEST else "high" for category in C.values}
+GROUPED = (C.BOOKING, C.CHANGE, C.NEEDS_YOU, C.TEXT)
+# The setting (a Preference field) that turns each kind on or off. A test always goes.
+PREFERENCE = {C.BOOKING: "bookings", C.CHANGE: "changes", C.NEEDS_YOU: "needs_you", C.DIGEST: "digest", C.TEXT: "texts",
+              **{category: "job_alerts" for category in (*JOB_ALERTS, C.PAYMENT)}}
+YOURSELF = {C.BOOKING: "You booked it yourself", C.CHANGE: "You made the change yourself"}
+# How a grouped notification counts each kind: (one, many).
+COUNTED = {C.BOOKING: ("new appointment", "new appointments"), C.CHANGE: ("appointment change", "appointment changes"),
+           C.NEEDS_YOU: ("needs you", "need you"), C.TEXT: ("new text", "new texts")}
 
 
 @dataclass
@@ -93,10 +110,10 @@ class Action:
 @dataclass
 class Event:
     key: str
-    category: str
     title: str
     line: str
     url: str
+    is_test: bool = False
     actions: list = field(default_factory=list)
 
 
@@ -122,6 +139,17 @@ def day_text(moment):
     return f"{local:%a %b} {local.day}"
 
 
+def when_text(moment):
+    """Such as "Tue Dec 8, 8:00 AM"."""
+    local = timezone.localtime(moment)
+    return f"{day_text(moment)}, {local:%-I:%M %p}"
+
+
+def time_text(value):
+    """A digest time as the screen shows it: "7:00", "10:00"."""
+    return f"{value.hour}:{value.minute:02d}"
+
+
 def job_line(first_name, job):
     """What a lock screen may show of a job: first name, service and date."""
     from messaging.templates import service_name
@@ -130,50 +158,187 @@ def job_line(first_name, job):
     return ", ".join(part for part in parts if part)
 
 
+def cut(lines, most):
+    shown = lines[:most]
+    if len(lines) > most:
+        shown.append(f"and {len(lines) - most} more")
+    return "\n".join(shown)
+
+
+# Who ------------------------------------------------------------------------
+
+
+def everyone():
+    """Every signed-in staff member: the people told of action items, the
+    digest and texts, each as their settings say."""
+    return list(get_user_model().objects.filter(is_active=True).order_by("pk"))
+
+
+def job_users(job):
+    """([user], why nobody) for a job's notifications: its assigned staff
+    with a login, or, with nobody assigned, the default staff member."""
+    from staff.authorization import default_staff
+
+    assignments = list(job.assignments.select_related("staff_member__user"))
+    users = [a.staff_member.user for a in assignments if a.staff_member.user_id]
+    if users:
+        return users, ""
+    if assignments:
+        return [], "Nobody assigned to the job has a control app account"
+    member = default_staff()
+    if member is None:
+        return [], "Nobody is assigned to the job and there is no default staff member"
+    if member.user_id is None:
+        return [], "Nobody is assigned to the job and the default staff member has no control app account"
+    return [member.user], ""
+
+
+def why_not(user, category, actor, preference, has_device):
+    """Why this person gets no push of this kind, or "" when they do."""
+    if actor is not None and actor.pk == user.pk:
+        return YOURSELF.get(category, "You did it yourself")
+    if not user.is_active:
+        return "The account is turned off"
+    name = PREFERENCE.get(category)
+    if name and not getattr(preference, name):
+        return f"{Preference._meta.get_field(name).verbose_name} is off"
+    if not has_device:
+        return "No device turned on"
+    return ""
+
+
+# The one way in ---------------------------------------------------------------
+
+
+def send(category, *, title, url, users, body="", key="", actions=(), actor=None, is_test=False, nobody="", now=None):
+    """Queue one notification for each of users who should get it, and log
+    the decision for each, sent or not, with the reason. Every notification
+    comes through here. users is who it is meant for before their settings
+    are applied; nobody says why there is no one. Returns how many were
+    queued."""
+    now = now or timezone.now()
+    title = (f"{title} (test)" if is_test else title)[:100]
+    body = body[:600]
+    url = url[:300]
+    users = list({user.pk: user for user in users}.values())
+    if not users:
+        Log.objects.create(category=category, title=title, body=body, url=url, outcome=Log.Outcome.NOT_SENT,
+                           reason=(nobody or "Nobody to notify")[:200], at=now)
+        return 0
+    preferences = {preference.user_id: preference for preference in Preference.objects.filter(user__in=users)}
+    with_device = set(Subscription.objects.filter(user__in=users).values_list("user_id", flat=True))
+    queued = 0
+    for user in users:
+        reason = why_not(user, category, actor, preferences.get(user.pk) or Preference(user=user), user.pk in with_device)
+        entry = Log.objects.create(user=user, category=category, title=title, body=body, url=url, at=now, reason=reason,
+                                   outcome=Log.Outcome.NOT_SENT if reason else Log.Outcome.QUEUED)
+        if not reason:
+            Pending.objects.create(user=user, category=category, key=key[:80], title=title, body=body, url=url,
+                                   actions=[asdict(action) for action in actions], created_at=now, log=entry)
+            queued += 1
+    return queued
+
+
+# New appointments and changes, from wherever they are made ---------------------
+
+
+def appointment_booked(job, actor=None, now=None):
+    """A job just booked, on the website, in the control app or from a
+    request, after its staff were assigned."""
+    users, nobody = job_users(job)
+    return send(C.BOOKING, title="New appointment, unconfirmed" if job.is_unconfirmed else "New appointment",
+                body=job_line(job.customer.first_name, job), url=reverse("appointment", args=[job.pk]), users=users,
+                actor=actor, is_test=job.is_test, key=f"booking:{job.pk}", nobody=nobody, now=now)
+
+
+def assigned(job, users, actor=None, now=None):
+    """People just added to a job's crew."""
+    if not users:
+        return 0
+    return send(C.BOOKING, title="Assigned to you", body=job_line(job.customer.first_name, job),
+                url=reverse("appointment", args=[job.pk]), users=users, actor=actor, is_test=job.is_test,
+                key=f"assigned:{job.pk}", now=now)
+
+
+def services_text(job):
+    """The job's services as a change shows them: "Full Detail", or with
+    its add-ons, "Full Detail + Headlight Restoration"."""
+    from messaging.templates import service_name
+
+    add_ons = [line.service.name if line.service_id else line.description
+               for line in job.lines.filter(kind="add_on").select_related("service").order_by("position", "id")]
+    return " + ".join(part for part in [service_name(job), *add_ons] if part)
+
+
+def snapshot(job):
+    """What a change notification compares: the time, the services and the status."""
+    return {"when": when_text(job.scheduled_start), "services": services_text(job), "status": job.get_status_display()}
+
+
+def appointment_changed(job, before, actor=None, now=None):
+    """A job changed from before (snapshot) to what it is now: each of its
+    time, services and status that changed, old value then new. Nothing
+    when none did."""
+    after = snapshot(job)
+    changes = [f"{before[name]} → {after[name]}" for name in ("status", "when", "services") if before[name] != after[name]]
+    if not changes:
+        return 0
+    from appointments.models import Appointment
+
+    canceled = job.status == Appointment.Status.CANCELED
+    users, nobody = job_users(job)
+    return send(C.CHANGE, title="Appointment canceled" if canceled else "Appointment changed",
+                body="\n".join([job_line(job.customer.first_name, job), *changes]), url=reverse("appointment", args=[job.pk]),
+                users=users, actor=actor, is_test=job.is_test, key=f"change:{job.pk}", nobody=nobody, now=now)
+
+
+def text_received(message, now=None):
+    """An ordinary text from a customer (messaging.webhooks): the first
+    name only, never the number or the words."""
+    customer = message.customer
+    return send(C.TEXT, title="New text message", body=customer.first_name if customer else "A number not on record",
+                url=reverse("customer", args=[customer.pk]) if customer else reverse("home"), users=everyone(),
+                is_test=customer.is_test if customer else False, key=f"reply:{message.pk}", now=now)
+
+
+def payment_to_match(charge, job, user, now=None):
+    """A Tap to Pay payment, to whoever is waiting for it on job (decision 0145)."""
+    from billing import payments
+    from messaging.templates import service_name
+
+    return send(C.PAYMENT, title="Card payment to match",
+                body=", ".join(part for part in (job.customer.first_name, service_name(job)) if part),
+                url=payments.payment_screen(job), key=f"card:{charge.pk}:{job.pk}", users=[user], is_test=job.is_test, now=now)
+
+
+def queue_test(user, now=None):
+    """A test push to every device the person turned on."""
+    return send(C.TEST, title="Test notification", body="Notifications work on this device.", url=reverse("notifications"),
+                users=[user], now=now)
+
+
+# Action items, found by the worker --------------------------------------------
+
+
 def events(now):
-    """{key: Event} for everything that would be announced now."""
+    """{key: Event} for each "needs you" item that would be announced now. A
+    customer's ordinary text is told as a text (text_received), not here."""
     from appointments.models import Appointment
     from control import needs_you
 
     found = {}
-    bookings = Appointment.objects.filter(
-        source=Appointment.Source.WEBSITE, created_at__gte=now - BOOKINGS_FOR, is_test=False,
-        status__in=[Appointment.Status.BOOKED, Appointment.Status.REQUESTED],
-    ).select_related("customer").order_by("created_at")
-    for job in bookings:
-        key = f"booking:{job.pk}"
-        found[key] = Event(key, Pending.Category.BOOKING, "New booking, unconfirmed" if job.is_unconfirmed else "New booking",
-                           job_line(job.customer.first_name, job), reverse("appointment", args=[job.pk]))
-    items = [item for item in needs_you.each_item() if not item.is_test and item.key]
+    items = [item for item in needs_you.each_item() if item.key and item.kind not in needs_you.TEXT_KINDS]
     jobs = Appointment.objects.in_bulk({item.appointment_id for item in items if item.appointment_id})
     for item in sorted(items, key=lambda item: item.when):
         job = jobs.get(item.appointment_id)
-        found[item.key] = Event(item.key, Pending.Category.NEEDS_YOU, item.title.split(":")[0],
-                                job_line(item.first_name, job) if job else item.first_name, item.url)
+        found[item.key] = Event(item.key, item.title.split(":")[0], job_line(item.first_name, job) if job else item.first_name,
+                                item.url, item.is_test)
     return found
 
 
-def recipients(category):
-    """The people who get this kind of push: signed-in staff with a device
-    turned on and the kind left on."""
-    users = get_user_model().objects.filter(is_active=True, push_subscriptions__isnull=False).distinct().order_by("pk")
-    off = set(Preference.objects.filter(**{PREFERENCE[category]: False}).values_list("user_id", flat=True))
-    return [user for user in users if user.pk not in off]
-
-
-def queue(category, now, *, title, body="", url, key="", actions=(), users=None):
-    users = recipients(category) if users is None else users
-    Pending.objects.bulk_create([
-        Pending(user=user, category=category, key=key, title=title, body=body, url=url,
-                actions=[asdict(action) for action in actions], created_at=now)
-        for user in users
-    ])
-    return len(users)
-
-
 def collect(now, *, sending=True):
-    """Queue a push for each new booking and "needs you" item. Without
-    working keys (sending False) it only records what is there, so turning
+    """Queue a push for each new "needs you" item. Without working keys
+    (sending False) it only records what is there, so turning
     notifications on later announces nothing old."""
     with transaction.atomic():
         state = State.get()
@@ -187,49 +352,57 @@ def collect(now, *, sending=True):
             state.started_at = now
             state.save(update_fields=["started_at"])
             return 0
-        if not sending:
+        if not sending or not new:
             return 0
-        queued = 0
-        for category in GROUPED:
-            users = recipients(category)
-            for event in new:
-                if event.category == category:
-                    queued += queue(category, now, title=event.title, body=event.line, url=event.url, key=event.key,
-                                    actions=event.actions, users=users)
-        return queued
+        users = everyone()
+        return sum(send(C.NEEDS_YOU, title=event.title, body=event.line, url=event.url, key=event.key, users=users,
+                        actions=event.actions, is_test=event.is_test, now=now) for event in new)
+
+
+# The morning digest -------------------------------------------------------------
+
+
+def digest_text(day, now):
+    """(title, body) of the morning digest for day: its jobs, and the jobs
+    still unconfirmed in the next UNCONFIRMED_WITHIN."""
+    from appointments.models import Appointment
+    from messaging.templates import service_name
+
+    start = timezone.make_aware(datetime.datetime.combine(day, datetime.time.min))
+    booked = Appointment.objects.filter(status=Appointment.Status.BOOKED).select_related("customer")
+    today = list(booked.filter(scheduled_start__gte=start, scheduled_start__lt=start + datetime.timedelta(days=1)).order_by("scheduled_start"))
+    unconfirmed = list(booked.filter(
+        confirmation=Appointment.Confirmation.UNCONFIRMED, scheduled_start__gte=now, scheduled_start__lt=now + UNCONFIRMED_WITHIN,
+    ).order_by("scheduled_start"))
+    lines = [", ".join(part for part in (job.customer.first_name, service_name(job)) if part)
+             + (" (unconfirmed)" if job.is_unconfirmed else "") + (" (test)" if job.is_test else "") for job in today]
+    lines += [f"Unconfirmed: {job_line(job.customer.first_name, job)}" + (" (test)" if job.is_test else "")
+              for job in unconfirmed if job not in today]
+    title = f"Today: {len(today)} job{'' if len(today) == 1 else 's'}" if today else "No jobs today"
+    if unconfirmed:
+        title += f", {len(unconfirmed)} unconfirmed in 48 hours"
+    return title, cut(lines, DIGEST_LINES)
 
 
 def digest(now):
-    """Queue the morning summary, once a day."""
-    from appointments.models import Appointment
-
+    """Each person's morning digest, once a day, from their own time until
+    DIGEST_UNTIL; it comes on a day without jobs too."""
     local = timezone.localtime(now)
-    if not DIGEST_TIME <= local.time() < DIGEST_UNTIL:
+    if local.time() >= DIGEST_UNTIL:
         return 0
-    with transaction.atomic():
-        state = State.get()
-        state = State.objects.select_for_update().get(pk=state.pk)
-        if state.digest_on == local.date():
-            return 0
-        state.digest_on = local.date()
-        state.save(update_fields=["digest_on"])
-        start = timezone.make_aware(datetime.datetime.combine(local.date(), datetime.time.min))
-        booked = Appointment.objects.filter(status=Appointment.Status.BOOKED, is_test=False).select_related("customer")
-        today = list(booked.filter(scheduled_start__gte=start, scheduled_start__lt=start + datetime.timedelta(days=1)).order_by("scheduled_start"))
-        unconfirmed = list(booked.filter(
-            confirmation=Appointment.Confirmation.UNCONFIRMED, scheduled_start__gte=now, scheduled_start__lt=now + UNCONFIRMED_WITHIN,
-        ).order_by("scheduled_start"))
-        if not today and not unconfirmed:
-            return 0
-        from messaging.templates import service_name
+    queued, text = 0, None
+    for user in everyone():
+        with transaction.atomic():
+            preference, _ = Preference.objects.select_for_update().get_or_create(user=user)
+            if preference.digest_on == local.date() or local.time() < preference.digest_time:
+                continue
+            Preference.objects.filter(pk=preference.pk).update(digest_on=local.date())
+            text = text or digest_text(local.date(), now)
+            queued += send(C.DIGEST, title=text[0], body=text[1], url=reverse("schedule"), users=[user], now=now)
+    return queued
 
-        lines = [", ".join(part for part in (job.customer.first_name, service_name(job)) if part)
-                 + (" (unconfirmed)" if job.is_unconfirmed else "") for job in today]
-        lines += [f"Unconfirmed: {job_line(job.customer.first_name, job)}" for job in unconfirmed if job not in today]
-        title = f"Today: {len(today) or 'no'} job{'' if len(today) == 1 else 's'}"
-        if unconfirmed:
-            title += f", {len(unconfirmed)} unconfirmed in 48 hours"
-        return queue(Pending.Category.DIGEST, now, title=title, body=cut(lines, DIGEST_LINES), url=reverse("schedule"))
+
+# Today's job alerts (decision 0141) -------------------------------------------
 
 
 def action_url(appointment, act):
@@ -248,12 +421,6 @@ def read_action(token):
     return data.get("job"), data.get("act")
 
 
-def job_recipients(job, category):
-    """The assigned staff who get a job alert."""
-    user_ids = set(job.assignments.exclude(staff_member__user=None).values_list("staff_member__user_id", flat=True))
-    return [user for user in recipients(category) if user.pk in user_ids]
-
-
 def possessive(name):
     return f"{name}'" if name.endswith("s") else f"{name}'s"
 
@@ -266,13 +433,13 @@ def job_alert(job, category, now):
     whose = f"{possessive(job.customer.first_name)} " if job.customer.first_name else ""
     what = f"{whose}{service_name(job)}"
     arrival = timezone.localtime(job.scheduled_start)
-    if category == Pending.Category.LEAVE:
+    if category == C.LEAVE:
         leave = timezone.localtime(day_of.leave_at(job))
         body = f"Leave by {leave:%-I:%M} for {what} at {arrival:%-I:%M} ({job.drive_minutes} min)"
         actions = [Action("on_my_way", "On my way", action_url(job, "on_my_way"), post=True),
                    Action("directions", "Directions", reverse("appointment-directions", args=[job.pk]))]
         return "Time to leave", body, actions
-    if category == Pending.Category.ARRIVED:
+    if category == C.ARRIVED:
         return "Arrived?", f"{what} at {arrival:%-I:%M %p}", [Action("arrived", "Arrived", action_url(job, "arrived"), post=True)]
     end = timezone.localtime(job.ends_at)
     return "Departed?", f"{what}, expected to end at {end:%-I:%M %p}", [Action("departed", "Departed", action_url(job, "departed"), post=True)]
@@ -286,24 +453,24 @@ def due_job_alerts(job, now, buffer_minutes):
     start, end = job.scheduled_start, job.ends_at
     leave = day_of.leave_at(job, buffer_minutes)
     if leave is not None and leave <= now < start:
-        due.append(Pending.Category.LEAVE)
+        due.append(C.LEAVE)
     if job.arrived_at is None and start <= now < (end or start + datetime.timedelta(hours=1)):
-        due.append(Pending.Category.ARRIVED)
+        due.append(C.ARRIVED)
     if job.departed_at is None and end is not None and end <= now < end + DEPARTED_FOR:
-        due.append(Pending.Category.DEPARTED)
+        due.append(C.DEPARTED)
     return due
 
 
 def job_alerts(now):
-    """Queue the time-to-leave, Arrived and Departed pushes that are due."""
+    """Queue the time-to-leave, Arrived and Departed pushes that are due,
+    test jobs included."""
     from appointments import day_of
     from scheduling.models import SchedulingSettings
 
     from .models import JobAlert
 
     buffer_minutes = SchedulingSettings.get().leave_buffer_minutes
-    local = timezone.localtime(now)
-    jobs = day_of.jobs_on(local.date())
+    jobs = day_of.jobs_on(timezone.localtime(now).date(), tests=True)
     # A job that started yesterday evening and runs past midnight isn't
     # likely; today's jobs are enough.
     sent = set(JobAlert.objects.filter(appointment__in=jobs).values_list("appointment_id", "kind"))
@@ -314,46 +481,37 @@ def job_alerts(now):
                 continue
             JobAlert.objects.create(appointment=job, kind=category, at=now)
             title, body, actions = job_alert(job, category, now)
-            queued += queue(category, now, title=title, body=body, url=reverse("appointment", args=[job.pk]) + "#day-of",
-                            actions=actions, users=job_recipients(job, category))
+            users, nobody = job_users(job)
+            queued += send(category, title=title, body=body, url=reverse("appointment", args=[job.pk]) + "#day-of",
+                           actions=actions, users=users, is_test=job.is_test, nobody=nobody, now=now)
     return queued
 
 
-def queue_test(user, now=None):
-    """A test push to every device the person turned on."""
-    return queue(Pending.Category.TEST, now or timezone.now(), title="Test notification",
-                 body="Notifications work on this device.", url=reverse("notifications"), users=[user])
-
-
-def cut(lines, most):
-    shown = lines[:most]
-    if len(lines) > most:
-        shown.append(f"and {len(lines) - most} more")
-    return "\n".join(shown)
+# Sending (the calendar worker) ------------------------------------------------
 
 
 def payload_of(row):
-    tag = "digest" if row.category == Pending.Category.DIGEST else row.url if row.category in JOB_ALERTS else ""
+    tag = "digest" if row.category == C.DIGEST else row.url if row.category in JOB_ALERTS else ""
     # A job's alerts share a tag, so Arrived? takes the place of Time to leave.
     return {"title": row.title, "body": row.body, "url": row.url, "actions": row.actions, **({"tag": tag} if tag else {})}
 
 
 def grouped(rows):
-    """One notification for a person's waiting bookings and items."""
+    """One notification for a person's waiting appointments, changes, items and texts."""
     if len(rows) == 1:
         return payload_of(rows[0])
-    bookings = sum(row.category == Pending.Category.BOOKING for row in rows)
-    others = len(rows) - bookings
     parts = []
-    if bookings:
-        parts.append(f"{bookings} new booking{'' if bookings == 1 else 's'}")
-    if others:
-        parts.append(f"{others} need{'s' if others == 1 else ''} you")
-    lines = [f"{row.title}: {row.body}" if row.body else row.title for row in rows]
+    for category, (one, many) in COUNTED.items():
+        count = sum(row.category == category for row in rows)
+        if count:
+            parts.append(f"{count} {one if count == 1 else many}")
+    lines = [f"{row.title}: {row.body.splitlines()[0]}" if row.body else row.title for row in rows]
     return {"title": ", ".join(parts), "body": cut(lines, LINES), "url": reverse("home"), "actions": []}
 
 
 def send_to(user_id, payload, category, now, report):
+    """Post to each of the person's devices: (devices it reached, why none did)."""
+    reached, problem = 0, "No device turned on"
     for subscription in Subscription.objects.filter(user_id=user_id):
         result = webpush.send(
             subscription, payload, private_text=settings.VAPID_PRIVATE_KEY, public_text=settings.VAPID_PUBLIC_KEY,
@@ -361,33 +519,57 @@ def send_to(user_id, payload, category, now, report):
         )
         if result.ok:
             report.sent += 1
+            reached += 1
             Subscription.objects.filter(pk=subscription.pk).update(last_sent_at=now, last_error="", last_error_at=None)
         elif result.gone:
             report.gone += 1
+            problem = "The device's push service says it is gone; it was removed"
             subscription.delete()
         else:
             report.failed += 1
-            reason = f"{result.status or 'No answer'}: {result.reason}" if result.reason else str(result.status or "No answer")
-            Subscription.objects.filter(pk=subscription.pk).update(last_error=reason[:200], last_error_at=now)
+            problem = f"{result.status or 'No answer'}: {result.reason}" if result.reason else str(result.status or "No answer")
+            Subscription.objects.filter(pk=subscription.pk).update(last_error=problem[:200], last_error_at=now)
+    return reached, problem
+
+
+def settle(rows, outcome, now, reason="", devices=0):
+    Log.objects.filter(pk__in=[row.log_id for row in rows if row.log_id]).update(
+        outcome=outcome, reason=reason[:200], devices=devices, sent_at=now if outcome == Log.Outcome.SENT else None)
+
+
+def push(user_id, rows, payload, now, report):
+    Pending.objects.filter(pk__in=[row.pk for row in rows]).delete()
+    reached, problem = send_to(user_id, payload, rows[0].category, now, report)
+    if reached:
+        settle(rows, Log.Outcome.SENT, now, devices=reached)
+    else:
+        settle(rows, Log.Outcome.FAILED, now, reason=problem)
 
 
 def deliver(now, report=None):
     """Send what is due. A push isn't retried: "needs you" stays the list."""
     report = report or Report()
     for user_id in Pending.objects.values_list("user_id", flat=True).distinct().order_by():
-        rows = list(Pending.objects.filter(user_id=user_id))
+        rows = []
+        for row in Pending.objects.filter(user_id=user_id):
+            if row.created_at + datetime.timedelta(seconds=TTL[row.category]) < now:
+                row.delete()
+                settle([row], Log.Outcome.NOT_SENT, now, "Too old by the time the calendar worker could send it")
+            else:
+                rows.append(row)
         for row in rows:
             if row.category not in GROUPED:
-                row.delete()
-                send_to(user_id, payload_of(row), row.category, now, report)
+                push(user_id, [row], payload_of(row), now, report)
         group = [row for row in rows if row.category in GROUPED]
-        live = set(Announced.objects.filter(key__in=[row.key for row in group]).values_list("key", flat=True))
-        handled = [row.pk for row in group if row.key not in live]
-        Pending.objects.filter(pk__in=handled).delete()
-        group = [row for row in group if row.key in live]
+        items = [row for row in group if row.category == C.NEEDS_YOU]
+        live = set(Announced.objects.filter(key__in=[row.key for row in items]).values_list("key", flat=True))
+        handled = [row for row in items if row.key not in live]
+        if handled:
+            Pending.objects.filter(pk__in=[row.pk for row in handled]).delete()
+            settle(handled, Log.Outcome.NOT_SENT, now, "Handled before it went")
+        group = [row for row in group if row not in handled]
         if group and group[0].created_at <= now - GROUP_WINDOW:
-            Pending.objects.filter(pk__in=[row.pk for row in group]).delete()
-            send_to(user_id, grouped(group), group[0].category, now, report)
+            push(user_id, group, grouped(group), now, report)
     return report
 
 
@@ -400,13 +582,25 @@ def check_keys(now):
 
 
 def run(now, *, sending):
-    """Queue what is new, and the morning summary when it is due. Without
-    working keys (sending False) nothing is queued; deliver sends."""
+    """Queue the new action items, each person's digest when it is due and
+    the job alerts. Without working keys (sending False) nothing is queued
+    here; deliver sends. Old log rows go."""
     report = Report()
     report.queued = collect(now, sending=sending)
     if sending:
         report.queued += digest(now) + job_alerts(now)
+    Log.objects.filter(at__lt=now - KEEP_LOG).delete()
     return report
+
+
+def recent(user):
+    """(the person's last SHOWN pushes, the last SHOWN decisions not to send
+    one, theirs or with nobody to tell) for the Notifications screen."""
+    from django.db.models import Q
+
+    pushes = list(Log.objects.filter(user=user).exclude(outcome=Log.Outcome.NOT_SENT)[:SHOWN])
+    skipped = list(Log.objects.filter(Q(user=user) | Q(user=None), outcome=Log.Outcome.NOT_SENT)[:SHOWN])
+    return pushes, skipped
 
 
 def reading(now=None):

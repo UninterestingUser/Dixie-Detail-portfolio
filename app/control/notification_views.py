@@ -1,8 +1,11 @@
-"""Push notifications in the control app (decision 0140): the Notifications
-screen, where each signed-in staff member turns them on for this device,
-sees and removes their devices, picks what they hear about and sends a
-test. The calendar worker sends every push (notifications.notify); the
-control app holds only the public VAPID key, never the private one."""
+"""Push notifications in the control app (decisions 0140 and 0148): the
+Notifications screen, where each signed-in staff member turns them on for
+this device, sees and removes their devices, picks what they hear about,
+sends a test and sees their last pushes and the ones not sent, with why.
+The calendar worker sends every push (notifications.notify); the control
+app holds only the public VAPID key, never the private one."""
+
+import datetime
 
 from django import forms
 from django.conf import settings
@@ -14,17 +17,38 @@ from django.views.decorators.http import require_http_methods, require_POST
 from notifications import notify, webpush
 from notifications.models import Preference, Subscription
 
+# The settings in the order the screen lists them.
+ORDER = ["bookings", "changes", "needs_you", "digest", "job_alerts", "texts"]
+
 
 class PreferenceForm(forms.ModelForm):
+    digest_time = forms.TypedChoiceField(
+        label="Morning digest time", required=False, coerce=datetime.time.fromisoformat, empty_value=None,
+        choices=[(time.isoformat(), notify.time_text(time)) for time in notify.DIGEST_TIMES],
+    )
+
     class Meta:
         model = Preference
-        fields = ["job_alerts", "bookings", "needs_you", "digest"]
+        fields = [*ORDER, "digest_time"]
         help_texts = {
-            "job_alerts": "For the jobs you're assigned to: time to leave, with On my way and Directions; Arrived?; Departed?",
-            "bookings": "Each booking made on the website, confirmed or not.",
-            "needs_you": "Each new item on the home screen's list: a reply, a job to call and confirm, a request, a calendar problem, a text that is stuck.",
+            "bookings": "New appointments booked and assigned to me.",
+            "changes": "Alerts for changes to jobs assigned to me. Includes service changes, date/time changes and cancellations.",
+            "needs_you": "New action items that need your attention: jobs needing confirmation, customer requests, calendar issues, stuck texts.",
             "digest": "Today's jobs and the unconfirmed jobs in the next 48 hours.",
+            "job_alerts": "Alerts for jobs assigned to you: time to leave, arrived, departed.",
+            "texts": "Notify me in the app of new text messages from customers, independent of this phone's native text notifications.",
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["digest"].widget.attrs["data-enables"] = "id_digest_time"
+        self.fields["digest_time"].widget.attrs["aria-label"] = "Morning digest time"
+        if not self["digest"].value():
+            self.fields["digest_time"].widget.attrs["disabled"] = True
+
+    def clean_digest_time(self):
+        # Grayed out (the digest off), the time isn't posted: keep the one set.
+        return self.cleaned_data["digest_time"] or self.instance.digest_time
 
 
 def device_name(user_agent):
@@ -49,9 +73,11 @@ def notifications(request):
         return redirect("notifications")
     ok, reading = notify.reading()
     devices = list(Subscription.objects.filter(user=request.user))
+    pushes, skipped = notify.recent(request.user)
     return render(request, "control/notifications.html", {
-        "form": form, "sending_ok": ok, "sending": reading, "devices": devices,
+        "form": form, "settings": [form[name] for name in ORDER], "sending_ok": ok, "sending": reading, "devices": devices,
         "endpoints": [device.endpoint for device in devices], "public_key": settings.VAPID_PUBLIC_KEY,
+        "pushes": pushes, "skipped": skipped, "shown": notify.SHOWN,
     })
 
 

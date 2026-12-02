@@ -242,3 +242,12 @@ document.addEventListener("click", (event) => {
     document.body.classList.remove("printing-card");
   }
 });
+
+// Account, Notifications (decision 0148): the digest's time is grayed out
+// while the morning digest is off.
+document.addEventListener("change", (event) => {
+  const box = event.target.closest("[data-enables]");
+  if (!box) return;
+  const target = document.getElementById(box.dataset.enables);
+  if (target) target.disabled = !box.checked;
+});

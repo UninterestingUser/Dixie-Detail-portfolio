@@ -1,9 +1,12 @@
-"""Push notifications (decision 0140): Web Push encryption against RFC 8291's
-example, VAPID, the Notifications screen, what the worker announces and
-groups, what a lock screen may show, expired devices and the morning
-summary. The push service is replaced throughout (webpush.transport); each
-test device has a made-up key pair, so the tests decrypt what was sent.
-Every name, number and key is made up."""
+"""Push notifications (decisions 0140 and 0148): Web Push encryption against
+RFC 8291's example, VAPID, the Notifications screen and its settings and
+log, action items, new appointments, changes and cancellations made in the
+control app, who is told and who isn't (and why), grouping, what a lock
+screen may show, expired devices and the morning digest. The website's,
+Quo's and offline requests' triggers are in test_triggers. The push service
+is replaced throughout (webpush.transport); each test device has a made-up
+key pair, so the tests decrypt what was sent. Every name, number and key is
+made up."""
 
 import datetime
 import json
@@ -25,11 +28,12 @@ from appointments import booking
 from appointments.models import Appointment
 from control.fixtures import JobsTestCase, local, open_day
 from customers.models import Address, Customer
+from pricebook.models import Service
 from messaging.models import Message
 from messaging.test_status import secrets_in
 
 from . import notify, webpush
-from .models import Announced, Pending, Preference, State, Subscription
+from .models import Announced, Log, Pending, Preference, State, Subscription
 
 APP = pathlib.Path(__file__).resolve().parent.parent
 
@@ -171,7 +175,9 @@ class PushTestCase(JobsTestCase):
         return [payload for _, payload, _ in self.received()]
 
     def collect(self, at=None):
-        return notify.run(at or self.now, sending=True)
+        """The worker's look for new action items, as a Report. Not run(),
+        whose digest would go too, whatever the time the tests run at."""
+        return notify.Report(queued=notify.collect(at or self.now))
 
     def deliver(self, at=None):
         return notify.deliver(at or self.now)
@@ -179,66 +185,55 @@ class PushTestCase(JobsTestCase):
     def after_window(self):
         return self.now + notify.GROUP_WINDOW
 
-    def website_booking(self, customer=None, days=10, hour=8):
+    def job(self, customer=None, days=10, hour=8, crew=()):
+        """A job booked without a notification (booking.book alone), with crew assigned."""
         job = booking.book(customer or self.customer, self.vehicle, local(open_day(days), hour),
-                           booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1), address=self.address,
-                           source=Appointment.Source.WEBSITE)
+                           booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1), address=self.address)
+        for member in crew:
+            job.assignments.create(staff_member=member)
         return job
 
-    def reply(self, text="Can you come at 9 instead? Call me at 423-555-0177", customer=None):
+    def reply(self, text="Can you come at 9 instead? Call me at 423-555-0177", customer=None, kind=Message.Kind.REPLY):
         customer = customer or self.customer
-        return Message.objects.create(customer=customer, kind=Message.Kind.REPLY, direction=Message.Direction.INBOUND,
+        return Message.objects.create(customer=customer, kind=kind, direction=Message.Direction.INBOUND,
                                       phone=customer.mobile, body=text, status=Message.Status.RECEIVED)
 
+    def stop(self, customer=None):
+        return self.reply("STOP", customer=customer, kind=Message.Kind.OPT_OUT)
 
-class AnnouncingTests(PushTestCase):
-    def test_a_website_booking_notifies_once_after_the_group_window(self):
-        self.device(self.owner_user)
-        job = self.website_booking()
-        self.assertEqual(self.collect().queued, 1)
-        self.deliver()
-        self.assertEqual(self.service.pushes, [], "it waits for the group window")
-        self.deliver(self.after_window())
-        [payload] = self.payloads()
-        start = timezone.localtime(job.scheduled_start)
-        self.assertEqual(payload["title"], "New booking")
-        self.assertEqual(payload["body"], f"Pat, Full Detail, {start:%a %b} {start.day}")
-        self.assertEqual(payload["url"], reverse("appointment", args=[job.pk]))
-        # Once: the next passes announce nothing more.
-        self.collect(self.after_window())
-        self.deliver(self.after_window() + notify.GROUP_WINDOW)
-        self.assertEqual(len(self.service.pushes), 1)
-        self.assertFalse(Pending.objects.exists())
+    def logged(self, user=None, **filters):
+        return list(Log.objects.filter(user=user, **filters).order_by("pk").values_list("title", "outcome", "reason"))
 
-    def test_an_unconfirmed_booking_says_so(self):
-        self.device(self.owner_user)
-        job = self.website_booking()
-        Appointment.objects.filter(pk=job.pk).update(confirmation=Appointment.Confirmation.UNCONFIRMED,
-                                                     unconfirmed_reason=Appointment.UnconfirmedReason.TEXT_REPLY)
-        self.collect()
-        self.deliver(self.after_window())
-        self.assertEqual(self.payloads()[0]["title"], "New booking, unconfirmed")
 
-    def test_a_booking_made_in_the_control_app_is_not_announced(self):
-        self.device(self.owner_user)
-        booking.book(self.customer, self.vehicle, local(open_day(10)), booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1),
-                     address=self.address)
-        self.assertEqual(self.collect().queued, 0)
+class ActionItemTests(PushTestCase):
+    """New action items ("needs you"), found by the worker, to everyone."""
 
-    def test_a_needs_you_item_notifies_and_opens_its_screen(self):
+    def test_an_item_notifies_and_opens_its_screen(self):
         self.device(self.owner_user)
-        self.reply()
+        self.stop()
         self.collect()
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual((payload["title"], payload["body"]), ("Customer replied", "Pat"))
+        self.assertEqual((payload["title"], payload["body"]), ("Customer replied STOP", "Pat"))
         self.assertEqual(payload["url"], reverse("customer", args=[self.customer.pk]))
+        self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "sent", "")])
+
+    def test_a_test_record_notifies_marked_test(self):
+        """The bug of 2026-12-02: a test booking's "Call to confirm" queued nothing."""
+        self.device(self.owner_user)
+        job = self.job()
+        Appointment.objects.filter(pk=job.pk).update(
+            is_test=True, confirmation=Appointment.Confirmation.UNCONFIRMED, unconfirmed_reason=Appointment.UnconfirmedReason.CALL)
+        self.assertEqual(self.collect().queued, 1)
+        self.deliver(self.after_window())
+        [payload] = self.payloads()
+        self.assertEqual(payload["title"], "Call to confirm (test)")
 
     def test_ten_items_in_a_minute_make_one_notification(self):
         self.device(self.owner_user)
         for number in range(10):
             customer = Customer.objects.create(first_name=f"Name{number}", last_name="Example", mobile=f"42355502{number:02d}")
-            self.reply(customer=customer)
+            self.stop(customer=customer)
             self.collect(self.now + datetime.timedelta(seconds=5 * number))
             self.deliver(self.now + datetime.timedelta(seconds=5 * number))
         self.assertEqual(self.service.pushes, [])
@@ -246,33 +241,34 @@ class AnnouncingTests(PushTestCase):
         [payload] = self.payloads()
         self.assertEqual(payload["title"], "10 need you")
         lines = payload["body"].split("\n")
-        self.assertEqual(lines[0], "Customer replied: Name0")
+        self.assertEqual(lines[0], "Customer replied STOP: Name0")
         self.assertEqual(len(lines), notify.LINES + 1)
         self.assertEqual(lines[-1], "and 6 more")
         self.assertEqual(payload["url"], reverse("home"))
 
-    def test_bookings_and_items_together(self):
+    def test_appointments_and_items_together(self):
         self.device(self.owner_user)
-        self.website_booking()
-        self.reply()
+        notify.appointment_booked(self.job(crew=[self.owner]), now=self.now)
+        self.stop()
         self.collect()
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual(payload["title"], "1 new booking, 1 needs you")
+        self.assertEqual(payload["title"], "1 new appointment, 1 needs you")
 
     def test_an_item_handled_before_it_goes_is_dropped(self):
         self.device(self.owner_user)
-        reply = self.reply()
+        reply = self.stop()
         self.collect()
         Message.objects.filter(pk=reply.pk).update(handled_at=self.now)
         self.collect(self.now + datetime.timedelta(seconds=30))
         self.deliver(self.after_window())
         self.assertEqual(self.service.pushes, [])
         self.assertFalse(Pending.objects.exists())
+        self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "not_sent", "Handled before it went")])
 
     def test_an_item_that_comes_back_is_announced_again(self):
         self.device(self.owner_user)
-        reply = self.reply()
+        reply = self.stop()
         self.collect()
         self.deliver(self.after_window())
         Message.objects.filter(pk=reply.pk).update(handled_at=self.now)
@@ -286,28 +282,35 @@ class AnnouncingTests(PushTestCase):
     def test_the_first_pass_ever_only_records_what_is_there(self):
         State.objects.all().delete()
         self.device(self.owner_user)
-        self.reply()
-        self.website_booking()
+        self.stop()
         self.assertEqual(self.collect().queued, 0)
-        self.assertEqual(Announced.objects.count(), 2)
+        self.assertEqual(Announced.objects.count(), 1)
         self.collect(self.now + datetime.timedelta(seconds=30))
         self.deliver(self.after_window() + datetime.timedelta(minutes=5))
         self.assertEqual(self.service.pushes, [])
 
     def test_without_working_keys_nothing_is_queued_and_nothing_old_is_announced_later(self):
         self.device(self.owner_user)
-        self.reply()
+        self.stop()
         self.assertEqual(notify.run(self.now, sending=False).queued, 0)
         self.assertFalse(Pending.objects.exists())
         self.collect(self.after_window())
         self.deliver(self.after_window() + notify.GROUP_WINDOW)
         self.assertEqual(self.service.pushes, [])
 
-    def test_test_records_are_not_announced(self):
+    def test_an_ordinary_text_is_not_an_action_item_push(self):
         self.device(self.owner_user)
-        job = self.website_booking()
-        Appointment.objects.filter(pk=job.pk).update(is_test=True)
+        Preference.objects.create(user=self.owner_user, texts=True)
+        self.reply()
         self.assertEqual(self.collect().queued, 0)
+
+    def test_a_push_too_old_to_send_is_dropped_and_logged(self):
+        self.device(self.owner_user)
+        notify.queue_test(self.owner_user, self.now)
+        self.deliver(self.now + datetime.timedelta(seconds=notify.TTL[Pending.Category.TEST] + 1))
+        self.assertEqual(self.service.pushes, [])
+        [(_, outcome, reason)] = self.logged(self.owner_user)
+        self.assertEqual((outcome, reason), ("not_sent", "Too old by the time the calendar worker could send it"))
 
 
 class WhoIsNotifiedTests(PushTestCase):
@@ -315,31 +318,141 @@ class WhoIsNotifiedTests(PushTestCase):
         self.device(self.owner_user, "owner-phone")
         self.device(self.owner_user, "owner-laptop")
         self.device(self.helper_user, "helper-phone")
-        self.reply()
+        self.stop()
         self.collect()
         self.deliver(self.after_window())
         self.assertEqual(sorted(endpoint for endpoint, _, _ in self.received()),
                          [FCM + "helper-phone", FCM + "owner-laptop", FCM + "owner-phone"])
 
-    def test_a_kind_turned_off_isnt_sent(self):
+    def test_a_kind_turned_off_isnt_sent_and_says_why(self):
         self.device(self.owner_user)
         Preference.objects.create(user=self.owner_user, needs_you=False)
-        self.reply()
-        self.website_booking()
+        self.stop()
+        notify.appointment_booked(self.job(crew=[self.owner]), now=self.now)
         self.collect()
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual(payload["title"], "New booking")
+        self.assertEqual(payload["title"], "New appointment")
+        self.assertIn(("Customer replied STOP", "not_sent", "New action items is off"), self.logged(self.owner_user))
 
     def test_no_device_no_push(self):
-        self.reply()
+        self.stop()
         self.assertEqual(self.collect().queued, 0)
+        self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "not_sent", "No device turned on")])
 
     def test_a_signed_out_for_good_person_gets_none(self):
         self.device(self.helper_user)
         get_user_model().objects.filter(pk=self.helper_user.pk).update(is_active=False)
-        self.reply()
+        self.stop()
         self.assertEqual(self.collect().queued, 0)
+        self.assertEqual(self.logged(self.helper_user), [])
+
+    def test_a_job_with_nobody_assigned_goes_to_the_default_staff(self):
+        from scheduling.models import SchedulingSettings
+
+        self.device(self.helper_user)
+        SchedulingSettings.get()
+        SchedulingSettings.objects.filter(pk=1).update(default_staff=self.helper)
+        notify.appointment_booked(self.job(), now=self.now)
+        self.deliver(self.after_window())
+        self.assertEqual(self.payloads()[0]["title"], "New appointment")
+
+    def test_with_nobody_to_tell_the_reason_is_logged(self):
+        notify.appointment_booked(self.job(), now=self.now)
+        self.assertEqual(self.logged(None), [("New appointment", "not_sent", "Nobody is assigned to the job and there is no default staff member")])
+        job = self.job(days=11, crew=[self.second_helper])
+        notify.appointment_booked(job, now=self.now)
+        self.assertEqual(self.logged(None)[-1][2], "Nobody assigned to the job has a control app account")
+
+
+class ControlAppTests(PushTestCase):
+    """New appointments, changes and cancellations made in the control app,
+    to the job's assigned staff, never to whoever made them."""
+
+    def setUp(self):
+        super().setUp()
+        self.device(self.owner_user, "owner")
+        self.device(self.helper_user, "helper")
+        self.helper.authorizations.create(service=self.full_detail)
+        self.day = open_day(14)
+
+    def helper_payloads(self, at=None):
+        self.deliver(at or timezone.now() + notify.GROUP_WINDOW)
+        found = [payload for endpoint, payload, _ in self.received() if endpoint == FCM + "helper"]
+        self.service.pushes.clear()
+        return found
+
+    def when(self, moment):
+        local_time = timezone.localtime(moment)
+        return f"{local_time:%a %b} {local_time.day}, {local_time:%-I:%M %p}"
+
+    def test_a_booking_tells_the_assigned_staff_but_not_whoever_booked_it(self):
+        from scheduling.models import SchedulingSettings
+
+        SchedulingSettings.get()
+        SchedulingSettings.objects.filter(pk=1).update(default_staff=self.helper)
+        response = self.client.post(reverse("appointment-new", args=[self.customer.pk]), self.booking_data(self.day))
+        self.assertEqual(response.status_code, 302, response.content)
+        job = Appointment.objects.get()
+        [payload] = self.helper_payloads()
+        self.assertEqual((payload["title"], payload["body"]), ("New appointment", f"Pat, Full Detail, {self.when(job.scheduled_start).rsplit(',', 1)[0]}"))
+        SchedulingSettings.objects.filter(pk=1).update(default_staff=self.owner)
+        self.client.post(reverse("appointment-new", args=[self.customer.pk]), self.booking_data(open_day(15)))
+        self.assertEqual(self.helper_payloads(), [])
+        self.assertEqual(self.logged(self.owner_user)[-1], ("New appointment", "not_sent", "You booked it yourself"))
+
+    def test_assigning_someone_tells_them(self):
+        job = self.job(days=14, crew=[self.owner])
+        self.client.post(reverse("appointment-staff", args=[job.pk]), {"staff": [self.owner.pk, self.helper.pk]})
+        [payload] = self.helper_payloads()
+        self.assertEqual(payload["title"], "Assigned to you")
+        # Saving the same crew again tells nobody.
+        self.client.post(reverse("appointment-staff", args=[job.pk]), {"staff": [self.owner.pk, self.helper.pk]})
+        self.assertEqual(self.helper_payloads(), [])
+
+    def test_a_move_shows_the_old_time_then_the_new(self):
+        job = self.job(days=14, crew=[self.owner, self.helper])
+        old = job.scheduled_start
+        later = open_day(15)
+        self.client.post(reverse("appointment-edit", args=[job.pk]), self.booking_data(later, time="08:30", crew_size="1"))
+        job.refresh_from_db()
+        self.assertNotEqual(job.scheduled_start, old)
+        [payload] = self.helper_payloads()
+        self.assertEqual(payload["title"], "Appointment changed")
+        self.assertEqual(payload["body"].split("\n")[1], f"{self.when(old)} \u2192 {self.when(job.scheduled_start)}")
+        self.assertEqual(self.logged(self.owner_user)[-1], ("Appointment changed", "not_sent", "You made the change yourself"))
+
+    def test_a_service_change_shows_the_old_service_then_the_new(self):
+        exterior = Service.objects.get(name="Exterior Only")
+        self.helper.authorizations.create(service=exterior)
+        job = self.job(days=14, crew=[self.helper])
+        start = timezone.localtime(job.scheduled_start)
+        self.client.post(reverse("appointment-edit", args=[job.pk]), self.booking_data(
+            start.date(), service=exterior.pk, condition_level="", crew_size="1", reason="Customer asked"))
+        [payload] = self.helper_payloads()
+        self.assertEqual(payload["body"].split("\n")[1:], ["Full Detail \u2192 Exterior Only"])
+
+    def test_a_cancellation_is_a_change(self):
+        job = self.job(days=14, crew=[self.helper])
+        self.client.post(reverse("appointment-cancel", args=[job.pk]), {"cancel": "customer"})
+        [payload] = self.helper_payloads()
+        self.assertEqual(payload["title"], "Appointment canceled")
+        self.assertEqual(payload["body"].split("\n")[1], "Booked \u2192 Canceled")
+
+    def test_a_change_to_anything_else_tells_nobody(self):
+        job = self.job(days=14, crew=[self.helper])
+        start = timezone.localtime(job.scheduled_start)
+        self.client.post(reverse("appointment-edit", args=[job.pk]), self.booking_data(start.date(), crew_size="1", notes="Dog in the yard"))
+        job.refresh_from_db()
+        self.assertEqual(job.notes, "Dog in the yard")
+        self.assertEqual(self.helper_payloads(), [])
+
+    def test_the_appointment_changes_setting(self):
+        Preference.objects.create(user=self.helper_user, changes=False)
+        job = self.job(days=14, crew=[self.helper])
+        self.client.post(reverse("appointment-cancel", args=[job.pk]), {"cancel": "business"})
+        self.assertEqual(self.helper_payloads(), [])
+        self.assertEqual(self.logged(self.helper_user)[-1], ("Appointment canceled", "not_sent", "Appointment changes is off"))
 
 
 class LockScreenTests(PushTestCase):
@@ -347,11 +460,13 @@ class LockScreenTests(PushTestCase):
         self.device(self.owner_user)
         customer = Customer.objects.create(first_name="Alexandra", last_name="Lastname", mobile="4235550188", email="made-up@example.com")
         Address.objects.create(customer=customer, line1="12345 Long Example Mountain Road", city="Calhoun", state="TN", zip_code="37309")
-        job = self.website_booking(customer)
-        self.reply("Please use the side gate code 4417, my number is 423-555-0177", customer=customer)
-        self.collect()
+        job = self.job(customer, crew=[self.owner])
+        notify.appointment_booked(job, now=self.now)
+        Preference.objects.create(user=self.owner_user, texts=True)
+        notify.text_received(self.reply("Please use the side gate code 4417, my number is 423-555-0177", customer=customer), now=self.now)
         self.deliver(self.after_window())
         [(_, payload, headers)] = self.received()
+        self.assertEqual(payload["title"], "1 new appointment, 1 new text")
         text = json.dumps(payload)
         self.assertIn("Alexandra", text)
         self.assertIn("Full Detail", text)
@@ -364,12 +479,13 @@ class LockScreenTests(PushTestCase):
 
     def test_an_unknown_number_shows_no_number(self):
         self.device(self.owner_user)
-        Message.objects.create(kind=Message.Kind.REPLY, direction=Message.Direction.INBOUND, phone="4235550166",
-                               body="Who is this?", status=Message.Status.RECEIVED)
-        self.collect()
+        Preference.objects.create(user=self.owner_user, texts=True)
+        message = Message.objects.create(kind=Message.Kind.REPLY, direction=Message.Direction.INBOUND, phone="4235550166",
+                                         body="Who is this?", status=Message.Status.RECEIVED)
+        notify.text_received(message, now=self.now)
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual((payload["title"], payload["body"]), ("Customer replied", ""))
+        self.assertEqual((payload["title"], payload["body"]), ("New text message", "A number not on record"))
         self.assertNotIn("0166", json.dumps(payload))
 
 
@@ -443,18 +559,38 @@ class DigestTests(PushTestCase):
         # Once a day.
         self.assertEqual(notify.digest(self.seven + datetime.timedelta(hours=1)), 0)
 
-    def test_a_missed_summary_still_goes_until_noon_but_not_after(self):
+    def test_each_person_at_their_own_time(self):
+        self.device(self.helper_user, "helper")
+        Preference.objects.create(user=self.helper_user, digest_time=datetime.time(5, 30))
+        self.job(self.day, 9)
+        self.assertEqual(notify.digest(local(self.day, 5, 29)), 0)
+        self.assertEqual(notify.digest(local(self.day, 5, 30)), 1, "the helper's, at 5:30")
+        self.assertEqual(notify.digest(local(self.day, 6, 59)), 0)
+        self.assertEqual(notify.digest(self.seven), 1, "the owner's, at 7:00")
+
+    def test_a_day_without_jobs_still_has_one(self):
+        self.assertEqual(notify.digest(self.seven), 1)
+        self.deliver(self.seven)
+        [payload] = self.payloads()
+        self.assertEqual((payload["title"], payload["body"]), ("No jobs today", ""))
+
+    def test_test_jobs_are_in_it_marked_test(self):
+        job = self.job(self.day, 9)
+        Appointment.objects.filter(pk=job.pk).update(is_test=True)
+        notify.digest(self.seven)
+        self.deliver(self.seven)
+        self.assertEqual(self.payloads()[0]["body"], "Pat, Full Detail (test)")
+
+    def test_a_missed_digest_still_goes_until_noon_but_not_after(self):
         self.job(self.day, 13)
         self.assertEqual(notify.digest(local(self.day, 12, 1)), 0)
         self.assertEqual(notify.digest(local(self.day, 11, 59)), 1)
-
-    def test_nothing_to_say_sends_nothing(self):
-        self.assertEqual(notify.digest(self.seven), 0)
 
     def test_turned_off(self):
         self.job(self.day, 9)
         Preference.objects.create(user=self.owner_user, digest=False)
         self.assertEqual(notify.digest(self.seven), 0)
+        self.assertEqual(self.logged(self.owner_user), [("Today: 1 job", "not_sent", "Morning digest is off")])
 
 
 class ScreenTests(PushTestCase):
@@ -508,10 +644,55 @@ class ScreenTests(PushTestCase):
         self.assertEqual((payload["title"], payload["url"]), ("Test notification", reverse("notifications")))
 
     def test_preferences_are_per_person(self):
-        self.client.post(reverse("notifications"), {"bookings": "on", "digest": "on"})
+        self.client.post(reverse("notifications"), {"bookings": "on", "digest": "on", "digest_time": "05:30:00", "texts": "on"})
         preference = Preference.objects.get(user=self.owner_user)
-        self.assertEqual((preference.job_alerts, preference.bookings, preference.needs_you, preference.digest), (False, True, False, True))
+        self.assertEqual(
+            (preference.bookings, preference.changes, preference.needs_you, preference.digest, preference.job_alerts, preference.texts),
+            (True, False, False, True, False, True))
+        self.assertEqual(preference.digest_time, datetime.time(5, 30))
         self.assertFalse(Preference.objects.filter(user=self.helper_user).exists())
+
+    def test_the_settings_in_order_with_their_defaults(self):
+        page = self.client.get(reverse("notifications")).content.decode()
+        headings = ["New appointments", "Appointment changes", "New action items", "Morning digest at", "Today&#x27;s job alerts", "SMS text notifications"]
+        self.assertEqual(sorted(headings, key=page.index), headings)
+        self.assertNotIn("(optional)", page)
+        for name in ("bookings", "changes", "needs_you", "digest", "job_alerts"):
+            self.assertRegex(page, f'name="{name}"[^>]*checked', name)
+        self.assertNotRegex(page, 'name="texts"[^>]*checked')
+        self.assertIn('<option value="07:00:00" selected>7:00</option>', page)
+        self.assertIn('<option value="01:00:00">1:00</option>', page)
+        self.assertIn('<option value="10:00:00">10:00</option>', page)
+        self.assertNotIn("10:30", page)
+        self.assertNotIn(" AM<", page)
+        self.assertIn("Includes service changes, date/time changes and cancellations.", page)
+
+    def test_the_digest_time_is_grayed_out_while_the_digest_is_off_and_kept(self):
+        Preference.objects.create(user=self.owner_user, digest=False, digest_time=datetime.time(6, 0))
+        page = self.client.get(reverse("notifications")).content.decode()
+        self.assertRegex(page, r'<select name="digest_time"[^>]*disabled')
+        self.client.post(reverse("notifications"), {"bookings": "on"})
+        self.assertEqual(Preference.objects.get(user=self.owner_user).digest_time, datetime.time(6, 0))
+
+    def test_the_last_pushes_and_the_ones_not_sent_are_listed(self):
+        self.device(self.owner_user)
+        notify.queue_test(self.owner_user, self.now)
+        self.deliver()
+        Preference.objects.create(user=self.owner_user, needs_you=False)
+        self.stop()
+        self.collect()
+        notify.appointment_booked(self.job(), now=self.now)
+        page = self.client.get(reverse("notifications"))
+        self.assertContains(page, "Your last notifications")
+        self.assertContains(page, "Test notification")
+        self.assertContains(page, "sent to 1 device")
+        self.assertContains(page, "Customer replied STOP")
+        self.assertContains(page, "New action items is off")
+        self.assertContains(page, "Nobody is assigned to the job and there is no default staff member")
+        # Only this person's.
+        self.client.force_login(self.helper_user)
+        page = self.client.get(reverse("notifications"))
+        self.assertNotContains(page, "Test notification")
 
     def test_the_screen_shows_the_workers_key_check(self):
         url = reverse("notifications")
@@ -534,8 +715,8 @@ class ActionTests(PushTestCase):
 
     def test_actions_go_with_the_push(self):
         self.device(self.owner_user)
-        notify.queue(Pending.Category.TEST, self.now, title="Call to confirm", body="Pat", url="/appointments/1/",
-                     actions=[notify.Action("confirm", "Mark confirmed", "/appointments/1/#confirm")], users=[self.owner_user])
+        notify.send(Pending.Category.TEST, title="Call to confirm", body="Pat", url="/appointments/1/", now=self.now,
+                    actions=[notify.Action("confirm", "Mark confirmed", "/appointments/1/#confirm")], users=[self.owner_user])
         self.deliver()
         [payload] = self.payloads()
         self.assertEqual(payload["actions"], [{"action": "confirm", "title": "Mark confirmed", "url": "/appointments/1/#confirm", "post": False}])
@@ -549,6 +730,8 @@ class ActionTests(PushTestCase):
 class WorkerTests(PushTestCase):
     def test_the_worker_checks_its_keys_and_sends(self):
         self.device(self.owner_user)
+        # Only the test push: the morning digest may be due when the tests run.
+        Preference.objects.create(user=self.owner_user, digest=False)
         notify.queue_test(self.owner_user, timezone.now())
         with mock.patch("messaging.quo.transport", return_value=(200, {"data": []})):
             call_command("calendar_worker", "--once", stdout=mock.MagicMock())
