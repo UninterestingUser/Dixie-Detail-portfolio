@@ -11,7 +11,7 @@
   <h2 id="contact">Contact</h2>
   <dl class="details">
     <dt>Mobile</dt>
-    <dd>{% if customer.mobile %}<a href="tel:+1{{ customer.mobile }}">{{ customer.mobile|phone }}</a> · <a href="sms:+1{{ customer.mobile }}">Text</a>{% else %}<span class="muted">No phone number</span>{% endif %}</dd>
+    <dd>{% if customer.mobile %}<a href="{% call_url customer.mobile %}">{{ customer.mobile|phone }}</a> · <a href="{% text_url customer.mobile %}">Text</a>{% else %}<span class="muted">No phone number</span>{% endif %}</dd>
     <dt>Email</dt>
     <dd>{% if customer.email %}<a href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}<span class="muted">None</span>{% endif %}</dd>
     {% if customer.source %}<dt>Came from</dt><dd>{{ customer.source }}</dd>{% endif %}
@@ -59,7 +59,7 @@
       {% for contact in second_contacts %}
         <li class="card">
           <strong>{{ contact.name }}</strong>{% if contact.relationship %} <span class="muted">· {{ contact.relationship }}</span>{% endif %}
-          <span class="sub"><a href="tel:+1{{ contact.phone }}">{{ contact.phone|phone }}</a></span>
+          <span class="sub"><a href="{% call_url contact.phone %}">{{ contact.phone|phone }}</a></span>
           {% if contact.notes %}<span class="sub">{{ contact.notes }}</span>{% endif %}
         </li>
       {% endfor %}

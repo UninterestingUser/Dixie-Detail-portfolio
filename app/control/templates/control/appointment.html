@@ -18,7 +18,7 @@
 {% endif %}
 
 <dl class="details">
-  <dt>Customer</dt><dd><a href="{% url 'customer' appointment.customer.pk %}">{{ appointment.customer }}</a>{% if appointment.customer.mobile %} · <a href="tel:+1{{ appointment.customer.mobile }}">{{ appointment.customer.mobile|phone }}</a>{% endif %}</dd>
+  <dt>Customer</dt><dd><a href="{% url 'customer' appointment.customer.pk %}">{{ appointment.customer }}</a>{% if appointment.customer.mobile %} · <a href="{% call_url appointment.customer.mobile %}">{{ appointment.customer.mobile|phone }}</a>{% endif %}</dd>
   <dt>Vehicle</dt><dd>{{ appointment.vehicle|default:"None recorded" }}</dd>
   <dt>Address</dt><dd>{{ appointment.service_address|default:"None recorded" }}{% if area and not area.in_area %} <span class="badge">{{ area.reason }}</span>{% endif %}</dd>
   {% if appointment.drive_minutes is not None %}<dt>Drive from {{ appointment.drive_from|default:"home base" }}</dt><dd>{{ appointment.drive_minutes|duration }}{% if appointment.drive_estimated %} <span class="badge">Estimated</span>{% endif %}{% if appointment.drive_checked_at %} <span class="muted">· measured {{ appointment.drive_checked_at|date:"M j, g:i A" }}</span>{% endif %}{% if appointment.drive_note %}<br><span class="warn">{{ appointment.drive_note }}</span>{% endif %}</dd>{% endif %}

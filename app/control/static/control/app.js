@@ -251,3 +251,22 @@ document.addEventListener("change", (event) => {
   const target = document.getElementById(box.dataset.enables);
   if (target) target.disabled = !box.checked;
 });
+
+// The /phone/ page (decision 0149): a call or text button on an Android
+// phone without Quo lands here with the plain tel: or sms: link after the
+// "#". Only a link of that shape is opened; the button stays in case the
+// browser wants a tap.
+document.addEventListener("DOMContentLoaded", () => {
+  const button = document.querySelector("[data-phone-fallback]");
+  if (!button) return;
+  let target = "";
+  try { target = decodeURIComponent(location.hash.slice(1)); } catch (error) { target = ""; }
+  if (!/^(tel:\+1\d{10}|sms:\+1\d{10}(\?&body=[^#]*)?)$/.test(target)) {
+    document.querySelector("[data-phone-missing]").hidden = false;
+    return;
+  }
+  button.href = target;
+  button.textContent = target.startsWith("tel:") ? "Call " + target.slice(4) : "Text " + target.slice(4).split("?")[0];
+  button.hidden = false;
+  location.replace(target);
+});

@@ -9,7 +9,6 @@ ever returns one."""
 import datetime
 from decimal import Decimal
 from functools import lru_cache
-from urllib.parse import quote as url_quote
 
 import yaml
 from django.conf import settings
@@ -85,14 +84,15 @@ def tax_preview(address):
 
 
 def contact_links(customer, body=""):
-    """Call and text links for the customer's mobile number. The text link is
-    offered only with appointment-text consent on record (text-messages.md)."""
+    """What the call and text buttons need for the customer's mobile number:
+    the number, how it shows, the text to start with, and whether to offer
+    a text, which needs appointment-text consent on record
+    (text-messages.md). _contact.html makes the links for the browser
+    showing them (control.phone_links, decision 0149)."""
     if not customer.mobile:
         return None
-    links = {"call": f"tel:+1{customer.mobile}", "number": customer.mobile_display, "text": None}
-    if customer.has_consent(Consent.Kind.APPOINTMENT):
-        links["text"] = f"sms:+1{customer.mobile}" + (f"?&body={url_quote(body)}" if body else "")
-    return links
+    return {"phone": customer.mobile, "number": customer.mobile_display, "body": body,
+            "can_text": customer.has_consent(Consent.Kind.APPOINTMENT)}
 
 
 def book_form_for(start, form_class=BookTimeForm, data=None):

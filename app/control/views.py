@@ -185,6 +185,14 @@ def service_worker(request):
     return render(request, "control/sw.js", content_type="text/javascript")
 
 
+@require_safe
+def phone_fallback(request):
+    """Where a call or text button goes on an Android phone without Quo
+    (control.phone_links, decision 0149): it opens the plain tel: or sms:
+    link after the "#", which the server never sees."""
+    return render(request, "control/phone.html")
+
+
 @login_not_required
 @require_safe
 def offline(request):

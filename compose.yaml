@@ -110,6 +110,8 @@ services:
       TEXTS_QUIET_START: ${TEXTS_QUIET_START:-}
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
+      # Quo's Android app, which the call and text buttons open (decision 0149).
+      QUO_ANDROID_PACKAGE: ${QUO_ANDROID_PACKAGE:-}
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
       # Push notifications (decision 0140): the public key only, for the
       # browsers that turn them on. The worker sends them.

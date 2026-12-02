@@ -152,4 +152,5 @@ urlpatterns = [
     path("manifest.webmanifest", views.manifest, name="manifest"),
     path("sw.js", views.service_worker, name="service-worker"),
     path("offline/", views.offline, name="offline"),
+    path("phone/", views.phone_fallback, name="phone-fallback"),
 ]
