@@ -241,7 +241,7 @@ def unmatched(request):
     rows = [{"charge": charge, "suggestions": payments.suggestions(charge)}
             for charge in payments.open_charges().order_by("-paid_at")[:100]]
     return render(request, "control/unmatched_payments.html", {"rows": rows, "payments_live": settings.PAYMENTS_LIVE,
-                                                               "needs_you_after": payments.UNMATCHED_FOR})
+                                                               "alert_after": payments.UNMATCHED_FOR})
 
 
 @require_POST

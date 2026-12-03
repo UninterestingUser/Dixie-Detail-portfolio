@@ -12,7 +12,7 @@ What is recorded is only times, yes or no, and a short reason: Quo's HTTP
 status and title, or the signature check's own words. Never a secret, part
 of one, a phone number or a text's words.
 
-Readings: the Texts screen shows them, and a stale one goes on "needs you":
+Readings: the Texts screen shows them, and a stale one goes on Alerts:
 sending not checked for STALE (the worker has stopped), a key Quo refuses or
 can't be reached with, or a text sent STALE ago with no verified webhook
 delivery since.
@@ -154,7 +154,7 @@ class Problem:
 
 
 def problems(now=None):
-    """[Problem] for "needs you": sending stale or refused while there is a
+    """[Problem] for Alerts: sending stale or refused while there is a
     key, and the webhook overdue. Before the key exists the Texts screen says
     so, and nothing is listed: setting up isn't something gone wrong."""
     now = now or timezone.now()

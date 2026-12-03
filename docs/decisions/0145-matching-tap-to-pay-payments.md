@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-11-27
 supersedes: []
 superseded_by: []
-related: [app/billing/payments.py, app/billing/webhooks.py, app/control/payment_views.py, app/control/needs_you.py, app/notifications/notify.py, docs/reference/payments.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0140-push-notifications-in-the-control-app.md]
+related: [app/billing/payments.py, app/billing/webhooks.py, app/control/payment_views.py, app/control/action_items.py, app/notifications/notify.py, docs/reference/payments.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0140-push-notifications-in-the-control-app.md]
 ---
 
 # 0145: Matching Tap to Pay payments, and payments before the launch

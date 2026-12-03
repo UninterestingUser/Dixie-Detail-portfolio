@@ -69,9 +69,9 @@ class TabTests(JobsTestCase):
             self.assertContains(price, f'href="{reverse(name)}"')
         self.assertContains(price, f'action="{reverse("catalog")}"')
         alerts = self.client.get(reverse("alerts"))
-        for name in ("requests", "match-reviews", "unpaid-jobs", "unmatched-payments"):
+        for name in ("requests", "customer-matches", "unpaid-jobs", "unmatched-payments"):
             self.assertContains(alerts, f'href="{reverse(name)}"')
-        self.assertContains(alerts, "Nothing needs you right now.")
+        self.assertContains(alerts, "All clear.")
 
 
 class OldAddressTests(JobsTestCase):
@@ -133,9 +133,11 @@ class BadgeTests(JobsTestCase):
         self.client.logout()
         self.assertEqual(self.client.get(reverse("alerts-count")).status_code, 302)
 
-    def test_the_needs_you_list_is_on_alerts_not_the_schedule(self):
+    def test_the_action_items_is_on_alerts_not_the_schedule(self):
         self.pending_rate()
-        self.assertContains(self.client.get(reverse("alerts")), "New sales tax rate: Sample City, TN")
+        page = self.client.get(reverse("alerts"))
+        self.assertContains(page, "<strong>New sales tax rate</strong>")
+        self.assertContains(self.client.get(page.context["alerts"]["groups"][-1]["items"][0].url), "Sample City")
         self.assertNotContains(self.client.get(reverse("schedule")), "New sales tax rate")
 
 

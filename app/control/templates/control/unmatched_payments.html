@@ -4,8 +4,8 @@
 {% block content %}
 {# Stripe payments not on a job yet (decision 0145), with suggested jobs. Nothing is matched without a tap. #}
 <h1>Unmatched Stripe payments</h1>
-{% if not payments_live %}<p class="notice">Before the launch (PAYMENTS_LIVE is off): these are listed only. None goes on "needs you" or sends a push, and none is matched or suggested to an imported job. Set aside one taken for a job booked through Setmore.</p>
-{% else %}<p class="help">One still here after 24 hours goes on "needs you".</p>{% endif %}
+{% if not payments_live %}<p class="notice">Before the launch (PAYMENTS_LIVE is off): these are listed only. None goes on Alerts or sends a push, and none is matched or suggested to an imported job. Set aside one taken for a job booked through Setmore.</p>
+{% else %}<p class="help">One still here after 24 hours goes on Alerts.</p>{% endif %}
 {% if rows %}
 <ul class="list">
   {% for row in rows %}{% with charge=row.charge %}

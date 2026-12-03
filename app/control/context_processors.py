@@ -26,13 +26,13 @@ def brand(request):
 def tab_bar(request):
     """The tabs, the one this screen belongs to, and the Alerts badge's
     count, worked out only when a page's tab bar shows it."""
-    from . import needs_you
+    from . import action_items
     from .tabs import TABS, tab_for
 
     match = getattr(request, "resolver_match", None)
     user = getattr(request, "user", None)
 
     def alerts_count():
-        return needs_you.count(user) if user is not None and user.is_authenticated else 0
+        return action_items.count(user) if user is not None and user.is_authenticated else 0
 
     return {"tabs": TABS, "current_tab": tab_for(match.url_name if match else None), "alerts_count": alerts_count}

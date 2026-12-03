@@ -1,6 +1,6 @@
 ---
 title: Handling website bookings
-summary: How to work through the "needs you" list on the Alerts tab - calls to confirm new customers, differences from the record, requests, calendar problems and tax rates - and try it with test records.
+summary: How to work through the Alerts tab - jobs to confirm, requests, customer texts, customer matches, payments and system problems - and try it with test records.
 audience: [owner, staff]
 visibility: internal
 status: current
@@ -11,9 +11,9 @@ related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/dec
 
 # Handling website bookings
 
-Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on the **Alerts** tab, under **Needs you**, newest first, with a count; while anything is there, the tab shows a small red count ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). Tap an item to open the screen that handles it. One job has at most one item: when several things need you on it, the item ends "Also: …" with the others.
+Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on the **Alerts** tab, each one an action item, in groups: **Confirm**, **Requests**, **Messages**, **Customer matches**, **Payments** and **System**, the most urgent first, each with its count ([decision 0156](../decisions/0156-the-alerts-tab.md)). While anything is open, the tab shows a small red count; with nothing open it says "All clear." Each item is one row, with what it is, the customer's first name and when, and one button for the usual action: **Call**, **Price it**, **Review**, **Match** or **Done**. Tap the row itself for the full detail. An item goes away by itself once it's handled, wherever you handle it. One job has at most one item: when several things need a decision on it, its row says what else ("also time off over a booked job").
 
-## A new booking is not a "needs you" item
+## A new booking is not an action item
 
 A new website booking needs no decision, so it isn't listed, and neither is assigning staff. A push notification announces it to whoever is assigned to it, "New appointment" or "New appointment, unconfirmed", if they have turned notifications on ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)); the Jobs calendar event on your phone is a notice too. The exception is a new customer who didn't agree to texts: that booking needs a call (below).
 
@@ -21,8 +21,8 @@ A new website booking needs no decision, so it isn't listed, and neither is assi
 
 A booking from someone who has never had a completed job holds its time but isn't confirmed yet ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)). It is yellow in every schedule view, on its page and on the Jobs calendar, with the reason:
 
-- **Waiting for a text reply.** The customer ticked the text box, so they were texted to reply YES, and a YES confirms the job by itself and sends them the booking confirmation. If the text can't be sent or delivered, which is always the case while texts are off or in test mode, the job moves to **Call to confirm** at once. Any other reply shows under **Needs you** as **Customer replied**: answer it in the Quo app, then tap **Done**. If the job is still unconfirmed the evening before, the reminder asks again ("Reply YES to confirm."), and a YES confirms it the same way.
-- **Call to confirm.** They didn't tick the box. The booking is under **Needs you** at once as **Call to confirm**, with **Call** (and **Text**, only if they agreed to texts some other time).
+- **Waiting for a text reply.** The customer ticked the text box, so they were texted to reply YES, and a YES confirms the job by itself and sends them the booking confirmation. If the text can't be sent or delivered, which is always the case while texts are off or in test mode, the job moves to **Call to confirm** at once. Any other reply shows on **Alerts**, under **Messages**, as **Customer replied** (with **SMS text notifications** on): tap it to read it, answer it in the Quo app, then tap **Done**. Within 48 hours of the job, a job still waiting for its reply shows under **Confirm** as **Unconfirmed**, with **Call**. If the job is still unconfirmed the evening before, the reminder asks again ("Reply YES to confirm."), and a YES confirms it the same way.
+- **Call to confirm.** They didn't tick the box. The booking is on **Alerts**, under **Confirm**, at once as **Call to confirm**, with **Call**. Tap the row to open the job, which also has **Text** (only if they agreed to texts some other time) and **Mark confirmed**.
 
 Call, confirm the day, then tap **Mark confirmed**, with a note if it helps, such as "Confirmed by phone". It turns the normal color everywhere, the Jobs calendar included. Only a manager can mark a job confirmed. If they don't want it after all, cancel it as usual ([booking-a-job.md](booking-a-job.md)).
 
@@ -30,9 +30,9 @@ The banner at the top of the Schedule screen lists unconfirmed jobs that start w
 
 **The caps.** One new number can hold one unconfirmed booking, and five new customers can be waiting at once. Past either, the website doesn't book: it takes the booking as a request, which arrives as a **Booking request** (below), and tells the customer you'll confirm by text or call. A booking for a number that already has a job that day gets the same answer. The website never tells the customer which reason it was; the request's screen tells you.
 
-## Check the booking: differences from the record
+## Customer matches: differences from the record
 
-A returning customer's booking goes on their record even when the name, address or vehicle differs. **Check the booking** opens the differences, the booked version beside the record's. The job keeps the address and vehicle as booked whatever you choose, so its price, tax and drive time never change. For each difference, tap one:
+A returning customer's booking goes on their record even when the name, address or vehicle differs. It shows on **Alerts**, under **Customer matches**; **Review** opens the differences, the booked version beside the record's. The job keeps the address and vehicle as booked whatever you choose, so its price, tax and drive time never change. For each difference, tap one:
 
 - **Update the record.** The new name replaces the old one. A new address becomes the customer's address, and the old one is marked inactive. A new vehicle replaces the vehicle you pick, which is marked as no longer theirs.
 - **Keep the record.** Nothing on the record changes; the booked address or vehicle stays on this job only.
@@ -41,7 +41,7 @@ A returning customer's booking goes on their record even when the name, address 
 
 **Which vehicle?** means the customer has two vehicles with the same make, model and year, and the color they typed didn't pick one. Pick the vehicle it was. **It was this vehicle; record the color** also saves the color they gave on that vehicle, so it picks itself next time. If it was really a third vehicle, tap **Add it as another vehicle**.
 
-Every choice is logged with your name and the time. **Alerts → Review queue** lists every booking with a difference still open.
+Every choice is logged with your name and the time. **Alerts → Customer matches**, under **Lists**, lists every booking with a difference still open. It was the review queue; its old address still opens it.
 
 ## Quote requests
 
@@ -52,7 +52,7 @@ A quote request is a job the website can't price: a full-size van, or a Full Det
 3. **Book it** when the customer picks a day: enter the date and arrival time. The time is checked against the scheduling rules like any booking; see [booking-a-job.md](booking-a-job.md#book-off-hours) for booking off hours. The job shows the description and photos, so whoever does it sees them.
 4. Or **Decline it** with a reason, and tell the customer yourself. Photos are deleted 90 days after the request is declined, or its job is done or canceled.
 
-If you booked the job by mistake, remove it with **Cancel job → Created by mistake**: the request comes back to **Needs you**, marked "priced, not booked", with its price, description and photos, ready to book again. Canceling the job (customer or Dixie Detail) closes the request.
+If you booked the job by mistake, remove it with **Cancel job → Created by mistake**: the request comes back to **Alerts**, marked "priced, not booked", with its price, description and photos, ready to book again. Canceling the job (customer or Dixie Detail) closes the request.
 
 ## Offline requests
 

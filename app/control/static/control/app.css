@@ -357,10 +357,25 @@ dl.facts { grid-template-columns: max-content 1fr; }
 dl.facts dt { font-weight: 600; }
 dl.facts dd { margin: 0; }
 
-/* The "needs you" list and the review queue (control-app.md). */
-.needs-you { margin: 0 0 16px; }
-.needs-you h2 { display: flex; align-items: center; gap: 8px; }
-.needs-you form { margin-top: 8px; }
+/* Alerts (decision 0156): groups with a count, collapsed when empty; each
+   item one row, its detail on the left and its one main button on the right. */
+.alert-group { margin: 0 0 12px; }
+.alert-group > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
+.alert-group > summary::-webkit-details-marker { display: none; }
+.alert-group > summary::after { content: ""; width: 8px; height: 8px; margin-left: auto; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.alert-group[open] > summary::after { transform: rotate(-135deg); }
+.alert-group > summary h2 { margin: 0; }
+.alert-group > summary .badge { margin: 0; }
+.badge.alert-count { background: var(--red); border-color: var(--red); color: var(--white); }
+.alert-group:not([open]) > summary h2 { color: var(--muted); }
+.alert-row { display: flex; align-items: stretch; gap: 8px; }
+.alert-row .alert-detail { flex: 1; min-width: 0; }
+.alert-row .alert-detail strong, .alert-row .alert-detail .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alert-row .alert-detail strong { display: block; }
+.alert-row form { display: flex; margin: 0; }
+.alert-row .alert-button { flex: none; align-self: center; min-width: 88px; min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; }
+.all-clear { font-size: 1.15rem; }
+.text-body { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-flag { display: grid; gap: 10px; margin-bottom: 14px; }
 .review-flag h2 { margin: 0; }
 .side-by-side { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

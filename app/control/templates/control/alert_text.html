@@ -1,0 +1,25 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% url 'alerts' as back %}{% include "control/_head.html" with title=title back=back back_label="Alerts" %}
+{% if customer.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
+<dl class="details">
+  <dt>From</dt><dd>{% if customer %}<a href="{% url 'customer' customer.pk %}">{{ who }}</a>{% else %}{{ who }}{% endif %}</dd>
+  <dt>Received</dt><dd>{{ message.created_at|short_when }}</dd>
+  {% if customer %}<dt>Next job</dt><dd>{% if next_job %}<a href="{% url 'appointment' next_job.pk %}">{{ next_job.scheduled_start|short_when }}</a>{% else %}None booked{% endif %}</dd>{% endif %}
+</dl>
+<blockquote class="card text-body">{{ message.body }}</blockquote>
+{% if detail %}<p class="help">{{ detail }}</p>{% endif %}
+{% include "control/_contact.html" %}
+{% if message.quo_link %}<p><a class="button" href="{{ message.quo_link }}" target="_blank" rel="noopener">Open in Quo</a></p>{% endif %}
+{% if message.handled_at %}
+<p class="sub">Done {{ message.handled_at|short_when }}{% if message.handled_by %} by {{ message.handled_by }}{% endif %}.</p>
+{% else %}
+<form method="post" action="{% url 'message-handled' message.pk %}" class="actions">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{% url 'alerts' %}">
+  <button type="submit" class="primary">Done</button>
+</form>
+{% endif %}
+{% endblock %}

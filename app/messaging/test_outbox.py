@@ -404,34 +404,34 @@ class StillWantedAndDuplicateTests(OutboxTestCase):
 @LIVE
 class ConfirmationRequestTests(OutboxTestCase):
     """A confirmation request that can't reach the customer puts the job on
-    "needs you" at once, to call (finding H1)."""
+    Alerts at once, to call (finding H1)."""
 
     def setUp(self):
         super().setUp()
         Appointment.objects.filter(pk=self.job.pk).update(**confirmation.unconfirmed_fields(True))
         self.job.refresh_from_db()
 
-    def needs_you(self):
+    def alerts_page(self):
         return self.client.get(reverse("alerts"))
 
-    def test_waiting_for_a_reply_is_not_on_needs_you(self):
+    def test_waiting_for_a_reply_is_not_on_alerts(self):
         self.consent()
         self.queue(Message.Kind.CONFIRMATION_REQUEST)
         self.run_worker()
-        self.assertNotContains(self.needs_you(), "Call to confirm")
+        self.assertNotContains(self.alerts_page(), "Call to confirm")
 
-    def test_a_refused_request_puts_the_job_on_needs_you(self):
+    def test_a_refused_request_puts_the_job_on_alerts(self):
         self.consent()
         self.queue(Message.Kind.CONFIRMATION_REQUEST)
         self.fake.answer(400, {"title": "Invalid to"})
         self.run_worker()
         self.job.refresh_from_db()
         self.assertEqual(self.job.unconfirmed_reason, Appointment.UnconfirmedReason.CALL)
-        page = self.needs_you()
-        self.assertContains(page, "Call to confirm: Pat Example")
+        page = self.alerts_page()
+        self.assertContains(page, "<strong>Call to confirm</strong>")
         self.assertContains(page, "the confirmation text couldn&#x27;t be sent or delivered")
 
-    def test_a_request_test_mode_holds_back_goes_on_needs_you(self):
+    def test_a_request_test_mode_holds_back_goes_on_alerts(self):
         self.consent()
         self.queue(Message.Kind.CONFIRMATION_REQUEST)
         with override_settings(TEXTS_MODE="test"):
@@ -467,13 +467,13 @@ class ResendAndStuckTests(OutboxTestCase):
         with self.assertRaises(ValueError):
             outbox.resend(self.fresh(message))
 
-    def test_a_text_queued_more_than_30_minutes_goes_on_needs_you(self):
+    def test_a_text_queued_more_than_30_minutes_goes_on_alerts(self):
         self.consent()
         message = self.queue()
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=29)):
             self.assertNotContains(self.client.get(reverse("alerts")), "Text not sent yet")
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=31)):
-            self.assertContains(self.client.get(reverse("alerts")), "Text not sent yet: Pat Example")
+            self.assertContains(self.client.get(reverse("alerts")), "<strong>Text not sent yet</strong>")
         Message.objects.filter(pk=message.pk).update(status=Message.Status.SENT)
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=31)):
             self.assertNotContains(self.client.get(reverse("alerts")), "Text not sent yet")

@@ -45,6 +45,7 @@ def pay(request, code):
         return page(request, 404, "Not found", "This payment link isn't one of ours. Check the link in your text.")
     job = link.appointment
     if request.GET.get("done"):
+        payments.returned_from_paying(link)
         return page(request, 200, "Thank you", "Your payment went through. A receipt is on its way.")
     if job.status == Appointment.Status.CANCELED:
         return page(request, 410, "This link is closed", f"Call or text {business_phone()} with any questions.")

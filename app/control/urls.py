@@ -19,6 +19,7 @@ urlpatterns = [
     path("price/", price_views.price, name="price"),
     path("alerts/", tab_views.alerts, name="alerts"),
     path("alerts/count/", tab_views.alerts_count, name="alerts-count"),
+    path("alerts/texts/<int:pk>/", text_views.alert_text, name="alert-text"),
     path("account/notifications/", notification_views.notifications, name="notifications"),
     path("account/notifications/subscribe/", notification_views.notification_subscribe, name="notification-subscribe"),
     path("account/notifications/unsubscribe/", notification_views.notification_unsubscribe, name="notification-unsubscribe"),
@@ -94,7 +95,9 @@ urlpatterns = [
     path("appointments/<int:pk>/confirm/", appointment_views.appointment_confirm, name="appointment-confirm"),
     path("calendar-flags/<int:pk>/", calendar_views.calendar_flag, name="calendar-flag"),
     # Website requests: quote requests with photos, offline requests and a
-    # second vehicle the same day; the review queue for quiet matching.
+    # second vehicle the same day; customer matches, the differences quiet
+    # matching found (the review queue before decision 0156, whose
+    # addresses redirect).
     path("requests/", request_views.requests, name="requests"),
     path("requests/quotes/<int:pk>/", request_views.quote_request, name="quote-request"),
     path("requests/quotes/<int:pk>/price/", request_views.quote_request_price, name="quote-request-price"),
@@ -107,9 +110,11 @@ urlpatterns = [
     path("requests/second-vehicle/<int:pk>/", request_views.second_vehicle_request, name="second-vehicle-request"),
     path("requests/second-vehicle/<int:pk>/book/", request_views.second_vehicle_book, name="second-vehicle-book"),
     path("requests/second-vehicle/<int:pk>/decline/", request_views.second_vehicle_decline, name="second-vehicle-decline"),
-    path("review/", review_views.match_reviews, name="match-reviews"),
-    path("review/<int:pk>/", review_views.match_review, name="match-review"),
-    path("review/flags/<int:pk>/", review_views.match_resolve, name="match-resolve"),
+    path("customer-matches/", review_views.match_reviews, name="customer-matches"),
+    path("customer-matches/<int:pk>/", review_views.match_review, name="customer-match"),
+    path("customer-matches/flags/<int:pk>/", review_views.match_resolve, name="customer-match-resolve"),
+    path("review/", RedirectView.as_view(pattern_name="customer-matches", query_string=True), name="customer-matches-old"),
+    path("review/<int:pk>/", RedirectView.as_view(pattern_name="customer-match"), name="customer-match-old"),
     path("appointments/<int:pk>/final-price/", appointment_views.appointment_final_price, name="appointment-final-price"),
     path("appointments/<int:pk>/staff/", appointment_views.appointment_staff, name="appointment-staff"),
     # Staff and the services they are authorized for.

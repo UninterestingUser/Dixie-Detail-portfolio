@@ -53,7 +53,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Promotion.** A named offer, such as Friends & Family, Multi-Vehicle or a seasonal offer, defined as a percentage off, a dollar amount off or a fixed price. It appears on a job as its own line.
 
-**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new "needs you" item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **Admin, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
+**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new action item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **Admin, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
 
 **Quote.** The server's record of a priced job before booking: its inputs, lines, totals, pricebook version, tax rate, service time and time on site. It never changes once issued. A booking refers to the quote, and its lines become the appointment's line snapshot. See [../reference/pricing.md](../reference/pricing.md).
 
@@ -147,13 +147,15 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Match flag.** A difference in name, address or vehicle between a booking and the customer it was quietly matched to, waiting for the owner to choose one of four actions. See [../reference/returning-customers.md](../reference/returning-customers.md).
 
-**Quiet matching.** Linking a website booking or request to an existing customer by mobile number, without showing the customer anything. A difference from the record raises a match flag for the review queue. See [../reference/returning-customers.md](../reference/returning-customers.md).
+**Quiet matching.** Linking a website booking or request to an existing customer by mobile number, without showing the customer anything. A difference from the record raises a match flag, listed under Customer matches. See [../reference/returning-customers.md](../reference/returning-customers.md).
 
-**Review queue (customers).** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. Under **Alerts → Review queue** in the control app. Not the same as the vehicle review queue.
+**Customer matches.** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. A group on **Alerts** and a list under **Alerts → Customer matches** in the control app (decision 0156). Called the review queue before; not the same as the vehicle review queue.
 
 **Second vehicle request.** The first kind of booking request: a returning customer's website booking on a day they already have a job. Since decision 0113 it is called a booking request, which also covers bookings past a confirmation cap.
 
-**Needs you.** The list on the control app's **Alerts** tab of only what needs the owner's decision, newest first, one item per job at most: review flags, requests waiting for a decision, Time Off over a booked job, a job the calendar sync keeps failing to push, and sales tax rates to approve (decision 0107). New bookings and staffing are not on it.
+**Alerts.** The control app tab listing only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Customer matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Departed notifications.
+
+**Action item.** One thing on **Alerts** that needs a decision, such as a job to call and confirm or a quote request to price. It clears itself once handled. The notification setting **New action items** announces each new one.
 
 **Second contact.** A second person with their own name and number on a customer's record, such as a spouse, who can book under that record.
 
@@ -191,7 +193,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Tap to Pay matching.** Confirming which job a Tap to Pay payment from Stripe's app was for: **Card by Tap to Pay** waits 2 hours for a payment of at least the balance and offers it; nothing is matched without a tap ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
 
-**Unmatched Stripe payment.** A Stripe payment not on a job yet, usually a Tap to Pay payment, listed with suggested jobs; after the launch, one still unmatched 24 hours later goes on "needs you".
+**Unmatched Stripe payment.** A Stripe payment not on a job yet, usually a Tap to Pay payment, listed with suggested jobs; after the launch, one still unmatched 24 hours later goes on **Alerts**.
 
 **Trade.** A job paid in goods instead of money, an owner-only payment method. The goods and their value are recorded; the value is the payment amount. Trades are left out of the GnuCash export and entered by hand.
 

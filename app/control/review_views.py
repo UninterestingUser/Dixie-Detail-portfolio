@@ -1,4 +1,5 @@
-"""The review queue for quiet matching (returning-customers.md): each
+"""Customer matches, the differences quiet matching found
+(returning-customers.md, decision 0156; the review queue before): each
 difference between a website booking and the customer record it matched,
 both versions side by side, with the four actions. Every choice is logged
 on the flag, with who and when (customers.matching.resolve)."""
@@ -57,4 +58,4 @@ def match_resolve(request, pk):
             messages.success(request, f"Moved the booking to a new customer, {result}.")
         else:
             messages.success(request, f"{flag.get_field_display()}: {flag.resolution_note}.")
-    return redirect("match-review", pk=flag.appointment_id)
+    return redirect("customer-match", pk=flag.appointment_id)

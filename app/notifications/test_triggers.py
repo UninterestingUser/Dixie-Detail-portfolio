@@ -95,7 +95,7 @@ class WebsiteBookingTests(TriggerTestCase):
         found = self.pushes()
         self.assertEqual(len(found["owner"]), 1, found["owner"])
         [owner] = found["owner"]
-        self.assertEqual(owner["title"], "1 new appointment, 1 needs you")
+        self.assertEqual(owner["title"], "1 new appointment, 1 action item")
         self.assertEqual([line.split(":")[0] for line in owner["body"].split("\n")],
                          ["New appointment, unconfirmed (test)", "Call to confirm (test)"])
         self.assertEqual([p["title"] for p in found["manager"]], ["Call to confirm (test)"])
@@ -128,7 +128,7 @@ class TextTests(TriggerTestCase):
         self.manager_client = TailnetClient()
         self.manager_client.force_login(self.manager)
 
-    def test_an_ordinary_text_with_the_setting_off_notifies_nobody_and_isnt_on_needs_you(self):
+    def test_an_ordinary_text_with_the_setting_off_notifies_nobody_and_isnt_on_alerts(self):
         message = self.text("Can you come at 9 instead?")
         self.assertEqual(message.kind, Message.Kind.REPLY)
         self.collect()
@@ -139,15 +139,17 @@ class TextTests(TriggerTestCase):
         # Still on the customer's record.
         self.assertTrue(Message.objects.filter(pk=message.pk, customer=self.job.customer).exists())
 
-    def test_with_the_setting_on_a_text_notifies_and_is_on_needs_you(self):
+    def test_with_the_setting_on_a_text_notifies_and_is_on_alerts(self):
         Preference.objects.create(user=self.manager, texts=True)
         self.text("Can you come at 9 instead?")
         self.collect()
         found = self.pushes()
         self.assertEqual([(p["title"], p["body"]) for p in found["manager"]], [("New text message", "Jordan")])
         self.assertEqual(found["owner"], [])
-        self.assertContains(self.manager_client.get(reverse("alerts")), "Customer replied: Jordan Sample")
-        self.assertNotContains(self.tailnet.get(reverse("alerts")), "Customer replied: Jordan Sample")
+        page = self.manager_client.get(reverse("alerts"))
+        self.assertContains(page, "<strong>Customer replied</strong>")
+        self.assertContains(page, "Jordan ·")
+        self.assertNotContains(self.tailnet.get(reverse("alerts")), "<strong>Customer replied</strong>")
 
     def test_stop_and_help_are_action_items_whatever_the_text_setting(self):
         self.text("HELP")
@@ -155,8 +157,8 @@ class TextTests(TriggerTestCase):
         found = self.pushes()
         self.assertEqual([p["title"] for p in found["owner"]], ["Customer replied HELP"])
         self.assertEqual([p["title"] for p in found["manager"]], ["Customer replied HELP"])
-        self.assertContains(self.tailnet.get(reverse("alerts")), "Customer replied HELP: Jordan Sample")
-        Preference.objects.create(user=self.manager, needs_you=False)
+        self.assertContains(self.tailnet.get(reverse("alerts")), "<strong>Customer replied HELP</strong>")
+        Preference.objects.create(user=self.manager, action_items=False)
         self.text("STOP")
         self.collect()
         found = self.pushes()

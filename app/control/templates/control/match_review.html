@@ -1,11 +1,11 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Check the booking: {{ appointment.customer }}{% endblock %}
+{% block title %}Customer match: {{ appointment.customer }}{% endblock %}
 {% block content %}
-<p><a href="{% url 'match-reviews' %}">Review queue</a> · <a href="{% url 'appointment' appointment.pk %}">The job</a></p>
-<h1>Check the booking: {{ appointment.customer }}</h1>
+{% url 'customer-matches' as back %}{% with who=appointment.customer|stringformat:"s" %}{% with title="Customer match: "|add:who %}{% include "control/_head.html" with title=title back=back back_label="Customer matches" %}{% endwith %}{% endwith %}
+<p><a href="{% url 'appointment' appointment.pk %}">The job</a></p>
 {% if appointment.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
-<p class="help">Booked {{ appointment.created_at|date:"D, M j, g:i A" }}{% if appointment.reference %} as {{ appointment.reference }}{% endif %}, matched by the mobile number {{ intake.mobile|phone }}{% if intake.contact_id %}, a second contact's{% endif %}. The job uses the address and vehicle as booked whatever you choose, so its price, tax and drive time stay right.</p>
+<p class="help">Booked {{ appointment.created_at|short_when }}{% if appointment.reference %} as {{ appointment.reference }}{% endif %}, matched by the mobile number {{ intake.mobile|phone }}{% if intake.contact_id %}, a second contact's{% endif %}. The job uses the address and vehicle as booked whatever you choose, so its price, tax and drive time stay right.</p>
 
 {% for row in rows %}
 {% with flag=row.flag %}
@@ -17,7 +17,7 @@
   </div>
   {% if flag.identical_vehicles %}<p class="help">The customer has more than one vehicle with this make, model and year, and the color didn't pick one (decision 0067).</p>{% endif %}
   {% if flag.is_open %}
-    <form method="post" action="{% url 'match-resolve' flag.pk %}" class="stack">
+    <form method="post" action="{% url 'customer-match-resolve' flag.pk %}" class="stack">
       {% csrf_token %}
       {% if row.choices|length > 1 or flag.identical_vehicles %}
       <fieldset><legend>{% if flag.identical_vehicles %}It was{% else %}It replaces (for "It replaces this vehicle"){% endif %}</legend>

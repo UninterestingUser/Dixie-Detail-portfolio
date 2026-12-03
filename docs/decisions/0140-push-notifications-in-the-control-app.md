@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-11-26
 supersedes: []
 superseded_by: []
-related: [app/notifications/webpush.py, app/notifications/notify.py, app/notifications/models.py, app/control/notification_views.py, app/control/templates/control/sw.js, app/control/needs_you.py, app/calendars/management/commands/calendar_worker.py, tools/vapid-keys.sh, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0133-texting-through-quo.md, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md]
+related: [app/notifications/webpush.py, app/notifications/notify.py, app/notifications/models.py, app/control/notification_views.py, app/control/templates/control/sw.js, app/control/action_items.py, app/calendars/management/commands/calendar_worker.py, tools/vapid-keys.sh, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0133-texting-through-quo.md, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md]
 ---
 
 # 0140: Push notifications in the control app

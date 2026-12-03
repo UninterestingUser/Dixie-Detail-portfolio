@@ -19,7 +19,7 @@ from django.utils import timezone
 
 from appointments import booking
 from appointments.models import Appointment
-from control import needs_you
+from control import action_items
 from control.fixtures import JobsTestCase, local, open_day
 from messaging.models import Message
 from notifications.models import Pending, Subscription
@@ -362,6 +362,45 @@ class PayLinkTests(PaymentsTestCase):
         self.assertEqual((Payment.objects.get().method, StripeCharge.objects.get().wallet), (PaymentMethod.CARD, "Apple Pay"))
 
 
+class StripeQuietTests(PaymentsTestCase):
+    """Stripe gone quiet (decision 0156): a customer came back from paying
+    and no Stripe event arrived within 30 minutes."""
+
+    def paid_and_back(self):
+        link = payments.pay_link(self.job)
+        self.public.get(f"/pay/{link.code}")
+        self.assertContains(self.public.get(f"/pay/{link.code}?done=1"), "Thank you")
+        link.refresh_from_db()
+        return link
+
+    @LIVE
+    def test_no_event_30_minutes_after_a_customer_paid_is_a_system_alert_until_one_arrives(self):
+        link = self.paid_and_back()
+        self.assertIsNotNone(link.returned_at)
+        self.assertIsNone(payments.stripe_problem(link.returned_at + datetime.timedelta(minutes=29)))
+        problem = payments.stripe_problem(link.returned_at + datetime.timedelta(minutes=31))
+        self.assertEqual(problem.title, "No payment updates from Stripe")
+        PayLink.objects.filter(pk=link.pk).update(returned_at=timezone.now() - datetime.timedelta(minutes=31))
+        [item] = [item for item in action_items.items() if item.kind == "stripe_quiet"]
+        self.assertEqual((item.group, item.url), ("system", reverse("payment-settings")))
+        self.tap_to_pay(Decimal("10.00"))
+        self.assertFalse([item for item in action_items.items() if item.kind == "stripe_quiet"])
+
+    def test_before_the_launch_it_isnt_watched(self):
+        link = self.paid_and_back()
+        PayLink.objects.filter(pk=link.pk).update(returned_at=timezone.now() - datetime.timedelta(hours=2))
+        self.assertIsNone(payments.stripe_problem())
+
+    @LIVE
+    def test_a_job_already_paid_when_the_customer_comes_back_isnt_waiting_for_anything(self):
+        link = payments.pay_link(self.job)
+        self.public.get(f"/pay/{link.code}")
+        payments.record(self.job, PaymentMethod.CASH, self.owed(), user=self.owner_user)
+        self.public.get(f"/pay/{link.code}?done=1")
+        link.refresh_from_db()
+        self.assertIsNone(link.returned_at)
+
+
 class PublicDoorTests(SimpleTestCase):
     """The pay link on the public door (the two-doors rule, decision 0038):
     exactly /pay/ and an 8-character code, the same in Caddy and the app."""
@@ -501,25 +540,25 @@ class LaunchTests(PaymentsTestCase):
         self.client.post(reverse("charge-match", args=[stored.pk, job.pk]))
         self.assertFalse(Payment.objects.exists())
 
-    def test_before_the_launch_nothing_goes_on_needs_you(self):
+    def test_before_the_launch_nothing_goes_on_alerts(self):
         stored = self.tap_to_pay(self.owed())
         StripeCharge.objects.filter(pk=stored.pk).update(received_at=timezone.now() - datetime.timedelta(days=2))
-        self.assertFalse([item for item in needs_you.each_item() if item.kind == "unmatched_payment"])
+        self.assertFalse([item for item in action_items.each_item() if item.kind == "unmatched_payment"])
 
     @LIVE
-    def test_after_the_launch_one_unmatched_24_hours_goes_on_needs_you(self):
+    def test_after_the_launch_one_unmatched_24_hours_goes_on_alerts(self):
         stored = self.tap_to_pay(self.owed())
-        self.assertFalse([item for item in needs_you.each_item() if item.kind == "unmatched_payment"])
+        self.assertFalse([item for item in action_items.each_item() if item.kind == "unmatched_payment"])
         StripeCharge.objects.filter(pk=stored.pk).update(received_at=timezone.now() - datetime.timedelta(hours=25))
-        [item] = [item for item in needs_you.each_item() if item.kind == "unmatched_payment"]
+        [item] = [item for item in action_items.each_item() if item.kind == "unmatched_payment"]
         self.assertEqual(item.url, reverse("unmatched-payments"))
 
     @LIVE
-    def test_a_payment_taken_before_the_launch_stays_off_needs_you_after_it(self):
+    def test_a_payment_taken_before_the_launch_stays_off_alerts_after_it(self):
         with override_settings(PAYMENTS_LIVE=False):
             stored = self.tap_to_pay(self.owed())
         StripeCharge.objects.filter(pk=stored.pk).update(received_at=timezone.now() - datetime.timedelta(days=2))
-        self.assertFalse([item for item in needs_you.each_item() if item.kind == "unmatched_payment"])
+        self.assertFalse([item for item in action_items.each_item() if item.kind == "unmatched_payment"])
         job = self.imported()
         self.assertFalse(payments.may_match(job, StripeCharge.objects.get(pk=stored.pk)))
 
@@ -537,14 +576,14 @@ class UnpaidTests(PaymentsTestCase):
         payments.record(job, PaymentMethod.CASH, self.owed(job), user=self.owner_user)
         self.assertEqual(payments.unpaid_jobs(), [])
 
-    def test_unpaid_3_days_goes_on_needs_you_a_setting(self):
+    def test_unpaid_3_days_goes_on_alerts_a_setting(self):
         job = self.complete(self.job, 2)
-        self.assertFalse([item for item in needs_you.each_item() if item.kind == "unpaid"])
+        self.assertFalse([item for item in action_items.each_item() if item.kind == "unpaid"])
         self.complete(job, 4)
-        [item] = [item for item in needs_you.each_item() if item.kind == "unpaid"]
+        [item] = [item for item in action_items.each_item() if item.kind == "unpaid"]
         self.assertEqual(item.url, reverse("appointment-payments", args=[job.pk]))
         PaymentSettings.objects.update_or_create(pk=1, defaults={"unpaid_days": 7})
-        self.assertFalse([item for item in needs_you.each_item() if item.kind == "unpaid"])
+        self.assertFalse([item for item in action_items.each_item() if item.kind == "unpaid"])
 
     def test_imported_and_test_jobs_arent_unpaid_jobs(self):
         self.complete(self.job, 5)

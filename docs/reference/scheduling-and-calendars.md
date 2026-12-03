@@ -39,7 +39,7 @@ Every scheduling rule is a setting, so a new working pattern needs only new sett
 | Note a drive that changes by more than | 10 minutes: the morning refresh notes it on the job |
 | Unconfirmed bookings per new customer's number | 1: past it, a website booking becomes a request ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)) |
 | Unconfirmed bookings from new customers at once | 5: past it, a website booking becomes a request |
-| List unconfirmed jobs starting within | 48 hours: the Schedule screen's banner |
+| List unconfirmed jobs starting within | 48 hours: the Schedule screen's banner, and **Alerts** under **Confirm** (decision 0156) |
 
 **Unconfirmed bookings.** A website booking from a number with no completed job holds its time like any booking, so the availability check counts it, but it is unconfirmed until the customer confirms or a manager marks it confirmed ([booking-flow.md](booking-flow.md#confirming-a-new-customers-booking)). The caps count open unconfirmed bookings: booked, not yet confirmed, starting from now on. A known customer's booking and every booking made in the control app are confirmed and never capped.
 

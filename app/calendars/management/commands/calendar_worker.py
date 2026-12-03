@@ -18,7 +18,7 @@ queues the scheduled texts that are due, the reminders and review requests
 It sends the control app's push notifications too (notifications.notify,
 decisions 0140 and 0148), with the VAPID private key only it holds: at its
 start and every 15 minutes it checks the keys and records the result for
-the Notifications screen; every 30 seconds it looks for new "needs you"
+the Notifications screen; every 30 seconds it looks for new action
 items, queues each person's morning digest at their own time, and to the
 staff on today's jobs the time-to-leave, Arrived and Departed alerts; every
 pass it sends what is due, whichever service queued it. From 6 AM it measures today's drives again

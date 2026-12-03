@@ -127,7 +127,7 @@ VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
 VAPID_PRIVATE_KEY = ""
 # Payments (decisions 0144 and 0145). PAYMENTS_LIVE stays off until the
 # launch: Stripe payments still arrive and are listed, but an unmatched one
-# never goes on "needs you" or sends a push, and none is matched or
+# never goes on Alerts or sends a push, and none is matched or
 # suggested to an imported job. PAY_LINK_BASE is where the short pay links
 # point, the public door's own address. Stripe's secrets: dixie.settings
 # reads them from their files, in the public service only, which makes

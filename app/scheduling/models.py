@@ -80,7 +80,7 @@ class SchedulingSettings(models.Model):
         default=5, help_text="Open unconfirmed bookings from new customers at once. Past it, a booking becomes a request."
     )
     unconfirmed_banner_hours = models.PositiveSmallIntegerField(
-        default=48, help_text="The schedule's banner lists unconfirmed jobs that start within this many hours."
+        default=48, help_text="The schedule's banner, and Alerts under Confirm, list unconfirmed jobs that start within this many hours."
     )
     # Assigned to every new booking, from the website or the control app,
     # whoever else qualifies (decision 0107). Seeded by name from

@@ -53,7 +53,7 @@ CLAIM = datetime.timedelta(minutes=2)
 # After a lost answer or a 429: wait 30 seconds, doubling, at most 15
 # minutes, for up to MAX_ATTEMPTS tries (about 45 minutes), then fail.
 FIRST_WAIT, LONGEST_WAIT, MAX_ATTEMPTS = 30, 15 * 60, 8
-# A queued text this long past its due time goes on "needs you".
+# A queued text this long past its due time goes on Alerts.
 STUCK = datetime.timedelta(minutes=30)
 # Margin before an attempt when asking Quo whether it went.
 CLOCK_MARGIN = datetime.timedelta(minutes=1)
@@ -297,7 +297,7 @@ def waits_now(message, template, now):
 
 def after_undeliverable(message):
     """A confirmation request that can't reach the customer puts its job on
-    "needs you" at once, to call (decision 0112, review finding H1)."""
+    Alerts at once, to call (decision 0112, review finding H1)."""
     if message.kind == Message.Kind.CONFIRMATION_REQUEST and message.appointment_id:
         from appointments import confirmation
 
@@ -447,7 +447,7 @@ def handle(message, now, report):
     report.sent += 1
 
 
-# "Needs you" ---------------------------------------------------------------
+# Alerts ---------------------------------------------------------------------
 
 
 def stuck(now=None):

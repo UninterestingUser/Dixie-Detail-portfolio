@@ -115,7 +115,7 @@ class Message(models.Model):
     # twice never queues a text twice (decision 0136). Empty otherwise.
     schedule_key = models.CharField(max_length=60, blank=True)
     # When it was first free to go: when queued, or when quiet hours ended.
-    # A text still queued 30 minutes after this goes on "needs you".
+    # A text still queued 30 minutes after this goes on Alerts.
     due_at = models.DateTimeField(null=True, blank=True)
     # The earliest time it may go: the end of quiet hours, or a retry's wait.
     send_after = models.DateTimeField(null=True, blank=True)
@@ -136,7 +136,7 @@ class Message(models.Model):
     # The text this one was sent again from, with Resend.
     resent_from = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="resends")
     # Incoming: Quo's link to the conversation in the Quo app, and when
-    # someone marked a reply handled on "needs you".
+    # someone marked a reply handled on Alerts.
     quo_link = models.CharField(max_length=500, blank=True)
     handled_at = models.DateTimeField(null=True, blank=True)
     handled_by = models.ForeignKey(

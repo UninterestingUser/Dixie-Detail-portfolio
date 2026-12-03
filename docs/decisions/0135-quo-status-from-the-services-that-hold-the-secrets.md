@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-11-26
 supersedes: []
 superseded_by: []
-related: [app/messaging/status.py, app/messaging/models.py, app/control/text_views.py, app/control/needs_you.py, app/calendars/management/commands/calendar_worker.py, app/publicapi/views.py, compose.yaml, docs/decisions/0133-texting-through-quo.md, docs/operations/texting-through-quo.md, docs/reference/control-app.md, docs/reference/text-messages.md]
+related: [app/messaging/status.py, app/messaging/models.py, app/control/text_views.py, app/control/action_items.py, app/calendars/management/commands/calendar_worker.py, app/publicapi/views.py, compose.yaml, docs/decisions/0133-texting-through-quo.md, docs/operations/texting-through-quo.md, docs/reference/control-app.md, docs/reference/text-messages.md]
 ---
 
 # 0135: The Texts screen shows the Quo status recorded by the services that hold the Quo secrets

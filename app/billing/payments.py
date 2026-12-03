@@ -14,7 +14,7 @@
   unmatched until someone confirms its job, from the job's wait ("Card by
   Tap to Pay") or the list of unmatched payments, with suggestions.
 - Before the launch (PAYMENTS_LIVE off), a Stripe payment is listed but
-  never goes on "needs you" or sends a push, and is never matched or
+  never goes on Alerts or sends a push, and is never matched or
   suggested to an imported job.
 """
 
@@ -29,6 +29,8 @@ from django.db.models import Sum
 from django.urls import reverse
 from django.utils import timezone
 
+from core import formats
+
 from .methods import OWNER_ONLY_METHODS, PaymentMethod
 from .models import CardWait, PayLink, Payment, PaymentSettings, Refund, StripeCharge
 
@@ -36,11 +38,13 @@ ZERO = Decimal("0.00")
 CENT = Decimal("0.01")
 # How long "Card by Tap to Pay" waits for the payment (decision 0145).
 CARD_WAIT = datetime.timedelta(hours=2)
-# An unmatched Stripe payment this old goes on "needs you", after the launch.
+# An unmatched Stripe payment this old goes on Alerts, after the launch.
 UNMATCHED_FOR = datetime.timedelta(hours=24)
 # A Tap to Pay payment taken just before "Card by Tap to Pay" was tapped
 # still counts: the phone's clock and Stripe's differ a little.
 CLOCK_SLACK = datetime.timedelta(minutes=5)
+# A customer back from paying this long with no Stripe event since goes on Alerts.
+STRIPE_QUIET = datetime.timedelta(minutes=30)
 # Pay link codes: 8 characters with no 0, O, 1, I, L or U, so one read
 # aloud or copied by hand can't be mistaken. 30**8 is about 6.6e11.
 CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -394,7 +398,7 @@ def suggestions(charge):
     return [(job, owed) for _, job, owed in sorted(found, key=lambda row: row[0])]
 
 
-def charges_needing_you(now=None):
+def charges_to_match(now=None):
     """Unmatched Stripe payments 24 hours old, after the launch only."""
     if not settings.PAYMENTS_LIVE:
         return StripeCharge.objects.none()
@@ -415,11 +419,51 @@ def unpaid_jobs():
     return [(job, owed) for job in jobs for owed in [balance(job)] if owed > 0]
 
 
-def unpaid_needing_you(now=None):
+def unpaid_to_follow_up(now=None):
+    """Unpaid jobs PaymentSettings.unpaid_days after they were completed: on Alerts."""
     now = now or timezone.now()
     days = PaymentSettings.get().unpaid_days
     cutoff = now - datetime.timedelta(days=days)
     return [(job, owed) for job, owed in unpaid_jobs() if (job.completed_at or job.scheduled_start) <= cutoff]
+
+
+# Stripe gone quiet -----------------------------------------------------------
+
+
+@dataclass
+class StripeProblem:
+    when: datetime.datetime
+    title: str
+    detail: str
+
+
+def stripe_problem(now=None):
+    """A StripeProblem for Alerts when a customer came back from paying more
+    than STRIPE_QUIET ago and no Stripe event has arrived since, after the
+    launch; None otherwise. Stripe sends the payment's event at once, so
+    its webhook is likely failing (decision 0156)."""
+    from .models import StripeEvent
+
+    if not settings.PAYMENTS_LIVE:
+        return None
+    now = now or timezone.now()
+    link = PayLink.objects.filter(returned_at__isnull=False).order_by("-returned_at").first()
+    if link is None or now - link.returned_at < STRIPE_QUIET:
+        return None
+    if StripeEvent.objects.filter(received_at__gte=link.returned_at).exists():
+        return None
+    last = StripeEvent.objects.order_by("-received_at").first()
+    heard = f"Last heard from Stripe {formats.short_when(last.received_at)}." if last else "Nothing has come from Stripe yet."
+    return StripeProblem(link.returned_at + STRIPE_QUIET, "No payment updates from Stripe",
+                         f"A customer finished paying {formats.short_when(link.returned_at)}, and no Stripe event has arrived since. "
+                         f"{heard} Check the webhook in Stripe's dashboard; the payment isn't on its job until it arrives.")
+
+
+def returned_from_paying(link, now=None):
+    """The customer is back from Stripe's Checkout page with a balance still
+    showing: the event is on its way. Recorded for stripe_problem."""
+    if link.session_id and balance(link.appointment) > 0:
+        PayLink.objects.filter(pk=link.pk).update(returned_at=now or timezone.now())
 
 
 # The pay link and its texts -------------------------------------------------------

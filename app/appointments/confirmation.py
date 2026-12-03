@@ -6,7 +6,7 @@ confirmed at once. Any other website booking holds its time but starts
 unconfirmed: with text consent, a confirmation request text is queued (the
 calendar worker sends it, messaging.outbox) and the job waits for a reply
 of YES (messaging.webhooks); without consent, or when the text can't be
-sent or delivered, the job goes on "needs you" as "Call to confirm". A
+sent or delivered, the job goes on Alerts as "Call to confirm". A
 manager can mark any job confirmed.
 
 The caps keep a stranger from filling the calendar with unconfirmed
@@ -123,7 +123,7 @@ def queue_request(appointment):
 @transaction.atomic
 def call_instead(appointment):
     """The confirmation request couldn't reach the customer: the job goes on
-    "needs you" as "Call to confirm" at once (decision 0112, finding H1)."""
+    Alerts as "Call to confirm" at once (decision 0112, finding H1)."""
     appointment.refresh_from_db()
     if not appointment.is_unconfirmed or appointment.unconfirmed_reason == Appointment.UnconfirmedReason.CALL:
         return False

@@ -24,7 +24,7 @@ from staff.models import StaffMember
 
 from core import formats
 
-from . import needs_you
+from . import action_items
 from .models import SignInLockout
 
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
@@ -150,14 +150,13 @@ def account(request):
 
 @require_safe
 def alerts(request):
-    """Alerts: the "needs you" list, and the screens its items open."""
-    return render(request, "control/alerts.html", {
-        "needs_you": needs_you.summary(request.user), "is_manager": user_is_manager(request.user),
-    })
+    """Alerts: the action items in their groups (action_items), and the
+    screens listing each kind."""
+    return render(request, "control/alerts.html", {"alerts": action_items.board(request.user)})
 
 
 @never_cache
 @require_safe
 def alerts_count(request):
     """The Alerts tab's badge, asked for on focus and every minute."""
-    return JsonResponse({"count": needs_you.count(request.user)})
+    return JsonResponse({"count": action_items.count(request.user)})
