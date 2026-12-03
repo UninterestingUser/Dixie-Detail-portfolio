@@ -100,7 +100,8 @@ class SearchTests(AvailabilityTestCase):
         day = open_day(7)
         row = self.row(self.search(), day)
         self.assertIn('class="slot available"', row)
-        self.assertIn(">8:00 AM</a>", row)
+        self.assertIn('aria-label="8:00 AM">8:00</a>', row)
+        self.assertNotIn("AM</a>", row)
         self.assertNotIn("unavailable", row)
 
 
@@ -141,7 +142,7 @@ class ReasonTests(AvailabilityTestCase):
 
 class BookingTests(AvailabilityTestCase):
     def first_time_url(self, page, day):
-        return unescape(re.search(r'<a class="slot available" href="([^"]+)">8:00 AM</a>', self.row(page, day)).group(1))
+        return unescape(re.search(r'<a class="slot available" href="([^"]+)" aria-label="8:00 AM">8:00</a>', self.row(page, day)).group(1))
 
     def test_a_time_opens_the_booking_filled_in_once_the_customer_is_picked(self):
         day = open_day(7)

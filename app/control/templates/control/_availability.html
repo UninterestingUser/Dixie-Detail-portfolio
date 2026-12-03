@@ -123,7 +123,7 @@
       <li class="day-row{% if not row.times %} unavailable{% endif %}">
         <strong class="day-name">{{ row.date|long_date }}</strong>
         <div class="slot-buttons">
-          {% for time in row.times %}<a class="slot available" href="{{ time.url }}">{{ time.label }}</a>{% endfor %}
+          {% for time in row.times %}<a class="slot available" href="{{ time.url }}" aria-label="{{ time.words }}">{{ time.label }}</a>{% endfor %}
           {% if row.reason %}<span class="slot-reason">{{ row.reason }}</span>{% endif %}
           {% if is_manager %}<a class="slot override" href="{{ row.override }}" aria-label="Override for {{ row.date|long_date }}">Override</a>{% endif %}
         </div>

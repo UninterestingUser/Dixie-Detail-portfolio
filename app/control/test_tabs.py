@@ -184,5 +184,7 @@ class FormatTests(SimpleTestCase):
         self.assertEqual(formats.clock(datetime.time(12, 5)), "12:05 PM")
         self.assertEqual(formats.clock(datetime.time(0, 0)), "12:00 AM")
         self.assertEqual(formats.short_clock(datetime.time(20, 0)), "8 PM")
+        self.assertEqual(formats.button_clock(datetime.time(8, 30)), "8:30")
+        self.assertEqual(formats.button_clock(datetime.time(13, 0)), "1:00")
         self.assertEqual(formats.short_clock(datetime.time(20, 30)), "8:30 PM")
         self.assertEqual(formats.clock(None), "")

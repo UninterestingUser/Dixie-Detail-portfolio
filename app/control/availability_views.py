@@ -254,7 +254,7 @@ class Search:
         rows = []
         for day in self.days or []:
             times = [
-                {"label": formats.clock(slot.start), "url": f"{book}?{self.query(date=day.date.isoformat(), time=f'{slot.local_time:%H:%M}', back=back)}"}
+                {"label": formats.button_clock(slot.start), "words": formats.clock(slot.start), "url": f"{book}?{self.query(date=day.date.isoformat(), time=f'{slot.local_time:%H:%M}', back=back)}"}
                 for slot in day.open_slots
             ]
             rows.append({
