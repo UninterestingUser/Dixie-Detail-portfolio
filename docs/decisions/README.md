@@ -164,4 +164,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0151](0151-business-number-ported-before-the-re-registration.md) | 2026-12-03 | texting | The business number is ported to Quo before the re-registration | accepted |
 | [0152](0152-five-tabs-and-a-ui-guide.md) | 2026-12-03 | control-app | Five tabs, a UI guide and the Admin tab | accepted |
 | [0153](0153-check-availability.md) | 2026-12-03 | control-app | Check availability replaces Open times | accepted |
+| [0154](0154-compact-day-buttons.md) | 2026-12-03 | control-app | Compact day buttons on Check availability | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

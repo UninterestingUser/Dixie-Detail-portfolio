@@ -33,7 +33,7 @@ Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the 
 
 Each choice narrows the next, and the days appear once the job is chosen, with its time on site from the pricing engine. Every day from today to the furthest bookable date has one row, such as "Dec 19 – Saturday":
 
-- **An open day** shows its start times as green buttons. Tap one, pick the customer (or **Add a customer**), and the booking opens with the vehicle, services, condition, crew, date and time filled in. If the customer doesn't have that vehicle on record yet, the booking says so, with a link to add it.
+- **An open day** shows its start times as small green buttons, such as "8:00" and "8:30", without AM or PM. Tap one, pick the customer (or **Add a customer**), and the booking opens with the vehicle, services, condition, crew, date and time filled in. If the customer doesn't have that vehicle on record yet, the booking says so, with a link to add it.
 - **A day with no open time** is gray, with the reason: **Closed** (a closed weekday or date), **Time off**, **Too soon** (inside the minimum notice), **Booked** (the day is full) or **Doesn't fit** (the job won't fit around another job or before closing).
 - **Override,** the blue button on every day, is for managers only. It opens the same booking for that date with the time to pick, and goes through [Book off hours](#book-off-hours): the rules it breaks are listed and a reason is required, logged with the job.
 

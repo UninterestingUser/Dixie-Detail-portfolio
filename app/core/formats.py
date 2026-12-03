@@ -54,6 +54,14 @@ def clock(value):
     return f"{value.hour % 12 or 12}:{value.minute:02d} {'AM' if value.hour < 12 else 'PM'}"
 
 
+def button_clock(value):
+    """ "8:00", without AM or PM: only on Check availability's start-time
+    buttons, where the day's times are side by side (the one exception in
+    docs/guides/control-app-ui.md)."""
+    text = clock(value)
+    return text.rsplit(" ", 1)[0] if text else ""
+
+
 def short_clock(value):
     """ "8 AM", or "8:30 AM" when the minutes matter: for a range such as quiet hours."""
     if value is None or value == "":

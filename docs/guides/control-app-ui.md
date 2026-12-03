@@ -72,9 +72,11 @@ Dates come first and are sized to the room. There's one formatter for each, in `
 
 A date outside the current year carries its year: "Dec 19, 2025 – Friday". Everything is in Eastern time.
 
+**The one exception:** the start-time buttons on Check availability show the time without AM or PM ("8:00", "8:30"), from `button_clock` in `app/core/formats.py`, so a day's times fit side by side. Each button still tells a screen reader the full time ("8:00 AM"). Everywhere else, times read "8:00 AM" (decision 0154).
+
 ## Size and width
 
-- Every touch target is at least 44 pixels.
+- Every touch target is at least 44 pixels, except the compact day buttons on Check availability: each start time and Override is only a little bigger than its text, all one height, with an invisible tap area at least 32 pixels tall and a small gap between buttons, so a thumb doesn't hit the next time (decision 0154).
 - Each screen is designed for the Pixel's size first (412 by 915 CSS pixels), then laid out sensibly on a wide screen.
 - On a wide screen, content is no wider than about 900 pixels.
 

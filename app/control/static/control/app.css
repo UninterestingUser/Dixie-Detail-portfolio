@@ -451,11 +451,16 @@ dl.facts dd { margin: 0; }
 .day-row { background: var(--card, #fff); border: 1px solid var(--line, #d9dde5); border-radius: 10px; padding: 10px 12px; display: grid; gap: 8px; }
 .day-row.unavailable { background: #f1f2f5; }
 .day-row.unavailable .day-name { color: var(--muted); }
-.slot-buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.slot { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 92px; padding: 0 12px; border-radius: 8px; border: 1px solid; font-weight: 600; text-decoration: none; }
+/* Compact buttons, each a little bigger than its text and all one height. An invisible
+   hit area (::before) makes each at least 32 px tall to tap; the gaps keep the areas apart. */
+.slot-buttons { display: flex; flex-wrap: wrap; gap: 8px 6px; align-items: center; }
+.slot, .slot-reason { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 28px; padding: 4px 8px; border-radius: 6px; border: 1px solid; font-weight: 600; font-size: 0.95rem; line-height: 1; white-space: nowrap; }
+.slot { position: relative; text-decoration: none; }
+.slot::before { content: ""; position: absolute; inset: -4px -3px; }
 .slot.available { background: #e6f2ea; border-color: #9fcfb0; color: var(--ok); }
 .slot.override { background: #e7effc; border-color: #9db9ec; color: #1d4ed8; }
-.slot-reason { display: inline-flex; align-items: center; min-height: 44px; min-width: 92px; padding: 0 12px; border-radius: 8px; background: #e4e6eb; color: var(--muted); font-weight: 600; }
+.slot-reason { background: #e4e6eb; border-color: #d3d6dd; color: var(--muted); }
+
 @media (min-width: 900px) {
   .day-row { grid-template-columns: 250px 1fr; align-items: center; }
 }
