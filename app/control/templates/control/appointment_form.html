@@ -1,8 +1,11 @@
 {% extends "control/base.html" %}
 {% block title %}{% if appointment %}Change job{% else %}Book a job{% endif %} · {{ customer }}{% endblock %}
 {% block content %}
-<h1>{% if appointment %}Change job{% else %}Book a job{% endif %}</h1>
-<p class="muted">For <a href="{% url 'customer' customer.pk %}">{{ customer }}</a>. <a href="{% url 'open-times' %}">Open times</a></p>
+{% if appointment %}{% url 'appointment' appointment.pk as back %}{% include "control/_head.html" with title="Change job" back=back back_label="the job" %}
+{% else %}{% url 'customer' customer.pk as back %}{% include "control/_head.html" with title="Book a job" back=back back_label="the customer" %}{% endif %}
+<p class="muted">For <a href="{% url 'customer' customer.pk %}">{{ customer }}</a>. <a href="{% url 'check-availability' %}">Check availability</a></p>
+{% if missing_vehicle %}<p class="notice" role="status">The {{ missing_vehicle }} isn't on {{ customer }}'s record. <a href="{% url 'vehicle-new' customer.pk %}?{{ checked_query }}">Add it</a> to book it, or pick another vehicle.</p>{% endif %}
+{% if override %}<p class="notice" role="status">Override: pick the time. The rules it breaks are listed under it, and the reason you give is logged with the job.</p>{% endif %}
 {% if time_off_warning %}<p class="notice warn-notice" role="status">{{ time_off_warning }}</p>{% endif %}
 <form method="post" class="stack" novalidate data-booking-form
       hx-post="{% if appointment %}{% url 'appointment-price' appointment.pk %}{% else %}{% url 'appointment-price-new' customer.pk %}{% endif %}"
@@ -51,7 +54,6 @@
   {% endif %}
   <div class="actions">
     <button type="submit" class="primary">{% if appointment %}Save{% else %}Book{% endif %}</button>
-    <a class="button" href="{% if appointment %}{% url 'appointment' appointment.pk %}{% else %}{% url 'customer' customer.pk %}{% endif %}">Cancel</a>
   </div>
 </form>
 {% endblock %}

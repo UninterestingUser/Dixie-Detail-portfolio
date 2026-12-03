@@ -1,0 +1,138 @@
+{% load control %}{# Check availability (decision 0153): the job, then every day in the booking window. #}
+<form method="get" action="{% url 'check-availability' %}" class="stack availability-form" novalidate
+      hx-get="{% url 'check-availability' %}" hx-trigger="change" hx-target="#availability" hx-push-url="true" hx-sync="this:replace">
+  <fieldset>
+    <legend>Vehicle</legend>
+    {% if search.by_class %}
+      <input type="hidden" name="by_class" value="1">
+      {% if search.year %}<input type="hidden" name="year" value="{{ search.year }}">{% endif %}
+      {% if search.make %}<input type="hidden" name="make" value="{{ search.make }}">{% endif %}
+      {% if search.model %}<input type="hidden" name="model" value="{{ search.model }}">{% endif %}
+      {% if search.model %}<p class="help">{{ search.year }} {{ search.make }} {{ search.model }} isn't settled in the catalog. Pick its class.</p>{% endif %}
+      <div class="field">
+        <label for="id_vehicle_class">Vehicle class</label>
+        <select name="vehicle_class" id="id_vehicle_class">
+          <option value="">Pick the class</option>
+          {% for vehicle_class in search.classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == search.found.vehicle_class.pk %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}
+        </select>
+      </div>
+      {% if not search.model %}<p><a href="{% url 'check-availability' %}">Pick the year, make and model instead</a></p>{% endif %}
+    {% else %}
+      <div class="three">
+        <div class="field">
+          <label for="id_year">Year</label>
+          <select name="year" id="id_year">
+            <option value="">Year</option>
+            {% for year in search.years %}<option value="{{ year }}"{% if year == search.year %} selected{% endif %}>{{ year }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="id_make">Make</label>
+          <select name="make" id="id_make"{% if not search.makes %} disabled{% endif %}>
+            <option value="">Make</option>
+            {% for make in search.makes %}<option{% if make == search.make %} selected{% endif %}>{{ make }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="id_model">Model</label>
+          <select name="model" id="id_model"{% if not search.models %} disabled{% endif %}>
+            <option value="">Model</option>
+            {% for model in search.models %}<option{% if model.name == search.model %} selected{% endif %}>{{ model.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <p><a href="?by_class=1">Not listed? Pick the vehicle class</a></p>
+    {% endif %}
+    {% if search.asked %}
+      <div class="field">
+        <label for="id_size">{{ search.asked.text }}</label>
+        <select name="size" id="id_size">
+          <option value="">Pick one</option>
+          {% for choice in search.asked.choices %}<option value="{{ choice.size }}"{% if choice.size|stringformat:"s" == search.params.size %} selected{% endif %}>{{ choice.label }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    {% if search.vehicle_class %}<p class="help">{{ search.vehicle_class }}{% if search.size_variant %}, {{ search.size_variant.label }}{% endif %}.</p>{% endif %}
+    {% if search.by_quote %}<p class="notice warn-notice">{{ search.found.vehicle_class }} are priced by hand, so they have no set length. Book one from the customer's page with the time on site.</p>{% endif %}
+  </fieldset>
+
+  {% if search.vehicle_class %}
+  <fieldset>
+    <legend>Service</legend>
+    <div class="field">
+      <label for="id_service">Service</label>
+      <select name="service" id="id_service">
+        <option value="">Pick the service</option>
+        {% for service in search.services %}<option value="{{ service.pk }}"{% if service == search.service %} selected{% endif %}>{{ service }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if search.levels %}
+      <div class="field">
+        <label for="id_condition_level">Condition</label>
+        <select name="condition_level" id="id_condition_level">
+          <option value="">Pick the condition</option>
+          {% for level, text, by_quote in search.levels %}<option value="{{ level }}"{% if level == search.params.condition_level %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    {% if search.add_ons %}
+      <div class="field">
+        <span class="label">Add-ons</span>
+        <ul class="checks">
+          {% for add_on in search.add_ons %}<li><label><input type="checkbox" name="add_ons" value="{{ add_on.pk }}"{% if add_on in search.chosen_add_ons %} checked{% endif %}> {{ add_on }}</label></li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+    {% if search.service %}
+      <div class="field">
+        <label for="id_crew_size">Crew</label>
+        <select name="crew_size" id="id_crew_size">
+          {% for value, text in crew_choices %}<option value="{{ value }}"{% if value == search.params.crew_size %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+    {% endif %}
+  </fieldset>
+  {% endif %}
+
+  {% if search.shares %}
+  <fieldset>
+    <legend>Address</legend>
+    <p class="help">Only needed when another job is booked that day: it counts the drive between them. Without it, the gap is the minimum gap.</p>
+    <div class="two">
+      <div class="field">
+        <label for="id_street">Street</label>
+        <input type="text" name="street" id="id_street" value="{{ search.params.street }}" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="id_zip">ZIP code</label>
+        <input type="text" name="zip" id="id_zip" value="{{ search.params.zip }}" inputmode="numeric" maxlength="10">
+      </div>
+    </div>
+  </fieldset>
+  {% endif %}
+  {% for error in search.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  <noscript><div class="actions"><button type="submit" class="primary">Check availability</button></div></noscript>
+</form>
+
+{% if rows is not None %}
+<section aria-labelledby="days-heading" class="availability">
+  <h2 id="days-heading">Open days</h2>
+  <p class="help">{{ search.summary }}: {{ search.job.minutes|duration }} on site. Tap a time to book it. All times are Eastern.</p>
+  <ul class="list day-list">
+    {% for row in rows %}
+      <li class="day-row{% if not row.times %} unavailable{% endif %}">
+        <strong class="day-name">{{ row.date|long_date }}</strong>
+        <div class="slot-buttons">
+          {% for time in row.times %}<a class="slot available" href="{{ time.url }}">{{ time.label }}</a>{% endfor %}
+          {% if row.reason %}<span class="slot-reason">{{ row.reason }}</span>{% endif %}
+          {% if is_manager %}<a class="slot override" href="{{ row.override }}" aria-label="Override for {{ row.date|long_date }}">Override</a>{% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li class="empty">No days in the booking window.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% elif not search.service %}
+<p class="empty">Pick the vehicle and the service to see the open days.</p>
+{% endif %}

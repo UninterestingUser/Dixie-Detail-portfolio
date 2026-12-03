@@ -63,7 +63,7 @@ A manager can book off hours, outside any rule, in the control app by giving a r
 
 A manager cancels a booked job from the **Cancel job** popup on its page ([decision 0095](../decisions/0095-canceling-and-removing-jobs.md)).
 
-- **Customer canceled** or **Dixie Detail canceled** marks the job canceled, with who canceled, who pressed the button and when. Its time is free at once: the availability check, open times, every schedule view and every list of booked jobs leave it out. A canceled job stays canceled.
+- **Customer canceled** or **Dixie Detail canceled** marks the job canceled, with who canceled, who pressed the button and when. Its time is free at once: the availability check, Check availability, every schedule view and every list of booked jobs leave it out. A canceled job stays canceled.
 - **Created by mistake,** after a second confirmation, deletes the job and everything it left: lines, staff assignments, flags, rule overrides, change history, and its quotes when nothing else refers to them. A website request the job was booked from goes back to open, a quote request with its quote, description and photos ([decision 0102](../decisions/0102-removing-or-canceling-a-job-booked-from-a-request.md)). A job with a payment recorded can't be removed this way. Canceling a job booked from a quote request closes the request.
 - **A series visit** is canceled or removed alone, or with the series' later booked visits.
 
@@ -111,9 +111,9 @@ Every scheduling rule is in Eastern time ([decision 0048](../decisions/0048-time
 - **Lengths of time are real minutes.** A two-hour job starting at 12:30 AM on the day daylight saving time ends finishes at 1:30 AM standard time, and the next job's placed start is 2:00 AM.
 - **A start time the clocks skip,** such as 2:30 AM on the day daylight saving time starts, is closed with that reason.
 
-## The open-times view
+## Check availability in the control app
 
-The control app's **Open times** screen, linked from the Schedule screen and the booking form, shows the next 90 days for a job: each open start time, each placed start with the job it follows, and the reasons each closed time is closed. The owner picks a service, vehicle class, size, condition level and crew, and can paste the job's location from Google Maps to count the drive from other jobs that day. The owner uses it to test the settings.
+The control app's **Check availability** screen, the Schedule screen's bottom button, shows every day from today to the furthest bookable date for a job, from the same availability check ([decision 0153](../decisions/0153-check-availability.md)). The job is chosen as on the website, from the vehicle catalog and the pricing engine: year, make and model (or a vehicle class), the size question only when the catalog can't settle it, the service, its condition level and add-ons, the crew, and, when a second job could share a day, the street and ZIP code, found with the Census geocoder, to count the drive. The time on site comes from the pricing engine. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Booked or Doesn't fit. A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. Its old address, `/open-times/`, opens it.
 
 ## Open times on the website
 

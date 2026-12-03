@@ -3,7 +3,7 @@
   <ul class="list nav-list">
     {% for customer in customers %}
       <li>
-        <a class="row nav-row customer-row" href="{% url 'customer' customer.pk %}">
+        <a class="row nav-row customer-row" href="{% if book_query %}{% url 'appointment-new' customer.pk %}?{{ book_query }}{% else %}{% url 'customer' customer.pk %}{% endif %}">
           <span>
             <strong>{{ customer }}</strong>{% if customer.company %} <span class="muted">· {{ customer.company }}</span>{% endif %}
             {% with vehicles=customer.vehicles.all contacts=customer.second_contacts.all %}

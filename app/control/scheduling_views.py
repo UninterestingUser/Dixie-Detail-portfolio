@@ -1,8 +1,8 @@
 """The scheduling settings screen, date exceptions, the booked jobs a change
-leaves outside the rules, and the open-times view (decision 0056).
+leaves outside the rules, (decision 0056).
 
 Only a manager changes the scheduling settings. Every signed-in user can see
-them and the open-times view, which the owner uses to test the rules.
+them. Check availability (availability_views) shows what the rules allow.
 """
 
 import datetime
@@ -13,19 +13,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
-from appointments import booking
 from geo.models import LocationSettings
-from pricebook.pricing import PricingError
-from scheduling import availability, changes
+from scheduling import changes
 from scheduling.models import WEEKDAYS, AffectedJob, DateException, OpenWeekday, SchedulingSettings, SettingsChange, SharedService
 from staff.authorization import user_is_manager
 
 from .location_views import require_manager
 from .scheduling_forms import (
-    DateExceptionForm, OpenTimesForm, SchedulingSettingsForm, SharedServiceForm, WeekdayForm, sharing_candidates,
+    DateExceptionForm, SchedulingSettingsForm, SharedServiceForm, WeekdayForm, sharing_candidates,
 )
 
-OPEN_TIMES_DAYS = 90
 
 
 def weekday_forms(data=None):
@@ -160,27 +157,3 @@ def scheduling_waiting(request):
     """Every booked job still waiting for a keep-or-reschedule choice."""
     context = {"jobs": changes.waiting().select_related("appointment__customer", "change"), "can_edit": user_is_manager(request.user)}
     return render(request, "control/scheduling_waiting.html", context)
-
-
-@require_safe
-def open_times(request):
-    """The next 90 days of start times for a job, open or with the reasons
-    it is closed, to test the rules."""
-    form = OpenTimesForm(request.GET or None)
-    context = {"form": form, "days": None}
-    if form.is_bound and form.is_valid():
-        data = form.cleaned_data
-        first = data.get("first") or timezone.localdate()
-        last = first + datetime.timedelta(days=OPEN_TIMES_DAYS - 1)
-        service = data["service"]
-        # The engine drops a level the service doesn't take (decision 0103).
-        inputs = booking.JobInputs(service, data["vehicle_class"], data.get("size_variant"), data.get("condition_level"),
-                                   crew_size=data.get("crew_size") or service.default_crew_size)
-        try:
-            job = booking.job_to_place(inputs, first)
-        except PricingError as error:
-            form.add_error(None, str(error))
-        else:
-            job = availability.Job(job.minutes, job.service_id, job.service_name, data.get("location"))
-            context.update(days=availability.open_times(job, first, last), job=job, first=first, last=last)
-    return render(request, "control/open_times.html", context)

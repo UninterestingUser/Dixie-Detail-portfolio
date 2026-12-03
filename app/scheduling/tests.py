@@ -1,5 +1,6 @@
 """The scheduling settings, the availability check's six conditions, the
-manager override, settings changes and the open-times view."""
+manager override and settings changes; Check availability is tested in
+control/test_availability.py."""
 
 import datetime
 import time
@@ -429,7 +430,7 @@ class SettingsScreenTests(SchedulingTestCase):
         return data
 
     def test_the_screens_load(self):
-        for name in ("scheduling-settings", "open-times", "scheduling-waiting"):
+        for name in ("scheduling-settings", "check-availability", "scheduling-waiting"):
             with self.subTest(name=name):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 
@@ -486,12 +487,3 @@ class SettingsScreenTests(SchedulingTestCase):
         self.client.post(reverse("appointment-edit", args=[job.pk]), self.booking_data(later, crew_size="1"))
         affected.refresh_from_db()
         self.assertEqual(affected.choice, "rescheduled")
-
-    def test_the_open_times_view(self):
-        page = self.client.get(reverse("open-times"), {"service": self.monthly.pk, "vehicle_class": self.crossover.pk,
-                                                       "size_variant": self.two_rows.pk, "crew_size": "2"})
-        self.assertContains(page, "Monthly Maintenance")
-        self.assertContains(page, "Sunday is a closed day")
-        self.assertContains(page, "Too soon")
-        self.assertContains(page, "8:00 AM")
-        self.assertEqual(page.content.decode().count('<li class="card">'), 90)

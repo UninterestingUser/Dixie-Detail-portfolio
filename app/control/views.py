@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_not_required
 from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.templatetags.static import static
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import cache_control
@@ -24,6 +25,7 @@ from staff.authorization import user_is_manager
 from vehicles.classification.lookup import classify
 from vehicles.models import Vehicle
 
+from .availability_views import booking_query
 from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm, VehicleOverrideForm
 from .location_views import address_summary
@@ -113,6 +115,9 @@ def customer_form(request, pk=None):
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         messages.success(request, f"Saved {saved}.")
+        # Added from Check availability: on to the booking, filled in.
+        if customer is None and request.GET.get("service"):
+            return redirect(f"{reverse('appointment-new', args=[saved.pk])}?{booking_query(request.GET)}")
         return redirect("customer", pk=saved.pk)
     return render(request, "control/customer_form.html", {"form": form, "customer": customer})
 
@@ -124,10 +129,14 @@ def vehicle_form(request, customer_pk=None, pk=None):
     else:
         customer = get_object_or_404(Customer, pk=customer_pk)
         vehicle = Vehicle(customer=customer)
-    form = VehicleForm(request.POST or None, instance=vehicle)
+    # From the booking screen of Check availability: the vehicle as checked.
+    checked = {key: request.GET[key] for key in ("year", "make", "model") if request.GET.get(key)} if not pk else {}
+    form = VehicleForm(request.POST or None, instance=vehicle, initial=checked)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         messages.success(request, f"Saved {saved}.")
+        if checked and request.GET.get("service"):
+            return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{booking_query(request.GET)}&vehicle={saved.pk}")
         return redirect("customer", pk=customer.pk)
     context = {"form": form, "customer": customer, "vehicle": vehicle}
     if vehicle.pk:

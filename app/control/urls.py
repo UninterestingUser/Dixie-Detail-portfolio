@@ -1,8 +1,9 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
+from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, calendar_views, catalog_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, pricebook_views, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, pricebook_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, views,
 )
 
@@ -50,7 +51,10 @@ urlpatterns = [
     path("settings/scheduling/exceptions/<int:pk>/delete/", scheduling_views.date_exception_delete, name="date-exception-delete"),
     path("settings/scheduling/changes/<int:pk>/", scheduling_views.scheduling_change, name="scheduling-change"),
     path("settings/scheduling/waiting/", scheduling_views.scheduling_waiting, name="scheduling-waiting"),
-    path("open-times/", scheduling_views.open_times, name="open-times"),
+    # Check availability (decision 0153) replaced the open-times view.
+    path("open-times/", RedirectView.as_view(pattern_name="check-availability", permanent=False), name="open-times"),
+    path("availability/", availability_views.check_availability, name="check-availability"),
+    path("availability/book/", availability_views.availability_book, name="availability-book"),
     # Jobs.
     path("schedule/", schedule_views.schedule, name="schedule"),
     path("schedule/more/", schedule_views.schedule_more, name="schedule-more"),

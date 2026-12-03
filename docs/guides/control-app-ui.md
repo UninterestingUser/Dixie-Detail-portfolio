@@ -19,7 +19,7 @@ Five tabs run along the bottom of a phone, or along the top on a wide screen. Ea
 
 | Tab | Icon | Holds |
 | --- | --- | --- |
-| Schedule | calendar_month | The jobs, by day, week or month, and each job |
+| Schedule | calendar_month | The jobs, by day, week or month, each job, and Check availability |
 | Customers | group | Finding a customer, and each customer's page |
 | Price | sell | The pricebook, the vehicle catalog and gift cards |
 | Alerts | notifications | The "needs you" list and the screens its items open |
@@ -86,5 +86,5 @@ The tabs replaced the six tabs of Phase 1 to 4 on 2026-12-03. Every old address 
 - `/settings/texts/templates/` opens **Admin, Texts** at the **Text wording** list.
 - `/services/` opens **Admin, Staff** with its **Services** list.
 - The "needs you" list moved from the Schedule screen to **Alerts**.
-- **Open times** is a link on the Schedule screen until it becomes Check availability.
+- `/open-times/` opens **Check availability**, the Schedule screen's bottom button (decision 0153).
 - The **Review queue** is under **Alerts** until it becomes Customer matches.

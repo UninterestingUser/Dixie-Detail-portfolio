@@ -59,16 +59,54 @@ def initial_for_vehicle(vehicle):
     return {"vehicle_class": vehicle.vehicle_class_id, "size_variant": vehicle.size_variant_id}
 
 
+def checked_vehicle(customer, params):
+    """The customer's own vehicle record for the year, make and model
+    checked on Check availability, or None."""
+    year, make, model = params.get("year", ""), params.get("make", "").strip(), params.get("model", "").strip()
+    if not (year.isdigit() and make and model):
+        return None
+    return customer.vehicles.filter(active=True, year=int(year), make__iexact=make, model__iexact=model).order_by("pk").first()
+
+
+def checked_job(params):
+    """The job as checked on Check availability (decision 0153), as booking
+    form values: the services, class, size, condition and crew, and the time,
+    left to pick for a manager's override."""
+    found = {}
+    for key in ("service", "vehicle_class", "size_variant", "condition_level", "crew_size"):
+        if params.get(key, "").isdigit():
+            found[key] = int(params[key])
+    add_ons = [int(value) for value in params.getlist("add_ons") if value.isdigit()]
+    if add_ons:
+        found["add_ons"] = add_ons
+    if params.get("override"):
+        found["time"] = None
+    elif params.get("time"):
+        try:
+            found["time"] = datetime.time.fromisoformat(params["time"])
+        except ValueError:
+            pass
+    return found
+
+
 def appointment_new(request, customer_pk):
     customer = get_object_or_404(Customer, pk=customer_pk)
-    vehicle = customer.vehicles.filter(pk=request.GET.get("vehicle")).first() or customer.vehicles.filter(active=True).order_by("pk").first()
+    checked = checked_vehicle(customer, request.GET)
+    vehicle = (customer.vehicles.filter(pk=request.GET.get("vehicle")).first() or checked
+               or customer.vehicles.filter(active=True).order_by("pk").first())
     initial = {
         "date": parse_date(request.GET.get("date"), default=first_bookable_date()),
         "time": datetime.time(8, 0),
         "vehicle": vehicle,
         "address": customer.addresses.filter(active=True).first(),
         **initial_for_vehicle(vehicle),
+        **checked_job(request.GET),
     }
+    # A vehicle checked on Check availability that the customer doesn't have
+    # on record yet, to add before booking.
+    missing_vehicle = None
+    if request.method == "GET" and request.GET.get("model") and checked is None and not request.GET.get("vehicle"):
+        missing_vehicle = f"{request.GET.get('year', '')} {request.GET.get('make', '')} {request.GET.get('model', '')}".strip()
     form = AppointmentForm(request.POST or None, customer=customer, initial=initial, is_manager=user_is_manager(request.user))
     alert = None
     if request.method == "POST" and form.is_valid():
@@ -105,7 +143,9 @@ def appointment_new(request, customer_pk):
             booking_texts.booking_confirmation(appointments[0], Message.Trigger.STAFF)
             return redirect("appointment", pk=appointments[0].pk)
     context = {"form": form, "customer": customer, "appointment": None, "alert": alert,
-               "time_off_warning": calendar_sync.time_off_warning()}
+               "time_off_warning": calendar_sync.time_off_warning(), "missing_vehicle": missing_vehicle,
+               "checked_query": request.GET.urlencode() if request.GET.get("service") else "",
+               "override": bool(request.GET.get("override"))}
     return render(request, "control/appointment_form.html", context)
 
 

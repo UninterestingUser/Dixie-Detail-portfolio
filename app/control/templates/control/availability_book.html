@@ -1,0 +1,13 @@
+{% extends "control/base.html" %}
+{% block title %}Who is it for?{% endblock %}
+{% block content %}
+{% url 'check-availability' as availability %}{% with back=availability|add:"?"|add:back_query %}{% include "control/_head.html" with title="Who is it for?" back=back back_label="Check availability" %}{% endwith %}
+<p class="help">{% if override %}{{ when }}, outside the open times: you pick the time on the booking screen and give the reason.{% else %}{{ when }}.{% endif %} Pick the customer, and the booking opens with the job filled in.</p>
+<form class="search-bar" role="search" onsubmit="return false">
+  <label for="customer-search">Name or phone number</label>
+  <input type="search" id="customer-search" name="q" value="{{ query }}" autocomplete="off"
+         hx-get="{% url 'availability-book' %}?{{ book_query }}" hx-trigger="input changed delay:250ms, search" hx-target="#results" hx-include="this">
+</form>
+<div id="results">{% include "control/_customer_results.html" %}</div>
+<div class="actions"><a class="button primary" href="{% url 'customer-new' %}?{{ book_query }}">Add a customer</a></div>
+{% endblock %}
