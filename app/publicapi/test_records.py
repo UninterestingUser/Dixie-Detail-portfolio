@@ -2,18 +2,26 @@
 api_smoke_test or from a number in TEST_PHONE_NUMBERS, with their
 appointments, quote requests with their photos and quotes, offline
 requests, second vehicle requests, the quotes their jobs and requests were
-priced from, vehicles,
-addresses and consents, and the change history of each. Real records are
-never touched: only a record marked test, or one belonging to a test
-customer, is deleted."""
+priced from, vehicles, addresses and consents; their texts, queued and sent;
+the pushes about them; the payments on their jobs with refunds and Stripe
+charges; the gift cards they bought, with the Stripe charge a card was sold
+by; and the change history of each. Real records are never touched: only a
+record marked test, or one belonging to a test customer, is deleted. A
+gift card a test customer bought that paid for a real customer's job is
+kept, and so is its buyer."""
 
 from dataclasses import dataclass, field
 
 from django.db import transaction
+from django.db.models import Q
+from django.urls import reverse
 
 from appointments import booking
 from appointments.models import Appointment
 from customers.models import Address, Customer
+from billing.models import GiftCard, Payment, Refund, StripeCharge
+from messaging.models import Message
+from notifications.models import Log, Pending
 from vehicles.models import Vehicle
 
 from . import photos
@@ -31,13 +39,21 @@ class Deleted:
     time_requests: int = 0
     second_vehicle_requests: int = 0
     quotes: int = 0
+    texts: int = 0
+    pushes: int = 0
+    payments: int = 0
+    refunds: int = 0
+    stripe_charges: int = 0
+    gift_cards: int = 0
     kept: list = field(default_factory=list)
 
     def __str__(self):
         text = (
             f"Deleted {self.customers} test customer(s), {self.appointments} appointment(s), "
             f"{self.quote_requests} quote request(s) with {self.photos} photo(s), {self.time_requests} offline request(s) "
-            f"and {self.second_vehicle_requests} second vehicle request(s), with {self.quotes} quote(s)"
+            f"and {self.second_vehicle_requests} second vehicle request(s), with {self.quotes} quote(s); "
+            f"{self.texts} text(s) and {self.pushes} push notification(s); {self.payments} payment(s) with "
+            f"{self.refunds} refund(s) and {self.stripe_charges} Stripe charge(s); {self.gift_cards} gift card(s)"
         )
         return text + "".join(f"\nKept: {reason}" for reason in self.kept)
 
@@ -49,6 +65,28 @@ def priced_from(customer_ids, appointments, requests, offline, second):
     ids |= set(offline.filter(quote__isnull=False).values_list("quote_id", flat=True))
     ids |= set(second.values_list("web_quote__quote_id", flat=True))
     return ids & set(Quote.objects.filter(pk__in=ids).values_list("pk", flat=True))
+
+
+def pushes(appointment_ids, customer_ids):
+    """Pushes queued or logged about test records: each marked "(test)" by
+    notify.send, and any opening a test job's or customer's screen."""
+    about = Q(title__endswith="(test)")
+    for pk in appointment_ids:
+        about |= Q(url__startswith=reverse("appointment", args=[pk]))
+    for pk in customer_ids:
+        about |= Q(url__startswith=reverse("customer", args=[pk]))
+    return Pending.objects.filter(about), Log.objects.filter(about)
+
+
+def money(ids, appointments):
+    """The payments on the test customers' jobs with their refunds, the
+    gift cards they bought, and the Stripe charges behind either. A card
+    that paid for a job of a real customer is kept."""
+    payments = Payment.objects.filter(appointment__in=appointments)
+    used_elsewhere = Payment.objects.filter(gift_card__buyer_id__in=ids).exclude(appointment__customer_id__in=ids)
+    cards = GiftCard.objects.filter(buyer_id__in=ids).exclude(pk__in=used_elsewhere.values("gift_card_id"))
+    charges = StripeCharge.objects.filter(Q(payment__in=payments) | Q(gift_card__in=cards))
+    return payments, Refund.objects.filter(payment__in=payments), charges, cards
 
 
 @transaction.atomic
@@ -64,7 +102,13 @@ def delete(customers=None, dry_run=False):
     offline = TimeRequest.objects.filter(customer_id__in=ids)
     second = SecondVehicleRequest.objects.filter(customer_id__in=ids)
     quote_ids = priced_from(ids, appointments, requests, offline, second)
+    texts = Message.objects.filter(Q(customer_id__in=ids) | Q(appointment__in=appointments))
+    queued, logged = pushes(list(appointments.values_list("pk", flat=True)), ids)
+    payments, refunds, charges, cards = money(ids, appointments)
     if dry_run:
+        deleted.texts, deleted.pushes = texts.count(), queued.count() + logged.count()
+        deleted.payments, deleted.refunds = payments.count(), refunds.count()
+        deleted.stripe_charges, deleted.gift_cards = charges.count(), cards.count()
         deleted.quotes = len(quote_ids)
         deleted.second_vehicle_requests = second.count()
         deleted.customers, deleted.appointments = len(ids), appointments.count()
@@ -72,7 +116,15 @@ def delete(customers=None, dry_run=False):
         deleted.photos = sum(request.photos.count() for request in requests)
         return deleted
     quotes_before = len(quote_ids)
-    # Jobs first: removing one keeps any quote a request still refers to.
+    # Texts and pushes first: a queued one is never sent.
+    deleted.texts = texts.delete()[1].get(Message._meta.label, 0)
+    deleted.pushes = queued.delete()[0] + logged.delete()[0]
+    # Then the money, which a job with a payment can't be removed without.
+    card_ids = list(cards.values_list("pk", flat=True))
+    deleted.stripe_charges = charges.delete()[1].get(StripeCharge._meta.label, 0)
+    deleted.refunds = refunds.delete()[0]
+    deleted.payments = payments.delete()[0]
+    # Jobs next: removing one keeps any quote a request still refers to.
     for appointment in list(appointments):
         try:
             deleted.appointments += booking.remove(appointment)
@@ -86,9 +138,14 @@ def delete(customers=None, dry_run=False):
     deleted.second_vehicle_requests = second.delete()[1].get(SecondVehicleRequest._meta.label, 0)
     booking.delete_unused_quotes(quote_ids)
     deleted.quotes = quotes_before - Quote.objects.filter(pk__in=quote_ids).count()
+    deleted.gift_cards = GiftCard.objects.filter(pk__in=card_ids).delete()[1].get(GiftCard._meta.label, 0)
+    GiftCard.history.filter(id__in=card_ids).delete()
     for customer in customers:
         if customer.appointments.exists():
             deleted.kept.append(f"customer {customer.pk} still has a job")
+            continue
+        if customer.gift_cards_bought.exists() or customer.gift_cards_received.exists():
+            deleted.kept.append(f"customer {customer.pk} bought or was given a gift card that is kept")
             continue
         Vehicle.objects.filter(customer=customer).delete()
         Address.objects.filter(customer=customer).delete()

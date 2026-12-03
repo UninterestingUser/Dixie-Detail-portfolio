@@ -11,12 +11,13 @@ related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/d
 
 # Text messages and consent
 
-The business uses Quo (formerly OpenPhone) for one number that handles calls, the owner's own texts and the automated texts. The automated texts and the replies to them are built (Phase 4, Step 1, [decision 0133](../decisions/0133-texting-through-quo.md)); they stay in test mode, sending only to the test numbers, until carrier registration is approved and the business number is in Quo. US carriers will not deliver automated texts until the business and its message types are registered, so consent and registration rules come first. This page is not legal advice; the consent wording deserves a quick professional check.
+The business uses Quo (formerly OpenPhone) for one number that handles calls, the owner's own texts and the automated texts. The automated texts and the replies to them are built (Phase 4, Step 1, [decision 0133](../decisions/0133-texting-through-quo.md)); they stay in test mode, sending only to the test numbers, until the launch, when carrier registration is redone and approved. US carriers will not deliver automated texts until the business and its message types are registered, so consent and registration rules come first. This page is not legal advice; the consent wording deserves a quick professional check.
 
-## Registration status (2026-11-19)
+## Registration status (2026-12-02)
 
 - The Quo account is open on a new number on the Starter plan, which includes the API and webhooks.
-- Carrier registration has **not** been submitted. It is submitted once, for every message type, with the answers below. The booking form with its consent checkbox is public on the staging site, so the owner can start it now (an owner action for Phase 4 in [../overview/roadmap.md](../overview/roadmap.md#owner-actions-still-open)); the address given to the reviewers is the staging site until launch.
+- The current registration is kept through to the launch, so the test texts go. Quo said on 2026-11-25 that an approved registration can't be edited: it has to be removed and a new one submitted ($19.50), and outbound texts to US numbers stop during the 2 to 5 business days of review.
+- **At the launch** (an owner action in [../overview/roadmap.md](../overview/roadmap.md#owner-actions-still-open)), the day the new site is live on dixiedetail.com, Quo removes the current registration and the new one is submitted with the [answers below](#quo-registration-answers), sample messages from the current wording on the Texts screen, and screenshots of the consent checkbox on the live booking form. `TEXTS_MODE` stays `off` during the review, so new bookings fall back to call to confirm, and goes to `live` once it is approved.
 - The business number (423) 380-9120 stays with its current VoIP provider. It is ported to Quo only after registration is approved, because Quo blocks texts from unregistered numbers and registration does not carry over from the old provider. The owner weighed porting early on 2026-10-13 and chose to wait.
 - Setmore keeps sending its own reminders until launch.
 
@@ -251,6 +252,16 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 > Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to stop texts.
 
 The consent checkbox wording does not change for it: "confirmations" already covers a request to confirm (decision 0112).
+
+**HELP reply** for the re-registration at the launch (the owner, 2026-12-02):
+
+> Dixie Detail: reply here with questions or email support@dixiedetail.com. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out.
+
+**Opt-out reply:** ask Quo whether its reply to STOP can be customized to:
+
+> Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.
+
+If it can't, Quo's own reply stays, and a STOP still goes on "needs you" so someone calls about any booked job ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)).
 
 ## Published policy pages
 

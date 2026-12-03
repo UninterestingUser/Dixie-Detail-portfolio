@@ -1,7 +1,7 @@
 meta:
   title: Text message templates
   summary: The starting wording of each automated text, the rules the owner's edits can't change, and what Quo answers by itself to STOP and START.
-  updated: 2026-11-27
+  updated: 2026-12-02
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -102,7 +102,7 @@ templates:
     placeholders: [service, date, price, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
-    sent: Optional, when a pricebook change alters a booked job's price (a later step of Phase 4)
+    sent: Not built. Planned to go, optionally, when a pricebook change alters a booked job's price; Phase 4 closed without it
     text: null
 
 # The reminder's preparation notes (decision 0136), each edited by a manager

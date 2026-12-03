@@ -160,4 +160,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0147](0147-stripe-api-version-2025-08-27-basil.md) | 2026-12-01 | payments | Stripe API version 2025-08-27.basil, to match the live webhook | accepted |
 | [0148](0148-notification-settings-and-one-way-to-notify.md) | 2026-12-02 | control-app | Notification settings per person, and every notification through one function | accepted |
 | [0149](0149-call-and-text-buttons-open-quo.md) | 2026-12-02 | control-app | Call and text buttons open Quo on Android | accepted |
+| [0150](0150-test-records-cleanup-covers-phase-4.md) | 2026-12-02 | control-app | The test records cleanup covers Phase 4's records | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

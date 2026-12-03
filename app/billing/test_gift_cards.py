@@ -3,17 +3,23 @@ sale (no sales tax, the buyer, Tap to Pay), partial use and use across jobs,
 a used-up card, a wrong code, refunds back onto a card, the void, and the
 totals. Every name, number, code and amount is made up."""
 
+import io
 import re
 from decimal import Decimal
 
+from django.core.management import call_command
 from django.urls import reverse
+from django.utils import timezone
+
+from appointments.models import Appointment
 
 from customers.models import Consent, Customer
 from messaging.models import Message
+from notifications.models import Log, Pending
 
 from . import gift_cards, payments
 from .methods import PaymentMethod
-from .models import GiftCard, Payment, StripeCharge
+from .models import GiftCard, Payment, Refund, StripeCharge
 from .payments import CODE_ALPHABET, PaymentError
 from .test_payments import LIVE, PaymentsTestCase, cents
 from .testing import charge, event, post_event
@@ -313,3 +319,82 @@ class StripeRefundOfASaleTests(GiftCardsTestCase):
         post_event(self.public, event("refund.created", refund))
         self.assertContains(self.client.get(reverse("gift-card", args=[card.pk])), "Refunded $100.00 in Stripe")
         self.assertEqual(self.fresh_card(card).balance, Decimal("100.00"))
+
+
+class CleanupTests(GiftCardsTestCase):
+    """delete_test_records takes what Phase 4 adds for test records: texts,
+    pushes, payments, refunds, Stripe charges and gift cards, and leaves
+    every real record (public-api.md)."""
+
+    def run_cleanup(self, *args):
+        output = io.StringIO()
+        call_command("delete_test_records", *args, stdout=output)
+        return output.getvalue()
+
+    def make_test(self, customer, *jobs):
+        Customer.objects.filter(pk=customer.pk).update(is_test=True)
+        Appointment.objects.filter(pk__in=[job.pk for job in jobs]).update(is_test=True)
+
+    def test_a_paid_test_job_goes_with_its_texts_pushes_money_and_gift_cards(self):
+        second = self.book(13)
+        self.make_test(self.customer, self.job, second)
+        # Paid by a gift card the test customer bought, the rest by Tap to Pay.
+        card = self.sell("50.00")
+        gift_cards.redeem(self.job, card, user=self.owner_user)
+        tapped = self.tap_to_pay(self.owed())
+        payments.record_charge_on(self.job, tapped, user=self.owner_user)
+        # The second job paid in cash, then refunded in part.
+        cash = payments.record(second, PaymentMethod.CASH, self.owed(second), user=self.owner_user)
+        payments.refund_by_hand(cash, Decimal("10.00"), "Test refund", self.owner_user)
+        # A card sold by a Tap to Pay payment.
+        sale = self.tap_to_pay("75.00")
+        gift_cards.sell(amount=Decimal("75.00"), buyer=self.customer, charge=sale, user=self.owner_user)
+        Message.objects.filter(customer=self.customer).delete()
+        Message.objects.create(customer=self.customer, appointment=second, direction=Message.Direction.OUTBOUND,
+                               kind=Message.Kind.REMINDER, phone=self.customer.mobile, body="Dixie Detail: a test.",
+                               status=Message.Status.QUEUED)
+        Message.objects.create(customer=self.customer, direction=Message.Direction.INBOUND, kind=Message.Kind.REPLY,
+                               phone=self.customer.mobile, body="A test reply.", status=Message.Status.RECEIVED)
+        now = timezone.now()
+        url = reverse("appointment", args=[self.job.pk])
+        Pending.objects.create(user=self.owner_user, category=Pending.Category.BOOKING, title="New appointment", url=url, created_at=now)
+        Log.objects.create(user=self.owner_user, category=Pending.Category.PAYMENT, title="Card payment", url=url + "payments/",
+                           outcome=Log.Outcome.SENT, at=now)
+        Log.objects.create(category=Pending.Category.BOOKING, title="New appointment (test)", outcome=Log.Outcome.NOT_SENT, at=now)
+        # Real records, which stay.
+        real = Customer.objects.create(first_name="Rhea", last_name="Example", mobile="4235550177")
+        real_card = self.sell("25.00", buyer=real)
+        real_log = Log.objects.create(user=self.owner_user, category=Pending.Category.BOOKING, title="New appointment",
+                                      url=reverse("customer", args=[real.pk]), outcome=Log.Outcome.SENT, at=now)
+        dropped_in = Message.objects.count()
+
+        dry = self.run_cleanup("--dry-run")
+        self.assertIn("Would delete: Deleted 1 test customer(s), 2 appointment(s)", dry)
+        self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s)", dry)
+        self.assertEqual(Payment.objects.count(), 3)
+        self.assertEqual(Message.objects.count(), dropped_in)
+
+        done = self.run_cleanup()
+        self.assertIn("Deleted 1 test customer(s), 2 appointment(s)", done)
+        self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s)", done)
+        self.assertNotIn("Kept", done)
+        self.assertEqual(list(Customer.objects.all()), [real])
+        self.assertFalse(Appointment.objects.exists())
+        self.assertFalse(Payment.objects.exists())
+        self.assertFalse(Refund.objects.exists())
+        self.assertFalse(StripeCharge.objects.exists())
+        self.assertEqual(list(GiftCard.objects.all()), [real_card])
+        self.assertEqual(set(GiftCard.history.values_list("id", flat=True)), {real_card.pk})
+        self.assertFalse(Message.objects.exists())
+        self.assertFalse(Pending.objects.exists())
+        self.assertEqual(list(Log.objects.all()), [real_log])
+
+    def test_a_test_buyers_card_that_paid_a_real_job_is_kept_with_its_buyer(self):
+        buyer = Customer.objects.create(first_name="Tess", last_name="Example", mobile="4235550188", is_test=True)
+        card = self.sell("50.00", buyer=buyer)
+        payment = gift_cards.redeem(self.job, card, user=self.owner_user)
+        done = self.run_cleanup()
+        self.assertIn("Deleted 0 test customer(s)", done)
+        self.assertIn(f"Kept: customer {buyer.pk} bought or was given a gift card that is kept", done)
+        self.assertTrue(GiftCard.objects.filter(pk=card.pk).exists())
+        self.assertTrue(Payment.objects.filter(pk=payment.pk).exists())

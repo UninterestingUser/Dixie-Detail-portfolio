@@ -4,7 +4,7 @@ summary: How to read the prices in the control app, change them in a draft, publ
 audience: [owner]
 visibility: internal
 status: current
-updated: 2026-11-14
+updated: 2026-12-02
 tags: [guides, pricebook, pricing, versioning, control-app]
 related: [docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/pricebook-changes.md, docs/reference/pricing.md, docs/reference/control-app.md, docs/decisions/0033-pricebook-versions-and-line-snapshots.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, data/price-matrix.csv]
 ---
@@ -37,4 +37,4 @@ To throw a draft away, tap **Discard this draft**.
 4. For a long list, **Keep all and publish** and **Use new for all and publish** decide every job in one tap. A Monthly or Quarterly series with several visits in the list can be decided once for every visit left.
 5. Tap **Publish version N**.
 
-The version is published with that date. Jobs booked for that date or later, online or in the control app, use the new prices. The website rebuilds with the new prices within a few minutes; for a later date, it rebuilds early that morning ([previewing-and-deploying-the-website.md](previewing-and-deploying-the-website.md#how-changes-reach-the-site)). Every choice is logged with the old and new amounts and who made it, and listed on that version's page under "Booked jobs decided when this version was published". Texting customers about a changed price comes in Phase 4, and checking a lengthened job against the availability rules in Phase 3.
+The version is published with that date. Jobs booked for that date or later, online or in the control app, use the new prices. The website rebuilds with the new prices within a few minutes; for a later date, it rebuilds early that morning ([previewing-and-deploying-the-website.md](previewing-and-deploying-the-website.md#how-changes-reach-the-site)). Every choice is logged with the old and new amounts and who made it, and listed on that version's page under "Booked jobs decided when this version was published". Texting customers about a changed price isn't built (the updated estimate text was left out of Phase 4), so tell them yourself; checking a lengthened job against the availability rules in Phase 3.

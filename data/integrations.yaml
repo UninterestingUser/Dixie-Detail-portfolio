@@ -1,7 +1,7 @@
 meta:
   title: Outside services
   summary: Every outside service the system uses or will use, with its purpose, phase and status.
-  updated: 2026-11-25
+  updated: 2026-12-02
   status: current
   explained_in: docs/architecture/integrations.md
 
@@ -94,15 +94,15 @@ services:
   - name: Quo
     purpose: Calls, owner texts and automated texts
     phase: 3-5
-    status: Built in Phase 4, Step 1 (decision 0133). The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook; TEXTS_MODE stays test until carrier registration is approved and the business number is ported. Account open on a new number, Starter plan; carrier registration not yet submitted; business number not ported
+    status: Working (Phase 4, decision 0133) in test mode until the launch. The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook, signed with QUO_WEBHOOK_SECRET; TEXTS_MODE stays test until the launch, when the registration is redone and texts go live once it is approved. Account open on a new number, Starter plan; business number not ported. The Android app takes the control app's call and text buttons (decision 0149)
   - name: Browser push services
     purpose: Deliver the control app's push notifications to staff devices (Web Push with VAPID; Chrome's Firebase Cloud Messaging, and Firefox's, Edge's and Apple's services)
     phase: 4
-    status: Built in Phase 4, Step 3 (decision 0140). The calendar worker posts each encrypted push to the device's push service; no account or key with the services, only the business's own VAPID key pair. Free
+    status: Working (Phase 4, decision 0140). The calendar worker posts each encrypted push to the device's push service; no account or key with the services, only the business's own VAPID key pair. Free
   - name: Stripe
     purpose: Card payment links, Cash App Pay, Tap to Pay
     phase: 4
-    status: Built in Phase 4, Step 5 (decisions 0144 and 0145). The public service makes a Checkout session for each pay link with a restricted key and takes Stripe's webhook (API version 2025-08-27.basil, decision 0147); Tap to Pay payments are taken in Stripe's Dashboard app and matched in the control app. PAYMENTS_LIVE stays off until the launch. Owner to confirm the account is in the business's name, create the key and the webhook, and test Tap to Pay (docs/operations/setting-up-stripe.md)
+    status: Working (Phase 4, decisions 0144 and 0145) in live mode. Checkout, the webhook and the restricted key work (API version 2025-08-27.basil, decision 0147); the public service makes a Checkout session for each pay link and takes Stripe's webhook. Stripe's Dashboard app (Tap to Pay) is in use outside the system, each of its payments matched to its job by hand in the control app. PAYMENTS_LIVE stays off until the launch
   - name: GnuCash
     purpose: General ledger, fed by a multi-split CSV export
     phase: 6
