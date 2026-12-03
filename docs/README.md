@@ -4,7 +4,7 @@ summary: The starting point for all documentation about the Dixie Detail busines
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-25
+updated: 2026-12-02
 tags: [index, documentation]
 related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 ---
@@ -13,7 +13,7 @@ related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 
 This folder explains the Dixie Detail business system: why it exists, how it is built, the business rules it follows, every decision behind it, and how to run it. It is written for the owner, future staff, developers and AI assistants alike.
 
-**Where things stand (2026-11-19):** Phases 0 (Foundations), 1 (Core data and control app), 2 (Vehicle catalog) and 3 (Scheduling and website) are complete. The server decides open times, prices each job with sales tax and takes bookings through the public API, the calendars mirror the database, and the new website with the booking form runs on a staging address until the Phase 5 launch. Phase 4 (Texts, alerts and payments) is next. See [overview/roadmap.md](overview/roadmap.md).
+**Where things stand (2026-12-02):** Phases 0 (Foundations), 1 (Core data and control app), 2 (Vehicle catalog), 3 (Scheduling and website) and 4 (Texts, alerts and payments) are complete. The server decides open times, prices each job with sales tax and takes bookings through the public API, the calendars mirror the database, and the new website with the booking form runs on a staging address. The system texts customers through Quo (to test numbers only until the launch), sends push notifications to the control app, runs the day of a job, and takes payments by Stripe, by hand and by gift card. Phase 5 (Launch) is next. See [overview/roadmap.md](overview/roadmap.md).
 
 ## Start here
 
@@ -90,6 +90,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Phase 1 core data and control app runbook](operations/phase-1-core-data-runbook.md) | The runbook that built Phase 1 (data model, pricebook and pricing engine, Baserow import, control app) as executed from 2026-10-14 to 2026-10-18, kept as a historical record. | historical |
 | [Phase 2 vehicle catalog runbook](operations/phase-2-vehicle-catalog-runbook.md) | The runbook that built Phase 2 (vehicle data, classification, catalog screens, linked vehicles, monthly refresh, size-based classes) as run from 2026-10-21 to 2026-10-29, kept as a historical record. | historical |
 | [Phase 3 scheduling and website runbook](operations/phase-3-scheduling-and-website-runbook.md) | The runbook that built Phase 3 (addresses and tax, scheduling, calendar sync, the public API, website bookings, the Astro site on staging, acceptance) as run from 2026-11-04 to 2026-11-19, kept as a historical record. | historical |
+| [Phase 4 texts, alerts and payments runbook](operations/phase-4-texts-alerts-and-payments-runbook.md) | The runbook that built Phase 4 (texts through Quo, scheduled texts, push notifications, the day of the job, payments, gift cards, acceptance) as run from 2026-11-25 to 2026-12-02, kept as a historical record. | historical |
 | [Managing secrets](operations/secrets-management.md) | Step-by-step procedures for adding, renaming and rotating secrets, re-encrypting a host's Bitwarden token or the backup host's credentials, and replacing the deploy key. | current |
 | [Setting up the backup host](operations/setting-up-the-backup-host.md) | How to make the current server the backup host - its .env, its two encrypted credentials, the append-only backup server, the weekly prune and restore test, the UPS client and keeping its copy of the repository current. | current |
 | [The tailnet policy](operations/tailscale-policy.md) | The tailnet policy: the owner's devices reach everything, and the production host, tag:dixie-prod, can start no connection; a snippet with a placeholder and its tests. | current |

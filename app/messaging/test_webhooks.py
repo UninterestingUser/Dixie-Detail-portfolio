@@ -290,7 +290,7 @@ class HelpTests(WebhookTestCase):
         reply = Message.objects.get(kind=Message.Kind.HELP_REPLY)
         self.assertEqual(
             reply.body,
-            "Dixie Detail: For help, call or text (423) 380-9120 or email support@dixiedetail.com. "
+            "Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. "
             "Message and data rates may apply. Reply STOP to opt out.",
         )
         self.assertEqual(reply.trigger, Message.Trigger.CUSTOMER)

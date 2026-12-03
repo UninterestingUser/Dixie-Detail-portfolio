@@ -4,20 +4,21 @@ summary: The automated texts and how they are sent (mode, consent, STOP, quiet h
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
 
-The business uses Quo (formerly OpenPhone) for one number that handles calls, the owner's own texts and the automated texts. The automated texts and the replies to them are built (Phase 4, Step 1, [decision 0133](../decisions/0133-texting-through-quo.md)); they stay in test mode, sending only to the test numbers, until carrier registration is approved and the business number is in Quo. US carriers will not deliver automated texts until the business and its message types are registered, so consent and registration rules come first. This page is not legal advice; the consent wording deserves a quick professional check.
+The business uses Quo (formerly OpenPhone) for one number that handles calls, the owner's own texts and the automated texts. The automated texts and the replies to them are built (Phase 4, Step 1, [decision 0133](../decisions/0133-texting-through-quo.md)); they stay in test mode, sending only to the test numbers, until the launch, when carrier registration is redone and approved. US carriers will not deliver automated texts until the business and its message types are registered, so consent and registration rules come first. This page is not legal advice; the consent wording deserves a quick professional check.
 
-## Registration status (2026-11-19)
+## Registration status (2026-12-03)
 
-- The Quo account is open on a new number on the Starter plan, which includes the API and webhooks.
-- Carrier registration has **not** been submitted. It is submitted once, for every message type, with the answers below. The booking form with its consent checkbox is public on the staging site, so the owner can start it now (an owner action for Phase 4 in [../overview/roadmap.md](../overview/roadmap.md#owner-actions-still-open)); the address given to the reviewers is the staging site until launch.
-- The business number (423) 380-9120 stays with its current VoIP provider. It is ported to Quo only after registration is approved, because Quo blocks texts from unregistered numbers and registration does not carry over from the old provider. The owner weighed porting early on 2026-10-13 and chose to wait.
+- The Quo account is on the Starter plan, which includes the API and webhooks. It was opened on a new number, and the business number (423) 380-9120 is now ported to it ([decision 0151](../decisions/0151-business-number-ported-before-the-re-registration.md)).
+- The current registration is kept through to the launch, so the test texts go. Quo said on 2026-11-25 that an approved registration can't be edited: it has to be removed and a new one submitted ($19.50), and outbound texts to US numbers stop during the 2 to 5 business days of review.
+- **At the launch** (an owner action in [../overview/roadmap.md](../overview/roadmap.md#owner-actions-still-open)), the day the new site is live on dixiedetail.com, Quo removes the current registration and the new one is submitted with the [answers below](#quo-registration-answers), sample messages from the current wording on the Texts screen, and screenshots of the consent checkbox on the live booking form. `TEXTS_MODE` stays `off` during the review, so new bookings fall back to call to confirm, and goes to `live` once it is approved.
+- The plan until then was to port the business number only after registration was approved ([decision 0026](../decisions/0026-carrier-registration-timing.md)); the owner ported it before the launch instead.
 - Setmore keeps sending its own reminders until launch.
 
 Quo's guide says most approvals take 24 to 48 hours and some 20 days or more. Fees: $19.50 once, $1.50 a month, $15 to resubmit after a rejection.
@@ -206,7 +207,7 @@ Only a message of the single word counts, as with Quo: "Please stop by at 9" is 
 | --- | --- |
 | STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT | You have successfully been unsubscribed. You will not receive any more messages from this number. Reply START to resubscribe. |
 | START, UNSTOP | You have successfully been re-subscribed to messages from this number. Reply HELP for help. Reply STOP to unsubscribe. Msg&Data Rates May Apply. |
-| HELP | Nothing; the system sends: "Dixie Detail: For help, call or text (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out." |
+| HELP | Nothing; the system sends: "Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out." |
 
 A text Quo refuses because the number opted out with Quo, for example by replying STOP to another of the account's numbers, isn't sent, and the number is recorded as having replied STOP.
 
@@ -251,6 +252,16 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 > Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to stop texts.
 
 The consent checkbox wording does not change for it: "confirmations" already covers a request to confirm (decision 0112).
+
+**HELP reply** for the re-registration at the launch: the wording the system sends, as on the **Text wording** screen (the owner, 2026-12-03):
+
+> Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out.
+
+**Opt-out reply:** ask Quo whether its reply to STOP can be customized to:
+
+> Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.
+
+If it can't, Quo's own reply stays, and a STOP still goes on "needs you" so someone calls about any booked job ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)).
 
 ## Published policy pages
 

@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-11-29
+  updated: 2026-12-03
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -94,21 +94,34 @@ phases:
     done_when: The owner completes test bookings on the phone, estimates match the owner's own math, and the design is approved
   - number: 4
     name: Texts, alerts and payments
-    status: in_progress
+    status: done
+    completed: 2026-12-02
+    runbook: docs/operations/phase-4-texts-alerts-and-payments-runbook.md   # historical, as executed
+    note: The owner finished acceptance on 2026-12-02 - a test job ran on the Pixel from booking through the YES reply, the reminder, the day-of pushes, payment by gift card and Tap to Pay, the refunds and the review request, every text going only to a test number. A pay link payment and the receipt text weren't tested and are tested in production at the launch. The business number is ported to Quo (decision 0151). TEXTS_MODE stays test and PAYMENTS_LIVE off until the launch
     built:
-      - "Step 1: texting through Quo - the Quo client, the outbox the calendar worker sends, TEXTS_MODE (test until registration), consent and STOP, quiet hours, the webhook for replies and delivery updates, YES confirming a new customer's job, and the booking confirmation, change and cancellation texts (decision 0133)"
-      - "Step 2: the scheduled texts - a scheduler in the calendar worker that queues each once; the evening-before reminder with the preparation notes managers edit, asking an unconfirmed job for a YES; one review request 2 hours after completion, at most one to a customer in 90 days, with a Don't ask for a review switch per job; each scheduled text's switch and timing on the Texts screen (decision 0136)"
-      - "Step 3: push notifications in the control app - Web Push with VAPID through its service worker, sent by the calendar worker; turned on per device by each staff member; new website bookings, each new needs-you item and a 7 AM summary, a setting each per person, grouped per minute; first name, service and date only on the lock screen; buttons ready for Step 4 (decision 0140)"
-      - "Step 4: the day of a job - today's drives measured again at 6 AM from each person's start point or the previous job, moving the Drive to job blocks; the time-to-leave push with On my way and Directions; On my way texted once per job, with the tapper's first name; Arrived and Departed by one tap from the notification or the job screen (distance only, never coordinates), Departed completing the job; edits logged; the time-on-site report (decisions 0062 and 0141)"
-      - "Step 5: payments - the payment screen from Departed or any job, with split and partial payments and tips apart; short pay links on the business's domain that open a fresh Stripe Checkout session, texted or as a QR code; Stripe's webhook recording pay link payments, fees and refunds once each; Tap to Pay payments matched with one tap; the receipt text; manager refunds with a reason; unpaid jobs on needs you after 3 days; PAYMENTS_LIVE off until the launch (decisions 0144 and 0145)"
-      - "Step 6: gift cards - selling a card by hand or by a Tap to Pay payment of the same amount, to a customer or a name and mobile, with an optional recipient who is never texted; a DD-XXXX-XXXX code with no look-alike characters; the card screen to show, copy or print; Gift card on the payment screen, applying up to the balance, across several jobs; refunds back onto the card; each card's history, the total outstanding, and a manager's void with a reason, its GnuCash entry left to Phase 6 (decision 0146)"
+      - "Step 1 (#108, with editable text wording in the same pull request): texting through Quo - the Quo client, the outbox the calendar worker sends, TEXTS_MODE (test until registration), consent and STOP, quiet hours, the webhook for replies and delivery updates, YES confirming a new customer's job, and the booking confirmation, change and cancellation texts; the wording edited on the control app's Texts screen with the rules kept in code (decision 0133)"
+      - "Step 1 follow-ups: text parts counted for the encoding a text will use, and every queued text made plain (#109, decision 0134); Quo's status on the Texts screen from the services that hold the secrets (#110, decision 0135)"
+      - "Step 2 (#111): the scheduled texts - a scheduler in the calendar worker that queues each once; the evening-before reminder with the preparation notes managers edit, asking an unconfirmed job for a YES; one review request 2 hours after completion, at most one to a customer in 90 days, with a Don't ask for a review switch per job; each scheduled text's switch and timing on the Texts screen (decision 0136)"
+      - "Step 2 follow-ups: {make}, {model} and {vehicle} in the texts tied to a job (#112, decision 0137); the placeholders renamed to the owner's names, with the short-month date (#113, decision 0138); the opt-out line \"Reply STOP to stop texts.\" and STOP replies on needs you (#114, decision 0139)"
+      - "Step 3 (#115): push notifications in the control app - Web Push with VAPID through its service worker, sent by the calendar worker; turned on per device by each staff member; new website bookings, each new needs-you item and a 7 AM summary, a setting each per person, grouped per minute; first name, service and date only on the lock screen; buttons ready for Step 4 (decision 0140)"
+      - "Step 4 (#117): the day of a job - today's drives measured again at 6 AM from each person's start point or the previous job, moving the Drive to job blocks; the time-to-leave push with On my way and Directions; On my way texted once per job, with the tapper's first name; Arrived and Departed by one tap from the notification or the job screen (distance only, never coordinates), Departed completing the job; edits logged; the time-on-site report (decisions 0062 and 0141)"
+      - "Step 4 follow-ups: quiet hours by what caused a text, so one the customer just caused goes at once (#118, decision 0142); each placeholder formatted in one place, for sends and the preview alike (#119, decision 0143)"
+      - "Step 5 (#120): payments - the payment screen from Departed or any job, with split and partial payments and tips apart; short pay links on the business's domain that open a fresh Stripe Checkout session, texted or as a QR code; Stripe's webhook recording pay link payments, fees and refunds once each; Tap to Pay payments matched with one tap; the receipt text; manager refunds with a reason; unpaid jobs on needs you after 3 days; PAYMENTS_LIVE off until the launch (decisions 0144 and 0145)"
+      - "Step 6 (#121): gift cards - selling a card by hand or by a Tap to Pay payment of the same amount, to a customer or a name and mobile, with an optional recipient who is never texted; a DD-XXXX-XXXX code with no look-alike characters; the card screen to show, copy or print; Gift card on the payment screen, applying up to the balance, across several jobs; refunds back onto the card; each card's history, the total outstanding, and a manager's void with a reason, its GnuCash entry left to Phase 6 (decision 0146)"
+      - "Acceptance follow-ups: the Stripe API pinned to 2025-08-27.basil to match the live webhook (#124, decision 0147); notification settings per person in six ordered choices, every notification through one function, never about a person's own change, and the last pushes with the reasons for any not sent (#125, decision 0148); call and text buttons opening Quo on Android (#126, decision 0149)"
+      - "Close (this pull request): delete_test_records also removes test records' texts, pushes, payments, refunds, Stripe charges and gift cards (decision 0150)"
+      - "Side tasks during the phase: the bold first line on the text consent checkbox, as consent version 2026-11-25 (#107); the booking calendar opening on the month of the first open day (#116)"
     scope_from_plan_review: [arrival and departure taps]
     scope_from_review_fixes: [send the queued confirmation requests, confirm a job from a YES reply, put other replies and undeliverable confirmation texts on needs you (decision 0112)]
     done_when: One test appointment runs from booking through reminder, payment by every method and review request
   - number: 5
     name: Launch
-    status: planned
+    status: next
     done_when: Old links redirect, a real customer books, and Setmore is switched off
+    carried_from_phase_4:
+      - "Quo re-registration on the day the new site goes live on dixiedetail.com - Quo removes the current registration, which can't be edited, and the new one is submitted ($19.50). Outbound texts stop during the review, 2 to 5 business days, so TEXTS_MODE stays off until it is approved (new bookings fall back to call to confirm), then goes to live. The answers: the use case, opt-in and message types in docs/reference/text-messages.md; sample messages from the current wording on the Texts screen; screenshots of the consent checkbox on the live booking form; and the HELP reply, the current wording on the Texts screen: \"Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out.\" Ask whether the opt-out reply can be \"Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.\" If it can't, a STOP still goes on needs you for a call"
+      - "PAYMENTS_LIVE on at the launch, so unmatched Stripe payments are flagged and matched from then on (docs/operations/setting-up-stripe.md, step 6)"
+      - "A pay link and the receipt text tested in production on the first real job paid that way; Phase 4 didn't test them, and the business has other ways to take payment"
   - number: 6
     name: Back office
     status: planned
@@ -118,25 +131,33 @@ phases:
     status: planned
     done_when: A test Bitcoin invoice marks its appointment paid
 
-later_add_ons:              # not scheduled
-  - name: Automatic arrival and departure
-    what: Native Android companion app using Android geofencing (about 150 m around each job address)
+later_add_ons:              # not scheduled; after the launch
+  - name: Companion Android app
+    what: A native Android app with automatic Arrived and Departed by geofencing (about 150 m around each job address, decision 0062's later option), and Tap to Pay built in with Stripe's Terminal SDK, so a card payment carries its job and needs no matching
     decision: "0062"
+  - name: Arrived and Departed distances in use
+    what: Observe the distances recorded by job-screen taps once real jobs run, to see whether the readings are useful and set the geofence size
+    decision: "0141"
+  - name: Stripe API to the current major release
+    what: Last of all in the project, move the Stripe API from 2025-08-27.basil to the current major release, checking every field the code reads
+    decision: "0147"
 
 owner_actions_open:        # answers and checks only the owner can give
   # Carried over from the Phase 2 runbook.
   - Before the booked job on 2026-11-28 - attach the vehicle to the job when the customer says what it is, then settle its price on the booked-job review
   - At each vehicle's next visit - confirm the year of each customer vehicle flagged "year needed", which took its model's newest generation's class (decision 0083)
   # Carried over from the Phase 3 runbook.
-  - Phase 4, start now - Quo carrier registration, with the answers in docs/reference/text-messages.md (one consent checkbox, no promotional texts). The reviewers must see the consent checkbox at the address given, which is the staging site until launch
-  - Phase 4, by 2027-01-15 - the Google Cloud free trial ends about 2027-02-03. Upgrade the account by 2027-01-15 and set the daily quota caps the same day (each free monthly amount divided by 31 - 322 Places autocomplete, 322 Place Details Essentials, 161 Routes); the Maps calls stop if the trial ends first
+  - By 2027-01-15 - the Google Cloud free trial ends about 2027-02-03. Upgrade the account by 2027-01-15 and set the daily quota caps the same day (each free monthly amount divided by 31 - 322 Places autocomplete, 322 Place Details Essentials, 161 Routes); the Maps calls stop if the trial ends first
   - After the launch - run the power test of the two hosts and the UPS (docs/operations/building-the-production-host.md, step 13). The move to the production host is done
   - Ongoing - the server stays on the pinned kernel until a newer one passes the test in docs/operations/updating-the-kernel.md. Filing the Launchpad bug is optional
   - Before Phase 5 - ask the accountant about Georgia sales and income tax for the out-of-area customer (decision 0037), and how Tennessee sources sales tax for a mobile service (docs/reference/sales-tax.md)
   - Before Phase 5 - confirm the licenses of the five service page photos, believed to be royalty-free stock. The vehicle class pictures are renders the business holds no license for (the owner's decision, decision 0104); the original SVG drawings are kept outside the repository as a swap
   - Phase 5 - the new Privacy Policy and Text Message Terms take the effective date of the day the new site goes live. The WordPress pages stay as they are until the cutover
   - Always - reviews live only in the control app's Reviews screen (decision 0109). They never go in data files, fixtures or the portfolio copy
-  # Before Phase 4 (docs/reference/payments.md).
-  - Stripe account check, the restricted key and webhook, and a pay link and Tap to Pay test (docs/operations/setting-up-stripe.md)
+  - Confirm Venmo and Cash App accounts are business profiles (docs/reference/payments.md)
+  # Carried over from the Phase 4 runbook; the details are under Phase 5's carried_from_phase_4.
+  - At the launch - Quo re-registration the day the new site is live on dixiedetail.com. TEXTS_MODE off during the review (2 to 5 business days), then live once it is approved
   - At the launch - set PAYMENTS_LIVE=on (docs/operations/setting-up-stripe.md, step 6)
-  - Confirm Venmo and Cash App accounts are business profiles
+  - At the launch - test a pay link and the receipt text on the first real job paid that way
+  - Now - check that QUO_FROM_NUMBER is the business number now that it is ported to Quo, and send a test text
+  - After the launch - the companion Android app, watching Arrived and Departed distances, and last of all the Stripe API move (later_add_ons)
