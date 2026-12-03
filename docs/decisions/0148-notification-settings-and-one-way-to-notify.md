@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-12-02
 supersedes: []
 superseded_by: []
-related: [app/notifications/notify.py, app/notifications/models.py, app/control/notification_views.py, app/control/needs_you.py, app/messaging/webhooks.py, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md]
+related: [app/notifications/notify.py, app/notifications/models.py, app/control/notification_views.py, app/control/action_items.py, app/messaging/webhooks.py, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md]
 ---
 
 # 0148: Notification settings per person, and every notification through one function

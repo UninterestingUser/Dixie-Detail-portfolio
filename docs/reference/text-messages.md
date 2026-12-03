@@ -185,7 +185,7 @@ Each template's rule, `quiet_hours` in `data/message-templates.yaml`, is fixed. 
 
 So a new customer who books at 9 PM gets the confirmation request at once and can reply YES, and the booking confirmation for that YES goes at once too. The same booking confirmation from a booking a manager makes in the control app at 9 PM waits until 8 AM. A text the customer caused counts as "right then" for an hour: one that didn't go within an hour of being queued, because the calendar worker was stopped, waits for quiet hours to end. **Resend** is caused by staff, so a resent booking confirmation or change notice waits too.
 
-A text that failed or wasn't sent has **Resend** on the job's page. A text still queued 30 minutes after it was due, quiet hours not counted, goes on "needs you": usually the calendar worker is stopped, or the Quo key is missing or refused. The control app holds neither Quo secret, so the Texts screen shows what the services that hold them recorded: the calendar worker's check of the key every 15 minutes, and whether each webhook delivery's signature verified. A reading gone stale goes on "needs you" too ([decision 0135](../decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md)). Text bodies are customer data: they are kept in the database and shown in the control app, never written to a log or the repository. The setup is in [../operations/texting-through-quo.md](../operations/texting-through-quo.md).
+A text that failed or wasn't sent has **Resend** on the job's page. A text still queued 30 minutes after it was due, quiet hours not counted, goes on **Alerts**, under **System**: usually the calendar worker is stopped, or the Quo key is missing or refused. The control app holds neither Quo secret, so the Texts screen shows what the services that hold them recorded: the calendar worker's check of the key every 15 minutes, and whether each webhook delivery's signature verified. A reading gone stale goes on **Alerts** too ([decision 0135](../decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md)). Text bodies are customer data: they are kept in the database and shown in the control app, never written to a log or the repository. The setup is in [../operations/texting-through-quo.md](../operations/texting-through-quo.md).
 
 ## Replies from customers
 
@@ -193,11 +193,11 @@ Quo sends each reply to the business number to the public API's webhook ([public
 
 | The customer texts | What happens |
 | --- | --- |
-| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone | Every consent the number's customers have is withdrawn, recorded with when and the word ("Replied STOP"), and nothing more is sent to the number. Quo answers by itself (below); the system sends nothing. It also goes on "needs you" as "Customer replied STOP", with the customer, their next appointment, **Open in Quo** and **Done**, since a customer may mean "cancel my appointment" ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). The system treats it only as a text opt-out and never cancels anything: call them if they may have meant to cancel. |
+| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone | Every consent the number's customers have is withdrawn, recorded with when and the word ("Replied STOP"), and nothing more is sent to the number. Quo answers by itself (below); the system sends nothing. It also goes on **Alerts**, under **Messages**, as "Customer replied STOP" with **Done**; tapping it shows the customer, their next appointment, **Open in Quo** and the call and text buttons, since a customer may mean "cancel my appointment" ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). The system treats it only as a text opt-out and never cancels anything: call them if they may have meant to cancel. |
 | START or UNSTOP, alone | The STOP is cleared, and each consent a text reply withdrew is given back, recorded the same way. A customer who never agreed to texts doesn't get consent from START. Quo answers by itself. |
-| HELP | The help text from the Text Message Terms, at once. It also goes on "needs you" as "Customer replied HELP", with **Open in Quo** and **Done**, in case they need a person ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). |
+| HELP | The help text from the Text Message Terms, at once. It also goes on **Alerts**, under **Messages**, as "Customer replied HELP", with **Done**, and **Open in Quo** on its detail, in case they need a person ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). |
 | YES, Y or CONFIRM, in any case, punctuation ignored ("yes!", "Y.", "Confirm") | The soonest unconfirmed job for the number is confirmed, recorded as confirmed by text reply, and its booking confirmation is queued. A second unconfirmed job stays as it is until the next YES. |
-| Anything else, or a YES with no job to confirm | "Needs you" lists it as "Customer replied", with the words, the customer and **Open in Quo**, for people with **SMS text notifications** on, who also get a push ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). Answer from the Quo app, then tap **Done**. The system never answers free text. It is saved on the customer's record either way. |
+| Anything else, or a YES with no job to confirm | **Alerts** lists it under **Messages** as "Customer replied", with **Done**; tapping it shows the words, the customer and **Open in Quo**, for people with **SMS text notifications** on, who also get a push ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). Answer from the Quo app, then tap **Done**. The system never answers free text. It is saved on the customer's record either way. |
 
 Only a message of the single word counts, as with Quo: "Please stop by at 9" is a reply to read, not an opt-out.
 
@@ -220,10 +220,10 @@ A website booking from a number that matches no customer with a completed job ho
 For example, "Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, …". The service is the job's main service, and the day and time are in Eastern time.
 
 - **A reply of YES, Y or CONFIRM** confirms the soonest unconfirmed job for that number, as above, and sends the booking confirmation.
-- **A confirmation request that can't go,** because texts are off or in test mode, the number replied STOP, there is no consent, or Quo refuses it, and **one Quo reports undelivered,** puts the job on "needs you" at once as "Call to confirm", with the call links and **Mark confirmed** (review finding H1).
+- **A confirmation request that can't go,** because texts are off or in test mode, the number replied STOP, there is no consent, or Quo refuses it, and **one Quo reports undelivered,** puts the job on **Alerts** at once as "Call to confirm", with the call links and **Mark confirmed** (review finding H1).
 - **A queued request whose job is no longer unconfirmed,** because it was canceled or a manager marked it confirmed first, is not sent.
 
-Without text consent nothing is queued: the job goes on "needs you" as "Call to confirm".
+Without text consent nothing is queued: the job goes on **Alerts** as "Call to confirm".
 
 ## What registration needs
 
@@ -261,7 +261,7 @@ The consent checkbox wording does not change for it: "confirmations" already cov
 
 > Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.
 
-If it can't, Quo's own reply stays, and a STOP still goes on "needs you" so someone calls about any booked job ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)).
+If it can't, Quo's own reply stays, and a STOP still goes on **Alerts** so someone calls about any booked job ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)).
 
 ## Published policy pages
 

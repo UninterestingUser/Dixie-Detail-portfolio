@@ -42,8 +42,8 @@
   <div class="card">
     {% if appointment.reference %}<span>Reference <strong>{{ appointment.reference }}</strong>{% if appointment.is_test %} <span class="badge">Test</span>{% endif %}</span>{% endif %}
     {% if appointment.intake %}<span class="sub">{% if appointment.intake.matched %}Matched to this returning customer by mobile number{% if appointment.intake.contact_id %}, a second contact's{% endif %}.{% else %}A new customer.{% endif %}</span>{% endif %}
-    {% if open_flags %}<p><a class="button primary" href="{% url 'match-review' appointment.pk %}">Check {{ open_flags }} difference{{ open_flags|pluralize }} from the record</a></p>
-    {% elif resolved_flags %}<span class="sub"><a href="{% url 'match-review' appointment.pk %}">Differences from the record: all resolved</a></span>{% endif %}
+    {% if open_flags %}<p><a class="button primary" href="{% url 'customer-match' appointment.pk %}">Check {{ open_flags }} difference{{ open_flags|pluralize }} from the record</a></p>
+    {% elif resolved_flags %}<span class="sub"><a href="{% url 'customer-match' appointment.pk %}">Differences from the record: all resolved</a></span>{% endif %}
   </div>
 </section>
 {% endif %}

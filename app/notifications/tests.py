@@ -206,7 +206,7 @@ class PushTestCase(JobsTestCase):
 
 
 class ActionItemTests(PushTestCase):
-    """New action items ("needs you"), found by the worker, to everyone."""
+    """New action items on Alerts, found by the worker, to everyone."""
 
     def test_an_item_notifies_and_opens_its_screen(self):
         self.device(self.owner_user)
@@ -215,7 +215,7 @@ class ActionItemTests(PushTestCase):
         self.deliver(self.after_window())
         [payload] = self.payloads()
         self.assertEqual((payload["title"], payload["body"]), ("Customer replied STOP", "Pat"))
-        self.assertEqual(payload["url"], reverse("customer", args=[self.customer.pk]))
+        self.assertEqual(payload["url"], reverse("alert-text", args=[Message.objects.get(kind=Message.Kind.OPT_OUT).pk]))
         self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "sent", "")])
 
     def test_a_test_record_notifies_marked_test(self):
@@ -239,12 +239,13 @@ class ActionItemTests(PushTestCase):
         self.assertEqual(self.service.pushes, [])
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual(payload["title"], "10 need you")
+        self.assertEqual(payload["title"], "10 action items")
         lines = payload["body"].split("\n")
         self.assertEqual(lines[0], "Customer replied STOP: Name0")
         self.assertEqual(len(lines), notify.LINES + 1)
         self.assertEqual(lines[-1], "and 6 more")
-        self.assertEqual(payload["url"], reverse("home"))
+        # Every one an action item: the notification opens Alerts.
+        self.assertEqual(payload["url"], reverse("alerts"))
 
     def test_appointments_and_items_together(self):
         self.device(self.owner_user)
@@ -253,7 +254,7 @@ class ActionItemTests(PushTestCase):
         self.collect()
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual(payload["title"], "1 new appointment, 1 needs you")
+        self.assertEqual(payload["title"], "1 new appointment, 1 action item")
 
     def test_an_item_handled_before_it_goes_is_dropped(self):
         self.device(self.owner_user)
@@ -326,7 +327,7 @@ class WhoIsNotifiedTests(PushTestCase):
 
     def test_a_kind_turned_off_isnt_sent_and_says_why(self):
         self.device(self.owner_user)
-        Preference.objects.create(user=self.owner_user, needs_you=False)
+        Preference.objects.create(user=self.owner_user, action_items=False)
         self.stop()
         notify.appointment_booked(self.job(crew=[self.owner]), now=self.now)
         self.collect()
@@ -542,6 +543,14 @@ class DigestTests(PushTestCase):
                                                          unconfirmed_reason=Appointment.UnconfirmedReason.CALL)
         return job
 
+    def test_no_open_alerts_no_alerts_line(self):
+        self.job(self.day, 9)
+        notify.digest(self.seven)
+        self.deliver(self.seven)
+        [payload] = self.payloads()
+        self.assertEqual(payload["body"], "Pat, Full Detail")
+        self.assertNotIn("Alerts", payload["body"])
+
     def test_todays_jobs_and_the_unconfirmed_ones_in_48_hours_at_7(self):
         self.job(self.day, 9)
         jordan = Customer.objects.create(first_name="Jordan", last_name="Example", mobile="4235550155")
@@ -553,7 +562,8 @@ class DigestTests(PushTestCase):
         [payload] = self.payloads()
         start = timezone.localtime(later.scheduled_start)
         self.assertEqual(payload["title"], "Today: 1 job, 1 unconfirmed in 48 hours")
-        self.assertEqual(payload["body"], f"Pat, Full Detail\nUnconfirmed: Jordan, Full Detail, {start:%a %b} {start.day}")
+        # Both of Jordan's jobs are to call and confirm: open action items.
+        self.assertEqual(payload["body"], f"Pat, Full Detail\nUnconfirmed: Jordan, Full Detail, {start:%a %b} {start.day}\nAlerts: 2 open")
         self.assertEqual(payload["url"], reverse("schedule"))
         self.assertEqual(payload["tag"], "digest")
         # Once a day.
@@ -647,7 +657,7 @@ class ScreenTests(PushTestCase):
         self.client.post(reverse("notifications"), {"bookings": "on", "digest": "on", "digest_time": "05:30:00", "texts": "on"})
         preference = Preference.objects.get(user=self.owner_user)
         self.assertEqual(
-            (preference.bookings, preference.changes, preference.needs_you, preference.digest, preference.job_alerts, preference.texts),
+            (preference.bookings, preference.changes, preference.action_items, preference.digest, preference.job_alerts, preference.texts),
             (True, False, False, True, False, True))
         self.assertEqual(preference.digest_time, datetime.time(5, 30))
         self.assertFalse(Preference.objects.filter(user=self.helper_user).exists())
@@ -657,7 +667,7 @@ class ScreenTests(PushTestCase):
         headings = ["New appointments", "Appointment changes", "New action items", "Morning digest at", "Today&#x27;s job alerts", "SMS text notifications"]
         self.assertEqual(sorted(headings, key=page.index), headings)
         self.assertNotIn("(optional)", page)
-        for name in ("bookings", "changes", "needs_you", "digest", "job_alerts"):
+        for name in ("bookings", "changes", "action_items", "digest", "job_alerts"):
             self.assertRegex(page, f'name="{name}"[^>]*checked', name)
         self.assertNotRegex(page, 'name="texts"[^>]*checked')
         self.assertIn('<option value="07:00:00" selected>7:00</option>', page)
@@ -678,7 +688,7 @@ class ScreenTests(PushTestCase):
         self.device(self.owner_user)
         notify.queue_test(self.owner_user, self.now)
         self.deliver()
-        Preference.objects.create(user=self.owner_user, needs_you=False)
+        Preference.objects.create(user=self.owner_user, action_items=False)
         self.stop()
         self.collect()
         notify.appointment_booked(self.job(), now=self.now)

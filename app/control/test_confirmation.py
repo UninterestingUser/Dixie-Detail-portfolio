@@ -1,6 +1,6 @@
 """Unconfirmed jobs in the control app (decision 0112): yellow in every
 schedule view and on the job page with the reason, the banner of those
-starting soon, "Call to confirm" on "needs you", Mark confirmed for
+starting soon, the Confirm group on Alerts, Mark confirmed for
 managers, the settings, and every control app booking confirmed."""
 
 import datetime
@@ -12,7 +12,7 @@ from appointments import booking
 from appointments.models import Appointment
 from scheduling.models import SchedulingSettings
 
-from . import needs_you
+from . import action_items
 from .fixtures import JobsTestCase, local, open_day
 
 
@@ -108,26 +108,40 @@ class BannerTests(UnconfirmedTestCase):
             self.assertContains(page, label)
 
 
-class NeedsYouTests(UnconfirmedTestCase):
+class ConfirmGroupTests(UnconfirmedTestCase):
+    def confirm_group(self):
+        page = self.client.get(reverse("alerts")).content.decode()
+        return page.split('id="alerts-confirm"')[1].split("</details>")[0]
+
     def test_a_job_with_no_text_consent_is_call_to_confirm(self):
         job = self.unconfirmed(self.book())
-        [item] = needs_you.items()
-        self.assertEqual((item.kind, item.title, item.appointment_id), ("call_to_confirm", "Call to confirm: Pat Example", job.pk))
-        page = self.client.get(reverse("alerts"))
-        section = page.content.decode().split('class="needs-you"')[1].split("</section>")[0]
-        self.assertIn("Call to confirm: Pat Example", section)
-        self.assertIn(f"tel:+1{self.customer.mobile}", section)
-        self.assertIn(reverse("appointment-confirm", args=[job.pk]), section)
-        self.assertIn("Mark confirmed", section)
+        [item] = action_items.items()
+        self.assertEqual((item.kind, item.title, item.appointment_id, item.who), ("call_to_confirm", "Call to confirm", job.pk, "Pat"))
+        section = self.confirm_group()
+        self.assertIn("<strong>Call to confirm</strong>", section)
+        # The one main button calls (Quo's dialer on Android); the row opens the job, where Mark confirmed is.
+        self.assertIn(f'<a class="button alert-button" href="tel:+1{self.customer.mobile}">Call</a>', section)
+        self.assertIn(f'href="{reverse("appointment", args=[job.pk])}"', section)
+        self.assertContains(self.client.get(reverse("appointment", args=[job.pk])), reverse("appointment-confirm", args=[job.pk]))
 
-    def test_a_job_waiting_for_a_text_reply_is_not_an_item(self):
-        self.unconfirmed(self.book(), Appointment.UnconfirmedReason.TEXT_REPLY)
-        self.assertEqual(needs_you.items(), [])
+    def test_a_job_waiting_for_a_text_reply_is_an_item_only_within_the_banners_hours(self):
+        hours = SchedulingSettings.get().unconfirmed_banner_hours
+        later = self.unconfirmed(self.book(), Appointment.UnconfirmedReason.TEXT_REPLY)
+        self.assertEqual(action_items.items(), [])
+        soon = self.unconfirmed(self.book(open_day(12)), Appointment.UnconfirmedReason.TEXT_REPLY)
+        Appointment.objects.filter(pk=soon.pk).update(scheduled_start=timezone.now() + datetime.timedelta(hours=hours - 1))
+        [item] = action_items.items()
+        self.assertEqual((item.kind, item.title, item.appointment_id), ("unconfirmed", "Unconfirmed", soon.pk))
+        self.assertIn("<strong>Unconfirmed</strong>", self.confirm_group())
+        self.assertNotEqual(item.appointment_id, later.pk)
+        # Confirmed by its reply: gone.
+        Appointment.objects.filter(pk=soon.pk).update(confirmation=Appointment.Confirmation.CONFIRMED)
+        self.assertEqual(action_items.items(), [])
 
     def test_a_confirmed_or_canceled_job_leaves_the_list(self):
         job = self.unconfirmed(self.book())
         Appointment.objects.filter(pk=job.pk).update(status=Appointment.Status.CANCELED)
-        self.assertEqual(needs_you.items(), [])
+        self.assertEqual(action_items.items(), [])
 
 
 class MarkConfirmedTests(UnconfirmedTestCase):
@@ -139,7 +153,7 @@ class MarkConfirmedTests(UnconfirmedTestCase):
         self.assertEqual(job.confirmation, Appointment.Confirmation.CONFIRMED)
         self.assertEqual((job.confirmed_how, job.confirmed_by, job.confirmation_note), (Appointment.ConfirmedHow.MANAGER, self.owner_user, "Confirmed by phone"))
         self.assertEqual(job.history.first().history_change_reason, "Confirmed: marked by a manager")
-        self.assertEqual(needs_you.items(), [])
+        self.assertEqual(action_items.items(), [])
         page = self.client.get(reverse("appointment", args=[job.pk]))
         self.assertContains(page, "Confirmed: marked by a manager")
         self.assertContains(page, "Note: Confirmed by phone")

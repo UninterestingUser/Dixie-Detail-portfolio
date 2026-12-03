@@ -36,7 +36,7 @@ Staff members are added in the Django admin, under **Staff members**, until a st
 
 ## The default staff on every new booking
 
-Every new booking, in the control app, on the website or from a website request, gets the default staff member at once, whoever else qualifies and whatever the crew size ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). The job says "Assigned Kris Grassman, the default staff." Change the crew on the job when someone else is going, and add the second person to a two-person job, such as Monthly Maintenance, there. Staffing never appears on the "needs you" list on the Alerts tab.
+Every new booking, in the control app, on the website or from a website request, gets the default staff member at once, whoever else qualifies and whatever the crew size ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). The job says "Assigned Kris Grassman, the default staff." Change the crew on the job when someone else is going, and add the second person to a two-person job, such as Monthly Maintenance, there. Staffing never appears on the **Alerts** tab.
 
 The setting is **Default staff**, under **Staff** on **Admin → Scheduling settings**, set to Kris Grassman at launch. It was seeded from `staff_assignment.default_staff` in [data/booking-rules.yaml](../../data/booking-rules.yaml). Only a manager changes it.
 

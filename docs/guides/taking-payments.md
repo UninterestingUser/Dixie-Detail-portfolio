@@ -60,8 +60,8 @@ A refund doesn't put the job back on the unpaid list. A refund of a gift-card pa
 
 ## Unpaid jobs
 
-**Alerts, Unpaid jobs** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on "needs you"; a manager changes the 3 days on **Admin, Payments**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
+**Alerts, Unpaid jobs** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on **Alerts**; a manager changes the 3 days on **Admin, Payments**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
 
 ## Before the launch
 
-Until the launch (the setting `PAYMENTS_LIVE`), Tap to Pay payments taken for jobs still booked through Setmore arrive as unmatched Stripe payments. They never go on "needs you" or send a push, and are never suggested for an imported job. On **Alerts, Unmatched Stripe payments**, open **Not for a job here** on each, enter "A job booked through Setmore" and tap **Set aside**.
+Until the launch (the setting `PAYMENTS_LIVE`), Tap to Pay payments taken for jobs still booked through Setmore arrive as unmatched Stripe payments. They never go on **Alerts** or send a push, and are never suggested for an imported job. On **Alerts, Unmatched Stripe payments**, open **Not for a job here** on each, enter "A job booked through Setmore" and tap **Set aside**.

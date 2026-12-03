@@ -47,7 +47,7 @@ Some customers have two vehicles with the same make, model and year, such as two
 
 ## How the owner resolves a flagged difference
 
-Each flag offers four actions in the review queue (**Alerts → Review queue**, the job's page, or the "needs you" list on the Alerts tab):
+Each flag offers four actions under Customer matches, the review queue before decision 0156 (**Alerts → Customer matches**, the job's page, or its row on the **Alerts** tab):
 
 - **Update the record** with the new name, address or vehicle. A new address becomes the customer's address and the old one is marked inactive; a new vehicle replaces the one the owner picks, which is marked as no longer the customer's. For a flag about identical vehicles, pick the vehicle it was: the job moves to it, and it takes the color the booking gave.
 - **Keep the record** as it is. The booked address or vehicle stays on the job only. For identical vehicles, pick the vehicle it was, and its record is left unchanged.

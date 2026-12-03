@@ -73,13 +73,13 @@ Tap **Card by Tap to Pay**, then take the payment in Stripe's app ([decision 014
 - **Nothing is matched without a tap.** **Match** records it, with the extra as the tip. **Not this one** waits for the next.
 - **Two jobs waiting for the same amount** are each offered it; the first confirmed takes it.
 - **Unmatched Stripe payments** are on **Alerts, Unmatched Stripe payments**, each with suggested jobs: the same day, owing no more than it, nearest in time first. Match one there, or set it aside as not for a job here, such as a job booked through Setmore. A job's payment screen also lists the last two days' unmatched payments, to match one there.
-- **After the launch,** one still unmatched 24 hours after it arrived goes on "needs you", and the person waiting for a Tap to Pay payment gets a push when one arrives.
+- **After the launch,** one still unmatched 24 hours after it arrived goes on **Alerts**, and the person waiting for a Tap to Pay payment gets a push when one arrives.
 
 **Before the launch** (the setting `PAYMENTS_LIVE`, off by default), the owner takes real Tap to Pay payments in Stripe's app for jobs still booked through Setmore.
 
-- **Listed only:** they arrive and are listed, but none goes on "needs you" or sends a push.
+- **Listed only:** they arrive and are listed, but none goes on **Alerts** or sends a push.
 - **Never to an imported job:** none is matched or suggested to one, automatically or by suggestion.
-- **At the launch,** turning the setting on starts the normal rules for payments from then on. Payments received before stay off "needs you".
+- **At the launch,** turning the setting on starts the normal rules for payments from then on. Payments received before stay off **Alerts**.
 
 ## Receipts
 
@@ -103,7 +103,7 @@ When a job is paid in full, the customer gets one text: "Dixie Detail: Thank you
 
 **Alerts, Unpaid jobs** lists the completed jobs with a balance, oldest first, with what is owed in all.
 
-- **"Needs you":** one unpaid 3 days after it was completed goes there. The days are the setting **Days before an unpaid job needs you**, changed by a manager on **Admin, Payments**, with change history.
+- **Alerts:** one unpaid 3 days after it was completed goes on **Alerts**, under **Payments**. The days are the setting **Days before an unpaid job is an alert**, changed by a manager on **Admin, Payments**, with change history.
 - **Not sent to the books:** receivables live in the control app only. The export sends a job to the books only once it is paid.
 - **Imported jobs are left out:** their payments are in the old books.
 

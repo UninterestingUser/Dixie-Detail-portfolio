@@ -22,10 +22,10 @@ Five tabs run along the bottom of a phone, or along the top on a wide screen. Ea
 | Schedule | calendar_month | The jobs, by day, week or month, each job, and Check availability |
 | Customers | group | Finding a customer, and each customer's page |
 | Price | sell | The quick price check, the vehicle catalog, gift cards and the pricebook |
-| Alerts | notifications | The "needs you" list and the screens its items open |
+| Alerts | notifications | The action items, in groups, and the lists they come from |
 | Admin | settings | Every setting, grouped, and signing out |
 
-The icons are served by the app from `control/icons/nav-icons.svg`. While anything needs you, **Alerts** is highlighted and shows a small red count. Otherwise it looks like the other tabs. The count is asked for again when the app comes back into view and every minute, so it changes without a reload.
+The icons are served by the app from `control/icons/nav-icons.svg`. While any action item is open, **Alerts** is highlighted and shows a small red count: the total open, the same number the Alerts screen lists for that person. Otherwise it looks like the other tabs. The count is asked for again when the app comes back into view and every minute, so it changes without a reload.
 
 ## Labels
 
@@ -45,6 +45,7 @@ The icons are served by the app from `control/icons/nav-icons.svg`. While anythi
 - Each row has a title, one summary line and a chevron. Tapping a row opens its detail.
 - At most two levels below a tab, each with the back arrow and the screen title at the top. For example: Admin, then Texts, then one text's wording.
 - An empty list says so in one plain line, such as "No rate is waiting for approval."
+- **The one exception: action items on Alerts.** Each row has what it is, who and when, and, in place of the chevron, its one main button for the usual action (**Call**, **Price it**, **Review**, **Match** or **Done**), outlined. Tapping the rest of the row opens the full detail. The groups are collapsed while empty, and with nothing open the screen says "All clear." (decision 0156).
 
 ## Colors
 
@@ -87,6 +88,6 @@ The tabs replaced the six tabs of Phase 1 to 4 on 2026-12-03. Every old address 
 - `/account/` opens **Admin**.
 - `/settings/texts/templates/` opens **Admin, Texts** at the **Text wording** list.
 - `/services/` opens **Admin, Staff** with its **Services** list.
-- The "needs you" list moved from the Schedule screen to **Alerts**.
+- The "needs you" list moved from the Schedule screen to **Alerts**, and is called Alerts, each one an action item (decision 0156).
 - `/open-times/` opens **Check availability**, the Schedule screen's bottom button (decision 0153).
-- The **Review queue** is under **Alerts** until it becomes Customer matches.
+- `/review/` opens **Alerts, Customer matches**, the review queue before (decision 0156).

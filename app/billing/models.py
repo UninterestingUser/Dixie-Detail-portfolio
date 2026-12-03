@@ -363,8 +363,8 @@ class PaymentSettings(models.Model):
     with change history (decision 0144)."""
 
     unpaid_days = models.PositiveSmallIntegerField(
-        "Days before an unpaid job needs you", default=3,
-        help_text='A completed job with a balance this many days after it was completed goes on "needs you".',
+        "Days before an unpaid job is an alert", default=3,
+        help_text="A completed job with a balance this many days after it was completed goes on Alerts.",
     )
 
     history = HistoricalRecords()
@@ -394,6 +394,9 @@ class PayLink(models.Model):
     session_url = models.TextField(blank=True)
     session_amount = MoneyField(null=True, blank=True)
     session_expires_at = models.DateTimeField(null=True, blank=True)
+    # When the customer last came back from Checkout with a balance still
+    # showing: a Stripe event should follow (payments.stripe_problem).
+    returned_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return f"Pay link {self.code}"
@@ -438,7 +441,7 @@ class StripeCharge(models.Model):
     card_label = models.CharField(max_length=40, blank=True)
     paid_at = models.DateTimeField()
     received_at = models.DateTimeField(auto_now_add=True)
-    # Received while PAYMENTS_LIVE was off: listed, never on "needs you",
+    # Received while PAYMENTS_LIVE was off: listed, never on Alerts,
     # never pushed, never matched or suggested to an imported job.
     before_launch = models.BooleanField(default=False)
     payment = models.OneToOneField(Payment, on_delete=models.SET_NULL, null=True, blank=True, related_name="stripe_charge")

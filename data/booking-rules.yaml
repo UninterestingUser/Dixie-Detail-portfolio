@@ -70,7 +70,7 @@ new_customer_confirmation:
   confirmed_at_once: a website booking whose number matches a customer with a completed job, and every booking made in the control app
   unconfirmed_per_number: 1        # open unconfirmed bookings one new customer's number may hold; past it, the booking becomes a request
   unconfirmed_new_customers: 5     # open unconfirmed bookings from new customers at once; past it, the booking becomes a request
-  banner_hours: 48                 # the schedule's banner lists unconfirmed jobs starting within this many hours
+  banner_hours: 48                 # the schedule's banner, and Alerts under Confirm, list unconfirmed jobs starting within this many hours
 
 time_to_leave_alert:
   lead: drive time + buffer

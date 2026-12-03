@@ -125,14 +125,38 @@ def message_resend(request, pk):
     return back(request, redirect("appointment", pk=message.appointment_id) if message.appointment_id else redirect("texts-settings"))
 
 
+TEXT_TITLES = {Message.Kind.REPLY: "Customer replied", Message.Kind.OPT_OUT: "Customer replied STOP",
+               Message.Kind.HELP: "Customer replied HELP"}
+
+
+@require_safe
+def alert_text(request, pk):
+    """A customer's text on Alerts, in full: who, the text, their next
+    appointment, Open in Quo, the call and text buttons, and Done."""
+    from . import action_items
+    from .request_views import contact_links
+
+    message = get_object_or_404(Message.objects.select_related("customer", "handled_by"), pk=pk,
+                                direction=Message.Direction.INBOUND, kind__in=list(TEXT_TITLES))
+    customer = message.customer
+    detail = action_items.stop_detail(message) if message.kind == Message.Kind.OPT_OUT else (
+        "They asked for help by text and got the help text. Call them if they need more." if message.kind == Message.Kind.HELP else "")
+    return render(request, "control/alert_text.html", {
+        "message": message, "title": TEXT_TITLES[message.kind], "customer": customer, "detail": detail,
+        "who": customer or f"Unknown number {format_phone(message.phone)}",
+        "next_job": action_items.next_appointment(customer),
+        "contact": contact_links(customer) if customer else {"phone": message.phone, "number": format_phone(message.phone), "body": "", "can_text": False},
+    })
+
+
 @require_POST
 def message_handled(request, pk):
-    """A customer's reply answered from Quo: off "needs you"."""
+    """A customer's text answered or followed up: off Alerts."""
     message = get_object_or_404(Message, pk=pk, direction=Message.Direction.INBOUND)
     if message.handled_at is None:
         message.handled_at, message.handled_by = timezone.now(), request.user
         message.save(update_fields=["handled_at", "handled_by", "updated_at"])
-    return back(request, redirect("home"))
+    return back(request, redirect("alerts"))
 
 
 # Templates (decision 0133) ---------------------------------------------------

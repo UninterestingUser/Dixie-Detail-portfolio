@@ -91,7 +91,7 @@ class TimeRequestKeptTests(TimeRequestTests):
         usage = ApiUsage.objects.get(api=ApiUsage.Api.PLACE_DETAILS)
         self.assertEqual((usage.calls, usage.public_calls), (1, 0))
 
-    def test_it_shows_on_needs_you_with_something_to_check(self):
+    def test_it_shows_on_alerts_with_something_to_check(self):
         item = self.kept(mobile="12")
         owner = get_user_model().objects.create_user("owner", password="an-invented-password-1")
         tailnet = TailnetClient()

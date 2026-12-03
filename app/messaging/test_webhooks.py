@@ -1,6 +1,6 @@
 """Quo's webhook at /api/public/v1/webhooks/quo (decision 0133): the
 signature, delivery updates, STOP and START, HELP, YES matching, free text
-on "needs you", and deliveries Quo sends twice. Every number, text and ID
+on Alerts, and deliveries Quo sends twice. Every number, text and ID
 is made up."""
 
 import base64
@@ -13,6 +13,8 @@ from django.conf import settings
 from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
+
+from core import formats
 
 from appointments.models import Appointment
 from control.fixtures import TailnetClient
@@ -152,13 +154,13 @@ class DeliveryTests(WebhookTestCase):
         self.assertEqual(self.request.status, Message.Status.DELIVERED)
         self.assertIsNotNone(self.request.delivered_at)
 
-    def test_an_undeliverable_confirmation_request_puts_the_job_on_needs_you_at_once(self):
+    def test_an_undeliverable_confirmation_request_puts_the_job_on_alerts_at_once(self):
         self.deliver(status_event("message.undelivered", self.request.provider_message_id, error_code="30005"))
         self.request.refresh_from_db()
         self.assertEqual((self.request.status, self.request.reason), (Message.Status.FAILED, "Quo says the text couldn't be delivered (error 30005)."))
         self.job.refresh_from_db()
         self.assertEqual(self.job.unconfirmed_reason, Appointment.UnconfirmedReason.CALL)
-        self.assertContains(control_client("owner-webhook").get(reverse("alerts")), "Call to confirm: Jordan Sample")
+        self.assertContains(control_client("owner-webhook").get(reverse("alerts")), "<strong>Call to confirm</strong>")
 
     def test_a_failed_text_too(self):
         self.deliver(status_event("message.failed", self.request.provider_message_id))
@@ -233,7 +235,7 @@ class StopAndStartTests(WebhookTestCase):
 
 
 class StopOnNeedsYouTests(WebhookTestCase):
-    """A STOP stops texts and nothing else, and goes on "needs you": the
+    """A STOP stops texts and nothing else, and goes on Alerts: the
     customer may mean "cancel my appointment" (decision 0139)."""
 
     def setUp(self):
@@ -245,13 +247,17 @@ class StopOnNeedsYouTests(WebhookTestCase):
     def home(self):
         return self.owner.get(reverse("alerts"))
 
+    def detail(self, message):
+        """The text in full, opened by tapping its row on Alerts."""
+        return self.owner.get(reverse("alert-text", args=[message.pk]))
+
     def test_stop_lists_the_customer_their_next_appointment_and_quo(self):
         message = self.reply("STOP")
         self.assertIsNone(message.handled_at)
-        page = self.home()
-        self.assertContains(page, f"Customer replied STOP: {self.customer}")
-        start = timezone.localtime(self.job.scheduled_start)
-        self.assertContains(page, f"Replied STOP · next appointment {start:%a %b} {start.day}, {start:%-I:%M %p}")
+        self.assertContains(self.home(), "<strong>Customer replied STOP</strong>")
+        page = self.detail(message)
+        self.assertContains(page, str(self.customer))
+        self.assertContains(page, f"Replied STOP · next appointment {formats.short_when(self.job.scheduled_start)}")
         self.assertContains(page, "nothing was canceled")
         self.assertContains(page, "Open in Quo")
         self.assertContains(page, reverse("appointment", args=[self.job.pk]))
@@ -262,16 +268,16 @@ class StopOnNeedsYouTests(WebhookTestCase):
         self.assertEqual(self.job.status, Appointment.Status.BOOKED)
 
     def test_another_opt_out_word_is_listed_with_that_word(self):
-        self.reply("Quit")
+        message = self.reply("Quit")
         self.assertContains(self.home(), "Customer replied STOP")
-        self.assertContains(self.home(), "Replied QUIT")
+        self.assertContains(self.detail(message), "Replied QUIT")
 
     def test_a_customer_with_no_appointment_and_an_unknown_number(self):
         self.job.delete()
-        self.reply("STOP")
-        self.assertContains(self.home(), "Replied STOP · no appointment booked")
-        self.reply("STOP", phone="4235550166")
-        self.assertContains(self.home(), "Customer replied STOP: unknown number (423) 555-0166")
+        self.assertContains(self.detail(self.reply("STOP")), "Replied STOP · no appointment booked")
+        unknown = self.reply("STOP", phone="4235550166")
+        self.assertContains(self.home(), "(423) 555-0166 ·")
+        self.assertContains(self.detail(unknown), "Unknown number (423) 555-0166")
 
     def test_done_takes_it_off(self):
         message = self.reply("STOP")
@@ -363,7 +369,7 @@ class YesTests(WebhookTestCase):
         later.refresh_from_db()
         self.assertEqual(later.confirmation, Appointment.Confirmation.CONFIRMED)
 
-    def test_yes_with_no_job_to_confirm_goes_on_needs_you(self):
+    def test_yes_with_no_job_to_confirm_goes_on_alerts(self):
         message = self.reply("YES", phone="4235550166")
         self.assertEqual(message.kind, Message.Kind.REPLY)
         self.assertIsNone(message.handled_at)
@@ -379,18 +385,20 @@ class YesTests(WebhookTestCase):
 class FreeTextTests(WebhookTestCase):
     def control(self):
         """Someone with SMS text notifications on, who sees customers'
-        texts on "needs you" (decision 0148)."""
+        texts on Alerts (decision 0148)."""
         from notifications.models import Preference
 
         client = control_client("owner-reply")
         Preference.objects.create(user=client.session_user, texts=True)
         return client
 
-    def test_free_text_goes_on_needs_you_with_the_quo_link_and_no_answer(self):
+    def test_free_text_goes_on_alerts_with_the_quo_link_and_no_answer(self):
         job = self.unconfirmed()
-        self.reply("Can you come at 9 instead?")
-        page = self.control().get(reverse("alerts"))
-        self.assertContains(page, "Customer replied: Jordan Sample")
+        message = self.reply("Can you come at 9 instead?")
+        client = self.control()
+        self.assertContains(client.get(reverse("alerts")), "<strong>Customer replied</strong>")
+        page = client.get(reverse("alert-text", args=[message.pk]))
+        self.assertContains(page, "Jordan Sample")
         self.assertContains(page, "Can you come at 9 instead?")
         self.assertContains(page, 'href="https://my.quo.com/inbox/PNfake0001/c/CNfake0001"')
         # The system never answers free text.
@@ -398,10 +406,10 @@ class FreeTextTests(WebhookTestCase):
         job.refresh_from_db()
         self.assertEqual(job.confirmation, Appointment.Confirmation.UNCONFIRMED)
 
-    def test_done_takes_it_off_needs_you(self):
+    def test_done_takes_it_off_alerts(self):
         message = self.reply("Running late?", phone="4235550155")
         client = self.control()
-        self.assertContains(client.get(reverse("alerts")), "Customer replied: unknown number (423) 555-0155")
+        self.assertContains(client.get(reverse("alerts")), "(423) 555-0155 ·")
         client.post(reverse("message-handled", args=[message.pk]))
         self.assertNotContains(client.get(reverse("alerts")), "Customer replied")
 

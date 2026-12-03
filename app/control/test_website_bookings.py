@@ -1,7 +1,7 @@
 """Website bookings in the control app (control-app.md,
 handling-website-bookings.md): each review queue action, the assign-staff
 prompt, a second vehicle the same day, the offline request screen, the
-quote request screen, the "needs you" list and the smoke test scenarios."""
+quote request screen, Alerts and the smoke test scenarios."""
 
 import datetime
 import io
@@ -14,6 +14,7 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import override_settings
+from django.urls import reverse
 from django.utils import timezone
 
 from appointments.models import Appointment, MatchFlag
@@ -29,7 +30,7 @@ from scheduling.models import RuleOverride, SchedulingSettings
 from staff.models import StaffMember
 from vehicles.models import Vehicle
 
-from . import needs_you
+from . import action_items
 from .fixtures import TailnetClient
 
 
@@ -53,7 +54,7 @@ class ControlTestCase(MatchingTestCase):
         data = {"resolution": resolution}
         if choice is not None:
             data["choice"] = choice
-        response = self.tailnet.post(f"/review/flags/{flag.pk}/", data)
+        response = self.tailnet.post(reverse("customer-match-resolve", args=[flag.pk]), data)
         self.assertEqual(response.status_code, expect)
         flag.refresh_from_db()
         return response
@@ -64,14 +65,14 @@ class ReviewQueueTests(ControlTestCase):
         customer = self.returning()
         customer.addresses.update(line1="9 Elsewhere Road", zip_code="37312")
         appointment, _ = self.book(first_name="Casey", last_name="Other")
-        page = self.tailnet.get(f"/review/{appointment.pk}/")
+        page = self.tailnet.get(reverse("customer-match", args=[appointment.pk]))
         self.assertContains(page, "Casey Other")
         self.assertContains(page, "Jordan Sample")
         self.assertContains(page, "9 Elsewhere Road")
         self.assertContains(page, "100 Example St NW")
         for label in ("Change the name on the record", "Keep the record&#x27;s name", "Add as a second contact", "Move the booking to a new customer"):
             self.assertContains(page, label)
-        self.assertContains(self.tailnet.get("/review/"), "2 differences")
+        self.assertContains(self.tailnet.get(reverse("customer-matches")), "2 differences")
         self.assertContains(self.tailnet.get(f"/appointments/{appointment.pk}/"), "Check 2 differences from the record")
 
     def test_name_update_the_record(self):
@@ -171,7 +172,7 @@ class ReviewQueueTests(ControlTestCase):
         flag = self.flag(appointment, MatchFlag.Field.VEHICLE)
         booked = appointment.vehicle
         self.assertTrue(flag.identical_vehicles)
-        page = self.tailnet.get(f"/review/{appointment.pk}/")
+        page = self.tailnet.get(reverse("customer-match", args=[appointment.pk]))
         self.assertContains(page, "Which vehicle?")
         self.assertContains(page, "color given: Pearl")
         blank = customer.vehicles.get(pk__in=flag.record_choices, color="")
@@ -229,7 +230,7 @@ class ReviewQueueTests(ControlTestCase):
         appointment, _ = self.book(first_name="Casey")
         flag = self.flag(appointment, MatchFlag.Field.NAME)
         self.resolve(flag, MatchFlag.Resolution.KEEP_RECORD)
-        response = self.tailnet.post(f"/review/flags/{flag.pk}/", {"resolution": MatchFlag.Resolution.UPDATE_RECORD}, follow=True)
+        response = self.tailnet.post(reverse("customer-match-resolve", args=[flag.pk]), {"resolution": MatchFlag.Resolution.UPDATE_RECORD}, follow=True)
         self.assertContains(response, "already been resolved")
         self.assertEqual(Customer.objects.get(pk=flag.customer_id).first_name, "Jordan")
 
@@ -241,7 +242,7 @@ def set_default_staff(member):
 
 class DefaultStaffTests(ControlTestCase):
     """Every new booking gets the default staff, whoever else qualifies
-    (decision 0107), and staffing is never a "needs you" item."""
+    (decision 0107), and staffing is never an action item."""
 
     def test_a_website_booking_gets_the_default_staff_when_others_qualify_too(self):
         other = StaffMember.objects.create(name="Second Manager", role=StaffMember.Role.OWNER)
@@ -570,7 +571,7 @@ class QuoteRequestScreenTests(ControlTestCase):
         self.assertTrue(item.appointment.match_flags.filter(field=MatchFlag.Field.VEHICLE).exists())
 
 
-class NeedsYouTests(ControlTestCase):
+class ActionItemTests(ControlTestCase):
     """Only what needs a decision (decision 0107)."""
 
     def test_only_what_needs_a_decision_is_listed_newest_first_with_a_count(self):
@@ -583,18 +584,18 @@ class NeedsYouTests(ControlTestCase):
                                effective_from=timezone.localdate() + datetime.timedelta(days=60))
         QuoteRequestScreenTests.send(self, photos=0)
         page = self.tailnet.get("/alerts/")
-        self.assertContains(page, "Needs you")
+        self.assertContains(page, "<h1>Alerts</h1>")
         self.assertNotContains(page, "New booking")
         self.assertNotContains(page, "Assign staff")
         self.assertNotContains(page, "Clear the new bookings")
-        self.assertContains(page, "Check the booking: Pat Sample")
+        self.assertContains(page, "<strong>Customer match</strong>")
         self.assertContains(page, "Time Off over a booked job")
         self.assertContains(page, "New sales tax rate")
-        self.assertContains(page, "Quote request: Morgan Fleet")
+        self.assertContains(page, "<strong>Quote request</strong>")
         content = page.content.decode()
-        self.assertLess(content.index("Quote request: Morgan Fleet"), content.index("New sales tax rate"))
-        # A review, a clash, a rate and a quote request; the two bookings are not items.
-        self.assertContains(page, '<span class="badge">4</span>')
+        self.assertLess(content.index("Quote request"), content.index("New sales tax rate"))
+        # A customer match, a clash, a rate and a quote request; the two bookings are not items.
+        self.assertContains(page, '<span class="tab-badge" data-badge>4</span>')
         self.assertTrue(flagged.match_flags.exists())
 
     def test_one_item_per_appointment(self):
@@ -604,26 +605,29 @@ class NeedsYouTests(ControlTestCase):
         flagged, _ = self.book(first_name="Pat", mobile="4235550100")
         CalendarFlag.objects.create(kind=CalendarFlag.Kind.CLASH, appointment=flagged, summary="Dentist")
         SyncTask.objects.update_or_create(link=f"job:{flagged.calendar_key.hex}", defaults={"due_at": timezone.now(), "attempts": 5, "last_error": "Google said no"})
-        found = needs_you.items()
+        found = action_items.items()
         self.assertEqual([item.appointment_id for item in found], [flagged.pk])
         [item] = found
         self.assertIn("Also: time off over a booked job, calendar sync failing", item.detail)
         page = self.tailnet.get("/alerts/")
-        self.assertContains(page, '<span class="badge">1</span>')
+        self.assertContains(page, '<span class="tab-badge" data-badge>1</span>')
 
     def test_a_job_the_calendar_sync_keeps_failing_on_is_listed(self):
         appointment, _ = self.book()
         task, _ = SyncTask.objects.update_or_create(link=f"job:{appointment.calendar_key.hex}", defaults={"due_at": timezone.now(), "attempts": 2, "last_error": "Timed out"})
-        self.assertEqual(needs_you.items(), [])
-        task.attempts = needs_you.FAILED_PUSHES
+        self.assertEqual(action_items.items(), [])
+        task.attempts = action_items.FAILED_PUSHES
         task.save()
-        [item] = needs_you.items()
-        self.assertEqual((item.kind, item.title), ("sync", f"Calendar sync failing: {appointment.customer}"))
+        [item] = action_items.items()
+        self.assertEqual((item.kind, item.title), ("sync", "Calendar sync failing"))
+        self.assertEqual(item.who, appointment.customer.first_name)
         self.assertIn("not on the Jobs calendar after 3 tries", item.detail)
 
     def test_requests_waiting_for_a_decision_are_listed(self):
         QuoteRequestScreenTests.send(self, photos=0)
-        self.assertContains(self.tailnet.get("/alerts/"), "Quote request: Morgan Fleet")
+        page = self.tailnet.get("/alerts/")
+        self.assertContains(page, "<strong>Quote request</strong>")
+        self.assertContains(page, "Morgan ·")
 
 
 class SmokeScenarioTests(ControlTestCase):
@@ -659,7 +663,7 @@ class SmokeScenarioTests(ControlTestCase):
         self.assertEqual(booked.count(), 3)
         self.assertEqual(set(booked.values_list("confirmed_how", flat=True)), {Appointment.ConfirmedHow.KNOWN_CUSTOMER})
         self.assertEqual(MatchFlag.objects.filter(resolution="").count(), 3)
-        self.assertContains(self.tailnet.get("/review/"), "Smoke Test")
+        self.assertContains(self.tailnet.get(reverse("customer-matches")), "Smoke Test")
         call_command("delete_test_records", stdout=io.StringIO())
         self.assertFalse(Customer.objects.exists())
         self.assertFalse(MatchFlag.objects.exists())
@@ -711,7 +715,9 @@ class BookedQuoteRequestTests(QuoteRequestScreenTests):
         self.assertEqual(item.quote, quote)
         self.assertEqual(item.photos.count(), 2)
         self.assertEqual(item.description, "Work van, very dirty inside.")
-        self.assertContains(self.tailnet.get("/alerts/"), "Quote request: Morgan Fleet")
+        page = self.tailnet.get("/alerts/")
+        self.assertContains(page, "<strong>Quote request</strong>")
+        self.assertContains(page, "Morgan ·")
         # It can be booked again from the same quote.
         self.assertEqual(self.book(item, eastern(open_day(5), 8)).status_code, 302)
         item.refresh_from_db()

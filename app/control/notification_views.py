@@ -18,7 +18,7 @@ from notifications import notify, webpush
 from notifications.models import Preference, Subscription
 
 # The settings in the order the screen lists them.
-ORDER = ["bookings", "changes", "needs_you", "digest", "job_alerts", "texts"]
+ORDER = ["bookings", "changes", "action_items", "digest", "job_alerts", "texts"]
 
 
 class PreferenceForm(forms.ModelForm):
@@ -32,9 +32,9 @@ class PreferenceForm(forms.ModelForm):
         fields = [*ORDER, "digest_time"]
         help_texts = {
             "bookings": "New appointments booked and assigned to me.",
-            "changes": "Alerts for changes to jobs assigned to me. Includes service changes, date/time changes and cancellations.",
-            "needs_you": "New action items that need your attention: jobs needing confirmation, customer requests, calendar issues, stuck texts.",
-            "digest": "Today's jobs and the unconfirmed jobs in the next 48 hours.",
+            "changes": "Changes to jobs assigned to me. Includes service changes, date/time changes and cancellations.",
+            "action_items": "Each new item on Alerts: jobs to confirm, customer requests and texts, customer matches, payments and system problems.",
+            "digest": "Today's jobs, the unconfirmed jobs in the next 48 hours and how many alerts are open.",
             "job_alerts": "Alerts for jobs assigned to you: time to leave, arrived, departed.",
             "texts": "Notify me in the app of new text messages from customers, independent of this phone's native text notifications.",
         }

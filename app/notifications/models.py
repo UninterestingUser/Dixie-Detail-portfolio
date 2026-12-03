@@ -43,7 +43,7 @@ class Preference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="push_preference")
     bookings = models.BooleanField("New appointments", default=True)
     changes = models.BooleanField("Appointment changes", default=True)
-    needs_you = models.BooleanField("New action items", default=True)
+    action_items = models.BooleanField("New action items", default=True)
     digest = models.BooleanField("Morning digest", default=True)
     # Eastern, from 1:00 to 10:00 in the morning, in half hours.
     digest_time = models.TimeField(default=datetime.time(7, 0))
@@ -67,7 +67,7 @@ class Pending(models.Model):
     class Category(models.TextChoices):
         BOOKING = "booking", "New appointment"
         CHANGE = "change", "Appointment change"
-        NEEDS_YOU = "needs_you", "New action item"
+        ACTION_ITEM = "action", "New action item"
         DIGEST = "digest", "Morning digest"
         TEXT = "text", "Text message"
         TEST = "test", "Test"
@@ -124,7 +124,7 @@ class Log(models.Model):
 
 class Announced(models.Model):
     """An item that has been announced (or was already there when
-    notifications began), while it lasts: a "needs you" item still listed,
+    notifications began), while it lasts: an action item still on Alerts,
     or a website booking from the last two days. An item that goes away is
     removed, so one that comes back is announced again."""
 

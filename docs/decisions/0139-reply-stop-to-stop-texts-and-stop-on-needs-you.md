@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-11-26
 supersedes: []
 superseded_by: []
-related: [app/messaging/templates.py, app/messaging/webhooks.py, app/control/needs_you.py, app/messaging/migrations/0011_stop_texts_line.py, data/message-templates.yaml, docs/reference/text-messages.md, docs/reference/control-app.md, docs/decisions/0133-texting-through-quo.md]
+related: [app/messaging/templates.py, app/messaging/webhooks.py, app/control/action_items.py, app/messaging/migrations/0011_stop_texts_line.py, data/message-templates.yaml, docs/reference/text-messages.md, docs/reference/control-app.md, docs/decisions/0133-texting-through-quo.md]
 ---
 
 # 0139: The opt-out line is "Reply STOP to stop texts.", and a STOP goes on needs you

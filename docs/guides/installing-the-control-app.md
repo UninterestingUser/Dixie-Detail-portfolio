@@ -57,16 +57,16 @@ The control app can notify you of new appointments and changes to your jobs, new
 | --- | --- | --- |
 | **New appointments** | Each job booked and assigned to you, on the website, in the app or from a request, and being added to a job's crew | On |
 | **Appointment changes** | A change to a job assigned to you: its date and time, its services, or a cancellation, old value then new, such as "Tue Dec 8, 8:00 AM → Wed Dec 9, 8:30 AM" or "Booked → Canceled" | On |
-| **New action items** | Each new item on "needs you": a job to call and confirm, a request, a calendar problem, a stuck text, a STOP or HELP reply | On |
-| **Morning digest at** | Today's jobs and the unconfirmed jobs in the next 48 hours, at the time you pick, from 1:00 to 10:00 in the morning; "No jobs today" on a day without any | On, 7:00 |
+| **New action items** | Each new action item on **Alerts**: a job to call and confirm, a request, a STOP or HELP reply, a customer match, a payment to follow up, or a system problem such as a stuck text | On |
+| **Morning digest at** | Today's jobs, the unconfirmed jobs in the next 48 hours and how many alerts are open, at the time you pick, from 1:00 to 10:00 in the morning; "No jobs today" on a day without any | On, 7:00 |
 | **Today's job alerts** | Time to leave, Arrived and Departed for your jobs ([running-a-job-day.md](running-a-job-day.md)), and a Tap to Pay payment you're waiting for | On |
-| **SMS text notifications** | Each ordinary text from a customer, separate from the phone's own text notifications. Off, customers' texts aren't on your "needs you" list either; they are still saved on the customer's record | Off |
+| **SMS text notifications** | Each ordinary text from a customer, separate from the phone's own text notifications. Off, customers' texts aren't on your **Alerts** tab either; they are still saved on the customer's record | Off |
 
 You're never notified of a job you booked or changed yourself. A job with nobody assigned notifies the default staff member. Test bookings notify like real ones, with "(test)" after the title.
 
 5. At the bottom of the screen, **Your last notifications** lists the last 20 sent to you, and **Not sent** the last 20 that didn't go, with why, such as "You booked it yourself", "Appointment changes is off" or "No device turned on".
 
-Notifications show a customer's first name, the service and the date (and the times, for a change or a job alert), never a phone number, an address or a text's words, since they appear on the lock screen. Several within a minute come as one, such as "1 new appointment, 3 need you", which opens the home screen; a single one opens its own screen. Tapping one opens the app, so Tailscale must be on to see the screen, though the notification itself arrives without it.
+Notifications show a customer's first name, the service and the date (and the times, for a change or a job alert), never a phone number, an address or a text's words, since they appear on the lock screen. Several within a minute come as one, such as "1 new appointment, 3 action items", which opens the home screen (**Alerts**, when every one is an action item); a single one opens its own screen. Tapping one opens the app, so Tailscale must be on to see the screen, though the notification itself arrives without it.
 
 To stop them on a device, tap **Turn off on this device** there, or **Remove** next to it under **Your devices** from any of your devices.
 
@@ -81,7 +81,7 @@ Make a new pair only if the private key may have leaked: every device then stops
 
 ## Using it with one hand
 
-The bar along the bottom of the phone screen has the five tabs: **Schedule**, **Customers**, **Price**, **Alerts** and **Admin**. A small red count on **Alerts** means something needs you. The app opens on today's schedule. Each screen's main button, such as **Save** or **Add a customer**, sits just above that bar, within reach of your thumb. A screen below a tab has a back arrow beside its title.
+The bar along the bottom of the phone screen has the five tabs: **Schedule**, **Customers**, **Price**, **Alerts** and **Admin**. A small red count on **Alerts** means an action item is open. The app opens on today's schedule. Each screen's main button, such as **Save** or **Add a customer**, sits just above that bar, within reach of your thumb. A screen below a tab has a back arrow beside its title.
 
 **Calls and texts go through Quo.** On the Pixel, every **Call** and **Text** button opens the Quo app directly: a call with the number in Quo's dialer, a text in the customer's conversation from the business number ([decision 0149](../decisions/0149-call-and-text-buttons-open-quo.md)). There is no "Open with" question, and nothing to change in the phone's settings. Install Quo and sign in to it first. Without Quo, the buttons open a **Call or text** page that hands the number to the phone's own app. On a computer they open whatever the computer uses for calls and texts.
 

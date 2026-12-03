@@ -34,7 +34,7 @@ SCREENS = {
         "approvals", "approval-act", "gift-card",
     ],
     "alerts": [
-        "alerts", "requests", "quote-request", "quote-photo", "time-request", "second-vehicle", "match-",
+        "alerts", "requests", "quote-request", "quote-photo", "time-request", "second-vehicle", "customer-match", "alert-",
         "unmatched-payments", "unpaid-jobs", "charge-", "wait-pass",
     ],
     "admin": [

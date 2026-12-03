@@ -15,12 +15,13 @@ Who is told, each kind under its own setting (Preference):
   assigned to a job, to its assigned staff.
 - Appointment changes (CHANGE): a job's date and time, its services or a
   cancellation, old value then new, to its assigned staff.
-- New action items (NEEDS_YOU): each new "needs you" item, to everyone.
+- New action items (ACTION_ITEM): each new item on Alerts, to everyone.
   The worker finds them every COLLECT_EVERY (collect), since they come
   from many places; each is announced once while it lasts (Announced).
 - Morning digest (DIGEST): today's jobs and the unconfirmed jobs in the
   next 48 hours, at each person's own time, "No jobs today" on a day
-  without any. Sent until DIGEST_UNTIL if the worker was down.
+  without any, and the number of open alerts when there are any. Sent
+  until DIGEST_UNTIL if the worker was down.
 - Today's job alerts (LEAVE, ARRIVED, DEPARTED, and PAYMENT): to the
   job's assigned staff (decision 0141); a Tap to Pay payment to match, to
   whoever is waiting for it (decision 0145).
@@ -81,17 +82,17 @@ LINES = 4
 DIGEST_LINES = 6
 # How long a push service keeps trying a device that is off, and how hard.
 # A push still waiting after this (the worker was down) isn't sent.
-TTL = {C.BOOKING: 24 * 3600, C.CHANGE: 24 * 3600, C.NEEDS_YOU: 24 * 3600, C.TEXT: 24 * 3600,
+TTL = {C.BOOKING: 24 * 3600, C.CHANGE: 24 * 3600, C.ACTION_ITEM: 24 * 3600, C.TEXT: 24 * 3600,
        C.DIGEST: 6 * 3600, C.TEST: 600, C.LEAVE: 1800, C.ARRIVED: 3600, C.DEPARTED: 3 * 3600, C.PAYMENT: 2 * 3600}
 URGENCY = {category: "normal" if category == C.DIGEST else "high" for category in C.values}
-GROUPED = (C.BOOKING, C.CHANGE, C.NEEDS_YOU, C.TEXT)
+GROUPED = (C.BOOKING, C.CHANGE, C.ACTION_ITEM, C.TEXT)
 # The setting (a Preference field) that turns each kind on or off. A test always goes.
-PREFERENCE = {C.BOOKING: "bookings", C.CHANGE: "changes", C.NEEDS_YOU: "needs_you", C.DIGEST: "digest", C.TEXT: "texts",
+PREFERENCE = {C.BOOKING: "bookings", C.CHANGE: "changes", C.ACTION_ITEM: "action_items", C.DIGEST: "digest", C.TEXT: "texts",
               **{category: "job_alerts" for category in (*JOB_ALERTS, C.PAYMENT)}}
 YOURSELF = {C.BOOKING: "You booked it yourself", C.CHANGE: "You made the change yourself"}
 # How a grouped notification counts each kind: (one, many).
 COUNTED = {C.BOOKING: ("new appointment", "new appointments"), C.CHANGE: ("appointment change", "appointment changes"),
-           C.NEEDS_YOU: ("needs you", "need you"), C.TEXT: ("new text", "new texts")}
+           C.ACTION_ITEM: ("action item", "action items"), C.TEXT: ("new text", "new texts")}
 
 
 @dataclass
@@ -321,23 +322,24 @@ def queue_test(user, now=None):
 
 
 def events(now):
-    """{key: Event} for each "needs you" item that would be announced now. A
-    customer's ordinary text is told as a text (text_received), not here."""
+    """{key: Event} for each action item that would be announced now. A
+    customer's ordinary text is told as a text (text_received), not here,
+    and a device's own failure isn't pushed (action_items.NOT_PUSHED)."""
     from appointments.models import Appointment
-    from control import needs_you
+    from control import action_items
 
     found = {}
-    items = [item for item in needs_you.each_item() if item.key and item.kind not in needs_you.TEXT_KINDS]
+    items = [item for item in action_items.each_item() if item.key and item.kind not in action_items.NOT_PUSHED]
     jobs = Appointment.objects.in_bulk({item.appointment_id for item in items if item.appointment_id})
     for item in sorted(items, key=lambda item: item.when):
         job = jobs.get(item.appointment_id)
-        found[item.key] = Event(item.key, item.title.split(":")[0], job_line(item.first_name, job) if job else item.first_name,
+        found[item.key] = Event(item.key, item.title, job_line(item.first_name, job) if job else item.first_name,
                                 item.url, item.is_test)
     return found
 
 
 def collect(now, *, sending=True):
-    """Queue a push for each new "needs you" item. Without working keys
+    """Queue a push for each new action item. Without working keys
     (sending False) it only records what is there, so turning
     notifications on later announces nothing old."""
     with transaction.atomic():
@@ -355,7 +357,7 @@ def collect(now, *, sending=True):
         if not sending or not new:
             return 0
         users = everyone()
-        return sum(send(C.NEEDS_YOU, title=event.title, body=event.line, url=event.url, key=event.key, users=users,
+        return sum(send(C.ACTION_ITEM, title=event.title, body=event.line, url=event.url, key=event.key, users=users,
                         actions=event.actions, is_test=event.is_test, now=now) for event in new)
 
 
@@ -384,6 +386,18 @@ def digest_text(day, now):
     return title, cut(lines, DIGEST_LINES)
 
 
+def with_alerts(body, user):
+    """The digest's body, with a last line for the person's open action
+    items on Alerts, when there are any (decision 0156)."""
+    from control import action_items
+
+    count = action_items.count(user)
+    if not count:
+        return body
+    line = f"Alerts: {count} open"
+    return f"{body}\n{line}" if body else line
+
+
 def digest(now):
     """Each person's morning digest, once a day, from their own time until
     DIGEST_UNTIL; it comes on a day without jobs too."""
@@ -398,7 +412,7 @@ def digest(now):
                 continue
             Preference.objects.filter(pk=preference.pk).update(digest_on=local.date())
             text = text or digest_text(local.date(), now)
-            queued += send(C.DIGEST, title=text[0], body=text[1], url=reverse("schedule"), users=[user], now=now)
+            queued += send(C.DIGEST, title=text[0], body=with_alerts(text[1], user), url=reverse("schedule"), users=[user], now=now)
     return queued
 
 
@@ -506,7 +520,8 @@ def grouped(rows):
         if count:
             parts.append(f"{count} {one if count == 1 else many}")
     lines = [f"{row.title}: {row.body.splitlines()[0]}" if row.body else row.title for row in rows]
-    return {"title": ", ".join(parts), "body": cut(lines, LINES), "url": reverse("home"), "actions": []}
+    url = reverse("alerts") if all(row.category == C.ACTION_ITEM for row in rows) else reverse("home")
+    return {"title": ", ".join(parts), "body": cut(lines, LINES), "url": url, "actions": []}
 
 
 def send_to(user_id, payload, category, now, report):
@@ -547,7 +562,7 @@ def push(user_id, rows, payload, now, report):
 
 
 def deliver(now, report=None):
-    """Send what is due. A push isn't retried: "needs you" stays the list."""
+    """Send what is due. A push isn't retried: Alerts stays the list."""
     report = report or Report()
     for user_id in Pending.objects.values_list("user_id", flat=True).distinct().order_by():
         rows = []
@@ -561,7 +576,7 @@ def deliver(now, report=None):
             if row.category not in GROUPED:
                 push(user_id, [row], payload_of(row), now, report)
         group = [row for row in rows if row.category in GROUPED]
-        items = [row for row in group if row.category == C.NEEDS_YOU]
+        items = [row for row in group if row.category == C.ACTION_ITEM]
         live = set(Announced.objects.filter(key__in=[row.key for row in items]).values_list("key", flat=True))
         handled = [row for row in items if row.key not in live]
         if handled:
