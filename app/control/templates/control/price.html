@@ -1,0 +1,11 @@
+{% extends "control/base.html" %}
+{% load static %}
+{% block title %}Price{% endblock %}
+{% block content %}
+{% include "control/_head.html" with title="Price" %}
+<ul class="list nav-list">
+  {% url 'pricebook' as url %}{% include "control/_nav_row.html" with url=url name="Pricebook" summary="Prices by service and vehicle class, drafts and publishing" %}
+  {% url 'catalog' as url %}{% include "control/_nav_row.html" with url=url name="Vehicle catalog" summary="Look up a vehicle's class, rules, classes and the review queue" %}
+  {% url 'gift-cards' as url %}{% include "control/_nav_row.html" with url=url name="Gift cards" summary="Sell a card, find one by its code, balances and history" %}
+</ul>
+{% endblock %}

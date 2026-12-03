@@ -1,27 +1,34 @@
 {% extends "control/base.html" %}
+{% load control %}
 {% block title %}Location settings{% endblock %}
 {% block content %}
-<h1>Location settings</h1>
-<p class="help">The home base is where drive times start. It is kept only here, never in the repository or the docs.</p>
+{% url 'settings' as back %}{% include "control/_head.html" with title="Location settings" back=back back_label="Admin" %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-  {% for field in form %}{% include "control/_field.html" %}{% endfor %}
+  {% for heading, fields in form.groups %}
+  <fieldset>
+    <legend>{{ heading }}</legend>
+    {% if forloop.first %}<p class="help">Where drive times start. It's kept only here, never in the repository or the docs.</p>{% endif %}
+    {% if forloop.counter == 2 %}<p class="help">Kept below the limits set in Google Cloud, so the fallbacks start before Google refuses.</p>{% endif %}
+    {% if forloop.counter == 3 %}<p class="help">Used when Google can't be reached or a cap is reached.</p>{% endif %}
+    {% for field in fields %}{% include "control/_field.html" %}{% endfor %}
+  </fieldset>
+  {% endfor %}
   <div class="actions">
     <button type="submit" class="primary">Save</button>
-    <a class="button" href="{% url 'account' %}">Cancel</a>
   </div>
 </form>
 
 <section aria-labelledby="usage">
-  <h2 id="usage">Calls to outside services, {{ month|date:"F Y" }}</h2>
-  <p class="help">Counted by Pacific date, the day Google's daily limits use. Address suggestions on the website are made by the customer's browser and are not counted here; Google's own daily limit caps them. The website's address lookups use only the Place Details public share; the rest of the cap is kept for the control app and for offline requests looked up as they arrive.</p>
+  <h2 id="usage">Calls to Google, {{ month|date:"F Y" }}</h2>
+  <p class="help">Counted by Pacific date, as Google counts its daily limits. Address suggestions on the website come from the customer's browser and aren't counted here.</p>
   <div class="table-scroll">
-    <table>
-      <thead><tr><th>Service</th><th>This month</th><th>Today</th><th>Daily cap</th><th>Refused at the cap this month</th></tr></thead>
+    <table class="matrix">
+      <thead><tr><th>Service</th><th class="num">This month</th><th class="num">Today</th><th class="num">Daily cap</th><th class="num">Refused this month</th></tr></thead>
       <tbody>
         {% for row in usage %}
-          <tr><td>{{ row.label }}</td><td>{{ row.month }}</td><td>{{ row.today }}</td><td>{{ row.cap|default:"None" }}{% if row.public_cap is not None %} <span class="sub">website: {{ row.public_today }} of {{ row.public_cap }} today</span>{% endif %}</td><td>{{ row.refused }}</td></tr>
+          <tr><td>{{ row.label }}</td><td class="num">{{ row.month }}</td><td class="num">{{ row.today }}</td><td class="num">{{ row.cap|default:"None" }}{% if row.public_cap is not None %} <span class="sub">website: {{ row.public_today }} of {{ row.public_cap }} today</span>{% endif %}</td><td class="num">{{ row.refused }}</td></tr>
         {% endfor %}
       </tbody>
     </table>

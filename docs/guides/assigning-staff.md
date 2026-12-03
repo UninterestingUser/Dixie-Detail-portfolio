@@ -4,7 +4,7 @@ summary: How to set which services each staff member is authorized for, the defa
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-18
+updated: 2026-12-03
 tags: [guides, staff, authorization, assignment, control-app]
 related: [docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/guides/booking-a-job.md, data/booking-rules.yaml]
 ---
@@ -18,7 +18,7 @@ Each staff member is authorized for the services they may perform. The control a
 There are two ways to the same setting; use whichever is handier.
 
 - **By person:** tap **Staff**, then the person. Each active service, add-ons included, has a switch. Turn it on to authorize them; it saves at once.
-- **By service:** tap **Staff**, then **Services and who can do them**, then the service. Each active staff member has a switch.
+- **By service:** tap **Admin**, then **Staff**, then the service under **Services**. Each active staff member has a switch.
 
 A manager is authorized for every service, including a service added later, so their switches are on and cannot be turned off. A new service starts with only managers authorized. Past services no longer on the price list do not appear. Each change records who made it and when.
 
@@ -36,9 +36,9 @@ Staff members are added in the Django admin, under **Staff members**, until a st
 
 ## The default staff on every new booking
 
-Every new booking, in the control app, on the website or from a website request, gets the default staff member at once, whoever else qualifies and whatever the crew size ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). The job says "Assigned Kris Grassman, the default staff." Change the crew on the job when someone else is going, and add the second person to a two-person job, such as Monthly Maintenance, there. Staffing never appears on the home screen's "needs you" list.
+Every new booking, in the control app, on the website or from a website request, gets the default staff member at once, whoever else qualifies and whatever the crew size ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). The job says "Assigned Kris Grassman, the default staff." Change the crew on the job when someone else is going, and add the second person to a two-person job, such as Monthly Maintenance, there. Staffing never appears on the "needs you" list on the Alerts tab.
 
-The setting is **Default staff for new bookings**, under **Staff** on **Account → Scheduling settings**, set to Kris Grassman at launch. It was seeded from `staff_assignment.default_staff` in [data/booking-rules.yaml](../../data/booking-rules.yaml). Only a manager changes it.
+The setting is **Default staff**, under **Staff** on **Admin → Scheduling settings**, set to Kris Grassman at launch. It was seeded from `staff_assignment.default_staff` in [data/booking-rules.yaml](../../data/booking-rules.yaml). Only a manager changes it.
 
 A quote request is different: when you price it, **Crew** has a checkbox for each active staff member, with the default staff checked. The people you check are assigned when it's booked, and how many you check is the crew size ([handling-website-bookings.md](handling-website-bookings.md)).
 

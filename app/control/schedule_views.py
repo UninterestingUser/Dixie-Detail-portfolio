@@ -30,7 +30,7 @@ from staff.authorization import user_is_manager
 from staff.models import Assignment
 from vehicles.models import ModelYearClassification, VehicleDataRefresh
 
-from . import calendar_views, needs_you
+from . import calendar_views
 from .request_views import contact_links
 
 VIEWS = {"schedule": "Schedule", "day": "Day", "3day": "3 Days", "week": "Week", "month": "Month"}
@@ -326,8 +326,6 @@ def schedule(request):
         "last_refresh": VehicleDataRefresh.objects.first(),
         # The calendar flags and the stale Time Off warning (decision 0098).
         "calendar_flags": calendar_views.open_flags(),
-        # Everything waiting for the owner, newest first (control-app.md).
-        "needs_you": needs_you.summary(request.user),
         "time_off_warning": calendar_sync.time_off_warning(),
         # The website's share of today's address lookups is used up (decision 0115).
         "lookups_used_up": google.public_share_used(),

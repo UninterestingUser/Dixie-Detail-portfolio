@@ -53,9 +53,9 @@ class ReviewsScreenTests(TestCase):
             self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 403, name)
         for name in ["site-review-move", "site-review-shown", "site-review-delete"]:
             self.assertEqual(self.client.post(reverse(name, args=[one.pk])).status_code, 403, name)
-        self.assertNotContains(self.client.get(reverse("account")), reverse("site-reviews"))
+        self.assertNotContains(self.client.get(reverse("settings")), reverse("site-reviews"))
         self.client.force_login(self.owner_user)
-        self.assertContains(self.client.get(reverse("account")), reverse("site-reviews"))
+        self.assertContains(self.client.get(reverse("settings")), reverse("site-reviews"))
 
     def test_adding_a_review_saves_it_last_and_asks_for_a_rebuild(self):
         review("Pat Q.", 0)

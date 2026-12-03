@@ -4,7 +4,7 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-26
+updated: 2026-12-03
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
 related: [docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
@@ -84,9 +84,9 @@ Two hours after you mark it completed, the customer is texted a request for a Go
 
 ## Preparation notes and scheduled texts
 
-On **Account, Texts, Text wording**, under **Preparation notes**, a manager writes what the reminder tells the customer to do before the visit: one note each for Full Detail (Monthly and Quarterly Maintenance use it too), Interior Only, Exterior Only and Paint Correction, and a general note for every other service. Tap a note, change it, tap **Preview** to see the whole reminder, then **Save**. Keep each note short: the screen refuses one that would make the reminder longer than two text parts. The starting notes are placeholders, marked until you replace them; replace them all before texts go live.
+On **Admin, Texts**, under **Text wording**, under **Preparation notes**, a manager writes what the reminder tells the customer to do before the visit: one note each for Full Detail (Monthly and Quarterly Maintenance use it too), Interior Only, Exterior Only and Paint Correction, and a general note for every other service. Tap a note, change it, tap **Preview** to see the whole reminder, then **Save**. Keep each note short: the screen refuses one that would make the reminder longer than two text parts. The starting notes are placeholders, marked until you replace them; replace them all before texts go live.
 
-On **Account, Texts**, under **Scheduled texts**, a manager can turn the reminder or the review request off, or change the reminder time, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
+On **Admin, Texts**, under **Scheduled texts**, a manager can turn the reminder or the review request off, or change the reminder time, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
 
 ## Cancel a job
 

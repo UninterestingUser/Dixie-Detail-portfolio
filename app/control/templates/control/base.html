@@ -23,7 +23,7 @@
   </div>
   <main>
     {% if user.is_authenticated and texts_mode != "live" %}
-      <p class="notice texts-mode" role="status"><strong>Texts are {% if texts_mode == "off" %}off{% else %}in test mode{% endif %}.</strong> {% if texts_mode == "off" %}No text goes to anyone.{% else %}Only the test numbers get texts.{% endif %} <a href="{% url 'texts-settings' %}">Texts settings</a></p>
+      <p class="notice texts-mode" role="status"><strong>Texts are {% if texts_mode == "off" %}off{% else %}in test mode{% endif %}.</strong> {% if texts_mode == "off" %}No text goes to anyone.{% else %}Only the test numbers get texts.{% endif %} <a href="{% url 'texts-settings' %}">Texts</a></p>
     {% endif %}
     {% if messages %}
       <ul class="messages" role="status">
@@ -33,34 +33,22 @@
     {% block content %}{% endblock %}
   </main>
   {% if user.is_authenticated %}
-    {% with here=request.resolver_match.url_name %}
+    {# The five tabs (docs/guides/control-app-ui.md). Alerts is highlighted with a red count while there are open action items; app.js keeps the count fresh. #}
     <nav class="tabbar" aria-label="Main">
-      <a href="{% url 'schedule' %}"{% if here == 'schedule' or here == 'appointment' or here == 'appointment-edit' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
-        <span>Schedule</span>
-      </a>
-      <a href="{% url 'customers' %}"{% if here == 'customers' or here == 'customer' or here == 'customer-new' or here == 'customer-edit' or here == 'vehicle-new' or here == 'vehicle-edit' or here == 'appointment-new' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-        <span>Customers</span>
-      </a>
-      <a href="{% url 'staff' %}"{% if here == 'staff' or here == 'staff-member' or here == 'services' or here == 'service' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.5 0 4.5 1.5 4.5 4.5"/></svg>
-        <span>Staff</span>
-      </a>
-      <a href="{% url 'pricebook' %}"{% if here == 'pricebook' or here == 'pricebook-version' or here == 'pricebook-publish' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg>
-        <span>Pricebook</span>
-      </a>
-      <a href="{% url 'catalog' %}"{% if catalog_here %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16v-4l2.5-5h13L21 12v4z"/><path d="M3 12h18"/><circle cx="7" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/></svg>
-        <span>Catalog</span>
-      </a>
-      <a href="{% url 'account' %}"{% if here == 'account' %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
-        <span>Account</span>
-      </a>
+      {% for tab in tabs %}
+        {% if tab.key == "alerts" %}{% with count=alerts_count %}
+        <a href="{% url tab.url_name %}" data-tab="alerts" data-count-url="{% url 'alerts-count' %}" class="{% if count %}has-alerts{% endif %}"{% if current_tab == tab.key %} aria-current="page"{% endif %}>
+          <span class="tab-icon"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg><span class="tab-badge" data-badge{% if not count %} hidden{% endif %}>{{ count }}</span></span>
+          <span>{{ tab.label }}<span class="visually-hidden" data-badge-words>{% if count %}, {{ count }} open{% endif %}</span></span>
+        </a>
+        {% endwith %}{% else %}
+        <a href="{% url tab.url_name %}" data-tab="{{ tab.key }}"{% if current_tab == tab.key %} aria-current="page"{% endif %}>
+          <span class="tab-icon"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg></span>
+          <span>{{ tab.label }}</span>
+        </a>
+        {% endif %}
+      {% endfor %}
     </nav>
-    {% endwith %}
   {% endif %}
 </body>
 </html>

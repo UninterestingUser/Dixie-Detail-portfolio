@@ -133,7 +133,7 @@ class TextTests(TriggerTestCase):
         self.assertEqual(message.kind, Message.Kind.REPLY)
         self.collect()
         self.assertEqual(self.pushes(), {"owner": [], "manager": []})
-        self.assertNotContains(self.tailnet.get(reverse("schedule")), "Customer replied")
+        self.assertNotContains(self.tailnet.get(reverse("alerts")), "Customer replied")
         self.assertEqual(Log.objects.filter(category="text").values_list("reason", flat=True).distinct().get(),
                          "SMS text notifications is off")
         # Still on the customer's record.
@@ -146,8 +146,8 @@ class TextTests(TriggerTestCase):
         found = self.pushes()
         self.assertEqual([(p["title"], p["body"]) for p in found["manager"]], [("New text message", "Jordan")])
         self.assertEqual(found["owner"], [])
-        self.assertContains(self.manager_client.get(reverse("schedule")), "Customer replied: Jordan Sample")
-        self.assertNotContains(self.tailnet.get(reverse("schedule")), "Customer replied: Jordan Sample")
+        self.assertContains(self.manager_client.get(reverse("alerts")), "Customer replied: Jordan Sample")
+        self.assertNotContains(self.tailnet.get(reverse("alerts")), "Customer replied: Jordan Sample")
 
     def test_stop_and_help_are_action_items_whatever_the_text_setting(self):
         self.text("HELP")
@@ -155,7 +155,7 @@ class TextTests(TriggerTestCase):
         found = self.pushes()
         self.assertEqual([p["title"] for p in found["owner"]], ["Customer replied HELP"])
         self.assertEqual([p["title"] for p in found["manager"]], ["Customer replied HELP"])
-        self.assertContains(self.tailnet.get(reverse("schedule")), "Customer replied HELP: Jordan Sample")
+        self.assertContains(self.tailnet.get(reverse("alerts")), "Customer replied HELP: Jordan Sample")
         Preference.objects.create(user=self.manager, needs_you=False)
         self.text("STOP")
         self.collect()

@@ -1,7 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}{{ row.label }} · Preparation note{% endblock %}
+{% load control %}
 {% block content %}
-<h1>Preparation note: {{ row.label }}</h1>
+{% with heading="Preparation note: "|add:row.label %}{% url 'texts-settings' as texts %}{% with back=texts|add:'#wording' %}{% include "control/_head.html" with title=heading back=back back_label="Texts" %}{% endwith %}{% endwith %}
 <dl class="details">
   <dt>Covers</dt><dd>{% if row.rules.services %}{{ row.rules.services|join:", " }}{% else %}Every main service no other note covers, including any added later{% endif %}</dd>
   <dt>Sent</dt><dd>In the reminder, the evening before the job, where its wording has {prep}. A job with two main services gets both their notes.</dd>
@@ -34,7 +35,6 @@
   <div class="actions">
     <button type="submit" name="action" value="save" class="primary">Save</button>
     <button type="submit" name="action" value="preview">Preview</button>
-    <a class="button" href="{% url 'text-templates' %}">Back</a>
   </div>
 </form>
 {% else %}
@@ -47,7 +47,7 @@
   <h2 id="changes-heading">Changes</h2>
   <ul class="list">
     {% for record in history %}
-      <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub prewrap">{{ record.text|default:"No note." }}</span></li>
+      <li class="card"><strong>{{ record.history_date|short_when }}</strong> · {{ record.history_user|default:"System" }}<span class="sub prewrap">{{ record.text|default:"No note." }}</span></li>
     {% endfor %}
   </ul>
 </section>

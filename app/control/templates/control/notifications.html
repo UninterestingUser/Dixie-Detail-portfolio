@@ -1,10 +1,11 @@
 {% extends "control/base.html" %}
 {% block title %}Notifications{% endblock %}
+{% load control %}
 {% block content %}
-<h1>Notifications</h1>
-<p class="help">Notifications on your phone or computer for your appointments, action items, a morning digest, your day's jobs and, if you want them, customers' texts (decisions 0140 and 0148). They show a customer's first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen. Tap one to open its screen.</p>
+{% url 'settings' as back %}{% include "control/_head.html" with title="Notifications" back=back back_label="Admin" %}
+<p class="help">On your phone or computer: your appointments, action items, a morning digest, your day's jobs and, if you want them, customers' texts. They show a first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen.</p>
 <dl class="details">
-  <dt>Sending</dt><dd>{% if sending_ok %}{{ sending }}{% else %}<span class="warn">{{ sending }}</span>{% endif %}<br><span class="muted">As the calendar worker, which sends them, last checked its keys.</span></dd>
+  <dt>Sending</dt><dd>{% if sending_ok %}{{ sending }}{% else %}<span class="warn">{{ sending }}</span>{% endif %}</dd>
 </dl>
 
 <section aria-labelledby="device-heading">
@@ -14,8 +15,8 @@
     {{ endpoints|json_script:"push-endpoints" }}
     <p data-push-state role="status">Checking this device…</p>
     <div class="actions">
-      <button type="button" class="primary" data-push-on hidden>Turn on notifications on this device</button>
-      <button type="button" data-push-off hidden>Turn off on this device</button>
+      <button type="button" class="primary" data-push-on hidden>Turn on for this device</button>
+      <button type="button" data-push-off hidden>Turn off for this device</button>
     </div>
     <noscript><p class="warn">Turning notifications on needs JavaScript.</p></noscript>
   </form>
@@ -29,7 +30,7 @@
       {% for device in devices %}
         <li class="card">
           <strong>{{ device.device|default:"A device" }}</strong>
-          <span class="sub">Turned on {{ device.created_at|date:"M j, Y" }}{% if device.last_sent_at %} · last notified {{ device.last_sent_at|date:"M j, g:i A" }}{% endif %}{% if device.last_error %} · <span class="warn">last refused: {{ device.last_error }}</span>{% endif %}</span>
+          <span class="sub">Turned on {{ device.created_at|long_date }}{% if device.last_sent_at %} · last notified {{ device.last_sent_at|short_when }}{% endif %}{% if device.last_error %} · <span class="warn">last refused: {{ device.last_error }}</span>{% endif %}</span>
           <form method="post" action="{% url 'notification-device-remove' device.pk %}">
             {% csrf_token %}
             <button type="submit">Remove</button>
@@ -42,7 +43,7 @@
       <button type="submit">Send a test notification</button>
     </form>
   {% else %}
-    <p>No device yet.</p>
+    <p class="empty">No device has notifications on yet.</p>
   {% endif %}
 </section>
 
@@ -68,7 +69,7 @@
         </div>
       {% endfor %}
     </div>
-    <div class="actions"><button type="submit" class="primary">Save</button></div>
+    <div class="actions"><button type="submit">Save</button></div>
   </form>
 </section>
 
@@ -81,12 +82,12 @@
         <li class="card">
           <strong>{{ entry.title }}</strong>
           {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
-          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|date:"M j, g:i A" }} · {% if entry.outcome == "sent" %}sent to {{ entry.devices }} device{{ entry.devices|pluralize }}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}</span>
+          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|short_when }} · {% if entry.outcome == "sent" %}sent to {{ entry.devices }} device{{ entry.devices|pluralize }}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}</span>
         </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p>None yet.</p>
+    <p class="empty">No notifications sent to you yet.</p>
   {% endif %}
 </section>
 
@@ -99,12 +100,12 @@
         <li class="card">
           <strong>{{ entry.title }}</strong>
           {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
-          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|date:"M j, g:i A" }} · <span class="log-reason">{{ entry.reason }}</span></span>
+          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|short_when }} · <span class="log-reason">{{ entry.reason }}</span></span>
         </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p>None.</p>
+    <p class="empty">Every notification went.</p>
   {% endif %}
 </section>
 {% endblock %}

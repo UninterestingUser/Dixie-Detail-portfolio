@@ -270,3 +270,26 @@ document.addEventListener("DOMContentLoaded", () => {
   button.hidden = false;
   location.replace(target);
 });
+
+// The Alerts tab's badge (docs/guides/control-app-ui.md): the count of open
+// action items, asked for again when the app comes back into view and every
+// minute, so it changes without a reload.
+function refreshAlerts() {
+  const tab = document.querySelector('[data-tab="alerts"][data-count-url]');
+  if (!tab || document.visibilityState === "hidden") return;
+  fetch(tab.dataset.countUrl, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((data) => {
+      if (!data) return;
+      const count = Number(data.count) || 0;
+      const badge = tab.querySelector("[data-badge]");
+      const words = tab.querySelector("[data-badge-words]");
+      tab.classList.toggle("has-alerts", count > 0);
+      if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
+      if (words) words.textContent = count ? `, ${count} open` : "";
+    })
+    .catch(() => {});
+}
+window.addEventListener("focus", refreshAlerts);
+document.addEventListener("visibilitychange", refreshAlerts);
+setInterval(refreshAlerts, 60 * 1000);

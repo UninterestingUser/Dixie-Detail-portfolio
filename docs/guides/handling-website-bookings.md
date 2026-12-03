@@ -1,17 +1,17 @@
 ---
 title: Handling website bookings
-summary: How to work through the home screen's "needs you" list - calls to confirm new customers, differences from the record, requests, calendar problems and tax rates - and try it with test records.
+summary: How to work through the "needs you" list on the Alerts tab - calls to confirm new customers, differences from the record, requests, calendar problems and tax rates - and try it with test records.
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [guides, booking, website, matching, requests, control-app]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
 ---
 
 # Handling website bookings
 
-Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on the home screen, under **Needs you**, newest first, with a count ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). Tap an item to open the screen that handles it. One job has at most one item: when several things need you on it, the item ends "Also: …" with the others.
+Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on the **Alerts** tab, under **Needs you**, newest first, with a count; while anything is there, the tab shows a small red count ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). Tap an item to open the screen that handles it. One job has at most one item: when several things need you on it, the item ends "Also: …" with the others.
 
 ## A new booking is not a "needs you" item
 
@@ -26,7 +26,7 @@ A booking from someone who has never had a completed job holds its time but isn'
 
 Call, confirm the day, then tap **Mark confirmed**, with a note if it helps, such as "Confirmed by phone". It turns the normal color everywhere, the Jobs calendar included. Only a manager can mark a job confirmed. If they don't want it after all, cancel it as usual ([booking-a-job.md](booking-a-job.md)).
 
-The banner at the top of the Schedule screen lists unconfirmed jobs that start within 48 hours, each with **Call**, **Text** and **Mark confirmed**, so none is missed the day before. The 48 hours, and the caps below, are on **Account → Scheduling settings**, under **Confirming new customers**.
+The banner at the top of the Schedule screen lists unconfirmed jobs that start within 48 hours, each with **Call**, **Text** and **Mark confirmed**, so none is missed the day before. The 48 hours, and the caps below, are on **Admin → Scheduling settings**, under **Confirming new customers**.
 
 **The caps.** One new number can hold one unconfirmed booking, and five new customers can be waiting at once. Past either, the website doesn't book: it takes the booking as a request, which arrives as a **Booking request** (below), and tells the customer you'll confirm by text or call. A booking for a number that already has a job that day gets the same answer. The website never tells the customer which reason it was; the request's screen tells you.
 
@@ -41,7 +41,7 @@ A returning customer's booking goes on their record even when the name, address 
 
 **Which vehicle?** means the customer has two vehicles with the same make, model and year, and the color they typed didn't pick one. Pick the vehicle it was. **It was this vehicle; record the color** also saves the color they gave on that vehicle, so it picks itself next time. If it was really a third vehicle, tap **Add it as another vehicle**.
 
-Every choice is logged with your name and the time. **Account → Review queue** lists every booking with a difference still open.
+Every choice is logged with your name and the time. **Alerts → Review queue** lists every booking with a difference still open.
 
 ## Quote requests
 

@@ -143,11 +143,6 @@ def vehicle_form(request, customer_pk=None, pk=None):
     return render(request, "control/vehicle_form.html", context)
 
 
-@require_safe
-def account(request):
-    return render(request, "control/account.html", {"is_manager": user_is_manager(request.user)})
-
-
 # Installing the app (decision 0046). These three are reached before sign-in:
 # the browser fetches the manifest and the service worker without the
 # session, and the offline page is shown when the server cannot be reached.

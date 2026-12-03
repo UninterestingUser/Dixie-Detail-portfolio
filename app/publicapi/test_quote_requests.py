@@ -288,7 +288,7 @@ class ControlAppTests(QuoteRequestTestCase):
         self.assertEqual(shown.status_code, 200)
         self.assertEqual(shown["Content-Type"], "image/jpeg")
         self.assertTrue(b"".join(shown.streaming_content).startswith(b"\xff\xd8"))
-        schedule = tailnet.get("/schedule/")
+        schedule = tailnet.get("/alerts/")
         self.assertContains(schedule, "Quote request: Morgan Fleet")
 
 
@@ -462,8 +462,8 @@ class TimeRequestTests(ApiTestCase):
         owner = get_user_model().objects.create_user("owner", password="an-invented-password-1")
         tailnet = TailnetClient()
         tailnet.force_login(owner)
-        self.assertContains(tailnet.get("/schedule/"), "Offline request: Avery")
-        self.assertContains(tailnet.get("/schedule/"), "price differs")
+        self.assertContains(tailnet.get("/alerts/"), "Offline request: Avery")
+        self.assertContains(tailnet.get("/alerts/"), "price differs")
         self.assertContains(tailnet.get(f"/requests/offline/{request.pk}/"), "differs from the $330.00 the customer saw")
 
     def test_an_address_outside_the_area_is_kept_with_the_problem(self):

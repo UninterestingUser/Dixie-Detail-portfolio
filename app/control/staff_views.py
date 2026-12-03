@@ -27,7 +27,8 @@ from staff.models import StaffMember
 def staff_list(request):
     members = StaffMember.objects.order_by("-active", "name").prefetch_related("authorizations")
     rows = [(member, len(authorized_service_ids(member))) for member in members]
-    return render(request, "control/staff_list.html", {"rows": rows, "service_count": authorizable_services().count()})
+    services = list(authorizable_services())
+    return render(request, "control/staff_list.html", {"rows": rows, "service_count": len(services), "services": services})
 
 
 @require_safe
@@ -80,7 +81,8 @@ def staff_start_point(request, pk):
 
 @require_safe
 def service_list(request):
-    return render(request, "control/service_list.html", {"services": authorizable_services()})
+    """The old Services screen's address: the list is on the Staff screen now."""
+    return redirect("staff")
 
 
 @require_safe

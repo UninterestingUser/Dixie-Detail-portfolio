@@ -3,7 +3,7 @@ from django.urls import path
 
 from . import (
     approval_views, appointment_views, calendar_views, catalog_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, pricebook_views, request_views, review_views,
-    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, text_views, views,
+    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, views,
 )
 
 urlpatterns = [
@@ -12,7 +12,12 @@ urlpatterns = [
     path("settings/sign-in-lockouts/", sign_in_views.sign_in_lockouts, name="sign-in-lockouts"),
     path("settings/sign-in-lockouts/<int:pk>/clear/", sign_in_views.sign_in_lockout_clear, name="sign-in-lockout-clear"),
     path("sign-out/", auth_views.LogoutView.as_view(), name="sign-out"),
-    path("account/", views.account, name="account"),
+    # The tabs (docs/guides/control-app-ui.md). Admin was Account.
+    path("settings/", tab_views.admin_home, name="settings"),
+    path("account/", tab_views.account, name="account"),
+    path("price/", tab_views.price, name="price"),
+    path("alerts/", tab_views.alerts, name="alerts"),
+    path("alerts/count/", tab_views.alerts_count, name="alerts-count"),
     path("account/notifications/", notification_views.notifications, name="notifications"),
     path("account/notifications/subscribe/", notification_views.notification_subscribe, name="notification-subscribe"),
     path("account/notifications/unsubscribe/", notification_views.notification_unsubscribe, name="notification-unsubscribe"),

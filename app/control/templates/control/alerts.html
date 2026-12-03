@@ -1,0 +1,18 @@
+{% extends "control/base.html" %}
+{% load static %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+{% include "control/_head.html" with title="Alerts" %}
+{% if needs_you.count %}
+  {% include "control/_needs_you.html" %}
+{% else %}
+  <p class="empty">Nothing needs you right now.</p>
+{% endif %}
+<h2>More</h2>
+<ul class="list nav-list">
+  {% url 'requests' as url %}{% include "control/_nav_row.html" with url=url name="Website requests" summary="Quote requests, offline requests and second vehicles" %}
+  {% url 'match-reviews' as url %}{% include "control/_nav_row.html" with url=url name="Review queue" summary="Website bookings that differ from the customer's record" %}
+  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid jobs" summary="Completed jobs with a balance" %}
+  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Unmatched Stripe payments" summary="Stripe payments not on a job yet" %}
+</ul>
+{% endblock %}

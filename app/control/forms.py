@@ -532,8 +532,28 @@ class LocationSettingsForm(forms.ModelForm):
             "place_details_daily_cap": "Keep below the Place Details daily limit set in Google Cloud.",
             "text_search_daily_cap": "Keep below the Text Search daily limit set in Google Cloud. Used for typed addresses the Census geocoder cannot find.",
             "routes_daily_cap": "Keep below the Routes daily limit set in Google Cloud. Past the cap, drive times are estimated.",
-            "tax_sourcing": "Decision 0025. Change only on the accountant's advice.",
+            "tax_sourcing": "Change only on the accountant's advice.",
         }
+        # Short labels in sentence case (docs/guides/control-app-ui.md).
+        labels = {
+            "home_line1": "Street", "home_city": "City", "home_state": "State", "home_zip_code": "ZIP code",
+            "home_latitude": "Latitude", "home_longitude": "Longitude",
+            "place_details_daily_cap": "Place Details, a day", "place_details_public_daily_cap": "Website's share of Place Details, a day",
+            "text_search_daily_cap": "Text Search, a day", "routes_daily_cap": "Routes, a day",
+            "estimate_road_factor": "Road distance factor", "estimate_speed_mph": "Average speed, mph",
+            "drive_time_cache_days": "Reuse a drive time for, days", "tax_sourcing": "Sales tax rate from",
+        }
+
+    # The fields under each heading on the screen.
+    GROUPS = (
+        ("Home base", ("home_line1", "home_city", "home_state", "home_zip_code", "home_latitude", "home_longitude")),
+        ("Google's daily caps", ("place_details_daily_cap", "place_details_public_daily_cap", "text_search_daily_cap", "routes_daily_cap")),
+        ("Drive-time estimates", ("estimate_road_factor", "estimate_speed_mph", "drive_time_cache_days")),
+        ("Sales tax", ("tax_sourcing",)),
+    )
+
+    def groups(self):
+        return [(heading, [self[name] for name in names]) for heading, names in self.GROUPS]
 
     def clean_home_state(self):
         return self.cleaned_data["home_state"].strip().upper()

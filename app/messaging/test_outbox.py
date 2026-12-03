@@ -216,8 +216,8 @@ class ModeTests(OutboxTestCase):
 
     def test_the_settings_screen_shows_mode_quiet_hours_and_the_from_number(self):
         page = self.client.get(reverse("texts-settings"))
-        self.assertContains(page, "<strong>Test</strong>")
-        self.assertContains(page, "8:00 PM to 8:00 AM, Eastern")
+        self.assertContains(page, '<span class="badge state-off">Test</span>')
+        self.assertContains(page, "8:00 PM to 8:00 AM")
         self.assertContains(page, "(423) 555-0100")
         self.assertContains(page, "(423) 555-0199")
 
@@ -412,7 +412,7 @@ class ConfirmationRequestTests(OutboxTestCase):
         self.job.refresh_from_db()
 
     def needs_you(self):
-        return self.client.get(reverse("schedule"))
+        return self.client.get(reverse("alerts"))
 
     def test_waiting_for_a_reply_is_not_on_needs_you(self):
         self.consent()
@@ -471,12 +471,12 @@ class ResendAndStuckTests(OutboxTestCase):
         self.consent()
         message = self.queue()
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=29)):
-            self.assertNotContains(self.client.get(reverse("schedule")), "Text not sent yet")
+            self.assertNotContains(self.client.get(reverse("alerts")), "Text not sent yet")
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=31)):
-            self.assertContains(self.client.get(reverse("schedule")), "Text not sent yet: Pat Example")
+            self.assertContains(self.client.get(reverse("alerts")), "Text not sent yet: Pat Example")
         Message.objects.filter(pk=message.pk).update(status=Message.Status.SENT)
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=31)):
-            self.assertNotContains(self.client.get(reverse("schedule")), "Text not sent yet")
+            self.assertNotContains(self.client.get(reverse("alerts")), "Text not sent yet")
 
     def test_time_waiting_out_quiet_hours_doesnt_count(self):
         self.consent()

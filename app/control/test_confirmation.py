@@ -103,8 +103,8 @@ class BannerTests(UnconfirmedTestCase):
 
     def test_the_settings_are_on_the_scheduling_settings_screen(self):
         page = self.client.get("/settings/scheduling/")
-        for label in ("Unconfirmed bookings per new customer&#x27;s number", "Unconfirmed bookings from new customers at once",
-                      "List unconfirmed jobs starting within, hours"):
+        for label in ("Unconfirmed bookings per new number", "Unconfirmed bookings from new customers",
+                      "Show unconfirmed jobs starting within, hours"):
             self.assertContains(page, label)
 
 
@@ -113,7 +113,7 @@ class NeedsYouTests(UnconfirmedTestCase):
         job = self.unconfirmed(self.book())
         [item] = needs_you.items()
         self.assertEqual((item.kind, item.title, item.appointment_id), ("call_to_confirm", "Call to confirm: Pat Example", job.pk))
-        page = self.client.get(reverse("schedule"))
+        page = self.client.get(reverse("alerts"))
         section = page.content.decode().split('class="needs-you"')[1].split("</section>")[0]
         self.assertIn("Call to confirm: Pat Example", section)
         self.assertIn(f"tel:+1{self.customer.mobile}", section)

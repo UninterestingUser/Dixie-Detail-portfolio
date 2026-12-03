@@ -113,7 +113,7 @@ class PageTests(JobsTestCase):
                                                           unconfirmed_reason=Appointment.UnconfirmedReason.CALL)
 
     def test_on_android_every_call_and_text_button_opens_quo(self):
-        for name, args in (("customer", [self.customer.pk]), ("appointment", [self.job.pk]), ("schedule", [])):
+        for name, args in (("customer", [self.customer.pk]), ("appointment", [self.job.pk]), ("alerts", [])):
             with self.subTest(screen=name):
                 page = self.client.get(reverse(name, args=args), HTTP_USER_AGENT=ANDROID).content.decode()
                 self.assertIn('href="intent:+14235550101#Intent;scheme=tel;action=android.intent.action.DIAL;package=com.openphone;', page)
@@ -124,7 +124,7 @@ class PageTests(JobsTestCase):
         self.assertIn(";scheme=openphone;package=com.openphone;", page)
 
     def test_on_a_computer_they_are_plain(self):
-        for name, args in (("customer", [self.customer.pk]), ("appointment", [self.job.pk]), ("schedule", [])):
+        for name, args in (("customer", [self.customer.pk]), ("appointment", [self.job.pk]), ("alerts", [])):
             with self.subTest(screen=name):
                 page = self.client.get(reverse(name, args=args), HTTP_USER_AGENT=FEDORA).content.decode()
                 self.assertIn('href="tel:+14235550101"', page)

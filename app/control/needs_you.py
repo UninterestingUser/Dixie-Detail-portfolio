@@ -300,3 +300,8 @@ def summary(user=None):
     """{"items": the newest SHOWN, "count": all of them, "more": how many aren't shown}."""
     found = items(user)
     return {"items": found[:SHOWN], "count": len(found), "more": max(len(found) - SHOWN, 0)}
+
+
+def count(user=None):
+    """How many items the list has for user: the Alerts tab's badge."""
+    return len(items(user))

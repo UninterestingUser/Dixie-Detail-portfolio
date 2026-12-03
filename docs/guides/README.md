@@ -4,7 +4,7 @@ summary: "The index of task-based guides for using the Dixie Detail system day t
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-29
+updated: 2026-12-03
 tags: [guides, how-to, index]
 related: [docs/overview/roadmap.md, docs/reference/control-app.md, docs/operations/deploying-changes.md]
 ---
@@ -21,6 +21,7 @@ Running the server itself (deploying, backups, monitoring) is covered in [../ope
 | --- | --- |
 | [Finding a customer and their history](finding-a-customer.md) | Owner and staff |
 | [Installing the control app on a phone or computer](installing-the-control-app.md) | Owner and staff |
+| [The control app's UI guide](control-app-ui.md): the tabs and the rules every screen follows | Owner, staff and developer |
 | [Booking a job](booking-a-job.md) | Owner and staff |
 | [Running a job day](running-a-job-day.md): time to leave, On my way, Arrived and Departed | Owner and staff |
 | [Taking payments](taking-payments.md): Tap to Pay, the pay link and QR code, cash and the rest, refunds and unpaid jobs | Owner and staff |

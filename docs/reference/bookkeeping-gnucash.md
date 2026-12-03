@@ -4,7 +4,7 @@ summary: How paid jobs, fees, payouts, refunds and gift cards become balanced Gn
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-29
+updated: 2026-12-03
 tags: [bookkeeping, gnucash, accounting, export]
 related: [docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, data/gnucash-accounts.yaml, docs/reference/payments.md, docs/reference/sales-tax.md, docs/decisions/0010-gnucash-stays.md, docs/decisions/0035-gnucash-account-mapping.md, docs/decisions/0054-gift-cards-and-vouchers.md]
 ---
@@ -68,7 +68,7 @@ Gift cards post as [decision 0054](../decisions/0054-gift-cards-and-vouchers.md)
 - **Each use:** a gift-card payment on its job, with the card, posts like any paid job, with Liabilities:Gift Cards Outstanding as the payment account.
 - **A refund of a gift-card payment** credits Liabilities:Gift Cards Outstanding, the account it was paid from, and the amount goes back onto the card.
 - **A void** stores the balance it released, the reason, who and when, and how the balance went back to the buyer (card refunded in Stripe, or a method by hand, with a reference) or that it wasn't given back. It has an export batch of its own. How a void posts is settled in Phase 6 with the owner's accountant, before the first export that includes a voided card.
-- **The balance of Liabilities:Gift Cards Outstanding** should match the total outstanding on **Account, Gift cards**, once the export runs.
+- **The balance of Liabilities:Gift Cards Outstanding** should match the total outstanding on **Price, Gift cards**, once the export runs.
 
 ## What the owner keeps entering by hand
 

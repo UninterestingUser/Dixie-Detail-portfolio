@@ -1,14 +1,15 @@
 {% extends "control/base.html" %}
 {% block title %}Customers{% endblock %}
 {% block content %}
-<h1 class="visually-hidden">Customers</h1>
 <div class="search-page">
+{% include "control/_head.html" with title="Customers" %}
 <form class="search-bar" role="search" action="{% url 'customers' %}" method="get">
-  <label for="q" class="visually-hidden">Name or phone number</label>
-  <input id="q" type="search" name="q" value="{{ query }}" placeholder="Search by name or phone number"
-         autocomplete="off" enterkeyhint="search"
+  <label for="q">Name or phone number</label>
+  <input id="q" type="search" name="q" value="{{ query }}"
+         autocomplete="off" enterkeyhint="search" aria-describedby="q-help"
          hx-get="{% url 'customers' %}" hx-trigger="input changed delay:250ms, search"
          hx-target="#results" hx-push-url="true" hx-sync="this:replace">
+  <p class="help" id="q-help">Results update as you type. Customers with the most completed jobs come first.</p>
 </form>
 <div id="results" aria-live="polite">{% include "control/_customer_results.html" %}</div>
 {# Fixed at the bottom of the screen, above the tab bar on a phone. #}

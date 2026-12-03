@@ -21,7 +21,7 @@ class AuthorizationScreenTests(JobsTestCase):
 
     def test_the_screens_load(self):
         for name, args in (("staff", []), ("staff-member", [self.helper.pk]), ("staff-member", [self.owner.pk]),
-                           ("services", []), ("service", [self.full_detail.pk])):
+                           ("service", [self.full_detail.pk])):
             with self.subTest(name=name, args=args):
                 self.assertEqual(self.client.get(reverse(name, args=args)).status_code, 200)
 

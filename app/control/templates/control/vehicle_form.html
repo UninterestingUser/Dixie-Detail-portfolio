@@ -1,14 +1,14 @@
 {% extends "control/base.html" %}
+{% load control %}
 {% block title %}{% if vehicle.pk %}Edit {{ vehicle }}{% else %}New vehicle{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if vehicle.pk %}Edit {{ vehicle }}{% else %}New vehicle{% endif %}</h1>
+{% url 'customer' customer.pk as back %}{% if vehicle.pk %}{% include "control/_head.html" with title="Edit vehicle" back=back back_label="the customer" %}<p class="muted">{{ vehicle }}</p>{% else %}{% include "control/_head.html" with title="New vehicle" back=back back_label="the customer" %}{% endif %}
 <p class="muted">For {{ customer }}</p>
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for field in form %}{% include "control/_field.html" %}{% endfor %}
   <div class="actions">
     <button type="submit" class="primary">Save</button>
-    <a class="button" href="{% url 'customer' customer.pk %}">Cancel</a>
   </div>
 </form>
 
@@ -24,7 +24,7 @@
       <p class="muted">Fill in the year, make and model to see the catalog's class.</p>
     {% endif %}
     {% if vehicle.class_overridden %}
-      <p class="warn">This vehicle has its own class: {{ vehicle.vehicle_class }}{% if vehicle.size_variant %}, {{ vehicle.size_variant.label }}{% endif %}, set by {{ vehicle.class_override_by|default:"someone" }} on {{ vehicle.class_override_at|date:"M j, Y" }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}. It beats the catalog.</p>
+      <p class="warn">This vehicle has its own class: {{ vehicle.vehicle_class }}{% if vehicle.size_variant %}, {{ vehicle.size_variant.label }}{% endif %}, set by {{ vehicle.class_override_by|default:"someone" }} on {{ vehicle.class_override_at|long_date }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}. It beats the catalog.</p>
     {% else %}
       <p class="help">For a lifted or modified vehicle, set its own class. It beats the catalog's class and the model's overrides.</p>
     {% endif %}

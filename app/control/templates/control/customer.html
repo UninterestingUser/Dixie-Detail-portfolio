@@ -3,7 +3,7 @@
 {% block title %}{{ customer }}{% endblock %}
 {% block content %}
 <div class="heading">
-  <h1>{{ customer }}</h1>
+  {% url 'customers' as back %}{% include "control/_head.html" with title=customer back=back back_label="Customers" %}
   {% if customer.company %}<p class="muted">{{ customer.company }}</p>{% endif %}
 </div>
 
@@ -16,14 +16,14 @@
     <dd>{% if customer.email %}<a href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}<span class="muted">None</span>{% endif %}</dd>
     {% if customer.source %}<dt>Came from</dt><dd>{{ customer.source }}</dd>{% endif %}
     <dt>Customer since</dt>
-    <dd>{{ customer.created_at|date:"M j, Y" }}{% if customer.baserow_id %} <span class="muted">(imported from Baserow)</span>{% endif %}</dd>
+    <dd>{{ customer.created_at|long_date }}{% if customer.baserow_id %} <span class="muted">(imported from Baserow)</span>{% endif %}</dd>
   </dl>
   <p><a class="button" href="{% url 'customer-edit' customer.pk %}">Edit customer</a></p>
 </section>
 
 <section aria-labelledby="texting">
   <h2 id="texting">Texts</h2>
-  <p>{% if opted_out %}<span class="badge">Replied {{ opted_out.keyword }}</span> The number replied {{ opted_out.keyword }} on {{ opted_out.changed_at|date:"M j, Y" }}: no text goes to it until the customer replies START.
+  <p>{% if opted_out %}<span class="badge">Replied {{ opted_out.keyword }}</span> The number replied {{ opted_out.keyword }} on {{ opted_out.changed_at|long_date }}: no text goes to it until the customer replies START.
   {% elif text_consent %}<span class="badge status-booked">Agreed to appointment texts</span>
   {% elif consent_history %}<span class="badge">No consent</span> Their latest answer is no.
   {% else %}<span class="badge">No consent</span> No answer recorded.{% endif %}</p>
@@ -32,7 +32,7 @@
       {% for consent in consent_history %}
         <li class="card">
           <strong>{% if consent.granted %}Yes{% else %}No{% endif %}: {{ consent.get_kind_display|lower }}</strong>
-          <span class="sub">{{ consent.recorded_at|date:"M j, Y, g:i A" }} · {{ consent.get_source_display }}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %} · {{ consent.phone|phone }}</span>
+          <span class="sub">{{ consent.recorded_at|short_when }} · {{ consent.get_source_display }}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %} · {{ consent.phone|phone }}</span>
         </li>
       {% endfor %}
     </ul>
@@ -114,14 +114,13 @@
 
 <section aria-labelledby="appointments">
   <h2 id="appointments">Appointments</h2>
-  <p><a class="button primary" href="{% url 'appointment-new' customer.pk %}">Book a job</a></p>
   {% if appointments %}
     <ul class="list">
       {% for row in appointments %}
         {% with appointment=row.appointment %}
         <li class="card">
           <div class="card-head">
-            <strong><a href="{% url 'appointment' appointment.pk %}">{{ appointment.scheduled_start|date:"D, M j, Y, g:i A" }}</a></strong>
+            <strong><a href="{% url 'appointment' appointment.pk %}">{{ appointment.scheduled_start|short_when }}</a></strong>
             <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
           </div>
           <span class="sub">{{ appointment.vehicle|default:"No vehicle recorded" }}</span>
@@ -135,7 +134,7 @@
           {% if row.payments %}
             <ul class="payments">
               {% for payment in row.payments %}
-                <li>Paid {{ payment.amount|money }} by {{ payment.get_method_display }}{% if payment.split_method %} and {{ payment.get_split_method_display }}{% endif %}{% if payment.tip %}, tip {{ payment.tip|money }}{% endif %}, {{ payment.paid_at|date:"M j, Y" }}</li>
+                <li>Paid {{ payment.amount|money }} by {{ payment.get_method_display }}{% if payment.split_method %} and {{ payment.get_split_method_display }}{% endif %}{% if payment.tip %}, tip {{ payment.tip|money }}{% endif %}, {{ payment.paid_at|short_date }}</li>
               {% endfor %}
             </ul>
           {% endif %}
@@ -159,7 +158,7 @@
     {% for card in gift_cards %}
     <li><a class="row" href="{% url 'gift-card' card.pk %}">
       <div class="card-head"><strong>{{ card.code }}</strong><span>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}{{ card.balance|money }} left{% endif %}</span></div>
-      <span class="sub">{% if card.buyer_id == customer.pk %}Bought{% else %}Received{% endif %} {{ card.sold_at|date:"M j, Y" }}, {{ card.amount|money }}{% if card.buyer_id == customer.pk and card.recipient_name %}, for {{ card.recipient_name }}{% endif %}</span>
+      <span class="sub">{% if card.buyer_id == customer.pk %}Bought{% else %}Received{% endif %} {{ card.sold_at|long_date }}, {{ card.amount|money }}{% if card.buyer_id == customer.pk and card.recipient_name %}, for {{ card.recipient_name }}{% endif %}</span>
     </a></li>
     {% endfor %}
   </ul>
@@ -175,7 +174,7 @@
       {% with appointment=row.appointment %}
       <li class="card faded">
         <div class="card-head">
-          <strong><a href="{% url 'appointment' appointment.pk %}">{{ appointment.scheduled_start|date:"D, M j, Y, g:i A" }}</a></strong>
+          <strong><a href="{% url 'appointment' appointment.pk %}">{{ appointment.scheduled_start|short_when }}</a></strong>
           <span class="badge status-canceled">{% if appointment.canceled_by %}{{ appointment.get_canceled_by_display }}{% else %}Canceled{% endif %}</span>
         </div>
         <span class="sub">{{ appointment.vehicle|default:"No vehicle recorded" }}</span>
@@ -187,4 +186,5 @@
   </ul>
 </section>
 {% endif %}
+<div class="actions"><a class="button primary" href="{% url 'appointment-new' customer.pk %}">Book a job</a></div>
 {% endblock %}

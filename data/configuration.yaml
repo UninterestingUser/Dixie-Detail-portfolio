@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-11-25
+  updated: 2026-12-03
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -389,7 +389,7 @@ database_settings:
   location_settings:
     - name: Home base
       purpose: Where drive times start; the owner's home, so it is never written to the repository or the docs
-      screen: Account, Location settings (managers only)
+      screen: Admin, Location settings (managers only)
       phase: 3
     - name: Place Details daily cap
       default: 300
