@@ -52,7 +52,7 @@ class StatusTestCase(JobsTestCase):
 
     def needs_you(self, moment):
         with at(moment):
-            return self.client.get(reverse("schedule"))
+            return self.client.get(reverse("alerts"))
 
 
 class SendingTests(StatusTestCase):

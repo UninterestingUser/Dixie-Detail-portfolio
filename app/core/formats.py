@@ -1,0 +1,68 @@
+"""How the control app writes a date or a time (docs/guides/control-app-ui.md):
+one formatter for each, in Eastern time, date first.
+
+- long_date: "Dec 19 – Saturday", where there's room.
+- short_date: "Dec 19 – Sat", where there isn't.
+- clock: "8:00 AM".
+
+A date outside the current year carries its year: "Dec 19, 2025 – Friday".
+"""
+
+import datetime
+
+from django.utils import timezone
+
+DASH = "–"
+
+
+def local_day(value):
+    """The Eastern date of a moment, or the date itself."""
+    if isinstance(value, datetime.datetime):
+        return timezone.localtime(value).date() if timezone.is_aware(value) else value.date()
+    return value
+
+
+def month_day(day):
+    text = f"{day:%b} {day.day}"
+    if day.year != timezone.localdate().year:
+        text += f", {day.year}"
+    return text
+
+
+def long_date(value):
+    """ "Dec 19 – Saturday"."""
+    if not value:
+        return ""
+    day = local_day(value)
+    return f"{month_day(day)} {DASH} {day:%A}"
+
+
+def short_date(value):
+    """ "Dec 19 – Sat"."""
+    if not value:
+        return ""
+    day = local_day(value)
+    return f"{month_day(day)} {DASH} {day:%a}"
+
+
+def clock(value):
+    """ "8:00 AM", for a moment (in Eastern time) or a time of day."""
+    if value is None or value == "":
+        return ""
+    if isinstance(value, datetime.datetime):
+        value = timezone.localtime(value) if timezone.is_aware(value) else value
+    return f"{value.hour % 12 or 12}:{value.minute:02d} {'AM' if value.hour < 12 else 'PM'}"
+
+
+def short_clock(value):
+    """ "8 AM", or "8:30 AM" when the minutes matter: for a range such as quiet hours."""
+    if value is None or value == "":
+        return ""
+    return f"{value.hour % 12 or 12} {'AM' if value.hour < 12 else 'PM'}" if value.minute == 0 else clock(value)
+
+
+def short_when(value):
+    """ "Dec 19 – Sat, 8:00 AM"."""
+    if not value:
+        return ""
+    return f"{short_date(value)}, {clock(value)}"

@@ -4,7 +4,7 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [scheduling, availability, calendar, alerts, settings]
 related: [docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
@@ -15,7 +15,7 @@ These rules are settled policy. The core app owns scheduling; Google Calendar is
 
 ## Every scheduling rule is a setting
 
-Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **Account → Scheduling settings** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on the **Location settings** screen, linked from the scheduling settings.
+Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **Admin → Scheduling settings** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on the **Location settings** screen, linked from the scheduling settings.
 
 | Setting | Launch value |
 | --- | --- |
@@ -113,7 +113,7 @@ Every scheduling rule is in Eastern time ([decision 0048](../decisions/0048-time
 
 ## The open-times view
 
-The control app's **Open times** screen, under Account and on the booking form, shows the next 90 days for a job: each open start time, each placed start with the job it follows, and the reasons each closed time is closed. The owner picks a service, vehicle class, size, condition level and crew, and can paste the job's location from Google Maps to count the drive from other jobs that day. The owner uses it to test the settings.
+The control app's **Open times** screen, linked from the Schedule screen and the booking form, shows the next 90 days for a job: each open start time, each placed start with the job it follows, and the reasons each closed time is closed. The owner picks a service, vehicle class, size, condition level and crew, and can paste the job's location from Google Maps to count the drive from other jobs that day. The owner uses it to test the settings.
 
 ## Open times on the website
 
@@ -211,7 +211,7 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
 **On my way**, from the time-to-leave notification or the job screen, texts the customer "Dixie Detail: Kris is on the way and should arrive around 8:05." ([text-messages.md](text-messages.md)).
 
 - The time is now plus the job's current drive, rounded up to 5 minutes.
-- The name is the first name of whoever tapped. With the setting **On my way gives the first name** off (**Account, Texts**), it reads "Dixie Detail: We're on the way and should arrive around 8:05."
+- The name is the first name of whoever tapped. With the setting **On my way gives the first name** off (**Admin, Texts**), it reads "Dixie Detail: We're on the way and should arrive around 8:05."
 - Once per job. A second tap says when it went; the job screen asks "Send it again?" first.
 - The texts mode and consent apply; quiet hours don't, since someone tapped it. It is the only text sent on the day of a job.
 
@@ -222,7 +222,7 @@ Built in Phase 3, Step 1 ([decision 0091](../decisions/0091-google-calls-counted
 - **From Google's Routes API,** with traffic predicted for the time of day. A drive from the home base counts back from the arrival time: traffic is predicted for the departure.
 - **Cached** by the two addresses and the hour of the day, Eastern, for 30 days, so a search over many start times asks Google once per pair and hour.
 - **When Google can't be reached,** or the day's cap on Routes calls is reached, the drive time is estimated from the straight-line distance times 1.3, at 40 mph, and marked "Estimated" wherever it is shown. An estimate is not cached.
-- **The home base** is a database setting on the control app's **Account → Location settings** screen, checked with the Census geocoder. It is the owner's home, so it is never written to the repository or the docs. The road factor, speed, cache time and Google's daily caps are on the same screen.
+- **The home base** is a database setting on the control app's **Admin → Location settings** screen, checked with the Census geocoder. It is the owner's home, so it is never written to the repository or the docs. The road factor, speed, cache time and Google's daily caps are on the same screen.
 - **At booking,** each job records its drive from the home base, in minutes, and whether it was estimated. Changing the job's address or start works it out again.
 
 Drive times come from Google Maps Platform, inside its free monthly allowance; each call is counted, and the month's counts are on the Location settings screen.
@@ -238,6 +238,6 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
 - **Edits.** A manager changes either time under **Change Arrived or Departed** on the job screen; each change is logged with the time before and after, who and when.
 - **Only for us.** Arrived and Departed never text the customer; On my way is the only text on the day.
 - **Staff.** With staff, times are recorded only at job addresses during their assigned jobs, with their agreement.
-- **Why it is recorded.** **Account, Time on site** compares each job's actual time on site, Arrived to Departed, with the estimate it was booked with, and averages the difference per service and vehicle class, so the pricebook's hours can be checked.
+- **Why it is recorded.** **Admin, Time on site** compares each job's actual time on site, Arrived to Departed, with the estimate it was booked with, and averages the difference per service and vehicle class, so the pricebook's hours can be checked.
 
 Automatic arrival and departure is a later add-on, not scheduled: a small native Android companion app using Android geofencing. It is described in [decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md) and listed in the [roadmap](../overview/roadmap.md).

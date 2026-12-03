@@ -263,6 +263,15 @@ def unpaid(request):
                                                         "days": PaymentSettings.get().unpaid_days})
 
 
+def payment_summaries():
+    """One line on each list the Payments screen opens."""
+    unpaid, unmatched = len(payments.unpaid_jobs()), payments.open_charges().count()
+    return {
+        "unpaid_summary": f"{unpaid} completed job{'s' if unpaid != 1 else ''} with a balance" if unpaid else "No completed job owes anything",
+        "unmatched_summary": f"{unmatched} not on a job yet" if unmatched else "Every Stripe payment is on a job",
+    }
+
+
 class PaymentSettingsForm(forms.ModelForm):
     class Meta:
         model = PaymentSettings
@@ -292,6 +301,6 @@ def payment_settings(request):
     return render(request, "control/payment_settings.html", {
         "form": form, "is_manager": is_manager, "payments_live": settings.PAYMENTS_LIVE,
         "last_event": last_event, "history": current.history.select_related("history_user").order_by("-history_date")[:20],
-        "unmatched_count": payments.open_charges().count(), "unpaid_count": len(payments.unpaid_jobs()),
+        **payment_summaries(),
         "pay_link_base": settings.PAY_LINK_BASE,
     })

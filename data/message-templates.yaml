@@ -6,7 +6,7 @@ meta:
   explained_in: docs/reference/text-messages.md
   note: >-
     The starting wording, and the rules the wording can't change. The owner edits each text in the
-    control app (Account, Texts, Templates), where it is kept in the database with its change history;
+    control app (Admin, Texts, Text wording), where it is kept in the database with its change history;
     a migration copied this wording in, and a template with no saved wording uses the text here.
     consent, quiet_hours, placeholders and stop_line are fixed here, changed only by a pull request:
     consent is "appointment" (the one consent collected, decision 0108) or "none" for a reply to a
@@ -66,7 +66,7 @@ templates:
     placeholders: [service, date, time, street, prep, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
-    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Account, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {prep} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
+    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Admin, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {prep} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
     text: "Dixie Detail: Reminder: your {service} is tomorrow, {date}, arriving at {time}, at {street}. {prep} Reply STOP to stop texts."
   - key: on_my_way
     placeholders: [staff_name, eta, phone, make, model, vehicle, customer_name]
@@ -78,7 +78,7 @@ templates:
     placeholders: [eta, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
-    sent: "On my way, when the setting On my way gives the first name is off (Account, Texts), or the person who tapped has no name on record (decision 0141)."
+    sent: "On my way, when the setting On my way gives the first name is off (Admin, Texts), or the person who tapped has no name on record (decision 0141)."
     text: "Dixie Detail: We're on the way and should arrive around {eta}."
   - key: payment_link
     placeholders: [price, payment_link, phone, make, model, vehicle, customer_name]
@@ -96,7 +96,7 @@ templates:
     placeholders: [customer_name, review, phone, make, model, vehicle]
     consent: appointment
     quiet_hours: wait
-    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job or one with \"Don't ask for a review\" on. The times and days are settings on Account, Texts. {review} is GOOGLE_REVIEW_URL."
+    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job or one with \"Don't ask for a review\" on. The times and days are settings on Admin, Texts. {review} is GOOGLE_REVIEW_URL."
     text: "Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: {review}"
   - key: updated_estimate
     placeholders: [service, date, price, phone, make, model, vehicle, customer_name]
@@ -106,7 +106,7 @@ templates:
     text: null
 
 # The reminder's preparation notes (decision 0136), each edited by a manager
-# in the control app (Account, Texts, Text wording), kept with its change
+# in the control app (Admin, Texts, Text wording), kept with its change
 # history. services lists the services, by name, a note covers; the general
 # note covers every other main service, including any added later. Add-ons
 # change nothing. A job with two main services gets both notes, in the

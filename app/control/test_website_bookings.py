@@ -249,7 +249,7 @@ class DefaultStaffTests(ControlTestCase):
         appointment, _ = self.book()
         self.assertEqual([a.staff_member for a in appointment.assignments.all()], [self.owner])
         self.assertNotIn(other, [a.staff_member for a in appointment.assignments.all()])
-        page = self.tailnet.get("/schedule/")
+        page = self.tailnet.get("/alerts/")
         self.assertNotContains(page, "Assign staff")
         self.assertNotContains(page, "New booking")
 
@@ -273,7 +273,7 @@ class DefaultStaffTests(ControlTestCase):
 
     def test_the_setting_is_on_the_scheduling_settings_screen(self):
         page = self.tailnet.get("/settings/scheduling/")
-        self.assertContains(page, "Default staff for new bookings")
+        self.assertContains(page, "Default staff")
         self.assertContains(page, f'<option value="{self.owner.pk}">{self.owner}</option>', html=False)
 
 
@@ -582,7 +582,7 @@ class NeedsYouTests(ControlTestCase):
         TaxRate.objects.create(jurisdiction=appointment.service_address.tax_jurisdiction, state_rate=Decimal("7"), local_rate=Decimal("3"),
                                effective_from=timezone.localdate() + datetime.timedelta(days=60))
         QuoteRequestScreenTests.send(self, photos=0)
-        page = self.tailnet.get("/schedule/")
+        page = self.tailnet.get("/alerts/")
         self.assertContains(page, "Needs you")
         self.assertNotContains(page, "New booking")
         self.assertNotContains(page, "Assign staff")
@@ -608,7 +608,7 @@ class NeedsYouTests(ControlTestCase):
         self.assertEqual([item.appointment_id for item in found], [flagged.pk])
         [item] = found
         self.assertIn("Also: time off over a booked job, calendar sync failing", item.detail)
-        page = self.tailnet.get("/schedule/")
+        page = self.tailnet.get("/alerts/")
         self.assertContains(page, '<span class="badge">1</span>')
 
     def test_a_job_the_calendar_sync_keeps_failing_on_is_listed(self):
@@ -623,7 +623,7 @@ class NeedsYouTests(ControlTestCase):
 
     def test_requests_waiting_for_a_decision_are_listed(self):
         QuoteRequestScreenTests.send(self, photos=0)
-        self.assertContains(self.tailnet.get("/schedule/"), "Quote request: Morgan Fleet")
+        self.assertContains(self.tailnet.get("/alerts/"), "Quote request: Morgan Fleet")
 
 
 class SmokeScenarioTests(ControlTestCase):
@@ -711,7 +711,7 @@ class BookedQuoteRequestTests(QuoteRequestScreenTests):
         self.assertEqual(item.quote, quote)
         self.assertEqual(item.photos.count(), 2)
         self.assertEqual(item.description, "Work van, very dirty inside.")
-        self.assertContains(self.tailnet.get("/schedule/"), "Quote request: Morgan Fleet")
+        self.assertContains(self.tailnet.get("/alerts/"), "Quote request: Morgan Fleet")
         # It can be booked again from the same quote.
         self.assertEqual(self.book(item, eastern(open_day(5), 8)).status_code, 302)
         item.refresh_from_db()
@@ -725,7 +725,7 @@ class BookedQuoteRequestTests(QuoteRequestScreenTests):
         self.assertEqual(job.status, Appointment.Status.CANCELED)
         self.assertEqual(item.status, QuoteRequest.Status.CANCELED)
         self.assertIsNotNone(item.closed_at)
-        self.assertNotContains(self.tailnet.get("/schedule/"), "Quote request: Morgan Fleet")
+        self.assertNotContains(self.tailnet.get("/alerts/"), "Quote request: Morgan Fleet")
         # Its photos follow the 90-day rule.
         from publicapi import cleanup
 

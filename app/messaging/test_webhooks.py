@@ -158,7 +158,7 @@ class DeliveryTests(WebhookTestCase):
         self.assertEqual((self.request.status, self.request.reason), (Message.Status.FAILED, "Quo says the text couldn't be delivered (error 30005)."))
         self.job.refresh_from_db()
         self.assertEqual(self.job.unconfirmed_reason, Appointment.UnconfirmedReason.CALL)
-        self.assertContains(control_client("owner-webhook").get(reverse("schedule")), "Call to confirm: Jordan Sample")
+        self.assertContains(control_client("owner-webhook").get(reverse("alerts")), "Call to confirm: Jordan Sample")
 
     def test_a_failed_text_too(self):
         self.deliver(status_event("message.failed", self.request.provider_message_id))
@@ -243,7 +243,7 @@ class StopOnNeedsYouTests(WebhookTestCase):
         self.owner = control_client("owner-stop")
 
     def home(self):
-        return self.owner.get(reverse("schedule"))
+        return self.owner.get(reverse("alerts"))
 
     def test_stop_lists_the_customer_their_next_appointment_and_quo(self):
         message = self.reply("STOP")
@@ -389,7 +389,7 @@ class FreeTextTests(WebhookTestCase):
     def test_free_text_goes_on_needs_you_with_the_quo_link_and_no_answer(self):
         job = self.unconfirmed()
         self.reply("Can you come at 9 instead?")
-        page = self.control().get(reverse("schedule"))
+        page = self.control().get(reverse("alerts"))
         self.assertContains(page, "Customer replied: Jordan Sample")
         self.assertContains(page, "Can you come at 9 instead?")
         self.assertContains(page, 'href="https://my.quo.com/inbox/PNfake0001/c/CNfake0001"')
@@ -401,7 +401,7 @@ class FreeTextTests(WebhookTestCase):
     def test_done_takes_it_off_needs_you(self):
         message = self.reply("Running late?", phone="4235550155")
         client = self.control()
-        self.assertContains(client.get(reverse("schedule")), "Customer replied: unknown number (423) 555-0155")
+        self.assertContains(client.get(reverse("alerts")), "Customer replied: unknown number (423) 555-0155")
         client.post(reverse("message-handled", args=[message.pk]))
-        self.assertNotContains(client.get(reverse("schedule")), "Customer replied")
+        self.assertNotContains(client.get(reverse("alerts")), "Customer replied")
 

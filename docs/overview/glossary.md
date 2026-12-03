@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-29
+updated: 2026-12-03
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -53,7 +53,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Promotion.** A named offer, such as Friends & Family, Multi-Vehicle or a seasonal offer, defined as a percentage off, a dollar amount off or a fixed price. It appears on a job as its own line.
 
-**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new "needs you" item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **Account, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
+**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new "needs you" item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **Admin, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
 
 **Quote.** The server's record of a priced job before booking: its inputs, lines, totals, pricebook version, tax rate, service time and time on site. It never changes once issued. A booking refers to the quote, and its lines become the appointment's line snapshot. See [../reference/pricing.md](../reference/pricing.md).
 
@@ -149,11 +149,11 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Quiet matching.** Linking a website booking or request to an existing customer by mobile number, without showing the customer anything. A difference from the record raises a match flag for the review queue. See [../reference/returning-customers.md](../reference/returning-customers.md).
 
-**Review queue (customers).** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. Under **Account → Review queue** in the control app. Not the same as the vehicle review queue.
+**Review queue (customers).** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. Under **Alerts → Review queue** in the control app. Not the same as the vehicle review queue.
 
 **Second vehicle request.** The first kind of booking request: a returning customer's website booking on a day they already have a job. Since decision 0113 it is called a booking request, which also covers bookings past a confirmation cap.
 
-**Needs you.** The list at the top of the control app's home screen of only what needs the owner's decision, newest first, one item per job at most: review flags, requests waiting for a decision, Time Off over a booked job, a job the calendar sync keeps failing to push, and sales tax rates to approve (decision 0107). New bookings and staffing are not on it.
+**Needs you.** The list on the control app's **Alerts** tab of only what needs the owner's decision, newest first, one item per job at most: review flags, requests waiting for a decision, Time Off over a booked job, a job the calendar sync keeps failing to push, and sales tax rates to approve (decision 0107). New bookings and staffing are not on it.
 
 **Second contact.** A second person with their own name and number on a customer's record, such as a spouse, who can book under that record.
 
@@ -165,7 +165,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Gift card.** A dollar balance sold in advance, with sales tax included, identified by a code such as DD-7KQ4-M9XP and recording the buyer and any recipient. The balance is money owed until it is used, can be spent across several jobs, and never goes below zero. See [../reference/payments.md](../reference/payments.md).
 
-**Gift cards outstanding.** The total balance left on gift cards not voided: what the business owes on them, a liability, kept in GnuCash as Liabilities:Gift Cards Outstanding and shown on **Account, Gift cards**.
+**Gift cards outstanding.** The total balance left on gift cards not voided: what the business owes on them, a liability, kept in GnuCash as Liabilities:Gift Cards Outstanding and shown on **Price, Gift cards**.
 
 **Void (gift card).** Ending a gift card, by a manager with a reason. It releases the balance left, recording whether and how that went back to the buyer; what the card already paid stays on its jobs.
 

@@ -11,6 +11,7 @@ from billing.methods import PaymentMethod
 from billing.models import Payment
 from control.context_processors import brand_colors
 from control.search import find_customers, phone_digits
+from core import formats
 from customers.models import Address, Customer, SecondContact
 from dixie.settings_base import trusted_origins
 from vehicles.models import SizeVariant, Vehicle, VehicleClass
@@ -122,7 +123,7 @@ class ScreenTests(ControlTestCase):
             ("customer-edit", [self.pat.pk]),
             ("vehicle-new", [self.pat.pk]),
             ("vehicle-edit", [self.silver.pk]),
-            ("account", []),
+            ("settings", []),
             ("offline", []),
             ("manifest", []),
             ("service-worker", []),
@@ -136,7 +137,8 @@ class ScreenTests(ControlTestCase):
         for text in (
             "(423) 555-0101", "pat@example.com", "Jordan Partner", "(423) 555-0199", "100 Sample Rd",
             "2019 Honda Accord, silver", "2019 Honda Accord, dark blue", "To fill in: vehicle class",
-            "Wed, Oct 21, 2026, 11:30 AM", "Invented detail", "$290.00", "Paid $290.00 by Cash and Venmo, tip $20.00",
+            # Date first, with the year once it isn't this year (docs/guides/control-app-ui.md).
+            formats.short_when(datetime.datetime(2026, 10, 21, 15, 30, tzinfo=datetime.UTC)), "Invented detail", "$290.00", "Paid $290.00 by Cash and Venmo, tip $20.00",
             "Paid in full",
         ):
             with self.subTest(text=text):
@@ -213,7 +215,7 @@ class SignInTests(TestCase):
     client_class = TailnetClient
 
     def test_every_page_needs_sign_in(self):
-        for path in (reverse("customers"), reverse("customer-new"), reverse("account"), "/"):
+        for path in (reverse("customers"), reverse("customer-new"), reverse("settings"), "/"):
             with self.subTest(path=path):
                 self.assertRedirects(self.client.get(path), f"{reverse('sign-in')}?next={path}", fetch_redirect_response=False)
 

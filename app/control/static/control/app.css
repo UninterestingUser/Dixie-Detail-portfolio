@@ -37,7 +37,8 @@ a { color: var(--navy); }
 }
 .topbar .brand { color: var(--white); font-weight: 800; font-style: italic; text-decoration: none; font-size: 1.15rem; }
 
-main { padding: 16px; max-width: 48rem; margin: 0 auto; }
+/* Content no wider than about 900 px on a wide screen (docs/guides/control-app-ui.md). */
+main { padding: 16px; max-width: 900px; margin: 0 auto; }
 .narrow main { max-width: 26rem; }
 
 h1 { font-size: 1.5rem; line-height: 1.25; margin: 4px 0 12px; }
@@ -127,19 +128,29 @@ button, .button {
 }
 .search-bar input { font-size: 1.1rem; }
 
-/* The tab bar: six large targets along the bottom edge. */
+/* The tab bar: five large targets along the bottom edge (docs/guides/control-app-ui.md). */
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(6, 1fr);
+  display: grid; grid-template-columns: repeat(5, 1fr);
   height: var(--tabbar); padding-bottom: env(safe-area-inset-bottom);
   background: var(--white); border-top: 1px solid var(--line);
 }
 .tabbar a {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  color: var(--muted); text-decoration: none; font-size: 0.72rem; font-weight: 600;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px;
+  color: var(--muted); text-decoration: none; font-size: 0.75rem; font-weight: 600;
 }
-.tabbar svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.tabbar a[aria-current="page"] { color: var(--red); }
+.tab-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 999px; }
+.tabbar svg { width: 24px; height: 24px; fill: currentColor; }
+.tabbar a[aria-current="page"] { color: var(--navy); }
+.tabbar a[aria-current="page"] .tab-icon { background: color-mix(in srgb, var(--navy) 14%, transparent); }
+/* Open action items: Alerts is highlighted, with a small red count. */
+.tabbar a.has-alerts { color: var(--red); }
+.tabbar a.has-alerts .tab-icon { background: color-mix(in srgb, var(--red) 14%, transparent); }
+.tab-badge {
+  position: absolute; top: -3px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; background: var(--red); color: var(--white); border: 2px solid var(--white);
+  font-size: 0.68rem; font-weight: 700; line-height: 14px; text-align: center; box-sizing: border-box;
+}
 
 /* Desktop: the tab bar moves up beside the brand, and nothing is pinned to the bottom. */
 @media (min-width: 900px) {
@@ -148,9 +159,14 @@ button, .button {
     top: 0; bottom: auto; left: auto; right: 16px; height: 56px; width: auto;
     display: flex; gap: 8px; background: transparent; border: 0;
   }
-  .tabbar a { flex-direction: row; gap: 6px; color: var(--white); font-size: 0.95rem; padding: 0 10px; }
+  .tabbar a { flex-direction: row; gap: 4px; color: var(--white); font-size: 0.95rem; padding: 0 6px; }
   .tabbar a[aria-current="page"] { color: var(--white); text-decoration: underline; text-underline-offset: 6px; }
-  .tabbar svg { width: 20px; height: 20px; }
+  .tabbar a[aria-current="page"] .tab-icon { background: rgb(255 255 255 / 0.18); }
+  .tabbar a.has-alerts { color: var(--white); }
+  .tabbar a.has-alerts .tab-icon { background: color-mix(in srgb, var(--red) 70%, transparent); }
+  .tab-icon { width: 40px; height: 32px; }
+  .tabbar svg { width: 22px; height: 22px; }
+  .tab-badge { border-color: var(--navy); right: -4px; }
   .topbar { height: 56px; padding-top: 0; padding-bottom: 0; }
   .search-bar, .actions { position: static; margin: 12px 0 0; padding: 0; background: none; border: 0; }
   .search-page { min-height: 0; }
@@ -168,7 +184,7 @@ input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; min-hei
 .price-title { margin-top: 0; }
 .pager { display: grid; grid-auto-flow: column; gap: 8px; margin: 0 0 14px; }
 .pager .button { padding: 8px; }
-.actions.single { grid-template-columns: 1fr; }
+.actions.single, .actions:has(> :only-child) { grid-template-columns: 1fr; }
 .inline-form { display: grid; gap: 10px; margin-top: 10px; }
 .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .danger { border-color: var(--warn); color: var(--warn); }
@@ -394,3 +410,34 @@ dl.facts dd { margin: 0; }
 .setting-heading select:disabled { opacity: 0.45; cursor: default; }
 .setting .help { margin-top: 2px; }
 .log-reason { color: var(--muted); }
+
+/* The UI guide's parts (docs/guides/control-app-ui.md). */
+/* A screen's title, with a back arrow to the screen above it. */
+.screen-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
+.screen-head h1 { margin: 0; }
+.screen-head .back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -10px; border-radius: 999px; color: var(--ink); }
+.screen-head .back:hover { background: rgb(0 0 0 / 0.06); }
+.screen-head .back svg { width: 24px; height: 24px; fill: currentColor; }
+/* List rows: a title, one summary line and a chevron. */
+.nav-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.nav-row > span { min-width: 0; }
+.nav-row .chevron { flex: none; width: 24px; height: 24px; fill: var(--muted); }
+.nav-list + h2, section > h2:first-child { margin-top: 20px; }
+/* Every empty list says so in one plain line. */
+.empty { color: var(--muted); margin: 8px 0 16px; }
+/* The one main button, full width on a phone. */
+.wide-button { width: 100%; }
+@media (min-width: 900px) { .wide-button { width: auto; min-width: 14rem; } .actions:has(> :only-child) { grid-template-columns: minmax(14rem, max-content); } }
+/* Status colors always come with a word (docs/guides/control-app-ui.md). */
+.badge.state-ok { background: #e6f2ea; border-color: #9fcfb0; color: var(--ok); }
+.badge.state-unconfirmed { background: var(--unconfirmed-soft); border-color: var(--unconfirmed); color: var(--ink); }
+.badge.state-problem { background: #fdecec; border-color: #f0a8a8; color: #a61b1b; }
+.badge.state-off { background: #eceef2; border-color: #c7ccd6; color: var(--muted); }
+.badge.state-override { background: #e7effc; border-color: #9db9ec; color: #1d4ed8; }
+.schedule-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.schedule-head a { min-height: 44px; display: inline-flex; align-items: center; }
+.signed-in form { margin-top: 8px; }
+.field-group { display: grid; gap: 14px; }
+.nav-row .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-bar label { display: block; font-weight: 600; margin-bottom: 4px; }
+.list > li { min-width: 0; }

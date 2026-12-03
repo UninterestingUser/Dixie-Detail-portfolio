@@ -14,6 +14,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -105,6 +106,9 @@ def texts_settings(request):
         "stuck": outbox.stuck(now).count(),
         "opted_out": OptOut.objects.filter(active=True).count(),
         "recent": Message.objects.select_related("customer", "appointment").order_by("-created_at")[:25],
+        # Each text's wording and the preparation notes, one tap from here (docs/guides/control-app-ui.md).
+        "rows": [template_row(key, rules) for key, rules in templates.all_rules().items()],
+        "notes": [note_row(key, rules) for key, rules in templates.note_rules().items()],
     }
     return render(request, "control/texts_settings.html", context)
 
@@ -149,8 +153,8 @@ LABELS = {
     "review_request": "Review request",
     "updated_estimate": "Updated estimate",
 }
-# Built in later steps of Phase 4: listed, and editable, but not sent yet.
-NOT_SENT_YET = {"payment_link", "receipt", "updated_estimate"}
+# Listed, and editable, but not sent yet (payment links and receipts are sent since decision 0144).
+NOT_SENT_YET = {"updated_estimate"}
 
 
 class TemplateForm(forms.Form):
@@ -183,9 +187,8 @@ def template_row(key, rules):
 
 @require_safe
 def text_templates(request):
-    rows = [template_row(key, rules) for key, rules in templates.all_rules().items()]
-    notes = [note_row(key, rules) for key, rules in templates.note_rules().items()]
-    return render(request, "control/text_templates.html", {"rows": rows, "notes": notes, "is_manager": user_is_manager(request.user)})
+    """The old Text wording screen's address: its list is on the Texts screen now."""
+    return redirect(reverse("texts-settings") + "#wording")
 
 
 def text_template(request, key):

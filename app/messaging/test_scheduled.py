@@ -420,7 +420,7 @@ class SettingsScreenTests(ScheduledTestCase):
 
 class NoteScreenTests(ScheduledTestCase):
     def test_the_wording_screen_lists_the_notes_as_placeholders(self):
-        page = self.client.get(reverse("text-templates"))
+        page = self.client.get(reverse("texts-settings"))
         self.assertContains(page, "Full Detail, Monthly and Quarterly Maintenance")
         self.assertContains(page, "Placeholder: replace before texts go live", count=5)
 
@@ -431,7 +431,7 @@ class NoteScreenTests(ScheduledTestCase):
         note = PreparationNote.objects.get(key="full_detail")
         self.assertEqual(note.text, "Please park where we can reach water - thanks.")
         self.assertEqual(note.history.first().history_user, self.owner_user)
-        self.assertContains(self.client.get(reverse("text-templates")), "Placeholder: replace before texts go live", count=4)
+        self.assertContains(self.client.get(reverse("texts-settings")), "Placeholder: replace before texts go live", count=4)
 
     def test_the_preview_is_the_whole_reminder(self):
         response = self.client.post(reverse("preparation-note", args=["interior_only"]), {"text": "Empty the cup holders.", "action": "preview"})

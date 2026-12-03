@@ -4,7 +4,7 @@ summary: How the Customers screen lists every customer, most completed jobs firs
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-07
+updated: 2026-12-03
 tags: [guides, customers, vehicles, search, control-app]
 related: [docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
@@ -27,7 +27,7 @@ What you can type:
 - **Part of a phone number,** at least three digits, such as the last four: "0142".
 - **A name and part of a number,** such as "Pat 0142".
 
-A second contact's number or name finds the customer they belong to. Each result shows the customer's number, their vehicles with each vehicle's color, and any second contacts, so you can pick the right person when two names are alike. When nothing matches, the screen offers **Add a new customer**. A search shows up to 50 customers; type more to narrow it down. From a customer's page, **Book a job** books a job for them; see [booking-a-job.md](booking-a-job.md), and tap an appointment's date to open the job.
+A second contact's number or name finds the customer they belong to. Each result shows the customer's number, their vehicles with each vehicle's color, and any second contacts, so you can pick the right person when two names are alike. When nothing matches, the screen says so; **Add a customer** is at the bottom. A search shows up to 50 customers; type more to narrow it down. From a customer's page, **Book a job** books a job for them; see [booking-a-job.md](booking-a-job.md), and tap an appointment's date to open the job.
 
 ## What the customer page shows
 
@@ -44,7 +44,7 @@ From the top:
 ## Add or edit a customer
 
 - **New customer:** on the Customers screen, tap **Add a customer**, which stays at the bottom of the screen, above the bottom bar on a phone. Only the first name is required. Type the mobile number in any format; it is saved as 10 digits. A number that is not a full 10-digit US number is refused with a message.
-- **Edit:** on the customer page, tap **Edit customer**, change what you need, and tap **Save**. **Save** and **Cancel** stay at the bottom of the screen while you scroll.
+- **Edit:** on the customer page, tap **Edit customer**, change what you need, and tap **Save**, which stays at the bottom of the screen while you scroll. The back arrow beside the title leaves without saving.
 
 Every change records who made it and when.
 

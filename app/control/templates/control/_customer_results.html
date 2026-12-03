@@ -1,26 +1,23 @@
-{% load control %}
+{% load control static %}
 {% if customers %}
-  <ul class="list">
+  <ul class="list nav-list">
     {% for customer in customers %}
       <li>
-        <a class="row" href="{% url 'customer' customer.pk %}">
-          <div class="card-head">
-            <span><strong>{{ customer }}</strong>{% if customer.company %} <span class="muted">· {{ customer.company }}</span>{% endif %}</span>
-            <span class="badge" title="Completed jobs">{{ customer.completed_jobs }} job{{ customer.completed_jobs|pluralize }}</span>
-          </div>
-          <span class="sub">{{ customer.mobile|phone|default:"No phone number" }}</span>
-          {% with vehicles=customer.vehicles.all contacts=customer.second_contacts.all %}
-            {% if vehicles %}<span class="sub">{{ vehicles|join:"; " }}</span>{% endif %}
-            {% if contacts %}<span class="sub">Also: {% for contact in contacts %}{{ contact.name }} {{ contact.phone|phone }}{% if not forloop.last %}; {% endif %}{% endfor %}</span>{% endif %}
-          {% endwith %}
+        <a class="row nav-row customer-row" href="{% url 'customer' customer.pk %}">
+          <span>
+            <strong>{{ customer }}</strong>{% if customer.company %} <span class="muted">· {{ customer.company }}</span>{% endif %}
+            {% with vehicles=customer.vehicles.all contacts=customer.second_contacts.all %}
+            <span class="sub">{{ customer.mobile|phone|default:"No phone number" }} · {{ customer.completed_jobs }} job{{ customer.completed_jobs|pluralize }}{% if vehicles %} · {{ vehicles|join:"; " }}{% endif %}{% if contacts %} · Also: {% for contact in contacts %}{{ contact.name }} {{ contact.phone|phone }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</span>
+            {% endwith %}
+          </span>
+          <svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg>
         </a>
       </li>
     {% endfor %}
   </ul>
   {% if more %}<p class="hint">Showing the first {{ customers|length }}. Type more to narrow it down.</p>{% endif %}
 {% elif query %}
-  <p class="hint">No customer matches “{{ query }}”.</p>
-  <p><a class="button" href="{% url 'customer-new' %}">Add a new customer</a></p>
+  <p class="empty">No customer matches “{{ query }}”.</p>
 {% else %}
-  <p class="hint">No customers yet.</p>
+  <p class="empty">No customers yet.</p>
 {% endif %}

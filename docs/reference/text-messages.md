@@ -52,7 +52,7 @@ The wording below is version 2026-11-25, the current version in [data/consent-wo
 
 ## The automated texts
 
-A manager edits each text's wording in the control app, on **Account, Texts, Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
+A manager edits each text's wording in the control app, on **Admin, Texts**, under **Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
 
 - Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
@@ -72,7 +72,7 @@ A manager edits each text's wording in the control app, on **Account, Texts, Tex
   | `{customer_name}` | The customer's first name | Recased only when all lowercase or all capitals (below). Left out when the record has none: "Hi {customer_name}," reads "Hi," | "Pat" |
   | `{staff_name}` | The first name of whoever tapped On my way | The first word of their name, recased only when all lowercase or all capitals | "Kris" |
   | `{make}`, `{model}`, `{vehicle}` | The job's vehicle (below) | As the catalog writes them, never recased | "Toyota", "RAV4", "2019 Toyota RAV4" |
-  | `{prep}` | The job's preparation notes (the reminder) | As written on **Account, Texts** | "Empty the cup holders." |
+  | `{prep}` | The job's preparation notes (the reminder) | As written on **Admin, Texts** | "Empty the cup holders." |
   | `{payment_link}` | The job's short pay link (the payment link text, [decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)) | On the business's own domain, never Stripe's Checkout address | "https://api.dixiedetail.com/pay/7KQ4M9XP" |
   | `{method}` | How the job was paid (the receipt) | Each method once, in the customer's words, joined with "and" | "card", "cash and Venmo", "Cash App, PayPal and card" |
   | `{tip}` | The tips on the job (the receipt) | "including a" and the amount with cents; left out, with the comma before it, when there was none | "including a $15.00 tip" |
@@ -128,7 +128,7 @@ The scheduling rules have an arrival time, not a window, so the texts give the t
 
 ## The reminder and the review request
 
-A scheduler in the calendar worker queues these two every 5 minutes ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). The outbox's checks ([below](#how-a-text-is-sent)) still run before each one goes. Each has a key unique to its job in the database, so the scheduler never queues one twice, however often it runs. A manager turns each on or off and sets its timing on **Account, Texts**, with change history; both times must be outside quiet hours.
+A scheduler in the calendar worker queues these two every 5 minutes ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). The outbox's checks ([below](#how-a-text-is-sent)) still run before each one goes. Each has a key unique to its job in the database, so the scheduler never queues one twice, however often it runs. A manager turns each on or off and sets its timing on **Admin, Texts**, with change history; both times must be outside quiet hours.
 
 **The reminder.**
 - **When:** from 5 PM Eastern (the reminder time) on the evening before, for every booked job the next day.
@@ -139,7 +139,7 @@ A scheduler in the calendar worker queues these two every 5 minutes ([decision 0
 - **Quiet hours:** none is queued in quiet hours, and one held past midnight isn't sent, so a reminder never says "tomorrow" on the day itself.
 - **Unconfirmed jobs:** an unconfirmed job's reminder has "Reply YES to confirm." before the STOP line, and a YES confirms the job as for the confirmation request ([below](#the-confirmation-request)).
 
-**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **Account, Texts, Text wording**, with a preview of the whole reminder and the change history.
+**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **Admin, Texts**, under **Text wording**, with a preview of the whole reminder and the change history.
 - **The five notes:** Full Detail, which Monthly and Quarterly Maintenance use too; Interior Only; Exterior Only; Paint Correction, for 1-Step and 2-Step; and a general note for every other main service, such as Motorcycle Detail, and any added later. [data/message-templates.yaml](../../data/message-templates.yaml) lists which services each note covers.
 - **Which notes a job gets:** add-ons change nothing. A job with two main services gets both notes.
 - **Checked on save:** a note is checked like wording. Its punctuation is made plain, it can't use braces, and the whole reminder, for an unconfirmed job with long details and this note, must fit in two parts. That leaves a note about 55 characters with the starting wording.
@@ -158,7 +158,7 @@ A scheduler in the calendar worker queues these two every 5 minutes ([decision 0
 
 Every outgoing text is first a queued message in the database (the outbox), written with the booking, change or cancellation that causes it. The calendar worker sends the due ones every few seconds through Quo's API, from the business number in `QUO_FROM_NUMBER`. Before each send it checks, in order, and records the first that stops the text as its reason, shown on the job's page:
 
-1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **Account, Texts**, and a banner on every screen while it isn't live.
+1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **Admin, Texts**, and a banner on every screen while it isn't live.
 2. **STOP:** nothing goes to a number that replied STOP until it replies START.
 3. **Consent:** the customer's latest appointment-text answer is yes. The reply to HELP needs none.
 4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.

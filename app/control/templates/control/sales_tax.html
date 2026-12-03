@@ -2,8 +2,8 @@
 {% load control %}
 {% block title %}Sales tax{% endblock %}
 {% block content %}
-<h1>Sales tax</h1>
-<p class="help">Rates come from the Tennessee Department of Revenue (<code>import_tax_rates</code>), checked every morning. A changed rate waits here for approval and is not used until you approve it.</p>
+{% url 'settings' as back %}{% include "control/_head.html" with title="Sales tax" back=back back_label="Admin" %}
+<p class="help">Rates come from the Tennessee Department of Revenue, checked every morning. A changed rate waits here and isn't used until you approve it.</p>
 
 <section aria-labelledby="pending">
   <h2 id="pending">Waiting for approval</h2>
@@ -12,12 +12,12 @@
       {% for item in pending %}
         <li class="card">
           <strong>{{ item.rate.jurisdiction }}</strong>
-          <span class="sub">Now {% if item.current %}{{ item.current.combined_rate|percent }}%{% else %}no rate{% endif %}; the state shows {{ item.rate.state_rate|percent }}% state + {{ item.rate.local_rate|percent }}% local = {{ item.rate.combined_rate|percent }}%, found {{ item.rate.found_at|date:"M j, Y" }}.</span>
+          <span class="sub">Now {% if item.current %}{{ item.current.combined_rate|percent }}%{% else %}no rate{% endif %}; the state shows {{ item.rate.state_rate|percent }}% state + {{ item.rate.local_rate|percent }}% local = {{ item.rate.combined_rate|percent }}%, found {{ item.rate.found_at|long_date }}.</span>
           {% if can_edit %}
             <form method="post" action="{% url 'rate-approve' item.rate.pk %}" class="inline-form" novalidate>
               {% csrf_token %}
               {% include "control/_field.html" with field=item.form.effective_from %}
-              <button type="submit" class="primary">Approve</button>
+              <button type="submit">Approve</button>
             </form>
             <form method="post" action="{% url 'rate-reject' item.rate.pk %}">
               {% csrf_token %}
@@ -28,13 +28,13 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="muted">None.</p>
+    <p class="empty">No rate is waiting for approval.</p>
   {% endif %}
 </section>
 
 <section aria-labelledby="flagged">
   <h2 id="flagged">Addresses to check</h2>
-  <p class="help">These did not match a rate boundary and take their county's rate, or have no rate. Check them before the invoice goes out.</p>
+  <p class="help">These matched no rate boundary, so they take their county's rate or have none. Check them before the invoice goes out.</p>
   {% if flagged %}
     <ul class="list">
       {% for address in flagged %}
@@ -42,7 +42,7 @@
       {% endfor %}
     </ul>
   {% else %}
-    <p class="muted">None.</p>
+    <p class="empty">No address needs checking.</p>
   {% endif %}
 </section>
 
@@ -53,11 +53,11 @@
 
 <section aria-labelledby="state-rates">
   <h2 id="state-rates">Other states</h2>
-  <p class="help">For approved addresses outside Tennessee (decision 0037). Georgia's rate is a setting, 0% until the accountant says otherwise.</p>
+  <p class="help">For approved addresses outside Tennessee. Georgia's rate stays 0% until the accountant says otherwise.</p>
   {% for row in state_rows %}
     <div class="card">
       <strong>{{ row.jurisdiction.name }}</strong>
-      <span class="sub">{% if row.rate %}{{ row.rate.combined_rate|percent }}% from {{ row.rate.effective_from|date:"M j, Y" }}{% else %}No rate{% endif %}</span>
+      <span class="sub">{% if row.rate %}{{ row.rate.combined_rate|percent }}% from {{ row.rate.effective_from|long_date }}{% else %}No rate{% endif %}</span>
       {% if can_edit %}
         <form method="post" action="{% url 'state-rate' row.jurisdiction.pk %}" class="inline-form" novalidate>
           {% csrf_token %}
@@ -68,11 +68,11 @@
       {% endif %}
     </div>
   {% empty %}
-    <p class="muted">None yet: run <code>import_tax_rates</code>.</p>
+    <p class="empty">No other state's rate yet.</p>
   {% endfor %}
 </section>
 
-<details>
+<details class="panel">
   <summary>Other Tennessee counties ({{ other_rows|length }})</summary>
   <p class="help">County rates only, with no boundaries: an approved out-of-area address in one of these takes its county's rate and is flagged.</p>
   {% include "control/_tax_rate_table.html" with rows=other_rows %}

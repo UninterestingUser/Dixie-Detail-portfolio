@@ -1,7 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}{{ row.label }} · Text wording{% endblock %}
+{% load control %}
 {% block content %}
-<h1>{{ row.label }}</h1>
+{% url 'texts-settings' as texts %}{% with back=texts|add:'#wording' %}{% include "control/_head.html" with title=row.label back=back back_label="Texts" %}{% endwith %}
 <dl class="details">
   <dt>Sent</dt><dd>{{ row.rules.sent }}</dd>
   <dt>Needs</dt><dd>{% if row.rules.needs_consent %}Appointment-text consent{% else %}No consent: it answers the customer's own text{% endif %}</dd>
@@ -35,7 +36,6 @@
   <div class="actions">
     <button type="submit" name="action" value="save" class="primary">Save</button>
     <button type="submit" name="action" value="preview">Preview</button>
-    <a class="button" href="{% url 'text-templates' %}">Back</a>
   </div>
 </form>
 {% else %}
@@ -48,7 +48,7 @@
   <h2 id="changes-heading">Changes</h2>
   <ul class="list">
     {% for record in history %}
-      <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub prewrap">{{ record.text }}</span></li>
+      <li class="card"><strong>{{ record.history_date|short_when }}</strong> · {{ record.history_user|default:"System" }}<span class="sub prewrap">{{ record.text }}</span></li>
     {% endfor %}
   </ul>
 </section>

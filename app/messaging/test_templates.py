@@ -151,7 +151,7 @@ class EditScreenTests(JobsTestCase):
         return reverse("text-template", args=[key])
 
     def test_the_list_shows_every_text(self):
-        page = self.client.get(reverse("text-templates"))
+        page = self.client.get(reverse("texts-settings"))
         for label in ("Confirmation request", "Booking confirmation", "Change notice", "Cancellation notice", "Reply to HELP", "Receipt"):
             self.assertContains(page, label)
         self.assertContains(page, "Not sent yet")
@@ -210,7 +210,7 @@ class EditScreenTests(JobsTestCase):
         self.assertIn("\U0001F697", MessageTemplate.objects.get(key="on_my_way").text)
 
     def test_the_list_shows_each_texts_parts(self):
-        self.assertContains(self.client.get(reverse("text-templates")), "With long details: 2 parts, GSM-7")
+        self.assertContains(self.client.get(reverse("texts-settings")), "2 parts, GSM-7, ")
 
     def test_an_unknown_text_is_not_found(self):
         self.assertEqual(self.client.get(self.url("promotion")).status_code, 404)

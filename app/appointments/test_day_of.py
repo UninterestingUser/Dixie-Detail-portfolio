@@ -468,7 +468,7 @@ class ReportTests(DayOfTestCase):
         self.assertEqual((row["service"], row["vehicle_class"], row["jobs"], row["estimate"], row["actual"], row["difference"]),
                          ("Full Detail", "Medium", 2, estimate, estimate + 10, 10))
         self.assertEqual(sorted(r["difference"] for r in page.context["rows"]), [-10, 30])
-        self.assertContains(self.client.get(reverse("account")), reverse("time-on-site"))
+        self.assertContains(self.client.get(reverse("settings")), reverse("time-on-site"))
 
 
 class StartPointTests(DayOfTestCase):

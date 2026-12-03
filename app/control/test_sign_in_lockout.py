@@ -153,4 +153,4 @@ class ClearTests(LockoutTestCase):
     def test_the_account_page_links_it_for_managers(self):
         client = Client()
         client.force_login(self.manager)
-        self.assertContains(client.get(reverse("account"), headers=TAILNET), "Sign-in lockouts")
+        self.assertContains(client.get(reverse("settings"), headers=TAILNET), "Sign-in lockouts")

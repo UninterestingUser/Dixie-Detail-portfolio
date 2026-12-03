@@ -605,7 +605,7 @@ class ScreenTests(PushTestCase):
         page = self.client.get(reverse("notifications"))
         self.assertContains(page, "Chrome on Android")
         self.assertContains(page, f'data-public-key="{settings.VAPID_PUBLIC_KEY}"')
-        self.assertContains(page, "Turn on notifications on this device")
+        self.assertContains(page, "Turn on for this device")
 
     def test_a_device_another_person_had_on_becomes_this_persons(self):
         device = self.device(self.helper_user, "shared")
@@ -707,7 +707,7 @@ class ScreenTests(PushTestCase):
         self.assertContains(self.client.get(url), "it may be stopped")
 
     def test_the_account_screen_links_to_it(self):
-        self.assertContains(self.client.get(reverse("account")), reverse("notifications"))
+        self.assertContains(self.client.get(reverse("settings")), reverse("notifications"))
 
 
 class ActionTests(PushTestCase):

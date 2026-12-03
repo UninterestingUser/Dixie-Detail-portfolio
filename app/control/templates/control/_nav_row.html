@@ -1,0 +1,2 @@
+{% load static %}{# A list row (docs/guides/control-app-ui.md): a title, one summary line and a chevron; tapping opens the screen. #}
+<li><a class="row nav-row" href="{{ url }}"><span><strong>{{ name }}</strong>{% if summary %}<span class="sub{% if warn %} warn{% endif %}">{{ summary }}</span>{% endif %}</span><svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a></li>

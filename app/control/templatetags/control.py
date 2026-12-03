@@ -1,8 +1,8 @@
 from decimal import Decimal
 
 from django import template
-from django.utils import timezone
 
+from core import formats
 from core.fields import format_phone
 from control import phone_links
 from core.scheduling import format_minutes
@@ -36,10 +36,16 @@ def duration(minutes):
 
 @register.filter
 def local_time(moment):
-    """8:00 AM, in Eastern time."""
-    if not moment:
-        return ""
-    return timezone.localtime(moment).strftime("%-I:%M %p")
+    """8:00 AM, in Eastern time: core.formats.clock."""
+    return formats.clock(moment)
+
+
+# The one formatter for each date and time (docs/guides/control-app-ui.md).
+register.filter("long_date", formats.long_date)
+register.filter("short_date", formats.short_date)
+register.filter("clock", formats.clock)
+register.filter("short_clock", formats.short_clock)
+register.filter("short_when", formats.short_when)
 
 
 @register.filter

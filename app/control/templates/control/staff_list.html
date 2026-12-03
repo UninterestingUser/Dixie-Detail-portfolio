@@ -1,16 +1,25 @@
 {% extends "control/base.html" %}
 {% block title %}Staff{% endblock %}
+{% load static %}
 {% block content %}
-<h1>Staff</h1>
-<p class="button-row"><a class="button" href="{% url 'services' %}">Services and who can do them</a></p>
-<ul class="list">
+{% url 'settings' as back %}{% include "control/_head.html" with title="Staff" back=back back_label="Admin" %}
+<ul class="list nav-list">
   {% for member, count in rows %}
-    <li><a class="row{% if not member.active %} faded{% endif %}" href="{% url 'staff-member' member.pk %}">
-      <strong>{{ member }}</strong>{% if member.is_manager %} <span class="badge">Manager</span>{% endif %}{% if not member.active %} <span class="badge">Inactive</span>{% endif %}
-      <span class="sub">{% if member.is_manager %}Authorized for every service{% else %}Authorized for {{ count }} of {{ service_count }} services{% endif %}</span>
-    </a></li>
+    <li><a class="row nav-row{% if not member.active %} faded{% endif %}" href="{% url 'staff-member' member.pk %}"><span>
+      <strong>{{ member }}</strong>{% if member.is_manager %} <span class="badge">Manager</span>{% endif %}{% if not member.active %} <span class="badge state-off">Inactive</span>{% endif %}
+      <span class="sub">{% if member.is_manager %}Every service{% else %}{{ count }} of {{ service_count }} services{% endif %}</span>
+    </span><svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a></li>
   {% empty %}
-    <li class="muted">No staff members yet. They are added in the Django admin, or by the import.</li>
+    <li class="empty">No staff yet. They're added in the Django admin, or by the import.</li>
+  {% endfor %}
+</ul>
+<h2>Services</h2>
+<p class="help">Who can do each service. Managers can do them all.</p>
+<ul class="list nav-list">
+  {% for service in services %}
+    {% url 'service' service.pk as url %}{% include "control/_nav_row.html" with url=url name=service.name summary=service.get_kind_display %}
+  {% empty %}
+    <li class="empty">No active services.</li>
   {% endfor %}
 </ul>
 {% endblock %}

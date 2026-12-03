@@ -68,22 +68,26 @@ class SchedulingSettingsForm(forms.ModelForm):
             "unconfirmed_per_number", "unconfirmed_new_customers", "unconfirmed_banner_hours",
         ]
         widgets = {"drive_refresh_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
+        # Short labels in sentence case (docs/guides/control-app-ui.md); the help text says more.
         labels = {
-            "setup_minutes_one_person": "Setup minutes, one person",
-            "breakdown_minutes_one_person": "Breakdown minutes, one person",
-            "time_on_site_rounding_minutes": "Round time on site to the nearest",
-            "minimum_gap_minutes": "Minimum gap before a later job, minutes",
-            "round_start_up_to_minutes": "Round a later job's start up to",
-            "time_off_buffer_minutes": "Time Off buffer, minutes",
+            "minimum_notice_days": "Minimum notice, days",
+            "furthest_bookable_days": "Bookable up to, days ahead",
+            "setup_minutes_one_person": "Setup, minutes for one person",
+            "breakdown_minutes_one_person": "Breakdown, minutes for one person",
+            "time_on_site_rounding_minutes": "Round time on site to",
+            "jobs_per_day": "Jobs a day",
+            "minimum_gap_minutes": "Least gap between jobs, minutes",
+            "round_start_up_to_minutes": "Round a later start up to",
+            "time_off_buffer_minutes": "Buffer around Time Off, minutes",
             "time_off_check_minutes": "Check Time Off every, minutes",
             "stale_copy_warning_minutes": "Warn when the Time Off copy is older than, minutes",
-            "leave_buffer_minutes": "Time-to-leave buffer, minutes",
+            "leave_buffer_minutes": "Extra time before leaving, minutes",
             "drive_refresh_time": "Measure today's drives again at",
             "drive_change_note_minutes": "Note a drive that changes by more than, minutes",
-            "default_staff": "Default staff for new bookings",
-            "unconfirmed_per_number": "Unconfirmed bookings per new customer's number",
-            "unconfirmed_new_customers": "Unconfirmed bookings from new customers at once",
-            "unconfirmed_banner_hours": "List unconfirmed jobs starting within, hours",
+            "default_staff": "Default staff",
+            "unconfirmed_per_number": "Unconfirmed bookings per new number",
+            "unconfirmed_new_customers": "Unconfirmed bookings from new customers",
+            "unconfirmed_banner_hours": "Show unconfirmed jobs starting within, hours",
         }
 
     def __init__(self, *args, **kwargs):

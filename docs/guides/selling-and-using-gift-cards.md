@@ -4,18 +4,18 @@ summary: "How to sell a gift card in the control app, give the buyer the code, t
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-11-29
+updated: 2026-12-03
 tags: [guides, gift-cards, payments, control-app]
 related: [docs/reference/payments.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/guides/taking-payments.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Selling and using gift cards
 
-A gift card is a dollar balance, sales tax included, that the holder spends on one or more jobs ([payments.md](../reference/payments.md#gift-cards-and-vouchers)). Gift cards are on **Account, Gift cards**.
+A gift card is a dollar balance, sales tax included, that the holder spends on one or more jobs ([payments.md](../reference/payments.md#gift-cards-and-vouchers)). Gift cards are on **Price, Gift cards**.
 
 ## Selling a gift card
 
-1. Open **Account, Gift cards** and tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell a gift card** there instead.
+1. Open **Price, Gift cards** and tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell a gift card** there instead.
 2. Enter the **Amount**, such as $100.00. Sales tax is included; none is added.
 3. For a new buyer, enter their first name, last name and mobile. A number already on record is that customer, and the card goes on their record.
 4. Enter the **Recipient**'s name if the card is a present. It is optional.
@@ -24,7 +24,7 @@ A gift card is a dollar balance, sales tax included, that the holder spends on o
    - **Card:** first take the amount in Stripe's app with Tap to Pay, with no tip. After a few seconds it appears here as "Tap to Pay: $100.00 at 2:14 PM". Pick it. It must be exactly the card's amount.
 6. Tap **Sell gift card**. The card screen opens.
 
-A Tap to Pay payment taken first can also be sold from **Account, Payments, Unmatched Stripe payments**: tap **Sell a gift card with it**.
+A Tap to Pay payment taken first can also be sold from **Alerts, Unmatched Stripe payments**: tap **Sell a gift card with it**.
 
 ## Giving the buyer the card
 
@@ -49,9 +49,9 @@ When the card doesn't cover the bill, take the rest another way, such as by Tap 
 
 ## Checking a card's balance and history
 
-Open **Account, Gift cards**, type the code under **Find a card by its code**, and tap **Find**. Or tap a card in the list, or on the buyer's page. The card screen shows what is left and each line of its history: the sale, each job it paid toward, any refund put back on it, and any void.
+Open **Price, Gift cards**, type the code under **Find a card by its code**, and tap **Find**. Or tap a card in the list, or on the buyer's page. The card screen shows what is left and each line of its history: the sale, each job it paid toward, any refund put back on it, and any void.
 
-**Outstanding**, at the top of Account, Gift cards, is everything left on the cards. The business owes it until the cards are used.
+**Outstanding**, at the top of Price, Gift cards, is everything left on the cards. The business owes it until the cards are used.
 
 ## Refunding a job paid by gift card
 
