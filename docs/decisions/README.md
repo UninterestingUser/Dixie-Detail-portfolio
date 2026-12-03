@@ -48,7 +48,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0023](0023-time-to-leave-alert.md) | 2026-10-07 | alerts | Time-to-leave alert at drive time plus 10 minutes | accepted |
 | [0024](0024-google-maps-platform.md) | 2026-10-07 | maps | Google Maps Platform for address suggestions and drive times | accepted |
 | [0025](0025-sales-tax-by-service-address.md) | 2026-10-07 | tax | Sales tax added on top at the service address's rate | accepted |
-| [0026](0026-carrier-registration-timing.md) | 2026-10-08 | texting | Submit text registration when the new booking form is public | accepted |
+| [0026](0026-carrier-registration-timing.md) | 2026-10-08 | texting | Submit text registration when the new booking form is public | superseded |
 | [0029](0029-vehicle-data-from-epa-and-nhtsa.md) | 2026-10-07 | vehicles | Vehicle data from EPA FuelEconomy.gov and NHTSA vPIC | superseded |
 | [0030](0030-two-text-consents.md) | 2026-10-07 | texting | Two separate text consents: appointment and follow-up | superseded |
 | [0031](0031-website-design-direction.md) | 2026-10-10 | website | Website design direction: red base, navy accent, familiar sections kept | accepted |
@@ -161,4 +161,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0148](0148-notification-settings-and-one-way-to-notify.md) | 2026-12-02 | control-app | Notification settings per person, and every notification through one function | accepted |
 | [0149](0149-call-and-text-buttons-open-quo.md) | 2026-12-02 | control-app | Call and text buttons open Quo on Android | accepted |
 | [0150](0150-test-records-cleanup-covers-phase-4.md) | 2026-12-02 | control-app | The test records cleanup covers Phase 4's records | accepted |
+| [0151](0151-business-number-ported-before-the-re-registration.md) | 2026-12-03 | texting | The business number is ported to Quo before the re-registration | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

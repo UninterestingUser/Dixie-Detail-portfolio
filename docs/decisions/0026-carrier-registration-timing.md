@@ -4,18 +4,18 @@ title: "Submit text registration when the new booking form is public"
 summary: "Carrier registration is submitted once, for all message types, when the new booking form with its consent checkboxes is public; the number ports only after approval."
 date: 2026-10-08
 area: texting
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-13
+updated: 2026-12-03
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0151-business-number-ported-before-the-re-registration.md]
 related: [docs/reference/text-messages.md]
 ---
 
 # 0026: Submit text registration when the new booking form is public
 
-**Status:** accepted · **Date:** 2026-10-08 · **Area:** texting
+**Status:** superseded by [0151](0151-business-number-ported-before-the-re-registration.md) for the port; the registration is redone at the launch · **Date:** 2026-10-08 · **Area:** texting
 
 ## Context
 

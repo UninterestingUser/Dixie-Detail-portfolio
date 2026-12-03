@@ -1,7 +1,7 @@
 meta:
   title: Text message templates
   summary: The starting wording of each automated text, the rules the owner's edits can't change, and what Quo answers by itself to STOP and START.
-  updated: 2026-12-02
+  updated: 2026-12-03
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -58,8 +58,8 @@ templates:
     placeholders: [phone]
     consent: none
     quiet_hours: send
-    sent: In answer to HELP. Quo doesn't answer HELP by itself. The wording is the Text Message Terms' "How to get help".
-    text: "Dixie Detail: For help, call or text {phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
+    sent: In answer to HELP. Quo doesn't answer HELP by itself. The owner's wording (2026-12-03), also the HELP reply given at the carrier re-registration.
+    text: "Dixie Detail: How can we help? Reply here or call {phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
   - key: reminder
     stop_line: true
     confirm_line: true

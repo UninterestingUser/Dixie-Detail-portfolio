@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-12-02
+  updated: 2026-12-03
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -97,7 +97,7 @@ phases:
     status: done
     completed: 2026-12-02
     runbook: docs/operations/phase-4-texts-alerts-and-payments-runbook.md   # historical, as executed
-    note: The owner finished acceptance on 2026-12-02 - a test job ran on the Pixel from booking through the YES reply, the reminder, the day-of pushes, payment by gift card, Tap to Pay and pay link, the receipts, the refunds and the review request, every text going only to a test number. TEXTS_MODE stays test and PAYMENTS_LIVE off until the launch
+    note: The owner finished acceptance on 2026-12-02 - a test job ran on the Pixel from booking through the YES reply, the reminder, the day-of pushes, payment by gift card and Tap to Pay, the refunds and the review request, every text going only to a test number. A pay link payment and the receipt text weren't tested and are tested in production at the launch. The business number is ported to Quo (decision 0151). TEXTS_MODE stays test and PAYMENTS_LIVE off until the launch
     built:
       - "Step 1 (#108, with editable text wording in the same pull request): texting through Quo - the Quo client, the outbox the calendar worker sends, TEXTS_MODE (test until registration), consent and STOP, quiet hours, the webhook for replies and delivery updates, YES confirming a new customer's job, and the booking confirmation, change and cancellation texts; the wording edited on the control app's Texts screen with the rules kept in code (decision 0133)"
       - "Step 1 follow-ups: text parts counted for the encoding a text will use, and every queued text made plain (#109, decision 0134); Quo's status on the Texts screen from the services that hold the secrets (#110, decision 0135)"
@@ -119,8 +119,9 @@ phases:
     status: next
     done_when: Old links redirect, a real customer books, and Setmore is switched off
     carried_from_phase_4:
-      - "Quo re-registration on the day the new site goes live on dixiedetail.com - Quo removes the current registration, which can't be edited, and the new one is submitted ($19.50). Outbound texts stop during the review, 2 to 5 business days, so TEXTS_MODE stays off until it is approved (new bookings fall back to call to confirm), then goes to live. The answers: the use case, opt-in and message types in docs/reference/text-messages.md; sample messages from the current wording on the Texts screen; screenshots of the consent checkbox on the live booking form; and the HELP reply \"Dixie Detail: reply here with questions or email support@dixiedetail.com. Msg frequency varies. Msg & data rates may apply. Reply STOP to opt out.\" Ask whether the opt-out reply can be \"Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.\" If it can't, a STOP still goes on needs you for a call"
+      - "Quo re-registration on the day the new site goes live on dixiedetail.com - Quo removes the current registration, which can't be edited, and the new one is submitted ($19.50). Outbound texts stop during the review, 2 to 5 business days, so TEXTS_MODE stays off until it is approved (new bookings fall back to call to confirm), then goes to live. The answers: the use case, opt-in and message types in docs/reference/text-messages.md; sample messages from the current wording on the Texts screen; screenshots of the consent checkbox on the live booking form; and the HELP reply, the current wording on the Texts screen: \"Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out.\" Ask whether the opt-out reply can be \"Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.\" If it can't, a STOP still goes on needs you for a call"
       - "PAYMENTS_LIVE on at the launch, so unmatched Stripe payments are flagged and matched from then on (docs/operations/setting-up-stripe.md, step 6)"
+      - "A pay link and the receipt text tested in production on the first real job paid that way; Phase 4 didn't test them, and the business has other ways to take payment"
   - number: 6
     name: Back office
     status: planned
@@ -157,4 +158,6 @@ owner_actions_open:        # answers and checks only the owner can give
   # Carried over from the Phase 4 runbook; the details are under Phase 5's carried_from_phase_4.
   - At the launch - Quo re-registration the day the new site is live on dixiedetail.com. TEXTS_MODE off during the review (2 to 5 business days), then live once it is approved
   - At the launch - set PAYMENTS_LIVE=on (docs/operations/setting-up-stripe.md, step 6)
+  - At the launch - test a pay link and the receipt text on the first real job paid that way
+  - Now - check that QUO_FROM_NUMBER is the business number now that it is ported to Quo, and send a test text
   - After the launch - the companion Android app, watching Arrived and Departed distances, and last of all the Stripe API move (later_add_ons)
