@@ -1,4 +1,4 @@
-"""Forms for the scheduling settings screen and the open-times view."""
+"""Forms for the scheduling settings screen."""
 
 import datetime
 
@@ -6,10 +6,8 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from geo.verification import VerificationError, parse_location
-from pricebook.models import PricebookVersion, Service
+from pricebook.models import Service
 from scheduling.models import DateException, SchedulingSettings
-from vehicles.models import SizeVariant, VehicleClass
 
 
 def time_input():
@@ -147,7 +145,7 @@ class DateExceptionForm(forms.ModelForm):
         model = DateException
         fields = ["date", "kind", "opens_at", "closes_at", "start_times", "reason"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"}), "opens_at": time_input(), "closes_at": time_input()}
-        help_texts = {"reason": "Shown on the open-times view, such as Thanksgiving."}
+        help_texts = {"reason": "Shown on Check availability, such as Thanksgiving."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -167,43 +165,3 @@ class DateExceptionForm(forms.ModelForm):
             cleaned["opens_at"] = cleaned["closes_at"] = None
             cleaned["start_times"] = []
         return cleaned
-
-
-class OpenTimesForm(forms.Form):
-    """The job to look for times for: what is priced, and optionally where."""
-
-    service = forms.ModelChoiceField(queryset=Service.objects.none())
-    vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.none())
-    size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
-    condition_level = forms.TypedChoiceField(choices=[("", "Not needed"), (1, "1"), (2, "2"), (3, "3")], coerce=int, empty_value=None, required=False)
-    crew_size = forms.TypedChoiceField(choices=[("", "The service's default"), (1, "1 person"), (2, "2 people")], coerce=int, empty_value=None, required=False, label="Crew")
-    location = forms.CharField(required=False, label="Job location",
-                               help_text="Optional. Paste the latitude and longitude from Google Maps to count the drive from other jobs that day.")
-    first = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}), label="From")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["service"].queryset = sharing_candidates()
-        self.fields["vehicle_class"].queryset = VehicleClass.objects.offered()
-        self.fields["size_variant"].queryset = SizeVariant.objects.filter(active=True, vehicle_class__active=True, vehicle_class__pending=False).select_related("vehicle_class")
-        self.fields["size_variant"].label_from_instance = lambda size: f"{size.vehicle_class}: {size.label}"
-
-    def clean_location(self):
-        text = self.cleaned_data["location"].strip()
-        if not text:
-            return None
-        try:
-            return parse_location(text)
-        except VerificationError as error:
-            raise ValidationError(str(error)) from None
-
-    def clean(self):
-        cleaned = super().clean()
-        service, vehicle_class, size = cleaned.get("service"), cleaned.get("vehicle_class"), cleaned.get("size_variant")
-        if size and vehicle_class and size.vehicle_class_id != vehicle_class.pk:
-            self.add_error("size_variant", "Pick a size of the vehicle class above, or leave it blank.")
-        version = PricebookVersion.current()
-        if service and version and version.takes_condition_level(service) and cleaned.get("condition_level") is None:
-            self.add_error("condition_level", f"{service} needs a condition level.")
-        return cleaned
-

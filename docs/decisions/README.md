@@ -163,4 +163,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0150](0150-test-records-cleanup-covers-phase-4.md) | 2026-12-02 | control-app | The test records cleanup covers Phase 4's records | accepted |
 | [0151](0151-business-number-ported-before-the-re-registration.md) | 2026-12-03 | texting | The business number is ported to Quo before the re-registration | accepted |
 | [0152](0152-five-tabs-and-a-ui-guide.md) | 2026-12-03 | control-app | Five tabs, a UI guide and the Admin tab | accepted |
+| [0153](0153-check-availability.md) | 2026-12-03 | control-app | Check availability replaces Open times | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

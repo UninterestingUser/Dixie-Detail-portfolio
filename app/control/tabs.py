@@ -24,7 +24,8 @@ TABS = (
 # Each screen by the start of its URL name; the longest match wins.
 SCREENS = {
     "schedule": [
-        "schedule", "appointment", "payment-", "calendar-flag", "open-times", "notification-act",
+        "schedule", "appointment", "payment-", "calendar-flag", "open-times", "check-availability", "availability-",
+        "notification-act",
     ],
     "customers": ["customer", "vehicle-new", "vehicle-edit", "address-", "vehicle-override"],
     "price": [

@@ -27,8 +27,7 @@
 </p>{% endif %}
 {% if lookups_used_up %}<p class="notice warn-notice" role="status" data-lookups-used-up>The website's address lookups for today ran out, so the website is taking typed addresses as requests until midnight Pacific time. The control app still looks addresses up from its reserve. The share is on <a href="{% url 'location-settings' %}">Location settings</a>.</p>{% endif %}
 {% include "control/_calendar_flags.html" %}
-{# Open times stays a link here until it becomes Check availability. #}
-<div class="schedule-head"><h1 class="schedule-title">{{ title }}</h1><a href="{% url 'open-times' %}">Open times</a></div>
+<h1 class="schedule-title">{{ title }}</h1>
 
 <div class="schedule-view view-{{ view }}" data-swipe-area>
 {% if view == 'schedule' %}
@@ -87,6 +86,5 @@
   </div>
 {% endif %}
 </div>
-<p class="hint">To book a job, find the customer and tap <strong>Book a job</strong>.</p>
-<div class="actions single"><a class="button primary" href="{% url 'customers' %}">Book a job</a></div>
+<div class="actions single"><a class="button primary" href="{% url 'check-availability' %}">Check availability</a></div>
 {% endblock %}

@@ -23,10 +23,26 @@ A bar of icons along the top of the Schedule screen picks the view, in this orde
 
 Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the previous and next day, days, week or month; on a phone you can also swipe left or right. Tap a job to open it. A booked job is dark blue; a completed job is light green. A booked job with no one on it says "No staff assigned". Canceled jobs are on none of the views.
 
+## Check availability
+
+**Check availability**, the button at the bottom of the Schedule screen, finds the open times for a job before you pick the customer. It asks what the website asks, from the same vehicle catalog and pricing engine:
+
+1. **Vehicle:** the year, make and model. When the catalog can't settle the size, it asks, such as "How many rows of seats?". A vehicle not in the lists: tap **Not listed? Pick the vehicle class**.
+2. **Service:** only the services priced for that vehicle. Then the condition level, for Full Detail and Interior Only, and the add-ons that go with the service. Leave the crew as the service's default unless you know otherwise.
+3. **Address:** shown only when a second job could share a day. Type the street and ZIP code so the drive between the two jobs is counted. Leave it empty otherwise.
+
+Each choice narrows the next, and the days appear once the job is chosen, with its time on site from the pricing engine. Every day from today to the furthest bookable date has one row, such as "Dec 19 – Saturday":
+
+- **An open day** shows its start times as green buttons. Tap one, pick the customer (or **Add a customer**), and the booking opens with the vehicle, services, condition, crew, date and time filled in. If the customer doesn't have that vehicle on record yet, the booking says so, with a link to add it.
+- **A day with no open time** is gray, with the reason: **Closed** (a closed weekday or date), **Time off**, **Too soon** (inside the minimum notice), **Booked** (the day is full) or **Doesn't fit** (the job won't fit around another job or before closing).
+- **Override,** the blue button on every day, is for managers only. It opens the same booking for that date with the time to pick, and goes through [Book off hours](#book-off-hours): the rules it breaks are listed and a reason is required, logged with the job.
+
+It shows only what the availability check answers; it changes no rule.
+
 ## Book a job
 
-1. Tap **Book a job** on the schedule, find the customer (see [finding-a-customer.md](finding-a-customer.md)), and tap **Book a job** on their page.
-2. **When and where:** pick the vehicle, the service address, the date and the arrival time. The date starts at the first bookable day. The **Open times** link shows the open start times for the next 90 days. Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)).
+1. Tap **Check availability** on the schedule and tap a time, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book a job** on their page.
+2. **When and where:** pick the vehicle, the service address, the date and the arrival time. The date starts at the first bookable day. Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)).
 3. **What:** pick the service. The vehicle class and size come from the vehicle; change them if they are wrong. For Full Detail and Interior Only, the condition level appears, with Level 1 picked; change it if the vehicle needs more. Level 3 is priced by hand: type your price before tax for the whole job, add-ons included, and the time on site in steps of 15 minutes, setup and breakdown included. The Level 2 price shows below for reference, and your price is kept as the job's quote. No other service has a condition level. Tick any add-ons: each goes only with some services, and Headlight Restoration is an add-on too (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)). Leave the crew as the service's default (one person, or two for Monthly Maintenance) unless you know otherwise.
 4. The **Price** box updates as you change anything: each line, the total before tax, the **service time** for the crew and the **time on site** with setup and breakdown. "Full day: consider a second person" appears for 8 or more hours on site for one person. Sales tax is added once the service address is picked.
 5. Tap **Book**. The job opens with the default staff assigned ("Assigned Kris Grassman, the default staff."), whoever else qualifies. Change the crew on the job if someone else is going, or add the second person to a two-person job, as in [assigning-staff.md](assigning-staff.md). A warning appears if the job overlaps another that day.
@@ -63,7 +79,7 @@ Monthly and Quarterly Maintenance are booked only here, never on the website.
 
 - **A single visit:** book it like any other job, with **Repeat** left at "A single visit".
 - **A repeating series:** set **Repeat** to Monthly or Quarterly and **Visits** to how many, the first included (2 to 24). Monthly visits fall on the same day of each month, Quarterly every three months, at the same time; in a shorter month the visit moves to the last day. Each visit is a job of its own, priced from the pricebook in effect on its date, and the job page shows it is part of a series. Visits more than 90 days ahead are past the furthest bookable date, so the alert lists them by date; give one reason to book the whole series.
-- **A second job the same day:** two Monthly Maintenance jobs, two Motorcycle Details or one of each can share a day. **Open times** shows the second job's placed start: the first job's end plus the drive, at least 30 minutes, rounded up to the quarter hour. Book it at that time or later on the quarter hour.
+- **A second job the same day:** two Monthly Maintenance jobs, two Motorcycle Details or one of each can share a day. **Check availability**, with the address, shows the second job's placed start: the first job's end plus the drive, at least 30 minutes, rounded up to the quarter hour. Book it at that time or later on the quarter hour.
 
 ## Change a job
 
