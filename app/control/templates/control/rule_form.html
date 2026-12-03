@@ -1,8 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}{% if rule %}Edit rule {{ rule.position }}{% else %}Add a rule{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if rule %}Edit rule {{ rule.position }}: {{ rule.name }}{% else %}Add a rule{% endif %}</h1>
-{% include "control/_catalog_nav.html" %}
+{% if rule %}{% with title='Edit rule '|add:rule.name %}{% url 'rules' as back %}{% include "control/_head.html" with title=title back=back back_label="the rules" %}{% endwith %}{% else %}{% url 'rules' as back %}{% include "control/_head.html" with title="Add a rule" back=back back_label="the rules" %}{% endif %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
@@ -40,7 +39,6 @@
   {% with field=form.note %}{% include "control/_field.html" %}{% endwith %}
   <div class="actions">
     <button type="submit" class="primary">Preview</button>
-    <a class="button" href="{% url 'rules' %}">Cancel</a>
   </div>
 </form>
 {% endblock %}

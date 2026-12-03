@@ -21,7 +21,7 @@ Five tabs run along the bottom of a phone, or along the top on a wide screen. Ea
 | --- | --- | --- |
 | Schedule | calendar_month | The jobs, by day, week or month, each job, and Check availability |
 | Customers | group | Finding a customer, and each customer's page |
-| Price | sell | The pricebook, the vehicle catalog and gift cards |
+| Price | sell | The quick price check, the vehicle catalog, gift cards and the pricebook |
 | Alerts | notifications | The "needs you" list and the screens its items open |
 | Admin | settings | Every setting, grouped, and signing out |
 

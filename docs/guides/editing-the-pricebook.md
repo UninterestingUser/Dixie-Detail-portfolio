@@ -4,7 +4,7 @@ summary: How to read the prices in the control app, change them in a draft, publ
 audience: [owner]
 visibility: internal
 status: current
-updated: 2026-12-02
+updated: 2026-12-03
 tags: [guides, pricebook, pricing, versioning, control-app]
 related: [docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/pricebook-changes.md, docs/reference/pricing.md, docs/reference/control-app.md, docs/decisions/0033-pricebook-versions-and-line-snapshots.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, data/price-matrix.csv]
 ---
@@ -15,7 +15,7 @@ Prices live in numbered pricebook versions. A published version never changes; a
 
 ## Read the prices
 
-Tap **Pricebook**. It opens on the version in effect today, laid out like [data/price-matrix.csv](../../data/price-matrix.csv): one table per service, in the file's order, with each vehicle class and size, its one-person service hours and its price. Monthly and Quarterly Maintenance are worked out from Full Detail by their rule and marked "Rule". Below the tables are the rules: the maintenance percentages, the services that take a condition level (Full Detail and Interior Only), the condition levels, with Level 3 booked by quote, and the crew numbers. The buttons at the top open other versions.
+Tap **Price**, then **Pricebook**, the button at the bottom. It opens on the version in effect today, laid out like [data/price-matrix.csv](../../data/price-matrix.csv): one table per service, in the file's order, with each vehicle class and size, its one-person service hours and its price. Monthly and Quarterly Maintenance are worked out from Full Detail by their rule and marked "Rule". Below the tables are the rules: the maintenance percentages, the services that take a condition level (Full Detail and Interior Only), the condition levels, with Level 3 booked by quote, and the crew numbers. The buttons at the top open other versions, and the back arrow returns to Price. A manager starts a draft with **Start a draft**, at the bottom of the version in effect.
 
 ## Change prices in a draft
 

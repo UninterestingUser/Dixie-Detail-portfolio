@@ -3,10 +3,10 @@
 {% block title %}Pricebook version {{ version.number }}{% endblock %}
 {% block content %}
 <div class="heading">
-  <h1>Pricebook version {{ version.number }}</h1>
+  {% url 'price' as back %}{% with number=version.number|stringformat:'d' %}{% with title='Pricebook version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="Price" %}{% endwith %}{% endwith %}
   <p>
     {% if version.is_published %}
-      <span class="badge status-booked">Published</span> in effect from {{ version.effective_date|date:"M j, Y" }}{% if current and current.pk == version.pk %} <span class="badge">In effect today</span>{% endif %}
+      <span class="badge status-booked">Published</span> in effect from {{ version.effective_date|short_date }}{% if current and current.pk == version.pk %} <span class="badge">In effect today</span>{% endif %}
     {% else %}
       <span class="badge status-requested">Draft</span> not yet published
     {% endif %}
@@ -15,9 +15,6 @@
 
 <nav aria-label="Versions" class="button-row">
   {% for other in versions %}{% if other.pk != version.pk %}<a class="button" href="{% url 'pricebook-version' other.number %}">Version {{ other.number }}{% if not other.is_published %} (draft){% endif %}</a>{% endif %}{% endfor %}
-  {% if can_edit and not draft %}
-    <form method="post" action="{% url 'pricebook-new-draft' %}">{% csrf_token %}<button type="submit" class="primary">Start a draft</button></form>
-  {% endif %}
 </nav>
 {% if version.notes %}<p class="muted">{{ version.notes }}</p>{% endif %}
 {% if undecided %}<p class="notice"><a href="{% url 'pricebook-booked-jobs' version.number %}">{{ undecided }} booked job{{ undecided|pluralize }} this version prices differently {{ undecided|pluralize:"waits,wait" }} for your choice</a>; each keeps its quoted price until you choose.</p>{% endif %}
@@ -87,7 +84,7 @@
     <a class="button" href="{% url 'pricebook-publish' version.number %}">Publish…</a>
   </div>
 </form>
-<form method="post" action="{% url 'pricebook-discard' version.number %}" class="inline-form">{% csrf_token %}<button type="submit" class="danger">Discard this draft</button></form>
+<form method="post" action="{% url 'pricebook-discard' version.number %}" class="inline-form discard-draft">{% csrf_token %}<button type="submit" class="danger">Discard this draft</button></form>
 {% endif %}
 
 {% if decisions %}
@@ -95,10 +92,11 @@
   <h2 id="log-heading">Booked jobs decided when this version was published</h2>
   <ul class="list">
     {% for decision in decisions %}
-      <li class="card"><a href="{% url 'appointment' decision.appointment.pk %}">{{ decision.appointment.customer }}, {{ decision.appointment.scheduled_start|date:"M j, Y" }}</a>
-        <span class="sub">{{ decision.get_choice_display }}: {{ decision.old_amount|money }} to {{ decision.new_amount|money }}, by {{ decision.decided_by|default:"unknown" }} on {{ decision.decided_at|date:"M j, Y" }}</span></li>
+      <li class="card"><a href="{% url 'appointment' decision.appointment.pk %}">{{ decision.appointment.customer }}, {{ decision.appointment.scheduled_start|short_date }}</a>
+        <span class="sub">{{ decision.get_choice_display }}: {{ decision.old_amount|money }} to {{ decision.new_amount|money }}, by {{ decision.decided_by|default:"unknown" }} on {{ decision.decided_at|short_date }}</span></li>
     {% endfor %}
   </ul>
 </section>
 {% endif %}
+{% if can_edit and not draft %}<form method="post" action="{% url 'pricebook-new-draft' %}" class="actions">{% csrf_token %}<button type="submit" class="primary">Start a draft</button></form>{% endif %}
 {% endblock %}

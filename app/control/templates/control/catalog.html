@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
+{% load control %}
 {% block title %}{% if vehicle_model %}{{ year }} {{ vehicle_model.make }} {{ vehicle_model.model }}{% else %}Vehicle catalog{% endif %}{% endblock %}
 {% block content %}
-<h1>Vehicle catalog</h1>
-{% include "control/_catalog_nav.html" %}
+{% url 'price' as back %}{% include "control/_head.html" with title="Vehicle catalog" back=back back_label="Price" %}
 
 <form method="get" action="{% url 'catalog' %}" class="lookup" role="search">
   <div class="field">
@@ -22,7 +22,7 @@
     <input id="model" name="model" value="{{ model_name }}" list="models" autocomplete="off">
     <datalist id="models">{% for found in models %}<option value="{{ found }}"></option>{% endfor %}</datalist>
   </div>
-  <button type="submit" class="primary">Look up</button>
+  <button type="submit">Look up</button>
 </form>
 <p class="help">Type in each box to narrow its list. Other spellings work too, such as GLE-Class for the GLE.</p>
 
@@ -59,11 +59,11 @@
         {% if source.lines %}
           <dl class="details">{% for label, text in source.lines %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
         {% else %}<span class="sub">Lists the model year, with no facts a rule uses.</span>{% endif %}
-        {% if not source.owner %}<span class="sub">Last found {{ source.last_seen|date:"M j, Y" }}</span>{% endif %}
+        {% if not source.owner %}<span class="sub">Last found {{ source.last_seen|short_date }}</span>{% endif %}
       </div>
     {% endfor %}
   </div>
-  {% else %}<p class="muted">No source lists this model year.</p>{% endif %}
+  {% else %}<p class="empty">No source lists this model year.</p>{% endif %}
 </section>
 
 <section aria-labelledby="price-heading">
@@ -101,7 +101,7 @@
       <li class="card">
         <strong>Model override, {% if override.year_from or override.year_to %}{{ override.year_from|default:"up" }} to {{ override.year_to|default:"now" }}{% else %}all years{% endif %}</strong>
         <span class="sub">{{ override.vehicle_class }}, {% if override.size_variant %}{{ override.size_variant.label }}{% elif override.ask_size %}always ask the size{% else %}size from the facts{% endif %}</span>
-        <span class="sub">{% if override.set_by %}Set by {{ override.set_by }}{% else %}Launch override, from data/vehicle-classes.yaml{% endif %}, {{ override.set_at|date:"M j, Y" }}{% if override.note %}: {{ override.note }}{% endif %}</span>
+        <span class="sub">{% if override.set_by %}Set by {{ override.set_by }}{% else %}Launch override, from data/vehicle-classes.yaml{% endif %}, {{ override.set_at|short_date }}{% if override.note %}: {{ override.note }}{% endif %}</span>
         {% if can_edit %}
           <form method="post" action="{% url 'override-clear' override.pk %}">{% csrf_token %}<input type="hidden" name="year" value="{{ year }}"><button type="submit" class="card-action danger">Clear</button></form>
         {% endif %}
@@ -111,14 +111,14 @@
       <li class="card">
         <strong>Review queue decision, {{ decision.year }}</strong>
         <span class="sub">{% if decision.vehicle_class %}{{ decision.vehicle_class }}, {% if decision.size_variant %}{{ decision.size_variant.label }}{% elif decision.ask_size %}always ask the size{% else %}size from the facts{% endif %}{% else %}The photo cards{% endif %}</span>
-        <span class="sub">By {{ decision.decided_by|default:"someone" }}, {{ decision.decided_at|date:"M j, Y" }}{% if decision.note %}: {{ decision.note }}{% endif %}</span>
+        <span class="sub">By {{ decision.decided_by|default:"someone" }}, {{ decision.decided_at|short_date }}{% if decision.note %}: {{ decision.note }}{% endif %}</span>
         {% if can_edit %}
           <form method="post" action="{% url 'decision-clear' decision.pk %}">{% csrf_token %}<input type="hidden" name="year" value="{{ year }}"><button type="submit" class="card-action danger">Clear</button></form>
         {% endif %}
       </li>
     {% endfor %}
   </ul>
-  {% else %}<p class="muted">None. The rules decide every year of this model.</p>{% endif %}
+  {% else %}<p class="empty">None. The rules decide every year of this model.</p>{% endif %}
 
   {% if can_edit %}
   <details class="panel">
@@ -130,7 +130,7 @@
       {% with field=override_form.size %}{% include "control/_field.html" %}{% endwith %}
       {% with field=override_form.note %}{% include "control/_field.html" %}{% endwith %}
       <p class="help">An override beats every rule. One for the same years replaces it.</p>
-      <button type="submit" class="primary">Save the override</button>
+      <button type="submit">Save the override</button>
     </form>
   </details>
   <details class="panel">
@@ -141,7 +141,7 @@
       {% with field=third_row_form.flag %}{% include "control/_field.html" %}{% endwith %}
       {% with field=third_row_form.note %}{% include "control/_field.html" %}{% endwith %}
       <p class="help">Recorded as your own seat rows, which come before the third-row list and NHTSA. It sets the size of crossovers and midsize SUVs, and the Three-row SUVs rule.</p>
-      <button type="submit" class="primary">Save the third-row flag</button>
+      <button type="submit">Save the third-row flag</button>
     </form>
   </details>
   {% else %}<p class="help">Only a manager can change overrides.</p>{% endif %}
@@ -164,13 +164,13 @@
   <ul class="list history">
     {% for entry in history %}
       <li class="card">
-        <strong>{{ entry.change.get_kind_display }}</strong> · {{ entry.change.made_at|date:"M j, Y g:i A" }} · {{ entry.change.made_by|default:"the system" }}
+        <strong>{{ entry.change.get_kind_display }}</strong> · {{ entry.change.made_at|short_when }} · {{ entry.change.made_by|default:"the system" }}
         <span class="sub">{{ entry.change.summary }}</span>
         {% if entry.lines %}<ul class="lines-list">{% for years, detail in entry.lines %}<li>{{ years }}: {{ detail }}</li>{% endfor %}</ul>{% endif %}
       </li>
     {% endfor %}
   </ul>
-  {% else %}<p class="muted">No changes recorded for this model yet.</p>{% endif %}
+  {% else %}<p class="empty">No changes recorded for this model yet.</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

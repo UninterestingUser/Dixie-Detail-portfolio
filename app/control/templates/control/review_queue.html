@@ -1,8 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Review queue{% endblock %}
 {% block content %}
-<h1>Review queue</h1>
-{% include "control/_catalog_nav.html" %}
+{% url 'price' as back %}{% include "control/_head.html" with title="Classification queue" back=back back_label="Price" %}
 <p class="help">Model years no rule settles. Each waits here, without going live, until you settle it. A model year that was live keeps its earlier class meanwhile; a new one shows the customer the photo cards.</p>
 
 <form method="get" class="filters">
@@ -33,7 +32,7 @@
           <span class="sub">{% if item.suggestion %}Suggested: <strong>{{ item.suggestion }}</strong>{% else %}No suggestion{% endif %}</span>
           {% if can_edit %}
           <div class="button-row">
-            {% if item.suggestion %}<button type="submit" name="do" value="accept:{{ found.pk }}" class="primary">Accept</button>{% endif %}
+            {% if item.suggestion %}<button type="submit" name="do" value="accept:{{ found.pk }}">Accept</button>{% endif %}
             <button type="submit" name="do" value="photo:{{ found.pk }}">Photo cards</button>
           </div>
           <details class="panel" style="margin-top: 8px">
@@ -62,7 +61,7 @@
   {% endif %}
 
   {% if can_edit %}
-  <div class="field"><label for="queue-note">Note for the history <span class="muted">(optional)</span></label><input id="queue-note" name="note" maxlength="500"></div>
+  <div class="field"><label for="queue-note">Note for the history</label><input id="queue-note" name="note" maxlength="500"></div>
   <div class="queue-bar">
     <p class="count">For the model years you picked:</p>
     <button type="submit" name="do" value="accept" class="primary">Accept suggestions</button>

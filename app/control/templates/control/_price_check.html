@@ -1,0 +1,48 @@
+{% load control %}{# The quick price check (decision 0155): the website's choices, priced. Nothing is saved. #}
+<form method="get" action="{% url 'price' %}" class="stack price-check-form" novalidate
+      hx-get="{% url 'price' %}" hx-trigger="change" hx-target="#price-check" hx-push-url="true" hx-sync="this:replace">
+  {% url 'price' as here %}{% include "control/_job_fields.html" with here=here show_crew=False %}
+  {% if search.service %}
+  <fieldset>
+    <legend>Address</legend>
+    <p class="help">For the price with sales tax. Leave it out for the price before tax.</p>
+    <div class="two">
+      <div class="field">
+        <label for="id_street">Street</label>
+        <input type="text" name="street" id="id_street" value="{{ search.params.street }}" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="id_zip">ZIP code</label>
+        <input type="text" name="zip" id="id_zip" value="{{ search.params.zip }}" inputmode="numeric" maxlength="10">
+      </div>
+    </div>
+  </fieldset>
+  {% endif %}
+  {% for error in search.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  <noscript><div class="actions"><button type="submit">Price it</button></div></noscript>
+</form>
+
+{% if search.job %}
+<section class="card price-result" aria-labelledby="price-result-heading" aria-live="polite">
+  <h3 id="price-result-heading">{{ search.summary }}</h3>
+  <table class="lines">
+    <tbody>
+      {% for line in search.job.lines %}<tr><td>{{ line.description }}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
+      <tr class="total"><td>Price before tax</td><td class="amount" data-price>{{ search.job.total_before_tax|money }}</td></tr>
+      {% if search.tax %}
+        <tr><td>Sales tax{% if search.tax.jurisdiction %}, {{ search.tax.jurisdiction }}{% endif %} ({{ search.tax.rate|floatformat:"-3" }}%)</td><td class="amount">{{ search.tax.sales_tax|money }}</td></tr>
+        <tr class="total"><td>Price with tax</td><td class="amount" data-price-with-tax>{{ search.total_with_tax|money }}</td></tr>
+      {% endif %}
+    </tbody>
+  </table>
+  {% if search.tax.needs_check %}<p class="warn">{{ search.tax.note }}</p>{% endif %}
+  <dl class="details">
+    <dt>Time on site, 1 person</dt><dd data-one-person>{{ search.one_person|duration }}</dd>
+    <dt>Time on site, 2 people</dt><dd data-two-people>{{ search.two_people|duration }}</dd>
+  </dl>
+  <p class="help">From the pricebook in effect today, the same as the website. Nothing is saved.</p>
+  <a class="button wide-button" href="{% url 'check-availability' %}?{{ search.params.urlencode }}">Check availability</a>
+</section>
+{% elif not search.service %}
+<p class="empty">Pick the vehicle and the service to see the price.</p>
+{% endif %}
