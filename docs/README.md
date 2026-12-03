@@ -98,7 +98,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Troubleshooting](operations/troubleshooting.md) | Known problems with the server, stack, backups and tools, each with the exact symptom, the cause and the fix, collected from Phase 0 onward. | current |
 | [Updating a host's kernel](operations/updating-the-kernel.md) | How a new Ubuntu kernel on the production host or the backup host is booted once with grub-reboot and checked before it becomes the GRUB default, and how to go back. | current |
 | [When it's down](operations/when-its-down.md) | One page for an outage - where the credentials are, the five commands that matter, the requests-only switch, restoring onto the backup host if the production host dies, and who to call. | current |
-| [Using the catalog screens](operations/using-the-catalog-screens.md) | A short guide to the control app's Catalog tab - lookup and test prices, overrides, rules and their preview, class settings, the review queue, differences, approvals and each model's history. | current |
+| [Using the catalog screens](operations/using-the-catalog-screens.md) | A short guide to the control app's vehicle catalog screens, under Price - lookup, test prices, overrides, rules and their preview, classes, the review queue, differences, approvals and history. | current |
 | [Workstation setup](operations/workstation-setup.md) | How the owner's Fedora workstation is set up to work on the repository with Git, the GitHub CLI and Claude Code, without storing secrets in plaintext. | current |
 
 ## Guides: day-to-day use

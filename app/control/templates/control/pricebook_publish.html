@@ -2,7 +2,7 @@
 {% load control %}
 {% block title %}Publish version {{ version.number }}{% endblock %}
 {% block content %}
-<h1>Publish version {{ version.number }}</h1>
+{% url 'pricebook-version' version.number as back %}{% with number=version.number|stringformat:'d' %}{% with title='Publish version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="the version" %}{% endwith %}{% endwith %}
 <p class="help">Completed jobs never change. Booked jobs change only as you choose below. Online bookings use the new prices from the effective date.</p>
 <form method="get" class="stack">
   {% include "control/_field.html" with field=form.effective_date %}
@@ -14,7 +14,7 @@
   {% csrf_token %}
   <input type="hidden" name="effective_date" value="{{ form.cleaned_data.effective_date|date:'Y-m-d' }}">
   {% if jobs %}
-    <h2>{{ jobs|length }} booked job{{ jobs|length|pluralize }} on or after {{ form.cleaned_data.effective_date|date:"M j, Y" }}</h2>
+    <h2>{{ jobs|length }} booked job{{ jobs|length|pluralize }} on or after {{ form.cleaned_data.effective_date|short_date }}</h2>
     <p class="help">Keep booked price is the default. "Use new price" re-prices the job from this version. A custom amount becomes the job's total before tax.</p>
     <div class="button-row">
       <button type="submit" name="all" value="keep">Keep all and publish</button>
@@ -33,7 +33,7 @@
     <ul class="affected list">
       {% for job in jobs %}
         <li class="card">
-          <strong><a href="{% url 'appointment' job.appointment.pk %}">{{ job.appointment.customer }}</a>, {{ job.appointment.scheduled_start|date:"D M j, Y" }}</strong>
+          <strong><a href="{% url 'appointment' job.appointment.pk %}">{{ job.appointment.customer }}</a>, {{ job.appointment.scheduled_start|long_date }}</strong>
           <span class="sub">Appointment {{ job.appointment.pk }}{% if job.check_by_hand %} · <span class="warn">no vehicle or class: check by hand</span>{% endif %}</span>
           {% if not job.check_by_hand %}{% for reason in job.reasons %}<span class="sub">{{ reason }}</span>{% endfor %}{% endif %}
           {% if job.becomes_full_day %}<span class="sub warn">The new service hours make this a full day.</span>{% endif %}

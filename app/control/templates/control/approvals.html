@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
+{% load control %}
 {% block title %}Approvals{% endblock %}
 {% block content %}
-<h1>Approvals</h1>
-{% include "control/_catalog_nav.html" %}
+{% url 'price' as back %}{% include "control/_head.html" with title="Approvals" back=back back_label="Price" %}
 <p class="help">Every model in the job history, the spot-check list (only the years an entry names, where it names some), every model with model years from 2015 on near a size line, and every model approved since the list started over with the size-based classes, each with its year ranges. Approve each range, or change it to another class, which sets a model override for exactly those years. A later change to the rules or overrides that alters an approved range clears its approval, and the model shows here again.</p>
 
 <p><strong>{{ approved }} of {{ total }} model{{ total|pluralize }} approved.</strong></p>
@@ -35,17 +35,17 @@
         <span class="sub">How: {{ found.how }}</span>
         {% if found.in_review %}<span class="sub warn">Waiting in the review queue; change it to settle it.</span>{% endif %}
         {% if found.approval %}
-          <span class="sub ok">Approved by {{ found.approval.approved_by|default:"someone" }} on {{ found.approval.approved_at|date:"M j, Y g:i A" }}{% if found.approval.note %}: {{ found.approval.note }}{% endif %}</span>
+          <span class="sub ok">Approved by {{ found.approval.approved_by|default:"someone" }} on {{ found.approval.approved_at|short_when }}{% if found.approval.note %}: {{ found.approval.note }}{% endif %}</span>
         {% elif found.cleared %}
-          <span class="sub warn">Approved on {{ found.cleared.approved_at|date:"M j, Y" }}, cleared on {{ found.cleared.cleared_at|date:"M j, Y" }}{% if found.cleared.cleared_by %} by: {{ found.cleared.cleared_by.summary }}{% endif %}</span>
+          <span class="sub warn">Approved on {{ found.cleared.approved_at|short_date }}, cleared on {{ found.cleared.cleared_at|short_date }}{% if found.cleared.cleared_by %} by: {{ found.cleared.cleared_by.summary }}{% endif %}</span>
         {% endif %}
         {% if can_edit and not found.approval %}
         <form method="post" action="{% url 'approval-act' %}" class="stack" style="margin-top: 8px">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ here }}">
-          <div class="field"><label for="note-{{ found.target|slugify }}">Note <span class="muted">(optional)</span></label><input id="note-{{ found.target|slugify }}" name="note-{{ found.target }}" maxlength="500"></div>
+          <div class="field"><label for="note-{{ found.target|slugify }}">Note</label><input id="note-{{ found.target|slugify }}" name="note-{{ found.target }}" maxlength="500"></div>
           <div class="button-row">
-            {% if found.can_approve %}<button type="submit" name="do" value="approve:{{ found.target }}" class="primary">Approve</button>{% endif %}
+            {% if found.can_approve %}<button type="submit" name="do" value="approve:{{ found.target }}">Approve</button>{% endif %}
           </div>
           <details class="panel">
             <summary>Change</summary>

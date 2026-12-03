@@ -1,8 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Vehicle classes{% endblock %}
 {% block content %}
-<h1>Vehicle classes</h1>
-{% include "control/_catalog_nav.html" %}
+{% url 'price' as back %}{% include "control/_head.html" with title="Vehicle classes" back=back back_label="Price" %}
 <p class="help">Each class's settings: what its size variant measures, whether customers book it online, and its photo card, with its example models and its photo. A card shows a placeholder until its photo is added. Prices are on the pricebook screen.</p>
 <ul class="list">
   {% for row in rows %}

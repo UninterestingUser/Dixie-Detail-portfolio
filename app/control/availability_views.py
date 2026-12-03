@@ -100,13 +100,14 @@ def can_share_a_day(service):
     return SchedulingSettings.get().jobs_per_day > 1 or SharedService.objects.filter(service=service).exists()
 
 
-def locate(street, zip_code):
-    """(latitude, longitude) for a typed street and ZIP code, or pasted
-    coordinates, with the Census geocoder; raises VerificationError."""
+def find_place(street, zip_code, purpose="the drive between jobs isn't counted"):
+    """(latitude, longitude, county) for a typed street and ZIP code, with
+    the Census geocoder, or pasted coordinates (county ""); None without a
+    street. Raises VerificationError."""
     if not street:
         return None
     try:
-        return parse_location(street)
+        return (*parse_location(street), "")
     except VerificationError:
         pass
     if not zip_code:
@@ -114,10 +115,17 @@ def locate(street, zip_code):
     try:
         match = census.geocode(street, "", service_area.home_state(), zip_code)
     except geo_http.FetchError as error:
-        raise VerificationError("The Census geocoder can't be reached, so the drive between jobs isn't counted.") from error
+        raise VerificationError(f"The Census geocoder can't be reached, so {purpose}.") from error
     if match is None:
         raise VerificationError("That address wasn't found. Check the street and ZIP code, or leave it out.")
-    return float(match["latitude"]), float(match["longitude"])
+    return float(match["latitude"]), float(match["longitude"]), match.get("county", "")
+
+
+def locate(street, zip_code):
+    """(latitude, longitude) for a typed street and ZIP code, or pasted
+    coordinates; raises VerificationError."""
+    found = find_place(street, zip_code)
+    return found[:2] if found else None
 
 
 class Search:
@@ -163,7 +171,7 @@ class Search:
         self.job = None
         self.days = None
         if self.ready:
-            self.place()
+            self.when_ready()
 
     def vehicle(self, model):
         """The catalog's answer for the vehicle, or None until it is chosen."""
@@ -208,6 +216,9 @@ class Search:
         if self.service is None:
             return False
         return not (getattr(self, "takes_level", False) and self.level is None)
+
+    def when_ready(self):
+        self.place()
 
     def place(self):
         """The job's length from the pricing engine, then every day in the

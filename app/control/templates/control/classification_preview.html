@@ -1,8 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Preview{% endblock %}
 {% block content %}
-<h1>Preview</h1>
-{% include "control/_catalog_nav.html" %}
+{% include "control/_head.html" with title="Preview" back=back back_label="the screen before" %}
 {% if stale %}<p class="notice">The catalog changed since that preview, so it was worked out again. Check it and confirm again.</p>{% endif %}
 <p><strong>{{ summary }}</strong></p>
 <p class="hint">Nothing has changed yet.{% if count %} Confirming changes {{ count }} model year{{ count|pluralize }} of {{ models }} model{{ models|pluralize }}{% if entering %}; {{ entering }} enter{{ entering|pluralize:"s," }} the review queue{% endif %}{% if leaving %}; {{ leaving }} leave{{ leaving|pluralize:"s," }} it{% endif %}.{% elif not booking %} No model year would change class or size.{% endif %}</p>
@@ -38,7 +37,7 @@
   <input type="hidden" name="fingerprint" value="{{ fingerprint }}">
   <div class="actions">
     <button type="submit" name="confirm" value="1" class="primary">Confirm and apply</button>
-    {% if back_to_form %}<button type="submit" name="back" value="1">Back to editing</button>{% else %}<a class="button" href="{{ back }}">Cancel</a>{% endif %}
+    {% if back_to_form %}<button type="submit" name="back" value="1">Back to editing</button>{% endif %}
   </div>
 </form>
 {% endblock %}

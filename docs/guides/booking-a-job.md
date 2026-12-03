@@ -23,6 +23,10 @@ A bar of icons along the top of the Schedule screen picks the view, in this orde
 
 Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the previous and next day, days, week or month; on a phone you can also swipe left or right. Tap a job to open it. A booked job is dark blue; a completed job is light green. A booked job with no one on it says "No staff assigned". Canceled jobs are on none of the views.
 
+## Quick price check
+
+To answer "how much?" on a call, open **Price**. **Quick price check**, at the top, asks what the website asks: the year, make and model (the size question only when needed), then the service, the condition level for Full Detail and Interior Only, and the add-ons. It shows each line, the price before tax and the time on site for one person and for two. Add the street and ZIP code for the price with sales tax. It prices from the pricebook in effect today, exactly as the website does, and saves nothing. **Check availability**, under the price, opens the screen below with the same choices.
+
 ## Check availability
 
 **Check availability**, the button at the bottom of the Schedule screen, finds the open times for a job before you pick the customer. It asks what the website asks, from the same vehicle catalog and pricing engine:

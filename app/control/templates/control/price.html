@@ -1,11 +1,50 @@
 {% extends "control/base.html" %}
-{% load static %}
+{% load control %}
 {% block title %}Price{% endblock %}
 {% block content %}
 {% include "control/_head.html" with title="Price" %}
-<ul class="list nav-list">
-  {% url 'pricebook' as url %}{% include "control/_nav_row.html" with url=url name="Pricebook" summary="Prices by service and vehicle class, drafts and publishing" %}
-  {% url 'catalog' as url %}{% include "control/_nav_row.html" with url=url name="Vehicle catalog" summary="Look up a vehicle's class, rules, classes and the review queue" %}
-  {% url 'gift-cards' as url %}{% include "control/_nav_row.html" with url=url name="Gift cards" summary="Sell a card, find one by its code, balances and history" %}
-</ul>
+
+<section aria-labelledby="price-check-heading">
+  <h2 id="price-check-heading">Quick price check</h2>
+  <div id="price-check">{% include "control/_price_check.html" %}</div>
+</section>
+
+<section aria-labelledby="catalog-heading" class="price-part">
+  <h2 id="catalog-heading">Vehicle catalog</h2>
+  <form method="get" action="{% url 'catalog' %}" class="stack" role="search">
+    <div class="three">
+      <div class="field"><label for="catalog-year">Year</label><input id="catalog-year" name="year" inputmode="numeric" autocomplete="off"></div>
+      <div class="field"><label for="catalog-make">Make</label><input id="catalog-make" name="make" autocomplete="off"></div>
+      <div class="field"><label for="catalog-model">Model</label><input id="catalog-model" name="model" autocomplete="off"></div>
+    </div>
+    <p class="help">Opens the model's facts and class. Other spellings work too, such as GLE-Class.</p>
+    <button type="submit">Look up</button>
+  </form>
+  <ul class="list nav-list">
+    {% url 'review-queue' as url %}{% include "control/_nav_row.html" with url=url name=queue_line summary="The catalog's classification queue" warn=queue_count %}
+    {% url 'rules' as url %}{% include "control/_nav_row.html" with url=url name="Rules" summary="How model years are sorted into classes" %}
+    {% url 'vehicle-classes' as url %}{% include "control/_nav_row.html" with url=url name="Classes" summary="Each class's sizes, price basis and booking" %}
+    {% url 'differences' as url %}{% include "control/_nav_row.html" with url=url name="Differences" summary="Customers' vehicles that differ from the catalog" %}
+    {% url 'approvals' as url %}{% include "control/_nav_row.html" with url=url name="Approvals" summary="Class changes waiting for approval" %}
+  </ul>
+</section>
+
+<section aria-labelledby="gift-heading" class="price-part">
+  <h2 id="gift-heading">Gift cards</h2>
+  <ul class="list nav-list">
+    {% url 'gift-cards' as url %}{% include "control/_nav_row.html" with url=url name=gift_line summary=gift_summary %}
+    {% url 'gift-card-sell' as url %}{% include "control/_nav_row.html" with url=url name="Sell a gift card" summary="Any amount, paid any way" %}
+  </ul>
+  <form method="post" action="{% url 'gift-card-find' %}" class="stack" role="search">
+    {% csrf_token %}
+    <div class="field">
+      <label for="gift-code">Look up a code</label>
+      <input id="gift-code" name="code" autocomplete="off" autocapitalize="characters">
+      <p class="help">Opens the card's balance and history.</p>
+    </div>
+    <button type="submit">Look up</button>
+  </form>
+</section>
+
+<div class="actions"><a class="button primary" href="{% url 'pricebook' %}">Pricebook</a></div>
 {% endblock %}

@@ -15,7 +15,7 @@ A gift card is a dollar balance, sales tax included, that the holder spends on o
 
 ## Selling a gift card
 
-1. Open **Price, Gift cards** and tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell a gift card** there instead.
+1. On **Price**, tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell a gift card** there instead.
 2. Enter the **Amount**, such as $100.00. Sales tax is included; none is added.
 3. For a new buyer, enter their first name, last name and mobile. A number already on record is that customer, and the card goes on their record.
 4. Enter the **Recipient**'s name if the card is a present. It is optional.
@@ -49,9 +49,9 @@ When the card doesn't cover the bill, take the rest another way, such as by Tap 
 
 ## Checking a card's balance and history
 
-Open **Price, Gift cards**, type the code under **Find a card by its code**, and tap **Find**. Or tap a card in the list, or on the buyer's page. The card screen shows what is left and each line of its history: the sale, each job it paid toward, any refund put back on it, and any void.
+On **Price**, type the code under **Look up a code** and tap **Look up**; the same box is on **Price, Gift cards**. Or tap a card in the list, or on the buyer's page. The card screen shows what is left and each line of its history: the sale, each job it paid toward, any refund put back on it, and any void.
 
-**Outstanding**, at the top of Price, Gift cards, is everything left on the cards. The business owes it until the cards are used.
+**Outstanding**, on Price and at the top of Price, Gift cards, is everything left on the cards. The business owes it until the cards are used.
 
 ## Refunding a job paid by gift card
 

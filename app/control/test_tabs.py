@@ -65,8 +65,9 @@ class TabTests(JobsTestCase):
 
     def test_the_price_and_alerts_tabs_link_the_screens_that_move_there(self):
         price = self.client.get(reverse("price"))
-        for name in ("pricebook", "catalog", "gift-cards"):
+        for name in ("pricebook", "review-queue", "gift-cards"):
             self.assertContains(price, f'href="{reverse(name)}"')
+        self.assertContains(price, f'action="{reverse("catalog")}"')
         alerts = self.client.get(reverse("alerts"))
         for name in ("requests", "match-reviews", "unpaid-jobs", "unmatched-payments"):
             self.assertContains(alerts, f'href="{reverse(name)}"')

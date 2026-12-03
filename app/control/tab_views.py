@@ -1,6 +1,7 @@
 """The tab screens that hold other screens (docs/guides/control-app-ui.md):
-Admin, with a one-line summary of each setting's current state; Price and
-Alerts, which link the screens that move there; and the Alerts badge's count."""
+Admin, with a one-line summary of each setting's current state; Alerts,
+which links the screens that move there; and the Alerts badge's count. The
+Price tab is in price_views."""
 
 from django.conf import settings
 from django.http import JsonResponse
@@ -145,13 +146,6 @@ def admin_home(request):
 def account(request):
     """The old Account screen's address: Admin now."""
     return redirect("settings")
-
-
-@require_safe
-def price(request):
-    """Price: the pricebook, the vehicle catalog and gift cards, until the
-    Price tab's own screen is built."""
-    return render(request, "control/price.html")
 
 
 @require_safe

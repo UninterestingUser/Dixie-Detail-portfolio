@@ -464,3 +464,9 @@ dl.facts dd { margin: 0; }
 @media (min-width: 900px) {
   .day-row { grid-template-columns: 250px 1fr; align-items: center; }
 }
+
+/* The Price tab (decision 0155): room between its searches and their rows. */
+.price-part > * + * { margin-top: 14px; }
+.price-result .button { margin-top: 8px; }
+/* A form that is itself the bottom bar holds its token and one button: one column. */
+form.actions { grid-template-columns: 1fr; }
