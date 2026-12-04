@@ -8,6 +8,7 @@ each appointment keeps its own start, setup, service and breakdown minutes
 and crew size as booked.
 """
 
+import calendar
 import datetime
 
 import yaml
@@ -21,6 +22,28 @@ WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 # quarter hour in Eastern time as in UTC, on every day of the year.
 ROUNDING_CHOICES = [(1, "No rounding"), (5, "5 minutes"), (10, "10 minutes"), (15, "15 minutes"),
                     (20, "20 minutes"), (30, "30 minutes"), (60, "The hour")]
+# The first job of a day can start every half hour from the Open time to the
+# Latest start (decision 0158).
+START_EVERY_MINUTES = 30
+# A day holds at most two jobs, of any services, when both fit (decision 0158).
+MOST_JOBS_A_DAY = 2
+
+
+def add_months(day, months):
+    """The same date that many months ahead, or the month's last day when it
+    is shorter: Jan 31 plus 1 month is Feb 28 (or 29)."""
+    month = day.month - 1 + months
+    year, month = day.year + month // 12, month % 12 + 1
+    return datetime.date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
+
+
+def half_hours(first, last):
+    """Every half hour from first to last, inclusive, as times."""
+    times, minutes = [], first.hour * 60 + first.minute
+    while minutes <= last.hour * 60 + last.minute:
+        times.append(datetime.time(minutes // 60, minutes % 60))
+        minutes += START_EVERY_MINUTES
+    return times
 
 
 def parse_time(text):
@@ -33,21 +56,30 @@ def launch_rules():
 
 
 class SchedulingSettings(models.Model):
-    """The one row of numeric scheduling settings (pk 1). The weekly pattern,
-    the services that can share a day and the date exceptions are their own
-    records beside it."""
+    """The one row of numeric scheduling settings (pk 1). The business hours
+    and the date exceptions are their own records beside it."""
 
-    minimum_notice_days = models.PositiveSmallIntegerField(
-        help_text="Days between today (Eastern) and the first bookable date. 2 means no same-day or next-day booking."
+    class LeadUnit(models.TextChoices):
+        HOURS = "hours", "Hours"
+        DAYS = "days", "Days"
+
+    class WindowUnit(models.TextChoices):
+        DAYS = "days", "Days"
+        MONTHS = "months", "Months"
+
+    # Booking policies (decision 0158). Days count whole calendar days in
+    # Eastern time; hours count from the moment of booking.
+    lead_time = models.PositiveSmallIntegerField(
+        help_text="How much notice is required before an appointment? Two days means no same-day or next-day appointments."
     )
-    furthest_bookable_days = models.PositiveSmallIntegerField(help_text="The furthest date bookable, in days from today.")
+    lead_time_unit = models.CharField(max_length=6, choices=LeadUnit.choices, default=LeadUnit.DAYS)
+    # A month is the same date that many months ahead.
+    scheduling_window = models.PositiveSmallIntegerField(help_text="How far ahead an appointment can be booked.")
+    scheduling_window_unit = models.CharField(max_length=6, choices=WindowUnit.choices, default=WindowUnit.DAYS)
     setup_minutes_one_person = models.PositiveSmallIntegerField(help_text="Minutes, divided by the number of people on the job.")
     breakdown_minutes_one_person = models.PositiveSmallIntegerField(help_text="Minutes, divided by the number of people on the job.")
     time_on_site_rounding_minutes = models.PositiveSmallIntegerField(
         choices=ROUNDING_CHOICES, help_text="Total time on site is rounded to the increment selected."
-    )
-    jobs_per_day = models.PositiveSmallIntegerField(
-        help_text="Jobs a day. Services that can share a day may go past it, up to their own maximums."
     )
     minimum_gap_minutes = models.PositiveSmallIntegerField(
         help_text=(
@@ -106,6 +138,37 @@ class SchedulingSettings(models.Model):
         self.pk = 1
         super().save(*args, **kwargs)
 
+    def earliest_start(self, now):
+        """The earliest moment a booking made at now can start: the start of
+        the day that many days after today (Eastern), or now plus the hours."""
+        from django.utils import timezone
+
+        if self.lead_time_unit == self.LeadUnit.HOURS:
+            return now + datetime.timedelta(hours=self.lead_time)
+        day = timezone.localdate(now) + datetime.timedelta(days=self.lead_time)
+        return timezone.make_aware(datetime.datetime.combine(day, datetime.time()))
+
+    def first_bookable_date(self, now):
+        from django.utils import timezone
+
+        return timezone.localdate(self.earliest_start(now))
+
+    def last_bookable_date(self, today):
+        """The furthest date bookable: that many days, or months, after today."""
+        if self.scheduling_window_unit == self.WindowUnit.MONTHS:
+            return add_months(today, self.scheduling_window)
+        return today + datetime.timedelta(days=self.scheduling_window)
+
+    @property
+    def lead_time_text(self):
+        unit = "hour" if self.lead_time_unit == self.LeadUnit.HOURS else "day"
+        return f"{self.lead_time} {unit}{'' if self.lead_time == 1 else 's'}"
+
+    @property
+    def window_text(self):
+        unit = "month" if self.scheduling_window_unit == self.WindowUnit.MONTHS else "day"
+        return f"{self.scheduling_window} {unit}{'' if self.scheduling_window == 1 else 's'}"
+
     @classmethod
     def get(cls):
         """The settings, seeded from data/booking-rules.yaml the first time."""
@@ -114,15 +177,16 @@ class SchedulingSettings(models.Model):
 
 
 class OpenWeekday(models.Model):
-    """One weekday's hours and the start times offered on it. A closed
-    weekday has no hours and no start times."""
+    """One weekday's business hours. The first job of the day can start every
+    half hour from opens_at to latest_start; a second job is placed after
+    it, ending by closes_at (decision 0158). A closed weekday has no hours."""
 
     weekday = models.PositiveSmallIntegerField(unique=True, choices=list(enumerate(WEEKDAYS)), help_text="0 is Monday.")
     is_open = models.BooleanField(default=False)
     opens_at = models.TimeField(null=True, blank=True)
     closes_at = models.TimeField(null=True, blank=True)
     # The start time is the arrival time, when setup starts.
-    start_times = ArrayField(models.TimeField(), default=list, blank=True)
+    latest_start = models.TimeField(null=True, blank=True)
 
     history = HistoricalRecords()
 
@@ -133,26 +197,9 @@ class OpenWeekday(models.Model):
         return WEEKDAYS[self.weekday]
 
 
-class SharedService(models.Model):
-    """A service that can share a day with another job, and how many of it a
-    day can hold. Both jobs' services must be listed for them to share."""
-
-    service = models.OneToOneField("pricebook.Service", on_delete=models.CASCADE, related_name="sharing")
-    max_per_day = models.PositiveSmallIntegerField(default=2)
-
-    history = HistoricalRecords()
-
-    class Meta:
-        ordering = ["service__name"]
-
-    def __str__(self):
-        return f"{self.service}, up to {self.max_per_day} a day"
-
-
 class DateException(models.Model):
     """One date closed, or open with different hours, set in the control
-    app. A different-hours date offers its own start times, or when it has
-    none, the weekday's start times that fall within its hours."""
+    app. A different-hours date has its own Open, Close and Latest start."""
 
     class Kind(models.TextChoices):
         CLOSED = "closed", "Closed all day"
@@ -162,7 +209,7 @@ class DateException(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices)
     opens_at = models.TimeField(null=True, blank=True)
     closes_at = models.TimeField(null=True, blank=True)
-    start_times = ArrayField(models.TimeField(), default=list, blank=True)
+    latest_start = models.TimeField(null=True, blank=True)
     reason = models.CharField(max_length=200, blank=True)
 
     history = HistoricalRecords()
@@ -290,21 +337,19 @@ def launch_default_staff(rules=None, staff_model=None):
 
 @transaction.atomic
 def seed_from_launch_values():
-    """Create the settings, the weekly pattern and the services that share a
-    day from data/booking-rules.yaml, where they do not exist yet. A service
-    not in the pricebook yet is skipped; it can be added on the screen."""
-    from pricebook.models import Service
-
+    """Create the settings and the business hours from
+    data/booking-rules.yaml, where they do not exist yet."""
     rules = launch_rules()
     gap = rules["gap_between_jobs"]
     time_off = rules["calendars"]["time_off"]
     row, _ = SchedulingSettings.objects.get_or_create(pk=1, defaults={
-        "minimum_notice_days": rules["minimum_notice_days"],
-        "furthest_bookable_days": rules["furthest_bookable_days"],
+        "lead_time": rules["lead_time"]["amount"],
+        "lead_time_unit": rules["lead_time"]["unit"],
+        "scheduling_window": rules["scheduling_window"]["amount"],
+        "scheduling_window_unit": rules["scheduling_window"]["unit"],
         "setup_minutes_one_person": rules["setup_minutes_one_person"],
         "breakdown_minutes_one_person": rules["breakdown_minutes_one_person"],
         "time_on_site_rounding_minutes": rules["time_on_site_rounding_minutes"],
-        "jobs_per_day": rules["jobs_per_day"],
         "minimum_gap_minutes": gap["minimum_minutes"],
         "round_start_up_to_minutes": gap["round_start_up_to_minutes"],
         "time_off_buffer_minutes": time_off["timed_event_buffer_minutes"],
@@ -318,17 +363,13 @@ def seed_from_launch_values():
         "unconfirmed_banner_hours": rules["new_customer_confirmation"]["banner_hours"],
         "default_staff": launch_default_staff(rules),
     })
-    open_days = set(rules["open_weekdays"])
     for number, name in enumerate(WEEKDAYS):
-        hours = rules["working_hours"].get(name) or {}
+        hours = rules["business_hours"].get(name) or {}
+        is_open = bool(hours)
         OpenWeekday.objects.get_or_create(weekday=number, defaults={
-            "is_open": name in open_days,
-            "opens_at": parse_time(hours["open"]) if name in open_days else None,
-            "closes_at": parse_time(hours["close"]) if name in open_days else None,
-            "start_times": [parse_time(t) for t in rules["start_times_online"].get(name, [])] if name in open_days else [],
+            "is_open": is_open,
+            "opens_at": parse_time(hours["open"]) if is_open else None,
+            "closes_at": parse_time(hours["close"]) if is_open else None,
+            "latest_start": parse_time(hours["latest_start"]) if is_open else None,
         })
-    for entry in rules["services_sharing_a_day"]:
-        service = Service.objects.filter(name=entry["service"]).first()
-        if service is not None:
-            SharedService.objects.get_or_create(service=service, defaults={"max_per_day": entry["max_per_day"]})
     return row

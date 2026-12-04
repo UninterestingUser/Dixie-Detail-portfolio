@@ -7,15 +7,15 @@ area: pricing
 status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-28
+updated: 2026-12-03
 supersedes: []
-superseded_by: [docs/decisions/0083-applying-the-size-based-classes.md]
+superseded_by: [docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md]
 related: [data/vehicle-classes.yaml, data/services.yaml, data/price-matrix.csv, data/booking-rules.yaml, docs/reference/pricing.md, docs/reference/vehicle-classification.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0060-vehicle-classification-rules-are-data.md, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0071-vehicle-facts-per-model-year-and-source.md]
 ---
 
 # 0072: Motorcycles become a vehicle class with one service, Motorcycle Detail at $100
 
-**Status:** superseded by [0083](0083-applying-the-size-based-classes.md) for the Motorcycle Detail's time, now 2 hours of service; the rest stands · **Date:** 2026-10-22 · **Area:** pricing
+**Status:** superseded by [0083](0083-applying-the-size-based-classes.md) for the Motorcycle Detail's time, now 2 hours of service, and by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) for rule 5: any two jobs that fit share a day; the rest stands · **Date:** 2026-10-22 · **Area:** pricing
 
 ## Context
 

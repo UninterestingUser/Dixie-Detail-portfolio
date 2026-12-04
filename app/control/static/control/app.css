@@ -483,3 +483,22 @@ button.link { min-height: 44px; padding: 0; border: 0; background: none; color: 
 .price-result .button { margin-top: 8px; }
 /* A form that is itself the bottom bar holds its token and one button: one column. */
 form.actions { grid-template-columns: 1fr; }
+
+/* Scheduling settings, Business hours: the day and its Open/Closed switch on
+   one line, Latest start on its own line at the right, and a closed day
+   grayed out (decision 0158). */
+.day-line { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.day-switch { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; min-height: 44px; }
+.day-switch input { width: 44px; height: 26px; appearance: none; border-radius: 999px; background: #c7ccd6; position: relative; cursor: pointer; border: 0; padding: 0; margin: 0; }
+.day-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--white); transition: left 0.15s; }
+.day-switch input:checked { background: var(--ok); }
+.day-switch input:checked::after { left: 21px; }
+.day-switch input:focus-visible { outline: 3px solid color-mix(in srgb, var(--navy) 35%, transparent); }
+.day-hours.is-closed { background: #eceef2; color: var(--muted, #5b6270); }
+.day-hours.is-closed .two, .day-hours.is-closed .latest-start { opacity: 0.55; }
+.latest-start { display: grid; grid-template-columns: 1fr minmax(8rem, 50%); align-items: center; gap: 4px 12px; }
+.latest-start label { grid-column: 1; }
+.latest-start select { grid-column: 2; justify-self: end; width: 100%; }
+.latest-start .error { grid-column: 1 / -1; }
+/* A number and its unit on one line, such as Lead time: 2 Days. */
+.amount-unit-row { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(7rem, 1fr); gap: 8px; }

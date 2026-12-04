@@ -22,7 +22,7 @@ import { consentText, field, fill, formatPhone, h, phoneDigits, uuid } from "./d
 import { dollars, money } from "./money.js";
 import { addressField } from "./places.js";
 import { photoPicker } from "./photos.js";
-import { addDays, clock, hoursText, isoDate, localDate, longDate, moment, MONTHS, monthStart } from "./time.js";
+import { addDays, bookableDates, clock, hoursText, isoDate, localDate, longDate, moment, MONTHS, monthStart } from "./time.js";
 import { keepReady, stopKeeping, token, TurnstileError } from "./turnstile.js";
 
 const root = document.querySelector("[data-booking]");
@@ -641,9 +641,7 @@ function renderCalendar() {
 }
 
 function renderOfflineDate() {
-  const today = new Date();
-  const min = isoDate(addDays(today, built.minimumNoticeDays));
-  const max = isoDate(addDays(today, built.furthestDays));
+  const { min, max } = bookableDates(new Date(), built.leadTime, built.schedulingWindow);
   const weekday = S.preferredDate ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][localDate(S.preferredDate).getDay()] : null;
   const times = (weekday && built.startTimes[weekday]) || [];
   return h("div", { class: "stack" },
@@ -657,7 +655,7 @@ function renderStep5() {
   if (S.mode === "online" && S.reached >= 5 && S.quote && !S.times && S.timesFrom == null) queueMicrotask(() => loadTimes(null));
   const offline = S.mode === "offline";
   frame(5, offline ? "When would you like us?" : "Pick a day and arrival time",
-    offline ? "We'll confirm the day and time by text or call." : "One vehicle per day, so your detail gets the whole day.",
+    offline ? "We'll confirm the day and time by text or call." : "Times shown are when we arrive.",
     offline ? renderOfflineDate() : renderCalendar());
 }
 

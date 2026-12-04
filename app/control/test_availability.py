@@ -9,6 +9,7 @@ from html import unescape
 from django.urls import reverse
 from django.utils import timezone
 
+from appointments import booking
 from appointments.models import Appointment
 from pricebook.pricing import price_job
 from publicapi.testing import add_model
@@ -17,7 +18,7 @@ from vehicles.models import VehicleClass
 
 from core import formats
 
-from .fixtures import JobsTestCase, open_day
+from .fixtures import JobsTestCase, local, open_day
 from .templatetags.control import duration
 
 
@@ -89,9 +90,9 @@ class SearchTests(AvailabilityTestCase):
 
     def test_every_day_in_the_booking_window_date_first_with_the_engines_length(self):
         page = self.search()
-        furthest = SchedulingSettings.get().furthest_bookable_days
+        last = SchedulingSettings.get().last_bookable_date(timezone.localdate())
         rows = self.rows(page)
-        self.assertEqual(len(rows), furthest + 1)
+        self.assertEqual(len(rows), (last - timezone.localdate()).days + 1)
         self.assertEqual(next(iter(rows)), formats.long_date(timezone.localdate()))
         job = price_job(self.full_detail, self.crossover, size_variant=self.two_rows, condition_level=1)
         minutes = job.time_on_site.total_minutes
@@ -116,7 +117,7 @@ class ReasonTests(AvailabilityTestCase):
     def test_the_reasons_on_gray_days(self):
         today = timezone.localdate()
         sunday = today + datetime.timedelta(days=(6 - today.weekday()) % 7 or 7)
-        if (sunday - today).days < SchedulingSettings.get().minimum_notice_days:
+        if sunday < SchedulingSettings.get().first_bookable_date(timezone.now()):
             sunday += datetime.timedelta(days=7)
         closed = open_day(10)
         while closed.weekday() == 6:
@@ -132,12 +133,18 @@ class ReasonTests(AvailabilityTestCase):
             booked += datetime.timedelta(days=1)
         self.client.post(reverse("appointment-new", args=[self.customer.pk]), self.booking_data(booked))
         self.assertTrue(Appointment.objects.filter(customer=self.customer).exists())
+        # One Full Detail leaves too little of the day for a second one.
+        page = self.search()
+        self.assertEqual(unescape(self.reason(page, booked)), "Doesn't fit")
+        # Two jobs fill the day (decision 0158).
+        for hour in (12, 15):
+            booking.book(self.customer, self.vehicle, local(booked, hour), booking.JobInputs(self.monthly, self.crossover, self.two_rows))
         page = self.search()
         self.assertEqual(self.reason(page, sunday), "Closed")
         self.assertEqual(self.reason(page, closed), "Closed")
         self.assertEqual(self.reason(page, time_off), "Time off")
         self.assertEqual(self.reason(page, booked), "Booked")
-        if SchedulingSettings.get().minimum_notice_days and timezone.localdate().weekday() != 6:
+        if SchedulingSettings.get().lead_time and timezone.localdate().weekday() != 6:
             self.assertEqual(self.reason(page, timezone.localdate()), "Too soon")
 
 

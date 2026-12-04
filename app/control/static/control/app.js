@@ -347,3 +347,14 @@ document.addEventListener("input", (event) => {
 document.addEventListener("focusin", (event) => {
   if (event.target.matches && event.target.matches("input[data-phone]")) event.target.dataset.digits = event.target.value.replace(/\D/g, "");
 });
+
+// Scheduling settings, Business hours (decision 0158): a day's switch reads
+// Open or Closed, and a closed day's box is grayed out with its times off.
+document.addEventListener("change", (event) => {
+  const toggle = event.target;
+  if (!toggle.matches || !toggle.matches("[data-day-toggle]")) return;
+  const box = toggle.closest("[data-day-hours]");
+  box.classList.toggle("is-closed", !toggle.checked);
+  box.querySelector("[data-day-state]").textContent = toggle.checked ? "Open" : "Closed";
+  box.querySelectorAll("select").forEach((select) => { select.disabled = !toggle.checked; });
+});

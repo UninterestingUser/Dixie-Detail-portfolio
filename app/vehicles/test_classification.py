@@ -442,9 +442,10 @@ class MotorcycleTests(ClassificationTestCase):
         self.assertEqual(motorcycles.booking, VehicleClass.Booking.ONLINE)
         self.assertEqual(motorcycles.photo_card, "Motorcycles")
         self.assertFalse(motorcycles.size_variants.exists())
-        rules = yaml.safe_load((settings.DATA_DIR / "booking-rules.yaml").read_text())["services_sharing_a_day"]
-        self.assertIn({"service": "Motorcycle Detail", "max_per_day": 2}, rules)
-        self.assertIn({"service": "Monthly Maintenance", "max_per_day": 2}, rules)
+        # A motorcycle shares a day like any job: at most two jobs a day, of any services (decision 0158).
+        rules = yaml.safe_load((settings.DATA_DIR / "booking-rules.yaml").read_text())
+        self.assertNotIn("services_sharing_a_day", rules)
+        self.assertTrue(rules["jobs_per_day"].startswith("at most 2, of any services"))
 
 
 class ClassifyVehiclesCommandTests(CachedFixtures, ClassificationTestCase):

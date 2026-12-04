@@ -15,13 +15,11 @@ from django.views.decorators.http import require_POST, require_safe
 
 from geo.models import LocationSettings
 from scheduling import changes
-from scheduling.models import WEEKDAYS, AffectedJob, DateException, OpenWeekday, SchedulingSettings, SettingsChange, SharedService
+from scheduling.models import WEEKDAYS, AffectedJob, DateException, OpenWeekday, SchedulingSettings, SettingsChange
 from staff.authorization import user_is_manager
 
 from .location_views import require_manager
-from .scheduling_forms import (
-    DateExceptionForm, SchedulingSettingsForm, SharedServiceForm, WeekdayForm, sharing_candidates,
-)
+from .scheduling_forms import DateExceptionForm, SchedulingSettingsForm, WeekdayForm
 
 
 
@@ -30,18 +28,8 @@ def weekday_forms(data=None):
     forms = []
     for number, name in enumerate(WEEKDAYS):
         row = rows.get(number)
-        initial = {"is_open": row.is_open, "opens_at": row.opens_at, "closes_at": row.closes_at, "start_times": row.start_times} if row else {}
+        initial = {"is_open": row.is_open, "opens_at": row.opens_at, "closes_at": row.closes_at, "latest_start": row.latest_start} if row else {}
         forms.append((number, name, WeekdayForm(data, prefix=f"day{number}", initial=initial)))
-    return forms
-
-
-def sharing_forms(data=None):
-    shared = {row.service_id: row for row in SharedService.objects.all()}
-    forms = []
-    for service in sharing_candidates():
-        row = shared.get(service.pk)
-        initial = {"shares": row is not None, "max_per_day": row.max_per_day if row else None}
-        forms.append((service, SharedServiceForm(data, prefix=f"share{service.pk}", initial=initial)))
     return forms
 
 
@@ -64,8 +52,8 @@ def scheduling_settings(request):
     if data is not None:
         require_manager(request, "change the scheduling settings")
     form = SchedulingSettingsForm(data, instance=settings)
-    days, sharing = weekday_forms(data), sharing_forms(data)
-    if data is not None and form.is_valid() and all(f.is_valid() for _, _, f in days) and all(f.is_valid() for _, f in sharing):
+    days = weekday_forms(data)
+    if data is not None and form.is_valid() and all(f.is_valid() for _, _, f in days):
         before = changes.snapshot()
         with transaction.atomic():
             settings = form.save(commit=False)
@@ -74,27 +62,17 @@ def scheduling_settings(request):
             for number, _, day_form in days:
                 values = day_form.cleaned_data
                 row, _ = OpenWeekday.objects.get_or_create(weekday=number)
-                new = (values["is_open"], values["opens_at"] if values["is_open"] else None,
-                       values["closes_at"] if values["is_open"] else None, values["start_times"] if values["is_open"] else [])
-                if new != (row.is_open, row.opens_at, row.closes_at, row.start_times):
-                    row.is_open, row.opens_at, row.closes_at, row.start_times = new
+                # A closed day keeps no hours.
+                is_open = values["is_open"]
+                new = (is_open, *(values[name] if is_open else None for name in ("opens_at", "closes_at", "latest_start")))
+                if new != (row.is_open, row.opens_at, row.closes_at, row.latest_start):
+                    row.is_open, row.opens_at, row.closes_at, row.latest_start = new
                     row._change_reason = "Changed in the control app"
                     row.save()
-            for service, share_form in sharing:
-                values = share_form.cleaned_data
-                row = SharedService.objects.filter(service=service).first()
-                if values["shares"] and row is None:
-                    SharedService.objects.create(service=service, max_per_day=values["max_per_day"])
-                elif values["shares"] and row.max_per_day != values["max_per_day"]:
-                    row.max_per_day = values["max_per_day"]
-                    row.save()
-                elif not values["shares"] and row is not None:
-                    row.delete()
         return after_change(request, before, "Saved the scheduling settings")
     context = {
         "form": form,
         "days": days,
-        "sharing": sharing,
         "can_edit": can_edit,
         "exceptions": DateException.objects.filter(date__gte=timezone.localdate()),
         "exception_form": DateExceptionForm(),

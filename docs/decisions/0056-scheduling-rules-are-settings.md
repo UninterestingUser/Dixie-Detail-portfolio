@@ -4,18 +4,18 @@ title: "Scheduling rules are settings, checked by one availability check"
 summary: "Every scheduling rule becomes a setting seeded from data/booking-rules.yaml; time on site is setup + service time + breakdown; one availability check covers every case."
 date: 2026-10-17
 area: scheduling
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-17
+updated: 2026-12-03
 supersedes: [docs/decisions/0021-one-job-per-day.md, docs/decisions/0022-second-monthly-job-timing.md]
-superseded_by: []
+superseded_by: [docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md]
 related: [docs/reference/scheduling-and-calendars.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0021-one-job-per-day.md, docs/decisions/0022-second-monthly-job-timing.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md]
 ---
 
 # 0056: Scheduling rules are settings, checked by one availability check
 
-**Status:** accepted · **Date:** 2026-10-17 · **Area:** scheduling
+**Status:** superseded in part by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md): start-time lists, notice and the furthest date in whole days, jobs per day and services sharing a day; the rest stands · **Date:** 2026-10-17 · **Area:** scheduling
 
 ## Context
 

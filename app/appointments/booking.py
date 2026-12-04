@@ -176,8 +176,7 @@ def rules_broken(inputs, starts, address=None, appointment=None):
 
 
 # The rules that can be judged before the services are chosen: the day, the
-# arrival time, Time Off, and sharing the day, with the new job taken as a
-# regular one that can't share (decision 0097).
+# arrival time, Time Off, and two jobs a day (decisions 0097 and 0158).
 RULES_WITHOUT_SERVICES = {"day", "start_time", "time_off", "capacity"}
 
 

@@ -7,9 +7,9 @@ area: booking
 status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-07
+updated: 2026-12-03
 supersedes: []
-superseded_by: [docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md]
+superseded_by: [docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md]
 related: [docs/reference/scheduling-and-calendars.md]
 ---
 
@@ -38,3 +38,5 @@ Open point: the rounding to the quarter hour was proposed during planning and is
 Superseded on 2026-10-17 by [decision 0056](0056-scheduling-rules-are-settings.md): the gap and its rounding are now the launch values of the gap-before-a-later-job and rounding settings, and they apply to any two jobs allowed to share a day. The quarter-hour rounding is still not confirmed by the owner.
 
 The owner confirmed the quarter-hour rounding on 2026-11-04 ([decision 0093](0093-quarter-hour-rounding-confirmed.md)): a later job's earliest start is rounded up to the next quarter hour, the launch value of the rounding setting.
+
+On 2026-12-03 [decision 0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) made this the rule for any second job on a day, of any service, with a 60-minute minimum buffer.

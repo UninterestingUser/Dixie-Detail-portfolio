@@ -140,10 +140,9 @@ The `geo` app.
 
 The `scheduling` app. Every scheduling rule is a setting (decision 0056), seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time it is read. See [../reference/scheduling-and-calendars.md](../reference/scheduling-and-calendars.md).
 
-- **Scheduling settings** is a single record, with change history: the minimum notice and the furthest bookable date in days, setup and breakdown minutes for one person, the time-on-site rounding, jobs per day, the minimum gap before a later job and the rounding of its start, the Time Off buffer, how often Time Off is copied and when its copy counts as old, and the time-to-leave buffer added to the drive time for the Drive to job block (decision 0098), and the default staff member assigned to every new booking (decision 0107).
-- **Open weekday** is one weekday's record, with change history: open or closed, its opening and closing times and its list of start times.
-- **Shared service** lets one service share a day with another job, with how many of it a day can hold. Monthly Maintenance and Motorcycle Detail, two each, at launch.
-- **Date exception** is one date closed all day or open with different hours and, optionally, its own start times, with a reason and change history. It replaces the unused day closure record.
+- **Scheduling settings** is a single record, with change history: the lead time in hours or days and the scheduling window in days or months (decision 0158), setup and breakdown minutes for one person, the time-on-site rounding, the minimum buffer before a second job and the rounding of its start, the Time Off buffer, how often Time Off is copied and when its copy counts as old, and the time-to-leave buffer added to the drive time for the Drive to job block (decision 0098), and the default staff member assigned to every new booking (decision 0107).
+- **Open weekday** is one weekday's record, with change history: open or closed, its Open and Close times and its Latest start; the first job starts every half hour from Open to the Latest start (decision 0158). A day holds at most two jobs, of any services, fixed in the code; the Shared service record is gone.
+- **Date exception** is one date closed all day or open with different hours and its own Latest start, with a reason and change history. It replaces the unused day closure record.
 - **Time Off event** is the local copy of one event that blocks time: an event on the Dixie Detail Time Off calendar, or one added to the Jobs calendar by hand, and which of the two. It is all day over a range of dates, or timed; a repeating event has one copy per visit. The calendar sync replaces the copies at each check (decision 0098).
 
 ## Public API

@@ -11,24 +11,56 @@
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   <fieldset{% if not can_edit %} disabled{% endif %}>
-    <legend>Open days and start times</legend>
-    <p class="help">A start time is when the crew arrives and setup starts. These are the times offered online; a second job on a day is placed after the first by the job buffer.</p>
+    <legend>Business hours</legend>
+    <p class="help">A start time is when the crew arrives and setup starts.</p>
+    <p class="help" id="latest-start-help">The latest time a new booking can start. Every half hour from the Open time to this time can be booked: Open 8:00 and Latest start 10:00 allow 8:00, 8:30, 9:00, 9:30 and 10:00.</p>
     {% for number, name, day_form in days %}
-      <div class="card stack">
-        <strong>{{ name }}</strong>
-        {% include "control/_field.html" with field=day_form.is_open %}
+      {% with open=day_form.is_open.value %}
+      <div class="card stack day-hours{% if not open %} is-closed{% endif %}" data-day-hours>
+        <div class="day-line">
+          <strong>{{ name }}</strong>
+          <label class="day-switch" for="{{ day_form.is_open.id_for_label }}">
+            <span data-day-state>{% if open %}Open{% else %}Closed{% endif %}</span>
+            <input type="checkbox" name="{{ day_form.is_open.html_name }}" id="{{ day_form.is_open.id_for_label }}"{% if open %} checked{% endif %} data-day-toggle>
+          </label>
+        </div>
         <div class="two">
           {% include "control/_field.html" with field=day_form.opens_at %}
           {% include "control/_field.html" with field=day_form.closes_at %}
         </div>
-        {% include "control/_field.html" with field=day_form.start_times %}
+        <div class="field latest-start{% if day_form.latest_start.errors %} has-error{% endif %}">
+          <label for="{{ day_form.latest_start.id_for_label }}">Latest start</label>
+          {{ day_form.latest_start }}
+          {% for error in day_form.latest_start.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
       </div>
+      {% endwith %}
     {% endfor %}
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
-    <legend>When bookings can be made</legend>
-    {% include "control/_field.html" with field=form.minimum_notice_days %}
-    {% include "control/_field.html" with field=form.furthest_bookable_days %}
+    <legend>Booking policies</legend>
+    <div class="field amount-unit{% if form.lead_time.errors or form.lead_time_unit.errors %} has-error{% endif %}">
+      <label for="{{ form.lead_time.id_for_label }}">Lead time</label>
+      <div class="amount-unit-row">
+        {{ form.lead_time }}
+        <select name="{{ form.lead_time_unit.html_name }}" id="{{ form.lead_time_unit.id_for_label }}" aria-label="Lead time in">
+          {% for value, text in form.fields.lead_time_unit.choices %}<option value="{{ value }}"{% if value == form.lead_time_unit.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+      <p class="help" id="{{ form.lead_time.id_for_label }}_helptext">{{ form.lead_time.help_text }}</p>
+      {% for error in form.lead_time.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="field amount-unit{% if form.scheduling_window.errors or form.scheduling_window_unit.errors %} has-error{% endif %}">
+      <label for="{{ form.scheduling_window.id_for_label }}">Scheduling window</label>
+      <div class="amount-unit-row">
+        {{ form.scheduling_window }}
+        <select name="{{ form.scheduling_window_unit.html_name }}" id="{{ form.scheduling_window_unit.id_for_label }}" aria-label="Scheduling window in">
+          {% for value, text in form.fields.scheduling_window_unit.choices %}<option value="{{ value }}"{% if value == form.scheduling_window_unit.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        </select>
+      </div>
+      <p class="help" id="{{ form.scheduling_window.id_for_label }}_helptext">{{ form.scheduling_window.help_text }}</p>
+      {% for error in form.scheduling_window.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    </div>
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Time on site</legend>
@@ -36,18 +68,6 @@
     {% include "control/_field.html" with field=form.setup_minutes_one_person %}
     {% include "control/_field.html" with field=form.breakdown_minutes_one_person %}
     {% include "control/_field.html" with field=form.time_on_site_rounding_minutes %}
-  </fieldset>
-  <fieldset{% if not can_edit %} disabled{% endif %}>
-    <legend>Jobs per day</legend>
-    {% include "control/_field.html" with field=form.jobs_per_day %}
-    <p class="help">A day with a job takes another only when both services can share a day, each within its own maximum.</p>
-    {% for service, share_form in sharing %}
-      <div class="two">
-        <div class="field"><span class="label">{{ service }}</span>{{ share_form.shares }} <label for="{{ share_form.shares.id_for_label }}">Can share a day</label></div>
-        {% include "control/_field.html" with field=share_form.max_per_day %}
-      </div>
-      {% for error in share_form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
-    {% endfor %}
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Job buffer window</legend>
@@ -94,7 +114,7 @@
   <ul class="list">
     {% for exception in exceptions %}
       <li class="card">
-        <strong>{{ exception.date|long_date }}</strong>: {{ exception.get_kind_display }}{% if exception.kind == "hours" %}, {{ exception.opens_at|clock }} to {{ exception.closes_at|clock }}{% if exception.start_times %}, start times {% for t in exception.start_times %}{{ t|clock }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}{% endif %}
+        <strong>{{ exception.date|long_date }}</strong>: {{ exception.get_kind_display }}{% if exception.kind == "hours" %}, {{ exception.opens_at|clock }} to {{ exception.closes_at|clock }}, latest start {{ exception.latest_start|clock }}{% endif %}
         {% if exception.reason %}<span class="sub">{{ exception.reason }}</span>{% endif %}
         {% if can_edit %}
         <form method="post" action="{% url 'date-exception-delete' exception.pk %}">{% csrf_token %}<button type="submit">Remove</button></form>

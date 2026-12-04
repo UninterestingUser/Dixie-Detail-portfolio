@@ -9,6 +9,7 @@ import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import { api, business, content, pages, readData } from "../lib/data.js";
 import { browserApiBase, setting } from "../lib/settings.js";
+import { halfHours } from "../scripts/booking/time.js";
 
 const page = pages.pages.book;
 const [pricebook, options, table, cardsAnswer] = await Promise.all([api("services"), api("booking-options"), api("price-table"), api("vehicles/photo-cards")]);
@@ -30,9 +31,11 @@ const builtIn = {
   options,
   priceTable: table,
   photoCards: cardsAnswer.photo_cards,
-  startTimes: rules.start_times_online,
-  minimumNoticeDays: rules.minimum_notice_days,
-  furthestDays: rules.furthest_bookable_days,
+  // The business hours and booking policies' launch values (decision 0158):
+  // the first job's start times every half hour from open to latest start.
+  startTimes: Object.fromEntries(Object.entries(rules.business_hours).map(([day, hours]) => [day, halfHours(hours.open, hours.latest_start)])),
+  leadTime: rules.lead_time,
+  schedulingWindow: rules.scheduling_window,
   text: {
     services: Object.fromEntries(content.services.map((service) => [service.name, { card: service.card, heading: service.heading, onlyFor: service.only_for || [] }])),
     levels: Object.fromEntries(content.condition_levels.map((level) => [level.level, { name: level.name, card: level.card, estimate: level.estimate || level.name, quoteNote: level.quote_note || "", requestIntro: level.request_intro || "" }])),

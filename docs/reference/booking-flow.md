@@ -103,7 +103,7 @@ The site is static on Cloudflare, so its pages and built-in prices load even whe
 - **The vehicle** is picked from the photo cards, with the year, make and model typed if known, and the size when the class has more than one. A vehicle the server already settled stays settled.
 - **The service, add-ons and condition** work as above. The estimate card shows the server's own total for the job from the price table baked into the page when it was built (`GET price-table`), marked as before sales tax and from that pricebook version. The browser looks the total up and never works it out.
 - **The address** uses Google's suggestions while they work; otherwise it is typed, and the owner checks it.
-- **The date and time** are a preferred day, a preferred arrival from that weekday's start times or "any time", and an optional note. Nothing is booked.
+- **The date and time** are a preferred day, a preferred arrival from that weekday's start times (every half hour from Open to the Latest start) or "any time", and an optional note. Nothing is booked.
 - **Details and the consent** are as in steps 6 and 7, with Turnstile when the customer presses Send.
 
 Cloudflare's offline piece takes the form. It checks the Turnstile token, tries the server at once, signed, and otherwise holds the request until the server answers, replaying it every 5 minutes ([public-api.md](public-api.md#offline-requests-post-time-requests), [decision 0100](../decisions/0100-public-api-quotes-and-bookings.md)). The server prices it on arrival, keeps it as a request rather than an appointment, and flags it for the owner if the price differs from what the customer saw. The customer is told Dixie Detail will confirm the day and price by text or call.

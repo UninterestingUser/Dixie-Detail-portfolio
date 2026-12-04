@@ -40,10 +40,10 @@ def parse_date(text, default=None):
 
 
 def first_bookable_date():
-    """The first date past the minimum notice that is open, for a new
-    booking's date: a date that needs no reason, as far as the day goes."""
+    """The first date past the lead time that is open, for a new booking's
+    date: a date that needs no reason, as far as the day goes."""
     settings = SchedulingSettings.get()
-    day = timezone.localdate() + datetime.timedelta(days=settings.minimum_notice_days)
+    day = settings.first_bookable_date(timezone.now())
     open_weekdays = set(OpenWeekday.objects.filter(is_open=True).values_list("weekday", flat=True))
     closed_dates = set(DateException.objects.filter(kind=DateException.Kind.CLOSED, date__gte=day).values_list("date", flat=True))
     for _ in range(366):

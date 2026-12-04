@@ -2,7 +2,8 @@
 // node, with a stand-in page: phone fields format as you type, to
 // (###) ###-####, the cursor staying after the same digit, and picking a
 // service preselects its default crew (on the booking screen) or leaves the
-// crew out so the server picks it (on Check availability). Needs node; no
+// crew out so the server picks it (on Check availability), and a business
+// hours day switches between Open and Closed (Scheduling settings). Needs node; no
 // browser, no network.
 // Run by tools/run-tests.sh, or on its own:  node tools/test-app-js.mjs
 import assert from "node:assert/strict";
@@ -137,4 +138,30 @@ test("picking a service preselects its default crew", () => {
   };
   fire("change", { target: service });
   assert.equal(crew.value, "2");
+});
+
+test("a business hours day switches between Open and Closed, graying out its times", () => {
+  const { fire } = load();
+  const classes = new Set();
+  const state = { textContent: "Open" };
+  const selects = [{ disabled: false }, { disabled: false }, { disabled: false }];
+  const box = {
+    classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) },
+    querySelector: (selector) => (selector === "[data-day-state]" ? state : null),
+    querySelectorAll: (selector) => (selector === "select" ? selects : []),
+  };
+  const toggle = {
+    checked: false, form: null,
+    matches: (selector) => selector === "[data-day-toggle]",
+    closest: (selector) => (selector === "[data-day-hours]" ? box : null),
+  };
+  fire("change", { target: toggle });
+  assert.equal(state.textContent, "Closed");
+  assert.ok(classes.has("is-closed"));
+  assert.ok(selects.every((select) => select.disabled));
+  toggle.checked = true;
+  fire("change", { target: toggle });
+  assert.equal(state.textContent, "Open");
+  assert.ok(!classes.has("is-closed"));
+  assert.ok(selects.every((select) => !select.disabled));
 });

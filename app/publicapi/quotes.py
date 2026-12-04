@@ -353,9 +353,9 @@ def open_times_json(web, first=None, days=14):
     if web.place is None:
         raise ApiError(422, "address_needed", "Enter the service address first.")
     row = SchedulingSettings.get()
-    today = timezone.localdate()
-    earliest = today + datetime.timedelta(days=row.minimum_notice_days)
-    latest = today + datetime.timedelta(days=row.furthest_bookable_days)
+    now = timezone.now()
+    earliest = row.first_bookable_date(now)
+    latest = row.last_bookable_date(timezone.localdate(now))
     first = max(first or earliest, earliest)
     last = min(first + datetime.timedelta(days=min(days, MAX_DAYS) - 1), latest)
     result = {"quote": web.number, "expired": web.expired, "from": first.isoformat(), "to": last.isoformat(), "days": []}
