@@ -1,0 +1,44 @@
+{# The year, make and model dropdowns, the same everywhere (control/vehicle_picker.py): each filtered by the one before. #}
+{# picker: a Picker. refresh: the lists reload themselves after a change (not inside a form that already does). #}
+{# prefix: the start of the fields' ids, for a page with two pickers. form: a form whose year, make and model errors to show. #}
+{% with p=prefix|default:"id_" %}
+{% url 'vehicle-picker' as reload %}
+<div class="vehicle-picker"{% if refresh and not picker.typed %} hx-get="{{ reload }}?prefix={{ p|urlencode }}{% if picker.can_type %}&amp;can_type=1{% endif %}" hx-trigger="change" hx-include="this" hx-target="this" hx-swap="outerHTML"{% endif %}>
+  {% if picker.typed %}
+    <div class="three">
+      <div class="field"><label for="{{ p }}year">Year</label><input id="{{ p }}year" name="year" value="{{ picker.year|default_if_none:'' }}" inputmode="numeric" autocomplete="off">{% for error in form.year.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
+      <div class="field"><label for="{{ p }}make">Make</label><input id="{{ p }}make" name="make" value="{{ picker.make }}" maxlength="60" autocomplete="off">{% for error in form.make.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
+      <div class="field"><label for="{{ p }}model">Model</label><input id="{{ p }}model" name="model" value="{{ picker.model }}" maxlength="100" autocomplete="off">{% for error in form.model.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
+    </div>
+    <p><button type="button" class="link" hx-get="{{ reload }}?prefix={{ p|urlencode }}&amp;can_type=1" hx-include="closest .vehicle-picker" hx-target="closest .vehicle-picker" hx-swap="outerHTML">Pick from the lists instead</button></p>
+  {% else %}
+    <div class="three">
+      <div class="field">
+        <label for="{{ p }}year">Year</label>
+        <select name="year" id="{{ p }}year">
+          <option value="">Year</option>
+          {% for year in picker.years %}<option value="{{ year }}"{% if year == picker.year %} selected{% endif %}>{{ year }}</option>{% endfor %}
+        </select>
+        {% for error in form.year.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ p }}make">Make</label>
+        <select name="make" id="{{ p }}make"{% if not picker.makes %} disabled{% endif %}>
+          <option value="">Make</option>
+          {% for make in picker.makes %}<option{% if make == picker.make %} selected{% endif %}>{{ make }}</option>{% endfor %}
+        </select>
+        {% for error in form.make.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+      <div class="field">
+        <label for="{{ p }}model">Model</label>
+        <select name="model" id="{{ p }}model"{% if not picker.models %} disabled{% endif %}>
+          <option value="">Model</option>
+          {% for model in picker.models %}<option{% if model == picker.model %} selected{% endif %}>{{ model }}</option>{% endfor %}
+        </select>
+        {% for error in form.model.errors %}<p class="error">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    {% if picker.can_type %}<p><button type="button" class="link" hx-get="{{ reload }}?prefix={{ p|urlencode }}&amp;can_type=1&amp;typed=1" hx-include="closest .vehicle-picker" hx-target="closest .vehicle-picker" hx-swap="outerHTML">Not listed? Type the year, make and model</button></p>{% endif %}
+  {% endif %}
+</div>
+{% endwith %}

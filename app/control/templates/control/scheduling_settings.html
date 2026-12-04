@@ -3,7 +3,8 @@
 {% load control %}
 {% block content %}
 {% url 'settings' as back %}{% include "control/_head.html" with title="Scheduling settings" back=back back_label="Admin" %}
-<p class="help">A change applies to bookings made after it; booked jobs keep their times. If a change leaves booked jobs outside the new rules, you'll be asked to keep or reschedule each. All times are Eastern.</p>
+<p class="help">Changes apply to future bookings. Existing jobs remain unchanged. If any changes affect existing jobs, you will be prompted to keep or reschedule each.</p>
+<p class="help">All times are Eastern.</p>
 {% if waiting %}<p class="notice"><a href="{% url 'scheduling-waiting' %}">{{ waiting }} booked job{{ waiting|pluralize }}</a> outside the rules still wait{{ waiting|pluralize:"s," }} for keep or reschedule.</p>{% endif %}
 
 <form method="post" class="stack" novalidate>
@@ -11,7 +12,7 @@
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Open days and start times</legend>
-    <p class="help">A start time is when the crew arrives and setup starts. These are the times offered online; a second job on a day is placed after the first by the gap.</p>
+    <p class="help">A start time is when the crew arrives and setup starts. These are the times offered online; a second job on a day is placed after the first by the job buffer.</p>
     {% for number, name, day_form in days %}
       <div class="card stack">
         <strong>{{ name }}</strong>
@@ -31,7 +32,7 @@
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Time on site</legend>
-    <p class="help">Setup, plus the service's time, plus breakdown. Setup and breakdown are shared by the people on the job.</p>
+    <p class="help">Setup, plus the service's time, plus breakdown.</p>
     {% include "control/_field.html" with field=form.setup_minutes_one_person %}
     {% include "control/_field.html" with field=form.breakdown_minutes_one_person %}
     {% include "control/_field.html" with field=form.time_on_site_rounding_minutes %}
@@ -49,8 +50,7 @@
     {% endfor %}
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
-    <legend>Gap between jobs</legend>
-    <p class="help">A later job starts after the earlier one ends plus the drive between them, never less than the least gap, rounded up.</p>
+    <legend>Job buffer window</legend>
     {% include "control/_field.html" with field=form.minimum_gap_minutes %}
     {% include "control/_field.html" with field=form.round_start_up_to_minutes %}
   </fieldset>

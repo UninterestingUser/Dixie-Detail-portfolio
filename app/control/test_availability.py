@@ -67,10 +67,11 @@ class SearchTests(AvailabilityTestCase):
         page = self.client.get(reverse("check-availability"), {"year": 2019, "make": "Toyota", "model": "RAV4"})
         self.assertContains(page, "Full Detail")
         self.assertNotContains(page, 'name="condition_level"')
-        # Full Detail takes a condition level; no days until it's picked.
+        # Full Detail takes a condition level, preselected to 1, so the days show at once.
         page = self.search(condition_level=None)
-        self.assertContains(page, 'name="condition_level"')
-        self.assertNotContains(page, "day-row")
+        self.assertContains(page, '<option value="1" selected>1: regular price</option>', html=True)
+        self.assertNotContains(page, "Pick the condition")
+        self.assertContains(page, "day-row")
 
     def test_the_size_question_only_when_the_catalog_cant_settle_it(self):
         page = self.client.get(reverse("check-availability"), {"year": 2019, "make": "Toyota", "model": "RAV4"})
@@ -148,7 +149,8 @@ class BookingTests(AvailabilityTestCase):
         day = open_day(7)
         url = self.first_time_url(self.search(add_ons=self.carpet.pk, crew_size=2), day)
         step = self.client.get(url)
-        self.assertContains(step, "Who is it for?")
+        self.assertContains(step, "Select customer")
+        self.assertContains(step, "Select an existing customer or add a new one.")
         self.assertContains(step, f"{formats.long_date(day)}, 8:00 AM")
         results = self.client.get(url + "&q=Pat", headers={"HX-Request": "true"})
         link = unescape(re.search(r'href="([^"]*/appointments/new/[^"]*)"', results.content.decode()).group(1))

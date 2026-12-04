@@ -30,8 +30,25 @@ function showBookingFields(form) {
   form.querySelectorAll('[data-shows-with="condition"]').forEach((part) => { part.hidden = !takesLevel; });
   form.querySelectorAll('[data-shows-with="hand-price"]').forEach((part) => { part.hidden = !byHand; });
 }
+// On Check availability, picking another service leaves the crew out of the
+// request (a disabled field isn't sent), so the screen comes back with the
+// new service's default crew picked. This runs before htmx sends the form.
+document.addEventListener("change", (event) => {
+  const target = event.target;
+  if (!target.matches || !target.matches('select[name="service"]') || !target.form) return;
+  const crew = target.form.querySelector("select[data-follows-service]");
+  if (crew) crew.disabled = true;
+}, true);
+
+// Picking a service preselects its default crew; the crew can still be changed.
+function preselectCrew(service) {
+  const crew = service.form && service.form.querySelector('select[name="crew_size"]');
+  const picked = service.options[service.selectedIndex];
+  if (crew && picked && picked.dataset.defaultCrew) crew.value = picked.dataset.defaultCrew;
+}
 document.addEventListener("change", (event) => {
   const form = event.target.closest("[data-booking-form]");
+  if (form && event.target.matches('select[name="service"]')) preselectCrew(event.target);
   if (form) showBookingFields(form);
 });
 document.addEventListener("DOMContentLoaded", () => {
@@ -293,3 +310,40 @@ function refreshAlerts() {
 window.addEventListener("focus", refreshAlerts);
 document.addEventListener("visibilitychange", refreshAlerts);
 setInterval(refreshAlerts, 60 * 1000);
+
+// Phone fields format as you type, to (###) ###-####, as on the website's
+// booking form (site/src/scripts/booking/dom.js). The server keeps the 10
+// digits. The cursor stays after the same digit.
+function formatPhone(text) {
+  let digits = text.replace(/\D/g, "");
+  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
+  digits = digits.slice(0, 10);
+  if (!digits) return "";
+  if (digits.length < 4) return `(${digits}`;
+  if (digits.length < 7) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+document.addEventListener("input", (event) => {
+  const field = event.target;
+  if (!field.matches || !field.matches("input[data-phone]")) return;
+  let text = field.value;
+  let before = text.slice(0, field.selectionStart ?? text.length).replace(/\D/g, "").length;
+  // Backspace over a bracket, space or dash removes the digit before it.
+  if (event.inputType === "deleteContentBackward" && text.replace(/\D/g, "") === field.dataset.digits && before > 0) {
+    const digits = text.replace(/\D/g, "");
+    text = digits.slice(0, before - 1) + digits.slice(before);
+    before -= 1;
+  }
+  const formatted = formatPhone(text);
+  field.dataset.digits = formatted.replace(/\D/g, "");
+  if (formatted === field.value) return;
+  field.value = formatted;
+  let caret = 0;
+  for (let seen = 0; caret < formatted.length && seen < before; caret++) {
+    if (/\d/.test(formatted[caret])) seen++;
+  }
+  if (document.activeElement === field) field.setSelectionRange(caret, caret);
+});
+document.addEventListener("focusin", (event) => {
+  if (event.target.matches && event.target.matches("input[data-phone]")) event.target.dataset.digits = event.target.value.replace(/\D/g, "");
+});

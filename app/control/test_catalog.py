@@ -73,7 +73,7 @@ class PermissionTests(CatalogTestCase):
         return [
             reverse("catalog"), f"{reverse('catalog')}?model_id={self.rav4.pk}&year=2019", reverse("rules"), reverse("rule-new"),
             reverse("rule-edit", args=[self.small.pk]), reverse("vehicle-classes"), reverse("vehicle-class", args=[self.crossover.pk]),
-            reverse("review-queue"), f"{reverse('catalog-makes')}?year=2019",
+            reverse("review-queue"), f"{reverse('vehicle-picker')}?year=2019",
         ]
 
     def test_signed_out_every_screen_sends_you_to_sign_in(self):
@@ -138,11 +138,17 @@ class LookupScreenTests(CatalogTestCase):
         self.assertContains(page, "3,400 to 3,700 lb")
 
     def test_the_lists_narrow_by_year_and_make(self):
-        self.assertContains(self.client.get(reverse("catalog-makes"), {"year": 2019}), '<option value="Toyota">')
-        self.assertNotContains(self.client.get(reverse("catalog-makes"), {"year": 2018}), "Toyota")
-        models = self.client.get(reverse("catalog-models"), {"year": 2019, "make": "Test"})
-        self.assertContains(models, '<option value="Odd">')
+        self.assertContains(self.client.get(reverse("vehicle-picker"), {"year": 2019}), "<option>Toyota</option>", html=True)
+        self.assertNotContains(self.client.get(reverse("vehicle-picker"), {"year": 2018}), "Toyota")
+        models = self.client.get(reverse("vehicle-picker"), {"year": 2019, "make": "Test"})
+        self.assertContains(models, "<option>Odd</option>", html=True)
         self.assertNotContains(models, "RAV4")
+
+    def test_the_search_uses_the_shared_dropdowns(self):
+        page = self.client.get(reverse("catalog"), {"year": 2019, "make": "Toyota", "model": "RAV4"})
+        self.assertContains(page, '<select name="year" id="id_year">')
+        self.assertContains(page, "<option selected>RAV4</option>", html=True)
+        self.assertNotContains(page, "<datalist")
 
     def test_a_vehicle_not_in_the_catalog_gets_the_photo_cards(self):
         self.assertContains(self.client.get(reverse("catalog"), {"year": 2019, "make": "Toyota", "model": "Nothing"}), "photo cards")

@@ -32,13 +32,16 @@ from vehicles.models import VehicleClass
 from core import formats
 
 from .forms import condition_choices
+from .vehicle_picker import Picker
 from .search import find_customers
 
 # What a booking is filled in from: the job, its day and time, and the
 # vehicle as checked, to pick the customer's own vehicle record.
 BOOK_KEYS = ("date", "time", "override", "service", "vehicle_class", "size_variant", "condition_level", "add_ons",
              "crew_size", "year", "make", "model")
-CREW_CHOICES = [("", "The service's default"), ("1", "1 person"), ("2", "2 people")]
+# "1 person", "2 people": the crew sizes a job can have, the service's
+# default preselected.
+CREW_CHOICES = [(str(size), "1 person" if size == 1 else f"{size} people") for size, _ in Service._meta.get_field("default_crew_size").choices]
 
 
 def booking_query(params):
@@ -134,12 +137,11 @@ class Search:
     def __init__(self, params):
         self.params = params
         self.errors = []
-        self.year, self.make, self.model = number(params, "year"), params.get("make", ""), params.get("model", "")
         self.by_class = params.get("by_class") == "1"
-        self.years = catalog.years()["years"]
-        self.makes = catalog.makes(self.year)["makes"] if self.year else []
-        if self.make not in self.makes:
-            self.make = ""
+        # The year, make and model dropdowns (vehicle_picker.py).
+        self.picker = Picker(params.get("year"), params.get("make", ""), params.get("model", ""))
+        self.year, self.make, self.model = self.picker.year, self.picker.make, self.picker.model
+        self.years, self.makes = self.picker.years, self.picker.makes
         self.models = catalog.models(self.year, self.make)["models"] if self.make else []
         model = next((row for row in self.models if row["name"] == self.model), None)
         if model is None:
@@ -166,7 +168,8 @@ class Search:
         self.shares = False
         if self.service is not None:
             self.pick_service_details()
-        self.crew = number(params, "crew_size") if params.get("crew_size") in ("1", "2") else None
+        # The crew picked, or None for the service's default.
+        self.crew = number(params, "crew_size") if any(params.get("crew_size") == size for size, _ in CREW_CHOICES) else None
         self.point = None
         self.job = None
         self.days = None
@@ -200,15 +203,23 @@ class Search:
         if takes_level:
             choices, by_quote = condition_choices(self.version)
             self.levels = [(str(level), text, str(level) in by_quote) for level, text in choices]
+            # The lowest level, the regular price, until another is picked.
             chosen = self.params.get("condition_level", "")
             if any(level == chosen for level, _, _ in self.levels):
                 self.level = int(chosen)
+            elif self.levels:
+                self.level = int(self.levels[0][0])
         fits = self.version.add_on_ids_for(self.service) if self.version else set()
         self.add_ons = list(Service.objects.filter(pk__in=fits, on_price_list=True).order_by("name"))
         wanted = set(self.params.getlist("add_ons"))
         self.chosen_add_ons = [add_on for add_on in self.add_ons if str(add_on.pk) in wanted]
         self.takes_level = takes_level
         self.shares = can_share_a_day(self.service)
+
+    @property
+    def crew_shown(self):
+        """The crew size the Crew list shows: the one picked, or the service's default."""
+        return str(self.crew or self.service.default_crew_size) if self.service else ""
 
     @property
     def ready(self):

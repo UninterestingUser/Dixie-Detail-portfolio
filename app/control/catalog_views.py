@@ -16,10 +16,9 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils.html import format_html_join
 from django.views.decorators.http import require_POST, require_safe
 
 from pricebook.models import PricebookVersion
@@ -62,6 +61,7 @@ from .forms import (
     VehicleOverrideForm,
     size_choices,
 )
+from .vehicle_picker import Picker
 
 Method = ModelYearClassification.Method
 ReviewKind = ModelYearClassification.ReviewKind
@@ -140,11 +140,6 @@ def parse_int(text):
         return None
 
 
-def catalog_years():
-    found = ModelYearClassification.objects.order_by("-year").values_list("year", flat=True).distinct()
-    return list(found)
-
-
 @require_safe
 def catalog(request):
     """Pick year, make and model, and see the class, size, price basis, the
@@ -152,7 +147,7 @@ def catalog(request):
     model's overrides and its history."""
     year = parse_int(request.GET.get("year"))
     make, model_name = request.GET.get("make", "").strip(), request.GET.get("model", "").strip()
-    context = {**nav_context(request, "search"), "year": year, "make": make, "model_name": model_name, "years": catalog_years()}
+    context = {**nav_context(request, "search"), "year": year, "make": make, "model_name": model_name}
     vehicle_model = None
     if request.GET.get("model_id"):
         vehicle_model = VehicleModel.objects.filter(pk=parse_int(request.GET["model_id"])).first()
@@ -166,43 +161,11 @@ def catalog(request):
             vehicle_model = find_model(year, make, model_name)
             if vehicle_model is None:
                 context["not_found"] = f"No {year} {make} {model_name} in the catalog. The customer chooses from the photo cards."
-    if year:
-        context["makes"] = makes_for(year)
-        if make:
-            context["models"] = models_for(year, make)
     if vehicle_model is not None:
         context.update(model_context(request, vehicle_model, year))
+    # The year, make and model dropdowns, as everywhere (vehicle_picker.py).
+    context["picker"] = Picker(context["year"], context["make"], context["model_name"])
     return render(request, "control/catalog.html", context)
-
-
-def makes_for(year):
-    return sorted(
-        set(VehicleModelYear.objects.filter(year=year).values_list("vehicle_model__make", flat=True).distinct())
-        | set(ModelYearClassification.objects.filter(year=year).values_list("vehicle_model__make", flat=True).distinct())
-    )
-
-
-def models_for(year, make):
-    found = ModelYearClassification.objects.filter(year=year, vehicle_model__make__iexact=make)
-    return sorted(set(found.values_list("vehicle_model__model", flat=True)))
-
-
-def options(values):
-    return HttpResponse(format_html_join("", '<option value="{}"></option>', ((value,) for value in values)))
-
-
-@require_safe
-def catalog_makes(request):
-    """The makes of a model year, for the make list (htmx)."""
-    year = parse_int(request.GET.get("year"))
-    return options(makes_for(year) if year else [])
-
-
-@require_safe
-def catalog_models(request):
-    """The models of a make in a model year, for the model list (htmx)."""
-    year, make = parse_int(request.GET.get("year")), request.GET.get("make", "").strip()
-    return options(models_for(year, make) if year and make else [])
 
 
 def model_years(vehicle_model):

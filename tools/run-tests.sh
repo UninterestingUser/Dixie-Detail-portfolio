@@ -16,7 +16,8 @@
 # restore (tools/test-backup-host.sh, which needs openssl), the VAPID key
 # maker with a fake clipboard (tools/test-vapid-keys.sh, openssl too), and the
 # production host's firewall, UPS, monitor account and requests-only switch
-# (tools/test-host-setup.sh), all with fakes.
+# (tools/test-host-setup.sh), all with fakes. Then the control app's script
+# (tools/test-app-js.mjs, which needs node).
 #
 # Usage, from anywhere in the repository:  tools/run-tests.sh [pytest arguments]
 #   tools/run-tests.sh --ops-only   runs only the ops-script tests, with no
@@ -67,6 +68,9 @@ if $ops_only; then
 	echo "run-tests: PASS (ops scripts only)"
 	exit 0
 fi
+
+echo "run-tests: testing the control app's script (app/control/static/control/app.js)"
+node --test "$repo/tools/test-app-js.mjs" >/dev/null 2>&1 || { node --test "$repo/tools/test-app-js.mjs"; exit 1; }
 
 # The test image must use the production image's base (Dependabot updates
 # both in one pull request, decision 0118).

@@ -12,12 +12,8 @@
 <section aria-labelledby="catalog-heading" class="price-part">
   <h2 id="catalog-heading">Vehicle catalog</h2>
   <form method="get" action="{% url 'catalog' %}" class="stack" role="search">
-    <div class="three">
-      <div class="field"><label for="catalog-year">Year</label><input id="catalog-year" name="year" inputmode="numeric" autocomplete="off"></div>
-      <div class="field"><label for="catalog-make">Make</label><input id="catalog-make" name="make" autocomplete="off"></div>
-      <div class="field"><label for="catalog-model">Model</label><input id="catalog-model" name="model" autocomplete="off"></div>
-    </div>
-    <p class="help">Opens the model's facts and class. Other spellings work too, such as GLE-Class.</p>
+    {% include "control/_vehicle_picker.html" with picker=catalog_picker refresh=True prefix="catalog-" %}
+    <p class="help">Opens the model's facts and class.</p>
     <button type="submit">Look up</button>
   </form>
   <ul class="list nav-list">

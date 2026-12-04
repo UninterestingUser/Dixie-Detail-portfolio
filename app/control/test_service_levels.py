@@ -30,9 +30,10 @@ class BookingFormTests(JobsTestCase):
 
     def test_level_1_is_preselected(self):
         page = self.new_page()
-        self.assertRegex(page, r'<option value="1"[^>]*selected[^>]*>1: adds nothing</option>')
-        self.assertIn('<option value="2">2: adds 10%</option>', page)
-        self.assertRegex(page, r'<option value="3" data-by-quote="1">3: priced by hand</option>')
+        self.assertRegex(page, r'<option value="1"[^>]*selected[^>]*>1: regular price</option>')
+        self.assertIn('<option value="2">2: 10% surcharge</option>', page)
+        self.assertRegex(page, r'<option value="3" data-by-quote="1">3: price manually</option>')
+        self.assertNotIn('<option value="">', page.split('name="condition_level"')[1].split("</select>")[0])
 
     def test_only_full_detail_and_interior_only_show_the_level(self):
         page = self.new_page()

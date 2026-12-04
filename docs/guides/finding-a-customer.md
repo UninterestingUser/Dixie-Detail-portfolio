@@ -43,7 +43,7 @@ From the top:
 
 ## Add or edit a customer
 
-- **New customer:** on the Customers screen, tap **Add a customer**, which stays at the bottom of the screen, above the bottom bar on a phone. Only the first name is required. Type the mobile number in any format; it is saved as 10 digits. A number that is not a full 10-digit US number is refused with a message.
+- **New customer:** on the Customers screen, tap **Add a customer**, which stays at the bottom of the screen, above the bottom bar on a phone. Only the first name is required. The mobile number formats itself as you type, to (423) 555-0142, and pasting one in any format works too; it is saved as 10 digits. A number that is not a full 10-digit US number is refused with a message.
 - **Edit:** on the customer page, tap **Edit customer**, change what you need, and tap **Save**, which stays at the bottom of the screen while you scroll. The back arrow beside the title leaves without saving.
 
 Every change records who made it and when.
@@ -51,7 +51,7 @@ Every change records who made it and when.
 ## Add or edit a vehicle
 
 1. On the customer page, tap **Add a vehicle**, or **Edit** on a vehicle.
-2. Fill in the year, make, model and color. Always add the color when a customer has two vehicles of the same make, model and year.
+2. Pick the year, then the make, then the model, each list narrowed by the one before. A vehicle the lists don't have, such as one older than the catalog, is typed instead: tap **Not listed? Type the year, make and model**. Add the color, and always add it when a customer has two vehicles of the same make, model and year.
 3. Pick the vehicle class and, if the class has sizes, the size variant. A size variant must belong to the class you picked; leave both blank if you are not sure.
 4. Tap **Save**.
 

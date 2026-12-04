@@ -167,4 +167,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0154](0154-compact-day-buttons.md) | 2026-12-03 | control-app | Compact day buttons on Check availability | accepted |
 | [0155](0155-the-price-tab.md) | 2026-12-03 | control-app | The Price tab and the quick price check | accepted |
 | [0156](0156-the-alerts-tab.md) | 2026-12-03 | control-app | The Alerts tab: one name, six groups, one row an item | accepted |
+| [0157](0157-shared-form-controls.md) | 2026-12-03 | control-app | Shared form controls: condition, crew, phone, vehicle and the customer step | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |
