@@ -25,6 +25,35 @@ export function addDays(date, days) {
   return next;
 }
 
+// The same date that many months ahead, or the month's last day when it is
+// shorter: Jan 31 plus 1 month is Feb 28 (scheduling.models.add_months).
+export function addMonths(date, months) {
+  const first = new Date(date.getFullYear(), date.getMonth() + months, 1, 12);
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0, 12).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(date.getDate(), last), 12);
+}
+
+// The first and last dates the booking policies allow from now
+// (decision 0158): the lead time in hours or days, the scheduling window in
+// days or months, as isoDate strings.
+export function bookableDates(now, lead, window) {
+  const leadCount = lead.amount;
+  const windowCount = window.amount;
+  const first = lead.unit === "hours" ? new Date(now.getTime() + leadCount * 3600 * 1000) : addDays(now, leadCount);
+  const last = window.unit === "months" ? addMonths(now, windowCount) : addDays(now, windowCount);
+  return { min: isoDate(first), max: isoDate(last) };
+}
+
+// Every half hour from open to latest, as "08:00" strings: the first job's
+// start times (scheduling.models.half_hours).
+export function halfHours(open, latest) {
+  const minutes = (text) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5)); // not money: an "08:30" clock time
+  const pad = (n) => String(n).padStart(2, "0");
+  const times = [];
+  for (let at = minutes(open); at <= minutes(latest); at += 30) times.push(`${pad(Math.floor(at / 60))}:${pad(at % 60)}`);
+  return times;
+}
+
 export function monthStart(date, months = 0) {
   return new Date(date.getFullYear(), date.getMonth() + months, 1, 12);
 }

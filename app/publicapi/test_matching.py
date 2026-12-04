@@ -212,9 +212,9 @@ class StaffRuleTests(MatchingTestCase):
 
 
 class SecondVehicleTests(MatchingTestCase):
-    """At launch a day takes one job, and only Motorcycle Detail and Monthly
-    Maintenance share a day, so a second motorcycle is the case the website
-    can offer (scheduling-and-calendars.md)."""
+    """A day holds two jobs of any services when both fit (decision 0158);
+    a second motorcycle the same day is the case tested here
+    (scheduling-and-calendars.md)."""
 
     MOTORCYCLE = {"year": 2020, "make": "Honda", "model": "Gold Wing", "type": "motorcycle"}
 

@@ -44,7 +44,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0019](0019-second-person-flag-at-8-hours.md) | 2026-10-07 | crew | Flag a second person at 8 one-person hours | accepted |
 | [0020](0020-arrival-times-and-notice.md) | 2026-10-07 | booking | Arrival at 8:00, 8:30 or 9:00 AM, closed Sundays, two days' notice | accepted |
 | [0021](0021-one-job-per-day.md) | 2026-10-07 | booking | One job per day, except two Monthly Maintenance jobs | superseded by [0056](0056-scheduling-rules-are-settings.md) |
-| [0022](0022-second-monthly-job-timing.md) | 2026-10-07 | booking | Timing of the second Monthly Maintenance job | superseded by [0056](0056-scheduling-rules-are-settings.md) and [0093](0093-quarter-hour-rounding-confirmed.md) |
+| [0022](0022-second-monthly-job-timing.md) | 2026-10-07 | booking | Timing of the second Monthly Maintenance job | superseded by [0056](0056-scheduling-rules-are-settings.md), [0093](0093-quarter-hour-rounding-confirmed.md) and [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) |
 | [0023](0023-time-to-leave-alert.md) | 2026-10-07 | alerts | Time-to-leave alert at drive time plus 10 minutes | accepted |
 | [0024](0024-google-maps-platform.md) | 2026-10-07 | maps | Google Maps Platform for address suggestions and drive times | accepted |
 | [0025](0025-sales-tax-by-service-address.md) | 2026-10-07 | tax | Sales tax added on top at the service address's rate | accepted |
@@ -70,7 +70,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0053](0053-check-and-trade-owner-only.md) | 2026-10-14 | payments | Check and trade are owner-only payment methods; helper pay follows the pay type | accepted |
 | [0054](0054-gift-cards-and-vouchers.md) | 2026-10-14 | payments | Gift cards are a balance owed until used; vouchers are promotions | accepted |
 | [0055](0055-percentage-promotions-round-to-the-cent.md) | 2026-10-14 | pricing | Percentage promotions round to the nearest cent | accepted |
-| [0056](0056-scheduling-rules-are-settings.md) | 2026-10-17 | scheduling | Scheduling rules are settings, checked by one availability check | accepted |
+| [0056](0056-scheduling-rules-are-settings.md) | 2026-10-17 | scheduling | Scheduling rules are settings, checked by one availability check | superseded in part by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) |
 | [0057](0057-calendar-sync-and-conflict-rules.md) | 2026-10-17 | calendar | Calendar sync and conflict rules: the app writes Jobs, reads Time Off, and neither calendar changes an appointment | accepted |
 | [0058](0058-service-times-exclude-setup-and-breakdown.md) | 2026-10-17 | pricing | Service times in the price matrix exclude setup and breakdown | accepted |
 | [0059](0059-quoted-price-is-price-of-record.md) | 2026-10-17 | pricing | The quoted price is the price of record | accepted |
@@ -85,7 +85,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0068](0068-control-app-https-static-and-sign-in.md) | 2026-10-18 | control-app | The control app learns HTTPS from Caddy, serves its own static files and needs sign-in on every page | accepted |
 | [0069](0069-booking-staffing-and-publishing-in-the-control-app.md) | 2026-10-18 | control-app | How the control app books, re-prices, staffs and publishes | accepted |
 | [0071](0071-vehicle-facts-per-model-year-and-source.md) | 2026-10-22 | vehicles | Vehicle facts are kept per model year and per source | accepted |
-| [0072](0072-motorcycles-class.md) | 2026-10-22 | pricing | Motorcycles become a vehicle class with one service, Motorcycle Detail at $100 | superseded |
+| [0072](0072-motorcycles-class.md) | 2026-10-22 | pricing | Motorcycles become a vehicle class with one service, Motorcycle Detail at $100 | superseded in part by [0083](0083-applying-the-size-based-classes.md) and [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) |
 | [0073](0073-classification-per-model-year.md) | 2026-10-22 | vehicles | Vehicle classification is applied per model year, with straddling and disputed facts sent to review | accepted |
 | [0074](0074-nameplates-aliases-and-majority.md) | 2026-10-22 | vehicles | Models are the nameplates customers know, and a rule goes by most of a model year's rows | accepted |
 | [0075](0075-unpublished-years-and-canadian-nameplates.md) | 2026-10-23 | vehicles | A model year the EPA has not published takes its model's nearest classified year, and Canadian trims split by nameplate | accepted |
@@ -168,4 +168,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0155](0155-the-price-tab.md) | 2026-12-03 | control-app | The Price tab and the quick price check | accepted |
 | [0156](0156-the-alerts-tab.md) | 2026-12-03 | control-app | The Alerts tab: one name, six groups, one row an item | accepted |
 | [0157](0157-shared-form-controls.md) | 2026-12-03 | control-app | Shared form controls: condition, crew, phone, vehicle and the customer step | accepted |
+| [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) | 2026-12-03 | scheduling | Business hours, booking policies and two jobs a day | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

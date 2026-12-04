@@ -6,7 +6,6 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from pricebook.models import Service
 from scheduling.models import DateException, SchedulingSettings
 
 
@@ -14,66 +13,74 @@ def time_input():
     return forms.TimeInput(format="%H:%M", attrs={"type": "time"})
 
 
-def parse_times(text):
-    """"8:00, 8:30, 13:00" as sorted times, without repeats."""
-    times = set()
-    for part in (text or "").replace(";", ",").split(","):
-        part = part.strip()
-        if not part:
-            continue
-        try:
-            times.add(datetime.time.fromisoformat(part.zfill(5) if len(part) == 4 else part))
-        except ValueError:
-            raise ValidationError(f"{part!r} is not a time. Write times as 08:00, 08:30, 13:00.") from None
-    return sorted(times)
+def half_hour_choices():
+    """Every half hour of the day, as ("08:30", "8:30 AM")."""
+    return [("", "Pick a time")] + [
+        (f"{minutes // 60:02d}:{minutes % 60:02d}", datetime.time(minutes // 60, minutes % 60).strftime("%-I:%M %p"))
+        for minutes in range(0, 24 * 60, 30)
+    ]
 
 
-def format_times(times):
-    return ", ".join(time.strftime("%H:%M") for time in times)
+class HalfHourField(forms.TypedChoiceField):
+    """A time picked from every half hour of the day. A stored time off the
+    half hour is offered too, so it shows as it is."""
 
-
-class StartTimesField(forms.CharField):
     def __init__(self, **kwargs):
-        super().__init__(required=False, help_text="Arrival times, Eastern, separated by commas, such as 08:00, 08:30, 09:00.", **kwargs)
+        super().__init__(choices=half_hour_choices(), coerce=datetime.time.fromisoformat, empty_value=None, required=False, **kwargs)
 
     def prepare_value(self, value):
-        return format_times(value) if isinstance(value, list) else value
+        return value.strftime("%H:%M") if isinstance(value, datetime.time) else value
 
-    def clean(self, value):
-        return parse_times(super().clean(value))
+    def keep(self, value):
+        """Offer a stored time that isn't on the half hour."""
+        if isinstance(value, datetime.time) and value.minute % 30:
+            text = value.strftime("%H:%M")
+            blank, *times = self.choices
+            self.choices = [blank, *sorted([*times, (text, value.strftime("%-I:%M %p"))])]
 
 
 def check_hours(form, cleaned, needed):
-    opens, closes = cleaned.get("opens_at"), cleaned.get("closes_at")
-    if needed and (opens is None or closes is None):
-        form.add_error("closes_at", "Give the opening and closing times.")
-    elif opens and closes and opens >= closes:
-        form.add_error("closes_at", "Closing comes after opening.")
-    for time in cleaned.get("start_times") or []:
-        if opens and closes and not opens <= time < closes:
-            form.add_error("start_times", f"{time:%H:%M} is outside the hours.")
+    """Open before Close, and the Latest start from Open to before Close."""
+    opens, closes, latest = cleaned.get("opens_at"), cleaned.get("closes_at"), cleaned.get("latest_start")
+    if not needed:
+        return
+    if opens is None or closes is None:
+        form.add_error("closes_at", "Pick the Open and Close times.")
+    elif opens >= closes:
+        form.add_error("closes_at", "Close comes after Open.")
+    if latest is None:
+        form.add_error("latest_start", "Pick the latest start.")
+    elif opens and closes and not opens <= latest < closes:
+        form.add_error("latest_start", "The latest start is from the Open time to before Close.")
 
 
 class SchedulingSettingsForm(forms.ModelForm):
     class Meta:
         model = SchedulingSettings
         fields = [
-            "minimum_notice_days", "furthest_bookable_days",
+            "lead_time", "lead_time_unit", "scheduling_window", "scheduling_window_unit",
             "setup_minutes_one_person", "breakdown_minutes_one_person", "time_on_site_rounding_minutes",
-            "jobs_per_day", "minimum_gap_minutes", "round_start_up_to_minutes",
+            "minimum_gap_minutes", "round_start_up_to_minutes",
             "time_off_buffer_minutes", "time_off_check_minutes", "stale_copy_warning_minutes",
             "leave_buffer_minutes", "drive_refresh_time", "drive_change_note_minutes", "default_staff",
             "unconfirmed_per_number", "unconfirmed_new_customers", "unconfirmed_banner_hours",
         ]
-        widgets = {"drive_refresh_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M")}
+        # Digits only: a number keypad, and nothing but digits accepted.
+        digits = {"inputmode": "numeric", "pattern": "[0-9]*"}
+        widgets = {
+            "drive_refresh_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "lead_time": forms.TextInput(attrs=digits),
+            "scheduling_window": forms.TextInput(attrs=digits),
+        }
         # Short labels in sentence case (docs/guides/control-app-ui.md); the help text says more.
         labels = {
-            "minimum_notice_days": "Minimum notice, days",
-            "furthest_bookable_days": "Bookable up to, days ahead",
+            "lead_time": "Lead time",
+            "lead_time_unit": "Lead time in",
+            "scheduling_window": "Scheduling window",
+            "scheduling_window_unit": "Scheduling window in",
             "setup_minutes_one_person": "Total setup time",
             "breakdown_minutes_one_person": "Total breakdown time",
             "time_on_site_rounding_minutes": "Round time on site to",
-            "jobs_per_day": "Jobs a day",
             "minimum_gap_minutes": "Minimum buffer between jobs",
             "round_start_up_to_minutes": "Round a later start up to",
             "time_off_buffer_minutes": "Buffer around Time Off, minutes",
@@ -87,6 +94,9 @@ class SchedulingSettingsForm(forms.ModelForm):
             "unconfirmed_new_customers": "Unconfirmed bookings from new customers",
             "unconfirmed_banner_hours": "Show unconfirmed jobs starting within, hours",
         }
+        help_texts = {
+            "scheduling_window": "How far ahead can an appointment be booked? A month is the same date that many months ahead.",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -94,62 +104,64 @@ class SchedulingSettingsForm(forms.ModelForm):
 
         self.fields["default_staff"].queryset = StaffMember.objects.filter(active=True).order_by("name")
         self.fields["default_staff"].empty_label = "Nobody: assign the only qualified person, or leave it to you"
+        for name in ("lead_time", "scheduling_window"):
+            self.fields[name].error_messages["invalid"] = "Enter digits only, such as 2."
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("jobs_per_day") == 0:
-            self.add_error("jobs_per_day", "A day takes at least one job.")
         if cleaned.get("time_on_site_rounding_minutes") == 0:
             self.add_error("time_on_site_rounding_minutes", "Pick a step.")
-        notice, furthest = cleaned.get("minimum_notice_days"), cleaned.get("furthest_bookable_days")
-        if notice is not None and furthest is not None and furthest < notice:
-            self.add_error("furthest_bookable_days", "The furthest date comes after the minimum notice.")
+        if cleaned.get("scheduling_window") == 0:
+            self.add_error("scheduling_window", "The window is at least 1.")
+        if self.errors:
+            return cleaned
+        # The window must reach past the lead time.
+        policies = SchedulingSettings(**{name: cleaned[name] for name in ("lead_time", "lead_time_unit", "scheduling_window", "scheduling_window_unit")})
+        now = timezone.now()
+        if policies.last_bookable_date(timezone.localdate(now)) < policies.first_bookable_date(now):
+            self.add_error("scheduling_window", "The scheduling window ends before the lead time allows a booking.")
         return cleaned
 
 
 class WeekdayForm(forms.Form):
+    """One day of the business hours: open or closed, Open, Close and the
+    Latest start, each picked from every half hour."""
+
     is_open = forms.BooleanField(required=False, label="Open")
-    opens_at = forms.TimeField(required=False, widget=time_input(), label="Opens")
-    closes_at = forms.TimeField(required=False, widget=time_input(), label="Closes")
-    start_times = StartTimesField(label="Start times")
+    opens_at = HalfHourField(label="Open")
+    closes_at = HalfHourField(label="Close")
+    latest_start = HalfHourField(label="Latest start")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        is_open = self["is_open"].value()
+        for name in ("opens_at", "closes_at", "latest_start"):
+            self.fields[name].keep(self.initial.get(name))
+            # A closed day's times are grayed out (app.js turns them on with the day).
+            if not is_open:
+                self.fields[name].widget.attrs["disabled"] = True
+        self.fields["latest_start"].widget.attrs["aria-describedby"] = "latest-start-help"
 
     def clean(self):
         cleaned = super().clean()
         check_hours(self, cleaned, cleaned.get("is_open"))
-        if cleaned.get("is_open") and not cleaned.get("start_times"):
-            self.add_error("start_times", "An open day needs at least one start time.")
         return cleaned
-
-
-class SharedServiceForm(forms.Form):
-    shares = forms.BooleanField(required=False, label="Can share a day")
-    max_per_day = forms.IntegerField(required=False, min_value=1, max_value=10, label="Up to, a day")
-
-    def clean(self):
-        cleaned = super().clean()
-        if cleaned.get("shares") and not cleaned.get("max_per_day"):
-            self.add_error("max_per_day", "Say how many a day.")
-        return cleaned
-
-
-def sharing_candidates():
-    """The services a day can be shared by: those on the price list that
-    are booked as jobs."""
-    return Service.objects.filter(on_price_list=True, kind__in=[Service.Kind.MAIN, Service.Kind.MAINTENANCE_PLAN]).order_by("kind", "name")
 
 
 class DateExceptionForm(forms.ModelForm):
-    start_times = StartTimesField(label="Start times")
+    opens_at = HalfHourField(label="Open")
+    closes_at = HalfHourField(label="Close")
+    latest_start = HalfHourField(label="Latest start")
 
     class Meta:
         model = DateException
-        fields = ["date", "kind", "opens_at", "closes_at", "start_times", "reason"]
-        widgets = {"date": forms.DateInput(attrs={"type": "date"}), "opens_at": time_input(), "closes_at": time_input()}
+        fields = ["date", "kind", "opens_at", "closes_at", "latest_start", "reason"]
+        widgets = {"date": forms.DateInput(attrs={"type": "date"})}
         help_texts = {"reason": "Shown on Check availability, such as Thanksgiving."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["start_times"].help_text = "For different hours. Leave blank to use the weekday's start times within the hours."
+        self.fields["latest_start"].help_text = "For different hours: the first job starts every half hour from Open to this time."
 
     def clean_date(self):
         date = self.cleaned_data["date"]
@@ -162,6 +174,5 @@ class DateExceptionForm(forms.ModelForm):
         if cleaned.get("kind") == DateException.Kind.HOURS:
             check_hours(self, cleaned, True)
         else:
-            cleaned["opens_at"] = cleaned["closes_at"] = None
-            cleaned["start_times"] = []
+            cleaned["opens_at"] = cleaned["closes_at"] = cleaned["latest_start"] = None
         return cleaned

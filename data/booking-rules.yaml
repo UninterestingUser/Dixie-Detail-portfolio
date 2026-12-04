@@ -1,7 +1,7 @@
 meta:
   title: Booking and scheduling rules
-  summary: The launch values of the scheduling settings (open days, hours, start times, notice, setup and breakdown, daily capacity, gaps, confirmation caps), calendar sync timing and alert timing.
-  updated: 2026-11-21
+  summary: The launch values of the scheduling settings (business hours, booking policies, setup and breakdown, two jobs a day and the buffer between them, confirmation caps), calendar sync timing and alert timing.
+  updated: 2026-12-03
   status: current
   explained_in: docs/reference/scheduling-and-calendars.md
   note: >-
@@ -13,46 +13,40 @@ meta:
 
 time_zone: America/New_York
 
-# Which days are open
-open_weekdays: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday]   # Sunday closed
-working_hours:            # per open weekday
-  Monday: {open: "08:00", close: "18:00"}
-  Tuesday: {open: "08:00", close: "18:00"}
-  Wednesday: {open: "08:00", close: "18:00"}
-  Thursday: {open: "08:00", close: "18:00"}
-  Friday: {open: "08:00", close: "18:00"}
-  Saturday: {open: "08:00", close: "18:00"}
+# Business hours (decision 0158): one line per open weekday; a weekday not
+# listed is closed (Sunday). The first job of a day can start every half hour
+# from open to latest_start: 08:00 to 09:00 gives 08:00, 08:30 and 09:00. The
+# start time is the arrival time, when setup starts.
+business_hours:
+  Monday: {open: "08:00", close: "18:00", latest_start: "09:00"}
+  Tuesday: {open: "08:00", close: "18:00", latest_start: "09:00"}
+  Wednesday: {open: "08:00", close: "18:00", latest_start: "09:00"}
+  Thursday: {open: "08:00", close: "18:00", latest_start: "09:00"}
+  Friday: {open: "08:00", close: "18:00", latest_start: "09:00"}
+  Saturday: {open: "08:00", close: "18:00", latest_start: "09:00"}
+start_times_every_minutes: 30   # fixed in the code (scheduling.models.START_EVERY_MINUTES)
 date_exceptions:
   kinds: [closed all day, different hours]
   sources: [control app, "events on the Dixie Detail Time Off calendar"]
 
-# Which start times are offered online
-start_times_online:       # per weekday; the start time is the arrival time, when setup starts
-  Monday: ["08:00", "08:30", "09:00"]
-  Tuesday: ["08:00", "08:30", "09:00"]
-  Wednesday: ["08:00", "08:30", "09:00"]
-  Thursday: ["08:00", "08:30", "09:00"]
-  Friday: ["08:00", "08:30", "09:00"]
-  Saturday: ["08:00", "08:30", "09:00"]
-minimum_notice_days: 2           # no same-day or next-day booking
-furthest_bookable_days: 90       # the furthest date bookable online
+# Booking policies (decision 0158)
+lead_time: {amount: 2, unit: days}             # days or hours; 2 days means no same-day or next-day booking. Days count whole calendar days; hours count from the moment of booking
+scheduling_window: {amount: 90, unit: days}    # days or months; a month is the same date that many months ahead
 
 # Time on site = setup + service time + breakdown (decision 0056)
 setup_minutes_one_person: 30         # divided by the number of people on the job
 breakdown_minutes_one_person: 30     # divided by the number of people on the job
 time_on_site_rounding_minutes: 15    # nearest
 
-# Daily capacity
-jobs_per_day: 1
-services_sharing_a_day:
-  - {service: Monthly Maintenance, max_per_day: 2}
-  - {service: Motorcycle Detail, max_per_day: 2}     # the same as Monthly Maintenance; one of each can also share a day (decision 0072)
+# Two jobs a day (decision 0158)
+jobs_per_day: at most 2, of any services, when both fit   # fixed in the code (scheduling.models.MOST_JOBS_A_DAY)
 gap_between_jobs:
-  rule: a later job starts no earlier than the earlier job's end (after breakdown) plus the drive time between the two addresses
-  minimum_minutes: 30
-  round_start_up_to_minutes: 15     # up to the next quarter hour
+  rule: a second job starts no earlier than the first job's scheduled end (after breakdown) plus the buffer, the longer of the drive time between the two addresses and the minimum, and ends by the Close time
+  minimum_minutes: 60                # the minimum buffer between jobs
+  round_start_up_to_minutes: 15      # up to the next quarter hour
   rounding_status: confirmed by the owner on 2026-11-04 (decision 0093)
-last_job_ends_by_closing: when the day holds more than one job; a single job may run past closing time
+latest_start_applies_to: the first job of the day only
+last_job_ends_by_closing: when the day holds two jobs; a single job may run past closing time
 crews_at_once: 1          # one crew working one job at a time; two crews at once would be a design change
 
 owner_only_services: [Monthly Maintenance, Quarterly Maintenance]

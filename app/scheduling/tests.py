@@ -1,6 +1,6 @@
 """The scheduling settings, the availability check's six conditions, the
-manager override and settings changes; Check availability is tested in
-control/test_availability.py."""
+manager override and settings changes (decisions 0056 and 0158); Check
+availability is tested in control/test_availability.py."""
 
 import datetime
 import time
@@ -22,7 +22,7 @@ from vehicles.models import Vehicle, VehicleClass
 
 from . import availability
 from .availability import Job, check, open_times
-from .models import AffectedJob, DateException, OpenWeekday, SchedulingSettings, SharedService, TimeOffEvent, launch_rules
+from .models import AffectedJob, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, add_months, launch_rules
 
 UTC = datetime.timezone.utc
 
@@ -31,8 +31,8 @@ def eastern(day, hour, minute=0, fold=0):
     return timezone.make_aware(datetime.datetime.combine(day, datetime.time(hour, minute)).replace(fold=fold))
 
 
-# A Tuesday, and "now" a week before it, so the day is inside the notice and
-# the furthest date.
+# A Tuesday, and "now" a week before it, so the day is after the lead time
+# and inside the scheduling window.
 TUESDAY = datetime.date(2026, 12, 8)
 NOW = eastern(datetime.date(2026, 12, 1), 12)
 
@@ -94,17 +94,16 @@ class SettingsSeedTests(SchedulingTestCase):
         rules = launch_rules()
         row = SchedulingSettings.get()
         self.assertEqual(
-            (row.minimum_notice_days, row.furthest_bookable_days, row.setup_minutes_one_person, row.breakdown_minutes_one_person,
-             row.jobs_per_day, row.minimum_gap_minutes, row.round_start_up_to_minutes, row.time_off_buffer_minutes),
-            (rules["minimum_notice_days"], rules["furthest_bookable_days"], 30, 30, 1, 30, 15, 0),
+            (row.lead_time, row.lead_time_unit, row.scheduling_window, row.scheduling_window_unit, row.setup_minutes_one_person,
+             row.breakdown_minutes_one_person, row.minimum_gap_minutes, row.round_start_up_to_minutes, row.time_off_buffer_minutes),
+            (rules["lead_time"]["amount"], "days", rules["scheduling_window"]["amount"], "days", 30, 30, 60, 15, 0),
         )
+        self.assertEqual((row.lead_time, row.scheduling_window), (2, 90))
         self.assertEqual(row.round_start_up_to_minutes, 15)  # confirmed by the owner on 2026-11-04 (decision 0093)
         days = list(OpenWeekday.objects.order_by("weekday"))
         self.assertEqual([day.is_open for day in days], [True] * 6 + [False])
-        self.assertEqual(days[0].start_times, [datetime.time(8), datetime.time(8, 30), datetime.time(9)])
+        self.assertEqual((days[0].opens_at, days[0].latest_start), (datetime.time(8), datetime.time(9)))
         self.assertEqual((days[5].opens_at, days[5].closes_at), (datetime.time(8), datetime.time(18)))
-        self.assertEqual(dict(SharedService.objects.values_list("service__name", "max_per_day")),
-                         {"Monthly Maintenance": 2, "Motorcycle Detail": 2})
 
     def test_setup_and_breakdown_come_from_the_settings(self):
         from core.scheduling import time_on_site
@@ -138,7 +137,7 @@ class OpenDayTests(SchedulingTestCase):
         self.assertEqual([bool(day.open_slots) for day in days], [False, False, True])
         self.assertIn("Open day: Time Off all day: Vacation", rules_text(days[0].reasons))
 
-    def test_the_notice_and_the_furthest_date(self):
+    def test_the_lead_time_and_the_scheduling_window_in_days(self):
         today = timezone.localdate(NOW)
         days = open_times(self.job(), today, today + datetime.timedelta(days=92), now=NOW)
         open_dates = [day.date for day in days if day.open_slots]
@@ -147,9 +146,9 @@ class OpenDayTests(SchedulingTestCase):
         self.assertTrue(rules_text(days[1].reasons)[0].startswith("Open day: Too soon: bookings need 2 days' notice"))
         self.assertTrue(rules_text(days[91].reasons)[0].startswith("Open day: Too far ahead: bookings go up to 90 days ahead"))
 
-    def test_the_notice_turns_over_at_midnight_eastern(self):
-        # 11:59 PM Eastern on Monday is already Tuesday in UTC. The notice
-        # still counts from Monday, so Wednesday is open.
+    def test_the_lead_time_turns_over_at_midnight_eastern(self):
+        # 11:59 PM Eastern on Monday is already Tuesday in UTC. The lead time
+        # in days still counts from Monday, so Wednesday is open.
         monday, wednesday = TUESDAY - datetime.timedelta(days=1), TUESDAY + datetime.timedelta(days=1)
         before_midnight = eastern(monday, 23, 59)
         self.assertEqual(before_midnight.astimezone(UTC).date(), TUESDAY)
@@ -158,28 +157,59 @@ class OpenDayTests(SchedulingTestCase):
         self.assertEqual(rules_text(check(self.job(), eastern(wednesday, 8), now=after_midnight)),
                          ["Open day: Too soon: bookings need 2 days' notice, so the first date is Thu Dec 10"])
 
+    def test_a_lead_time_in_hours_counts_from_the_moment_of_booking(self):
+        self.settings(lead_time=20, lead_time_unit="hours")
+        # Monday at 12:30 PM: 20 hours on is Tuesday at 8:30 AM.
+        now = eastern(TUESDAY - datetime.timedelta(days=1), 12, 30)
+        day = open_times(self.job(), TUESDAY, TUESDAY, now=now)[0]
+        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(8, 30), datetime.time(9)])
+        self.assertEqual(rules_text(check(self.job(), eastern(TUESDAY, 8), now=now)),
+                         ["Open day: Too soon: bookings need 20 hours' notice, so the first start is Tue Dec 8, 8:30 AM"])
+        # The day before is too soon all day.
+        monday = open_times(self.job(), TUESDAY - datetime.timedelta(days=1), TUESDAY - datetime.timedelta(days=1), now=now)[0]
+        self.assertEqual(monday.open_slots, [])
+        self.assertTrue(rules_text(monday.reasons)[0].startswith("Open day: Too soon"))
+        # Same-day booking: 2 hours ahead.
+        self.settings(lead_time=2)
+        self.assertEqual(check(self.job(), eastern(TUESDAY, 9), now=eastern(TUESDAY, 7)), [])
+
+    def test_a_scheduling_window_in_months_is_the_same_date_months_ahead(self):
+        self.settings(scheduling_window=3, scheduling_window_unit="months")
+        today = timezone.localdate(NOW)  # Tue Dec 1, 2026
+        last = datetime.date(2027, 3, 1)
+        self.assertEqual(add_months(today, 3), last)
+        self.assertEqual(check(self.job(), eastern(last, 8), now=NOW), [])
+        self.assertEqual(rules_text(check(self.job(), eastern(last + datetime.timedelta(days=1), 8), now=NOW)),
+                         ["Open day: Too far ahead: bookings go up to 3 months ahead, to Mon Mar 1"])
+        self.assertEqual(add_months(datetime.date(2027, 1, 31), 1), datetime.date(2027, 2, 28))
+        self.assertEqual(add_months(datetime.date(2027, 11, 30), 3), datetime.date(2028, 2, 29))
+
 
 class StartTimeTests(SchedulingTestCase):
-    """Condition 2."""
+    """Condition 2: the first job of a day starts every half hour from Open to Latest start."""
 
-    def test_a_time_off_the_list_is_closed(self):
+    def test_a_time_off_the_half_hours_is_closed(self):
         self.assertEqual(rules_text(check(self.job(), eastern(TUESDAY, 10), now=NOW)),
-                         ["Start times: 10:00 AM is not a start time on Tuesdays"])
+                         ["Start times: 10:00 AM is not a start time on Tuesdays: the first job starts every half hour from 8:00 AM to 9:00 AM"])
+        self.assertEqual([r.rule for r in check(self.job(), eastern(TUESDAY, 8, 15), now=NOW)], ["start_time"])
 
-    def test_start_times_are_per_weekday(self):
-        SchedulingSettings.get()
-        saturday = OpenWeekday.objects.get(weekday=5)
-        saturday.start_times = [datetime.time(9), datetime.time(13)]
-        saturday.save()
-        day = open_times(self.job(), TUESDAY + datetime.timedelta(days=4), TUESDAY + datetime.timedelta(days=4), now=NOW)[0]
-        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(9), datetime.time(13)])
+    def test_start_times_from_open_and_latest_start(self):
+        OpenWeekday.objects.filter(weekday=5).update(opens_at=datetime.time(8), latest_start=datetime.time(10))
+        saturday = TUESDAY + datetime.timedelta(days=4)
+        day = open_times(self.job(), saturday, saturday, now=NOW)[0]
+        self.assertEqual([slot.local_time for slot in day.open_slots],
+                         [datetime.time(8), datetime.time(8, 30), datetime.time(9), datetime.time(9, 30), datetime.time(10)])
+        OpenWeekday.objects.filter(weekday=5).update(opens_at=datetime.time(9), latest_start=datetime.time(9))
+        day = open_times(self.job(), saturday, saturday, now=NOW)[0]
+        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(9)])
 
-    def test_different_hours_use_the_weekday_times_within_them_or_their_own(self):
-        DateException.objects.create(date=TUESDAY, kind=DateException.Kind.HOURS, opens_at=datetime.time(8, 30), closes_at=datetime.time(12))
+    def test_different_hours_have_their_own_open_and_latest_start(self):
+        DateException.objects.create(date=TUESDAY, kind=DateException.Kind.HOURS, opens_at=datetime.time(10),
+                                     closes_at=datetime.time(15), latest_start=datetime.time(11))
         day = open_times(self.job(), TUESDAY, TUESDAY, now=NOW)[0]
-        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(8, 30), datetime.time(9)])
-        DateException.objects.filter(date=TUESDAY).update(start_times=[datetime.time(10)])
-        self.assertEqual(rules_text(check(self.job(), eastern(TUESDAY, 9), now=NOW)), ["Start times: 9:00 AM is not a start time on this date"])
+        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(10), datetime.time(10, 30), datetime.time(11)])
+        self.assertEqual(rules_text(check(self.job(), eastern(TUESDAY, 9), now=NOW)),
+                         ["Start times: 9:00 AM is not a start time on this date: the first job starts every half hour from 10:00 AM to 11:00 AM"])
 
 
 class TimeOffTests(SchedulingTestCase):
@@ -201,55 +231,66 @@ class TimeOffTests(SchedulingTestCase):
         self.assertEqual(check(self.job(minutes=150), eastern(TUESDAY, 8), now=NOW), [])
 
 
-class JobsPerDayTests(SchedulingTestCase):
-    """Condition 4: one job a day, except Monthly Maintenance and Motorcycle
-    Detail, up to two a day each, or one of each (decision 0072)."""
+class TwoJobsTests(SchedulingTestCase):
+    """Condition 4: a day holds at most two jobs, of any services, when both
+    fit (decision 0158). With a 3-hour first job at 8:00 and no locations,
+    a second starts at 11:00 plus the 60-minute minimum buffer: 12:00."""
 
-    def placed(self, service, minutes=180):
-        return check(self.job(service, minutes), eastern(TUESDAY, 11, 30), now=NOW)
+    def later(self, service, minutes=180, hour=12, minute=0):
+        return check(self.job(service, minutes), eastern(TUESDAY, hour, minute), now=NOW)
 
-    def test_two_monthly_maintenance_jobs(self):
-        self.book(self.monthly, eastern(TUESDAY, 8), minutes=180)
-        self.assertEqual(self.placed(self.monthly), [])
+    def test_a_second_job_of_each_kind_fits(self):
+        services = (self.full_detail, self.monthly, self.motorcycle, Service.objects.get(name="Exterior Only"))
+        for first in services:
+            for second in services:
+                with self.subTest(first=first.name, second=second.name):
+                    booked = self.book(first, eastern(TUESDAY, 8), minutes=180)
+                    self.assertEqual(self.later(second), [])
+                    day = open_times(self.job(second), TUESDAY, TUESDAY, now=NOW)[0]
+                    self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(12)])
+                    booked.delete()
 
-    def test_two_motorcycle_details(self):
-        self.book(self.motorcycle, eastern(TUESDAY, 8), minutes=180)
-        self.assertEqual(self.placed(self.motorcycle), [])
+    def test_a_second_job_of_each_kind_that_runs_past_close_does_not_fit(self):
+        for first in (self.full_detail, self.monthly, self.motorcycle):
+            for second in (self.full_detail, self.monthly, self.motorcycle):
+                with self.subTest(first=first.name, second=second.name):
+                    booked = self.book(first, eastern(TUESDAY, 8), minutes=180)
+                    # From 12:00, 6 hours ends at 6:00 PM, at Close; 6.25 hours doesn't fit.
+                    self.assertEqual(self.later(second, minutes=360), [])
+                    self.assertEqual([r.rule for r in self.later(second, minutes=375)], ["closing"])
+                    day = open_times(self.job(second, 375), TUESDAY, TUESDAY, now=NOW)[0]
+                    self.assertEqual(day.open_slots, [])
+                    booked.delete()
 
-    def test_one_of_each(self):
-        self.book(self.motorcycle, eastern(TUESDAY, 8), minutes=180)
-        self.assertEqual(self.placed(self.monthly), [])
+    def test_the_latest_start_applies_only_to_the_first_job(self):
+        self.book(self.full_detail, eastern(TUESDAY, 8), minutes=180)
+        self.assertEqual(self.later(self.full_detail, hour=14), [])  # long after 9:00, the Latest start
+        self.assertEqual([r.rule for r in self.later(self.full_detail, hour=14, minute=5)], ["start_time"])  # off the 15-minute step
 
     def test_not_a_third(self):
         self.book(self.monthly, eastern(TUESDAY, 8), minutes=120)
-        self.book(self.motorcycle, eastern(TUESDAY, 10, 30), minutes=120)
-        reasons = check(self.job(self.motorcycle, 120), eastern(TUESDAY, 13), now=NOW)
-        self.assertEqual(rules_text(reasons), ["Jobs per day: The day would hold 3 jobs; the most it can hold is 2"])
+        self.book(self.motorcycle, eastern(TUESDAY, 11), minutes=120)
+        reasons = check(self.job(self.motorcycle, 60), eastern(TUESDAY, 15), now=NOW)
+        self.assertEqual(rules_text(reasons), ["Two jobs a day: The day already has 2 jobs; a day holds at most 2"])
+        day = open_times(self.job(self.motorcycle, 60), TUESDAY, TUESDAY, now=NOW)[0]
+        self.assertEqual(day.open_slots, [])
 
-    def test_a_service_within_its_own_maximum(self):
-        SharedService.objects.filter(service=self.monthly).update(max_per_day=1)
-        self.book(self.monthly, eastern(TUESDAY, 8), minutes=180)
-        self.assertEqual(rules_text(self.placed(self.monthly)), ["Jobs per day: Monthly Maintenance is limited to 1 a day"])
-
-    def test_a_full_detail_does_not_share(self):
-        self.book(self.full_detail, eastern(TUESDAY, 8), minutes=180)
-        self.assertEqual(rules_text(self.placed(self.monthly)),
-                         ["Jobs per day: The day already has 1 job, and Full Detail can't share a day"])
-        self.assertEqual([r.rule for r in check(self.job(self.full_detail), eastern(TUESDAY + datetime.timedelta(days=1), 8), now=NOW)], [])
+    def test_a_full_day_first_job_blocks_a_second(self):
+        self.book(self.full_detail, eastern(TUESDAY, 8), minutes=8 * 60)  # to 4:00 PM, so a second could start at 5:00 PM
+        day = open_times(self.job(self.motorcycle, 90), TUESDAY, TUESDAY, now=NOW)[0]
+        self.assertEqual(day.open_slots, [])
+        self.assertEqual(rules_text(check(self.job(self.motorcycle, 90), eastern(TUESDAY, 17), now=NOW)),
+                         ["Closing time: With 2 jobs the day would run to 6:30 PM, past closing at 6:00 PM; only a job alone may run past closing"])
+        # The next day is still open.
+        self.assertEqual(check(self.job(self.motorcycle, 90), eastern(TUESDAY + datetime.timedelta(days=1), 8), now=NOW), [])
 
     def test_a_canceled_job_does_not_count(self):
         self.book(self.full_detail, eastern(TUESDAY, 8), minutes=180, status=Appointment.Status.CANCELED)
         self.assertEqual(check(self.job(self.full_detail), eastern(TUESDAY, 8), now=NOW), [])
 
-    def test_two_regular_jobs_a_day_are_only_settings(self):
-        self.settings(jobs_per_day=2)
-        SharedService.objects.create(service=self.full_detail, max_per_day=2)
-        self.book(self.full_detail, eastern(TUESDAY, 8), minutes=180)
-        self.assertEqual(self.placed(self.full_detail), [])
-
 
 class GapTests(SchedulingTestCase):
-    """Condition 5: the drive, at least 30 minutes, rounded up to the quarter hour."""
+    """Condition 5: the longer of the drive and the 60-minute minimum buffer, rounded up to the quarter hour."""
 
     def setUp(self):
         super().setUp()
@@ -266,38 +307,41 @@ class GapTests(SchedulingTestCase):
             day = open_times(self.job(point=self.second_point), TUESDAY, TUESDAY, now=NOW)[0]
         return [slot for slot in day.slots if slot.placed_after][0]
 
-    def test_a_second_job_is_placed_by_the_drive_time(self):
-        slot = self.placed_start(42)  # 11:00 + 42 minutes = 11:42, rounded up to 11:45
-        self.assertEqual((slot.local_time, slot.is_open, slot.placed_after), (datetime.time(11, 45), True, self.first.scheduled_start))
-        # The listed 8:00 to 9:00 times fall inside the first job.
-        with self.drive(42):
+    def test_a_drive_longer_than_the_minimum_sets_the_buffer(self):
+        slot = self.placed_start(72)  # 11:00 + 72 minutes = 12:12, rounded up to 12:15
+        self.assertEqual((slot.local_time, slot.is_open, slot.placed_after), (datetime.time(12, 15), True, self.first.scheduled_start))
+        # The 8:00 to 9:00 first-job times fall inside the first job.
+        with self.drive(72):
             day = open_times(self.job(point=self.second_point), TUESDAY, TUESDAY, now=NOW)[0]
-        self.assertEqual([s.local_time for s in day.open_slots], [datetime.time(11, 45)])
+        self.assertEqual([s.local_time for s in day.open_slots], [datetime.time(12, 15)])
         self.assertEqual([r.rule for s in day.closed_slots for r in s.reasons], ["gap", "gap", "gap"])
 
     def test_the_drive_is_asked_from_the_first_address_leaving_at_its_end(self):
         with self.drive(42) as drive_time:
-            check(self.job(point=self.second_point), eastern(TUESDAY, 11, 45), now=NOW)
+            check(self.job(point=self.second_point), eastern(TUESDAY, 12), now=NOW)
         origin, destination, departure = drive_time.call_args.args
         self.assertEqual((origin, destination, departure), (self.first_point, self.second_point, eastern(TUESDAY, 11)))
 
-    def test_the_30_minute_minimum(self):
-        self.assertEqual(self.placed_start(10).local_time, datetime.time(11, 30))
-        with self.drive(10):
-            reasons = check(self.job(point=self.second_point), eastern(TUESDAY, 11, 15), now=NOW)
-        self.assertIn("Job buffer window: Too close to the 8:00 AM job, which ends at 11:00 AM: the earliest start after it is 11:30 AM "
-                      "(a 10-minute drive, so the 30-minute minimum gap)", rules_text(reasons))
+    def test_a_drive_shorter_than_the_minimum_leaves_the_60_minute_buffer(self):
+        self.assertEqual(self.placed_start(42).local_time, datetime.time(12))
+        self.assertEqual(self.placed_start(10).local_time, datetime.time(12))
+        with self.drive(42):
+            reasons = check(self.job(point=self.second_point), eastern(TUESDAY, 11, 45), now=NOW)
+        self.assertIn("Job buffer window: Too close to the 8:00 AM job, which ends at 11:00 AM: the earliest start after it is 12:00 PM "
+                      "(a 42-minute drive, so the 60-minute minimum buffer)", rules_text(reasons))
+        self.settings(minimum_gap_minutes=30)
+        self.assertEqual(self.placed_start(42).local_time, datetime.time(11, 45))
 
     def test_the_rounding(self):
-        self.assertEqual(self.placed_start(31).local_time, datetime.time(11, 45))
-        self.assertEqual(self.placed_start(45).local_time, datetime.time(11, 45))
-        self.assertEqual(self.placed_start(46).local_time, datetime.time(12, 0))
+        self.assertEqual(self.placed_start(61).local_time, datetime.time(12, 15))
+        self.assertEqual(self.placed_start(75).local_time, datetime.time(12, 15))
+        self.assertEqual(self.placed_start(76).local_time, datetime.time(12, 30))
         self.settings(round_start_up_to_minutes=1)
-        self.assertEqual(self.placed_start(31).local_time, datetime.time(11, 31))
+        self.assertEqual(self.placed_start(61).local_time, datetime.time(12, 1))
 
-    def test_without_locations_the_gap_is_the_minimum(self):
+    def test_without_locations_the_buffer_is_the_minimum(self):
         day = open_times(self.job(), TUESDAY, TUESDAY, now=NOW)[0]
-        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(11, 30)])
+        self.assertEqual([slot.local_time for slot in day.open_slots], [datetime.time(12)])
 
     def test_the_owner_can_book_later_than_the_placed_start(self):
         with self.drive(42):
@@ -308,11 +352,11 @@ class GapTests(SchedulingTestCase):
         self.first.scheduled_start = eastern(TUESDAY, 12)
         self.first.save()
         with self.drive(20):
-            # 8:00 + 3 hours = 11:00, + 30 minutes = 11:30, before the 12:00 job: fine.
+            # 8:00 + 3 hours = 11:00, + 60 minutes = 12:00, as the 12:00 job starts: fine.
             self.assertEqual(check(self.job(point=self.second_point), eastern(TUESDAY, 8), now=NOW), [])
-            reasons = check(self.job(point=self.second_point), eastern(TUESDAY, 9), now=NOW)
-        self.assertEqual(rules_text(reasons), ["Job buffer window: Ends at 12:00 PM, too close to the 12:00 PM job, which would have to "
-                                               "start at 12:30 PM or later (a 20-minute drive, so the 30-minute minimum gap)"])
+            reasons = check(self.job(point=self.second_point), eastern(TUESDAY, 8, 30), now=NOW)
+        self.assertEqual(rules_text(reasons), ["Job buffer window: Ends at 11:30 AM, too close to the 12:00 PM job, which would have to "
+                                               "start at 12:30 PM or later (a 20-minute drive, so the 60-minute minimum buffer)"])
 
 
 class ClosingTimeTests(SchedulingTestCase):
@@ -322,9 +366,9 @@ class ClosingTimeTests(SchedulingTestCase):
         self.assertEqual(check(self.job(self.full_detail, minutes=11 * 60), eastern(TUESDAY, 9), now=NOW), [])
 
     def test_with_two_jobs_the_last_ends_by_closing(self):
-        self.book(self.monthly, eastern(TUESDAY, 8), minutes=360)  # to 2:00 PM, so a second starts at 2:30
-        self.assertEqual(check(self.job(minutes=210), eastern(TUESDAY, 14, 30), now=NOW), [])  # ends at 6:00 PM
-        self.assertEqual(rules_text(check(self.job(minutes=225), eastern(TUESDAY, 14, 30), now=NOW)),
+        self.book(self.monthly, eastern(TUESDAY, 8), minutes=360)  # to 2:00 PM, so a second starts at 3:00
+        self.assertEqual(check(self.job(minutes=180), eastern(TUESDAY, 15), now=NOW), [])  # ends at 6:00 PM
+        self.assertEqual(rules_text(check(self.job(minutes=195), eastern(TUESDAY, 15), now=NOW)),
                          ["Closing time: With 2 jobs the day would run to 6:15 PM, past closing at 6:00 PM; only a job alone may run past closing"])
 
     def test_a_placed_start_at_or_after_closing_is_not_offered(self):
@@ -339,24 +383,22 @@ class DaylightSavingTimeTests(SchedulingTestCase):
     END = datetime.date(2027, 11, 7)  # a Sunday: clocks go back from 2:00 AM EDT to 1:00 AM EST
     START = datetime.date(2027, 3, 14)  # a Sunday: clocks go forward from 2:00 AM EST to 3:00 AM EDT
 
-    def open_all_night(self, day, starts):
-        DateException.objects.create(date=day, kind=DateException.Kind.HOURS, opens_at=datetime.time(0), closes_at=datetime.time(23),
-                                     start_times=starts)
+    def open_all_night(self, day, opens, latest):
+        DateException.objects.create(date=day, kind=DateException.Kind.HOURS, opens_at=opens, closes_at=datetime.time(23), latest_start=latest)
 
     def test_the_day_daylight_saving_time_ends(self):
         now = eastern(self.END - datetime.timedelta(days=10), 12)
-        self.open_all_night(self.END, [datetime.time(0, 30), datetime.time(8)])
+        self.open_all_night(self.END, datetime.time(0, 30), datetime.time(0, 30))
         # A 2-hour job from 12:30 AM EDT ends at 1:30 AM EST, after the clocks go back.
         first = self.book(self.motorcycle, eastern(self.END, 0, 30), minutes=120)
         self.assertEqual(first.ends_at.astimezone(UTC), datetime.datetime(2027, 11, 7, 6, 30, tzinfo=UTC))
         day = open_times(self.job(self.motorcycle, 120), self.END, self.END, now=now)[0]
         placed = [slot for slot in day.slots if slot.placed_after][0]
-        # 1:30 AM EST + the 30-minute gap = 2:00 AM EST, 2.5 real hours after the 12:30 AM EDT start.
-        self.assertEqual(placed.start, datetime.datetime(2027, 11, 7, 7, 0, tzinfo=UTC))
-        self.assertEqual((placed.local_time, placed.is_open), (datetime.time(2, 0), True))
-        eight = [slot for slot in day.slots if slot.local_time == datetime.time(8)][0]
-        self.assertEqual(eight.start, datetime.datetime(2027, 11, 7, 13, 0, tzinfo=UTC))  # 8:00 AM EST
-        self.assertTrue(eight.is_open)
+        # 1:30 AM EST + the 60-minute buffer = 2:30 AM EST, 3 real hours after the 12:30 AM EDT start.
+        self.assertEqual(placed.start, datetime.datetime(2027, 11, 7, 7, 30, tzinfo=UTC))
+        self.assertEqual((placed.local_time, placed.is_open), (datetime.time(2, 30), True))
+        # A second job at 8:00 AM EST is fine too: the Latest start is only for the first.
+        self.assertEqual(check(self.job(self.motorcycle, 120), eastern(self.END, 8), now=now), [])
 
     def test_a_weekday_start_time_keeps_its_clock_time_across_the_change(self):
         now = eastern(datetime.date(2027, 10, 20), 12)
@@ -367,10 +409,12 @@ class DaylightSavingTimeTests(SchedulingTestCase):
 
     def test_a_start_time_the_clocks_skip(self):
         now = eastern(self.START - datetime.timedelta(days=10), 12)
-        self.open_all_night(self.START, [datetime.time(2, 30), datetime.time(8)])
+        self.open_all_night(self.START, datetime.time(2), datetime.time(3))
         day = open_times(self.job(), self.START, self.START, now=now)[0]
-        self.assertEqual(rules_text(day.closed_slots[0].reasons), ["Start times: 2:30 AM does not happen on Mar 14: the clocks go forward"])
-        self.assertEqual([slot.start for slot in day.open_slots], [datetime.datetime(2027, 3, 14, 12, 0, tzinfo=UTC)])  # 8:00 AM EDT
+        self.assertEqual([rules_text(slot.reasons) for slot in day.closed_slots],
+                         [["Start times: 2:00 AM does not happen on Mar 14: the clocks go forward"],
+                          ["Start times: 2:30 AM does not happen on Mar 14: the clocks go forward"]])
+        self.assertEqual([slot.start for slot in day.open_slots], [datetime.datetime(2027, 3, 14, 7, 0, tzinfo=UTC)])  # 3:00 AM EDT
 
 
 class NinetyDaysTests(SchedulingTestCase):
@@ -400,6 +444,19 @@ class WebsiteBookingTests(SchedulingTestCase):
         appointment = booking.book_online(self.customer, self.vehicle, eastern(day, 8), self.inputs(), address=self.address)
         self.assertEqual(appointment.source, Appointment.Source.WEBSITE)
 
+    def test_a_second_job_books_from_the_website_after_the_buffer(self):
+        day = timezone.localdate() + datetime.timedelta(days=5)
+        day += datetime.timedelta(days=1) if day.weekday() == 6 else datetime.timedelta()
+        self.book(self.monthly, eastern(day, 8), minutes=120)  # to 10:00, so a second may start at 11:00
+        with self.assertRaises(booking.RulesBroken) as raised:
+            booking.book_online(self.customer, self.vehicle, eastern(day, 10, 30), self.inputs(), address=self.address)
+        self.assertIn("Too close to the 8:00 AM job", str(raised.exception))
+        appointment = booking.book_online(self.customer, self.vehicle, eastern(day, 11), self.inputs(), address=self.address)
+        self.assertEqual(appointment.source, Appointment.Source.WEBSITE)
+        with self.assertRaises(booking.RulesBroken) as raised:
+            booking.book_online(self.customer, self.vehicle, eastern(day, 16), self.inputs(), address=self.address)
+        self.assertIn("a day holds at most 2", str(raised.exception))
+
     def test_a_closed_time_is_refused(self):
         tomorrow = timezone.localdate() + datetime.timedelta(days=1)
         with self.assertRaises(booking.RulesBroken) as raised:
@@ -412,20 +469,16 @@ class SettingsScreenTests(SchedulingTestCase):
     def form_data(self, **changes):
         settings = SchedulingSettings.get()
         data = {name: getattr(settings, name) for name in (
-            "minimum_notice_days", "furthest_bookable_days", "setup_minutes_one_person", "breakdown_minutes_one_person",
-            "time_on_site_rounding_minutes", "jobs_per_day", "minimum_gap_minutes", "round_start_up_to_minutes",
+            "lead_time", "lead_time_unit", "scheduling_window", "scheduling_window_unit", "setup_minutes_one_person",
+            "breakdown_minutes_one_person", "time_on_site_rounding_minutes", "minimum_gap_minutes", "round_start_up_to_minutes",
             "time_off_buffer_minutes", "time_off_check_minutes", "stale_copy_warning_minutes", "leave_buffer_minutes",
             "drive_change_note_minutes", "unconfirmed_per_number", "unconfirmed_new_customers", "unconfirmed_banner_hours")}
         data["drive_refresh_time"] = settings.drive_refresh_time.strftime("%H:%M")
         for row in OpenWeekday.objects.all():
             if row.is_open:
                 data[f"day{row.weekday}-is_open"] = "on"
-                data[f"day{row.weekday}-opens_at"] = row.opens_at.strftime("%H:%M")
-                data[f"day{row.weekday}-closes_at"] = row.closes_at.strftime("%H:%M")
-                data[f"day{row.weekday}-start_times"] = ", ".join(t.strftime("%H:%M") for t in row.start_times)
-        for shared in SharedService.objects.all():
-            data[f"share{shared.service_id}-shares"] = "on"
-            data[f"share{shared.service_id}-max_per_day"] = shared.max_per_day
+                for name in ("opens_at", "closes_at", "latest_start"):
+                    data[f"day{row.weekday}-{name}"] = getattr(row, name).strftime("%H:%M")
         data.update(changes)
         return data
 
@@ -435,37 +488,68 @@ class SettingsScreenTests(SchedulingTestCase):
                 self.assertEqual(self.client.get(reverse(name)).status_code, 200)
 
     def test_a_change_is_saved_with_history(self):
-        self.client.post(reverse("scheduling-settings"), self.form_data(minimum_notice_days=3, **{"day5-start_times": "09:00, 13:00"}))
-        self.assertEqual(SchedulingSettings.get().minimum_notice_days, 3)
-        self.assertEqual(OpenWeekday.objects.get(weekday=5).start_times, [datetime.time(9), datetime.time(13)])
-        self.assertEqual(SchedulingSettings.get().history.first().history_user, self.owner_user)
+        self.client.post(reverse("scheduling-settings"), self.form_data(lead_time=36, lead_time_unit="hours", **{"day5-latest_start": "10:00"}))
+        settings = SchedulingSettings.get()
+        self.assertEqual((settings.lead_time, settings.lead_time_unit), (36, "hours"))
+        self.assertEqual(OpenWeekday.objects.get(weekday=5).latest_start, datetime.time(10))
+        self.assertEqual(settings.history.first().history_user, self.owner_user)
         self.assertEqual(OpenWeekday.objects.get(weekday=5).history.count(), 2)
 
-    def test_opening_sunday_and_letting_full_detail_share(self):
-        data = self.form_data(**{"day6-is_open": "on", "day6-opens_at": "10:00", "day6-closes_at": "16:00", "day6-start_times": "10:00",
-                                 f"share{self.full_detail.pk}-shares": "on", f"share{self.full_detail.pk}-max_per_day": "1"})
-        self.client.post(reverse("scheduling-settings"), data)
-        self.assertTrue(OpenWeekday.objects.get(weekday=6).is_open)
-        self.assertEqual(SharedService.objects.get(service=self.full_detail).max_per_day, 1)
+    def test_the_scheduling_window_in_months(self):
+        self.client.post(reverse("scheduling-settings"), self.form_data(scheduling_window=3, scheduling_window_unit="months"))
+        settings = SchedulingSettings.get()
+        self.assertEqual((settings.scheduling_window, settings.scheduling_window_unit), (3, "months"))
 
-    def test_a_start_time_outside_the_hours_is_refused(self):
-        response = self.client.post(reverse("scheduling-settings"), self.form_data(**{"day0-start_times": "07:00"}))
-        self.assertContains(response, "07:00 is outside the hours.")
+    def test_lead_time_and_window_take_digits_only(self):
+        response = self.client.post(reverse("scheduling-settings"), self.form_data(lead_time="2.5"))
+        self.assertContains(response, "Enter digits only, such as 2.")
+        self.assertContains(response, 'inputmode="numeric" pattern="[0-9]*"')
+
+    def test_opening_sunday(self):
+        data = self.form_data(**{"day6-is_open": "on", "day6-opens_at": "10:00", "day6-closes_at": "16:00", "day6-latest_start": "11:00"})
+        self.client.post(reverse("scheduling-settings"), data)
+        sunday = OpenWeekday.objects.get(weekday=6)
+        self.assertEqual((sunday.is_open, sunday.opens_at, sunday.latest_start), (True, datetime.time(10), datetime.time(11)))
+
+    def test_closing_a_day_keeps_no_hours(self):
+        data = self.form_data()
+        for name in ("is_open", "opens_at", "closes_at", "latest_start"):
+            data.pop(f"day5-{name}")
+        self.client.post(reverse("scheduling-settings"), data)
+        saturday = OpenWeekday.objects.get(weekday=5)
+        self.assertEqual((saturday.is_open, saturday.opens_at, saturday.latest_start), (False, None, None))
+
+    def test_a_latest_start_outside_the_hours_is_refused(self):
+        response = self.client.post(reverse("scheduling-settings"), self.form_data(**{"day0-latest_start": "07:30"}))
+        self.assertContains(response, "The latest start is from the Open time to before Close.")
+        response = self.client.post(reverse("scheduling-settings"), self.form_data(**{"day0-latest_start": "18:00"}))
+        self.assertContains(response, "The latest start is from the Open time to before Close.")
+
+    def test_a_date_with_different_hours_has_its_own_latest_start(self):
+        day = timezone.localdate() + datetime.timedelta(days=10)
+        data = {"date": day.isoformat(), "kind": "hours", "opens_at": "10:00", "closes_at": "15:00", "reason": "Invented event"}
+        response = self.client.post(reverse("date-exception-add"), data, follow=True)
+        self.assertContains(response, "Latest start: Pick the latest start.")
+        self.client.post(reverse("date-exception-add"), {**data, "latest_start": "11:00"})
+        exception = DateException.objects.get(date=day)
+        self.assertEqual((exception.opens_at, exception.latest_start), (datetime.time(10), datetime.time(11)))
+        self.assertContains(self.client.get(reverse("scheduling-settings")), "latest start 11:00 AM")
 
     def test_only_a_manager_changes_them(self):
         self.client.force_login(self.helper_user)
         self.assertEqual(self.client.get(reverse("scheduling-settings")).status_code, 200)
-        self.assertEqual(self.client.post(reverse("scheduling-settings"), self.form_data(minimum_notice_days=5)).status_code, 403)
+        self.assertEqual(self.client.post(reverse("scheduling-settings"), self.form_data(lead_time=5)).status_code, 403)
 
     def test_a_change_lists_the_booked_jobs_it_leaves_outside_the_rules(self):
         day = timezone.localdate() + datetime.timedelta(days=10)
         day += datetime.timedelta(days=1) if day.weekday() == 6 else datetime.timedelta()
         at_eight = self.book(self.full_detail, eastern(day, 8))
         at_nine = self.book(self.full_detail, eastern(day + datetime.timedelta(days=1 if day.weekday() != 5 else 2), 9))
-        times = {f"day{n}-start_times": "09:00" for n in range(6)}
+        times = {f"day{n}-opens_at": "09:00" for n in range(6)}
         response = self.client.post(reverse("scheduling-settings"), self.form_data(**times), follow=True)
         affected = AffectedJob.objects.get()
-        self.assertEqual((affected.appointment, affected.rules_broken), (at_eight, [f"Start times: 8:00 AM is not a start time on {day:%A}s"]))
+        self.assertEqual((affected.appointment, affected.rules_broken),
+                         (at_eight, [f"Start times: 8:00 AM is not a start time on {day:%A}s: the first job starts at 9:00 AM"]))
         self.assertContains(response, "1 booked job now falls outside the rules")
         self.assertContains(response, "Keep as booked")
         # The job never moves on its own.
@@ -487,3 +571,56 @@ class SettingsScreenTests(SchedulingTestCase):
         self.client.post(reverse("appointment-edit", args=[job.pk]), self.booking_data(later, crew_size="1"))
         affected.refresh_from_db()
         self.assertEqual(affected.choice, "rescheduled")
+
+
+class BusinessHoursMigrationTests(SchedulingTestCase):
+    """Migration 0009 turns each list of start times into a Latest start that
+    keeps the same bookable times (decision 0158)."""
+
+    class Rows:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def all(self):
+            return self.rows
+
+        def filter(self, kind):
+            return [row for row in self.rows if row.kind == kind]
+
+    class Row:
+        def __init__(self, **values):
+            self.__dict__.update(values)
+
+        def save(self, update_fields):
+            pass
+
+    def migrate(self, weekdays, exceptions=()):
+        import importlib
+        from types import SimpleNamespace
+
+        migration = importlib.import_module("scheduling.migrations.0009_business_hours")
+        models = {"OpenWeekday": SimpleNamespace(objects=self.Rows(weekdays)), "DateException": SimpleNamespace(objects=self.Rows(list(exceptions)))}
+        migration.latest_start_from_start_times(SimpleNamespace(get_model=lambda app, name: models[name]), None)
+
+    def test_todays_start_times_keep_the_same_bookable_times(self):
+        from .models import half_hours
+
+        t = datetime.time
+        monday = self.Row(weekday=0, is_open=True, opens_at=t(8), closes_at=t(18), start_times=[t(8), t(8, 30), t(9)])
+        sunday = self.Row(weekday=6, is_open=False, opens_at=None, closes_at=None, start_times=[], latest_start=None)
+        # Different hours without their own list took Monday's times within them.
+        short = self.Row(kind="hours", date=datetime.date(2026, 12, 14), opens_at=t(8, 30), closes_at=t(12), start_times=[])
+        own = self.Row(kind="hours", date=datetime.date(2026, 12, 15), opens_at=t(10), closes_at=t(15), start_times=[t(10), t(10, 30)])
+        self.migrate([monday, sunday], [short, own])
+        self.assertEqual(monday.latest_start, t(9))
+        self.assertEqual(half_hours(monday.opens_at, monday.latest_start), monday.start_times)
+        self.assertIsNone(sunday.latest_start)
+        self.assertEqual(half_hours(short.opens_at, short.latest_start), [t(8, 30), t(9)])
+        self.assertEqual(half_hours(own.opens_at, own.latest_start), own.start_times)
+
+    def test_the_launch_values_offer_8_00_8_30_and_9_00(self):
+        for weekday in range(6):
+            day = TUESDAY + datetime.timedelta(days=weekday - 1)
+            with self.subTest(day=f"{day:%A}"):
+                slots = open_times(self.job(), day, day, now=NOW)[0].open_slots
+                self.assertEqual([slot.local_time for slot in slots], [datetime.time(8), datetime.time(8, 30), datetime.time(9)])

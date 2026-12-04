@@ -48,8 +48,8 @@ class LiveAlertTests(JobsTestCase):
         day = open_day(10)
         self.assertIn("10:15 AM is not a start time", self.alert(self.live(day, time="10:15")))
         booking.book(self.customer, self.vehicle, local(day), booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1))
-        # A Monthly Maintenance can share the day with another; a Full Detail can't.
-        self.assertIn("can't share a day", self.alert(self.live(day, time="08:00")).replace("&#x27;", "'"))
+        # A second job must leave the buffer after the first (decision 0158).
+        self.assertIn("Too close to the 8:00 AM job", self.alert(self.live(day, time="08:30")))
 
     def test_the_reason_typed_is_kept_while_the_alert_shows(self):
         alert = self.alert(self.live(next_sunday(), override_reason="Customer works weekdays"))
@@ -105,13 +105,12 @@ class BeforeTheServicesTests(JobsTestCase):
     def test_a_day_with_a_job_shows_the_alert_at_once(self):
         day = open_day(10)
         booking.book(self.customer, self.vehicle, local(day, 13), booking.JobInputs(self.monthly, self.crossover, self.two_rows))
+        # One job leaves room for a second (decision 0158).
+        self.assertNotIn("notice rules-alert", self.alert(self.no_services(day)))
+        booking.book(self.customer, self.vehicle, local(day, 16), booking.JobInputs(self.monthly, self.crossover, self.two_rows))
         alert = self.alert(self.no_services(day))
-        self.assertIn("The day already has 1 job, and a job with no services chosen yet can't share a day", alert)
-        # Once a service that may share the day is chosen, the alert goes away.
-        alert = self.alert(self.live(day, service=self.monthly.pk, condition_level=""))
-        self.assertNotIn("notice rules-alert", alert)
-        # A Full Detail can't share the day, so it stays.
-        self.assertIn("can't share a day", self.alert(self.live(day)))
+        self.assertIn("The day already has 2 jobs; a day holds at most 2", alert)
+        self.assertIn("The day already has 2 jobs", self.alert(self.live(day)))
 
     def test_the_rules_that_need_the_services_wait_for_them(self):
         day = open_day(10)

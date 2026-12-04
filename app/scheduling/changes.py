@@ -4,8 +4,8 @@ A change applies to bookings made after it, and booked jobs never move. So
 after each change the booked jobs from today on are checked against the
 rules before and after it, and a job that now breaks a rule it did not
 break before is listed for the owner to keep or reschedule, the way a
-pricebook publish lists affected jobs. The notice and the furthest date are
-not checked: a booked job has already passed them.
+pricebook publish lists affected jobs. The lead time and the scheduling
+window are not checked: a booked job has already passed them.
 """
 
 import datetime
@@ -37,8 +37,7 @@ def snapshot():
 def broken(rules, appointment):
     """The rules a booked job breaks under rules, as text."""
     day = timezone.localtime(appointment.scheduled_start).date()
-    today = timezone.localdate()
-    hours, reasons = day_reasons(rules, day, today, window=False)
+    hours, reasons = day_reasons(rules, day, timezone.now(), window=False)
     others = rules.jobs_on(day, exclude=appointment.pk)
     reasons += slot_reasons(rules, job_from(appointment), appointment.scheduled_start.astimezone(datetime.timezone.utc),
                             day, hours, others, check_start_time=hours is not None)

@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-03
 tags: [scheduling, availability, calendar, alerts, settings]
-related: [docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
+related: [docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
 
 # Scheduling, calendars and time-to-leave alerts
@@ -15,21 +15,19 @@ These rules are settled policy. The core app owns scheduling; Google Calendar is
 
 ## Every scheduling rule is a setting
 
-Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **Admin → Scheduling settings** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on the **Location settings** screen, linked from the scheduling settings.
+Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). Two rules are fixed in the code instead: the first job of a day starts on the half hour, and a day holds at most two jobs ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **Admin → Scheduling settings** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on the **Location settings** screen, linked from the scheduling settings.
 
 | Setting | Launch value |
 | --- | --- |
-| Open weekdays | Monday to Saturday (Sunday closed) |
-| Working hours, per open weekday | 08:00 to 18:00 |
-| Date exceptions | A date closed, or with different hours, set in the control app or by a Time Off event |
-| Start times offered online, per weekday | 08:00, 08:30 and 09:00 on every open day |
-| Minimum notice | 2 days (no same-day or next-day booking) |
-| Furthest date bookable online | 90 days ahead |
+| **Business hours**: each weekday Open or Closed | Monday to Saturday open, Sunday closed |
+| **Open** and **Close**, per open weekday | 08:00 to 18:00 |
+| **Latest start**, per open weekday | 09:00: the first job of the day starts every half hour from Open to it, so 08:00, 08:30 and 09:00 |
+| Date exceptions | A date closed, or with its own Open, Close and Latest start, set in the control app or by a Time Off event |
+| **Lead time** (under **Booking policies**), in hours or days | 2 days (no same-day or next-day booking). Days count whole calendar days; hours count from the moment of booking |
+| **Scheduling window**, in days or months | 90 days ahead. A month is the same date that many months ahead, or the month's last day when it is shorter |
 | Setup time before each job (**Total setup time** on the settings screen) | 30 minutes, divided by the number of people on the job |
 | Breakdown time after each job (**Total breakdown time**) | 30 minutes, divided by the number of people on the job |
-| Jobs per day | 1 |
-| Services that can share a day | Monthly Maintenance and Motorcycle Detail, each up to 2 a day (decision 0072) |
-| Gap before a later job the same day (**Minimum buffer between jobs**, under **Job buffer window**) | Drive time between the two addresses, at least 30 minutes |
+| Buffer before a second job the same day (**Minimum buffer between jobs**, under **Job buffer window**) | The longer of the drive time between the two addresses and 60 minutes |
 | Round a later job's start up to | The next 15 minutes (confirmed by the owner on 2026-11-04, [decision 0093](../decisions/0093-quarter-hour-rounding-confirmed.md)) |
 | Buffer around a timed Time Off event | 0 minutes |
 | Time Off check | Every 5 minutes, and again when a booking is submitted |
@@ -82,12 +80,14 @@ Examples: one person with 5 hours of service is 6 hours on site, so an 8:00 arri
 
 One availability check covers every case (`scheduling.availability`). A start time is open only when all of these hold:
 
-1. The day is an open weekday, isn't closed by a date exception or an all-day Time Off event, and falls between the minimum notice and the furthest bookable date.
-2. The start time is in that day's list of start times.
+1. The day is an open weekday, isn't closed by a date exception or an all-day Time Off event, and falls inside the booking policies: past the lead time and within the scheduling window. With a lead time in hours, the start itself must be that many hours from now.
+2. The first job of a day starts every half hour from the Open time to the Latest start. A second job starts on the rounding step; the Latest start doesn't apply to it.
 3. The time on site doesn't overlap a timed Time Off event, plus its buffer (0 minutes at launch).
-4. The day has fewer jobs than the jobs-per-day setting, and if it already has a job, both services are allowed to share a day, within each service's per-day maximum.
-5. Jobs on the same day are separated by the gap: a later job starts no earlier than the earlier job's end (after breakdown) plus the drive time between the two addresses, at least 30 minutes, rounded up by the rounding setting.
-6. When the day holds more than one job, the last one ends by closing time. A single job may run past closing time.
+4. The day holds at most two jobs, of any services, when both fit.
+5. The two jobs are separated by the buffer: the second starts no earlier than the first job's scheduled end (after breakdown) plus the longer of the drive time between the two addresses and the minimum buffer (60 minutes), rounded up by the rounding setting.
+6. When the day holds two jobs, the second ends by the Close time. A single job may run past closing time.
+
+If no second job fits, the day is unavailable for it ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). Check availability, the website and the booking override all use this one check.
 
 The availability check assumes one crew working one job at a time. Two crews on separate jobs at once would be a later design change.
 
@@ -95,10 +95,9 @@ The availability check assumes one crew working one job at a time. Two crews on 
 
 For each date, the availability check returns the open start times and, for each closed time, the reasons it is closed, each under the name of its rule. A closed day gives the day's reasons instead, such as "Sunday is a closed day" or "Too soon: bookings need 2 days' notice". It reads everything for a range of dates in a few database queries, so it answers 90 days at once.
 
-- **Start times.** A day offers its list of start times. A date exception with different hours offers its own start times, or the weekday's start times that fall within its hours.
-- **A placed start.** A day that already has a job also offers the placed start after it: that job's end plus the gap, rounded up. A placed start at or after closing time is not offered. The owner may book a later job at any time after the placed start that falls on the rounding step ([decision 0094](../decisions/0094-how-the-availability-check-places-and-shares.md)).
-- **Drive between jobs** comes from the drive times below, leaving at the earlier job's end. Without a location for both addresses, the gap is the minimum gap alone, and the reason says so.
-- **A shared day** holds up to the jobs-per-day setting or, if higher, the largest per-day maximum among its services: two at launch.
+- **Start times.** An empty day offers every half hour from its Open time to its Latest start. A date exception with different hours uses its own Open and Latest start.
+- **A placed start.** A day that already has one job offers the placed start after it instead: that job's end plus the buffer, rounded up. A placed start that would leave the second job ending after Close is not offered. The owner may book the second job at any time after the placed start that falls on the rounding step and still ends by Close ([decision 0094](../decisions/0094-how-the-availability-check-places-and-shares.md)).
+- **Drive between jobs** comes from the drive times below, leaving at the first job's end. Without a location for both addresses, the buffer is the minimum buffer alone, and the reason says so.
 - **Time Off.** The check reads the local copy of the Time Off calendar, and of any event added to the Jobs calendar by hand, which the calendar sync keeps up to date (see [Calendar sync and conflict rules](#calendar-sync-and-conflict-rules)). Until the calendars are connected the copy is empty and blocks nothing.
 - **Canceled jobs** don't count. Requested, booked and completed jobs do.
 
@@ -106,26 +105,24 @@ For each date, the availability check returns the open start times and, for each
 
 Every scheduling rule is in Eastern time ([decision 0048](../decisions/0048-times-utc-shown-eastern.md)).
 
-- **The notice turns over at midnight Eastern.** At 11:59 PM Eastern on a Monday, two days' notice still makes Wednesday the first bookable date, though it is already Tuesday in UTC.
+- **A lead time in days turns over at midnight Eastern.** At 11:59 PM Eastern on a Monday, two days' notice still makes Wednesday the first bookable date, though it is already Tuesday in UTC. A lead time in hours counts real hours from the moment of booking.
 - **Start times are Eastern clock times.** 8:00 AM is 8:00 AM on both sides of the change to and from daylight saving time.
-- **Lengths of time are real minutes.** A two-hour job starting at 12:30 AM on the day daylight saving time ends finishes at 1:30 AM standard time, and the next job's placed start is 2:00 AM.
+- **Lengths of time are real minutes.** A two-hour job starting at 12:30 AM on the day daylight saving time ends finishes at 1:30 AM standard time, and the next job's placed start, after the 60-minute buffer, is 2:30 AM.
 - **A start time the clocks skip,** such as 2:30 AM on the day daylight saving time starts, is closed with that reason.
 
 ## Check availability in the control app
 
-The control app's **Check availability** screen, the Schedule screen's bottom button, shows every day from today to the furthest bookable date for a job, from the same availability check ([decision 0153](../decisions/0153-check-availability.md)). The job is chosen as on the website, from the vehicle catalog and the pricing engine: year, make and model (or a vehicle class), the size question only when the catalog can't settle it, the service, its condition level and add-ons, the crew, and, when a second job could share a day, the street and ZIP code, found with the Census geocoder, to count the drive. The time on site comes from the pricing engine. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Booked or Doesn't fit. A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. Its old address, `/open-times/`, opens it.
+The control app's **Check availability** screen, the Schedule screen's bottom button, shows every day from today to the end of the scheduling window for a job, from the same availability check ([decision 0153](../decisions/0153-check-availability.md)). The job is chosen as on the website, from the vehicle catalog and the pricing engine: year, make and model (or a vehicle class), the size question only when the catalog can't settle it, the service, its condition level and add-ons, the crew, and the street and ZIP code, found with the Census geocoder, to count the drive to or from a job already booked that day. The time on site comes from the pricing engine. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Too far ahead, Booked (two jobs already) or Doesn't fit (a second job doesn't fit after the first). A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. Its old address, `/open-times/`, opens it.
 
 ## Open times on the website
 
 The website asks the same availability check through the public API, for a quote's time on site and the customer's address ([public-api.md](public-api.md#open-times-get-open-times)). It shows only the open start times, never why a time is closed, and estimates any drive not already cached instead of asking Google, so browsing never uses the day's Routes calls. A booking checks its time again, with real drive times, under a lock on the day, so two customers can never book the same time ([decision 0100](../decisions/0100-public-api-quotes-and-bookings.md)).
 
-## Daily capacity at launch
+## Two jobs a day
 
-At launch each day takes one job, whatever its length. The only jobs that can share a day are Monthly Maintenance and Motorcycle Detail jobs: two Monthly Maintenance, two Motorcycle Detail, or one of each (decision 0072). Example of the gap: an 8:00 Monthly Maintenance job of 3 hours on site followed by a 42-minute drive puts the second job at 11:45.
+A day holds at most two jobs, of any services, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). The first job starts between Open and the Latest start. The second starts after the first job's scheduled end plus the buffer and must end by Close. Example: an 8:00 Monthly Maintenance job of 3 hours on site ends at 11:00. With a 42-minute drive the buffer is the 60-minute minimum, so the second job starts at 12:00; with a 72-minute drive it starts at 12:15, rounded up from 12:12. A Full Detail that runs most of the day leaves no room for a second job, so the day shows as Doesn't fit.
 
-New patterns need only settings. Afternoon slots: add 13:00 to the start times, set jobs per day to 2 and let the shorter services share a day. Two regular jobs a day: set jobs per day to 2 and let every service share a day.
-
-The 30-minute minimum gap is the owner's rule. Rounding a later job's start up to the next quarter hour was confirmed by the owner on 2026-11-04 ([decision 0093](../decisions/0093-quarter-hour-rounding-confirmed.md)).
+The 60-minute minimum buffer is the owner's rule. Rounding a later job's start up to the next quarter hour was confirmed by the owner on 2026-11-04 ([decision 0093](../decisions/0093-quarter-hour-rounding-confirmed.md)).
 
 ## Maintenance plans are booked by the owner
 

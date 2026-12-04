@@ -56,7 +56,7 @@ def scheduling_summary():
     days = list(OpenWeekday.objects.filter(is_open=True).values_list("weekday", flat=True))
     rules = SchedulingSettings.get()
     opened = f"Open {open_days(days)}" if days else "No open days"
-    return f"{opened} · {plural(rules.jobs_per_day, 'job')} a day"
+    return f"{opened} · {rules.lead_time_text}' lead time"
 
 
 def location_summary():

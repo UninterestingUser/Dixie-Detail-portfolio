@@ -1,27 +1,26 @@
-"""The availability check: one function for every case (decision 0056,
-scheduling-and-calendars.md).
+"""The availability check: one function for every case (decisions 0056
+and 0158, scheduling-and-calendars.md). Check availability, the website and
+a manager's booking outside the rules all use it.
 
 A start time is open when all six conditions hold:
 
 1. Open day: an open weekday, not closed by a date exception or an all-day
-   Time Off event, between the minimum notice and the furthest bookable date.
-2. Start times: the time is in that day's list of start times, or, after a
-   job already on the day, it is that job's placed start or later, on the
-   rounding step (decision 0094).
+   Time Off event, after the lead time and within the scheduling window.
+2. Start times: the first job of a day starts every half hour from the Open
+   time to the Latest start. A second job starts after the first, on the
+   rounding step; the Latest start doesn't apply to it.
 3. Time Off: the time on site doesn't overlap a timed Time Off event, plus
    the buffer.
-4. Jobs per day: an empty day takes any job. A day with a job takes another
-   only when every job on it is a service that can share a day, each within
-   its maximum, and the day stays within the jobs-per-day setting or, if
-   higher, the largest maximum among its services.
-5. Job buffer window (the gap between jobs): a later job starts no earlier than the earlier job's
-   end (after breakdown) plus the drive between the two addresses, at least
-   the minimum gap, rounded up by the rounding setting.
-6. Closing time: when the day holds more than one job, the last one ends by
-   closing time. A single job may run past closing.
+4. Two jobs a day: a day holds at most two jobs, of any services.
+5. Job buffer window: a second job starts no earlier than the first job's
+   scheduled end (after breakdown) plus the buffer, the longer of the drive
+   between the two addresses and the minimum buffer, rounded up by the
+   rounding setting.
+6. Closing time: when the day holds two jobs, the second ends by the Close
+   time. A single job may run past closing.
 
-Every rule is in Eastern time: the notice counts from today's date in
-Eastern time, so it turns over at midnight Eastern, and start times are
+Every rule is in Eastern time: a lead time in days counts from today's
+date in Eastern time, so it turns over at midnight Eastern, and start times are
 Eastern clock times, so they stay put across the change to and from daylight
 saving time. Lengths of time are added in UTC, so a job across the change
 lasts exactly its minutes.
@@ -32,7 +31,6 @@ queries (load_rules), so 90 days are answered at once.
 
 import datetime
 import math
-from collections import Counter
 from dataclasses import dataclass, field
 
 from django.db.models import Prefetch, Q
@@ -42,7 +40,7 @@ from appointments.models import Appointment, AppointmentLine
 from geo import drive
 from pricebook.models import PricedLine
 
-from .models import WEEKDAYS, DateException, OpenWeekday, SchedulingSettings, SharedService, TimeOffEvent
+from .models import MOST_JOBS_A_DAY, WEEKDAYS, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, half_hours
 
 UTC = datetime.timezone.utc
 
@@ -50,7 +48,7 @@ RULE_NAMES = {
     "day": "Open day",
     "start_time": "Start times",
     "time_off": "Time Off",
-    "capacity": "Jobs per day",
+    "capacity": "Two jobs a day",
     "gap": "Job buffer window",
     "closing": "Closing time",
 }
@@ -81,9 +79,9 @@ class Reason:
 @dataclass(frozen=True)
 class Job:
     """A job to place: its time on site, its main service and where it is.
-    service_id is None for a job with no service from the pricebook, which
-    can't share a day; point is None when the address has no location, and
-    the gap is then the minimum gap alone."""
+    service_id is None for a job with no service from the pricebook; point
+    is None when the address has no location, and the buffer is then the
+    minimum buffer alone."""
 
     minutes: int
     service_id: int = None
@@ -149,7 +147,6 @@ class Rules:
 
     settings: SchedulingSettings
     weekdays: dict
-    shared: dict  # service id -> maximum per day
     exceptions: dict
     all_day_off: list  # (first date, last date, summary)
     timed_off: list  # (start, end, summary), UTC
@@ -231,7 +228,6 @@ def load_rules(first, last):
     settings = SchedulingSettings.get()
     start, end = local_midnight(first), local_midnight(last + datetime.timedelta(days=1))
     weekdays = {row.weekday: row for row in OpenWeekday.objects.all()}
-    shared = dict(SharedService.objects.values_list("service_id", "max_per_day"))
     exceptions = {row.date: row for row in DateException.objects.filter(date__gte=first, date__lte=last)}
     events = TimeOffEvent.objects.filter(
         Q(all_day=True, first_date__lte=last, last_date__gte=first)
@@ -255,16 +251,21 @@ def load_rules(first, last):
     booked = {}
     for appointment in appointments:
         booked.setdefault(timezone.localtime(appointment.scheduled_start).date(), []).append(booked_from(appointment))
-    return Rules(settings, weekdays, shared, exceptions, all_day_off, timed_off, booked)
+    return Rules(settings, weekdays, exceptions, all_day_off, timed_off, booked)
 
 
 @dataclass(frozen=True)
 class Hours:
     opens: datetime.time
     closes: datetime.time
-    starts: list
+    latest_start: datetime.time
     # "on Tuesdays" or "on this date", for the reasons.
     where: str
+
+    @property
+    def starts(self):
+        """The first job's start times: every half hour from Open to Latest start."""
+        return half_hours(self.opens, self.latest_start or self.opens)
 
 
 def hours_on(rules, day):
@@ -275,103 +276,110 @@ def hours_on(rules, day):
     if exception and exception.kind == DateException.Kind.CLOSED:
         return None, Reason("day", f"Closed{': ' + exception.reason if exception.reason else ' on this date'}")
     if exception:
-        starts = exception.start_times or [
-            time for time in (weekday.start_times if weekday and weekday.is_open else [])
-            if exception.opens_at <= time < exception.closes_at
-        ]
-        return Hours(exception.opens_at, exception.closes_at, sorted(starts), "on this date"), None
+        return Hours(exception.opens_at, exception.closes_at, exception.latest_start, "on this date"), None
     if weekday is None or not weekday.is_open:
         return None, Reason("day", f"{WEEKDAYS[day.weekday()]} is a closed day")
-    return Hours(weekday.opens_at, weekday.closes_at, sorted(weekday.start_times), f"on {WEEKDAYS[day.weekday()]}s"), None
+    return Hours(weekday.opens_at, weekday.closes_at, weekday.latest_start, f"on {WEEKDAYS[day.weekday()]}s"), None
 
 
-def window_reason(rules, day, today):
-    earliest = today + datetime.timedelta(days=rules.settings.minimum_notice_days)
-    latest = today + datetime.timedelta(days=rules.settings.furthest_bookable_days)
-    if day < earliest:
-        return Reason("day", f"Too soon: bookings need {plural(rules.settings.minimum_notice_days, 'day')}' notice, "
-                             f"so the first date is {earliest:%a %b %-d}")
+def too_soon(rules, earliest):
+    """The lead time's reason, naming the first date (days) or moment (hours)."""
+    settings = rules.settings
+    if settings.lead_time_unit == settings.LeadUnit.HOURS:
+        first = timezone.localtime(earliest)
+        return Reason("day", f"Too soon: bookings need {settings.lead_time_text}' notice, "
+                             f"so the first start is {first:%a %b %-d}, {clock(first)}")
+    first = timezone.localdate(earliest)
+    return Reason("day", f"Too soon: bookings need {settings.lead_time_text}' notice, so the first date is {first:%a %b %-d}")
+
+
+def window_reason(rules, day, now):
+    """The lead time and the scheduling window, for a whole day."""
+    settings = rules.settings
+    earliest = settings.earliest_start(now)
+    latest = settings.last_bookable_date(timezone.localdate(now))
+    if day < timezone.localdate(earliest):
+        return too_soon(rules, earliest)
     if day > latest:
-        return Reason("day", f"Too far ahead: bookings go up to {plural(rules.settings.furthest_bookable_days, 'day')} ahead, "
-                             f"to {latest:%a %b %-d}")
+        return Reason("day", f"Too far ahead: bookings go up to {settings.window_text} ahead, to {latest:%a %b %-d}")
     return None
 
 
-def day_reasons(rules, day, today, window=True):
+def day_reasons(rules, day, now, window=True):
     """Why the whole day is closed: the weekday, a date exception, an all-day
-    Time Off event, and, with window, the notice and the furthest date."""
+    Time Off event, and, with window, the lead time and the scheduling
+    window. now is the moment of booking."""
     hours, closed = hours_on(rules, day)
     reasons = [closed] if closed else []
     for first, last, summary in rules.all_day_off:
         if first <= day <= last:
             reasons.append(Reason("day", f"Time Off all day: {summary}"))
     if window:
-        reason = window_reason(rules, day, today)
+        reason = window_reason(rules, day, now)
         if reason:
             reasons.append(reason)
     return hours, reasons
 
 
 def earliest_after(rules, earlier_end, earlier_point, later_point):
-    """When a later job can start after an earlier one ends: the drive
-    between them, at least the minimum gap, rounded up. Returns (start, text)."""
+    """When a second job can start after the first ends: the buffer, the
+    longer of the drive between them and the minimum buffer, rounded up.
+    Returns (start, text)."""
     minutes = rules.drive_minutes(earlier_point, later_point, earlier_end)
     gap = max(minutes or 0, rules.settings.minimum_gap_minutes)
     start = round_up(earlier_end + datetime.timedelta(minutes=gap), rules.settings.round_start_up_to_minutes)
     if minutes is None:
-        how = f"the {rules.settings.minimum_gap_minutes}-minute minimum gap; no drive time without both locations"
+        how = f"the {rules.settings.minimum_gap_minutes}-minute minimum buffer; no drive time without both locations"
     elif minutes < rules.settings.minimum_gap_minutes:
-        how = f"a {minutes}-minute drive, so the {rules.settings.minimum_gap_minutes}-minute minimum gap"
+        how = f"a {minutes}-minute drive, so the {rules.settings.minimum_gap_minutes}-minute minimum buffer"
     else:
         how = f"a {minutes}-minute drive"
     return start, how
 
 
-def capacity_reasons(rules, job, others):
-    if not others:
-        return []
-    services = [(other.service_id, other.service_name) for other in others] + [(job.service_id, job.service_name)]
-    names = dict(services)
-    loners = [name for service_id, name in services if service_id not in rules.shared]
-    if loners:
-        return [Reason("capacity", f"The day already has {plural(len(others), 'job')}, and {loners[0]} can't share a day")]
-    reasons = []
-    for service_id, count in Counter(service_id for service_id, _ in services).items():
-        if count > rules.shared[service_id]:
-            reasons.append(Reason("capacity", f"{names[service_id]} is limited to {rules.shared[service_id]} a day"))
-    limit = max(rules.settings.jobs_per_day, *(rules.shared[service_id] for service_id, _ in services))
-    if len(services) > limit and not reasons:
-        reasons.append(Reason("capacity", f"The day would hold {len(services)} jobs; the most it can hold is {limit}"))
-    return reasons
+def capacity_reasons(others):
+    """A day holds at most two jobs, of any services."""
+    if len(others) >= MOST_JOBS_A_DAY:
+        return [Reason("capacity", f"The day already has {plural(len(others), 'job')}; a day holds at most {MOST_JOBS_A_DAY}")]
+    return []
 
 
 def placed_starts(rules, job, others):
-    """For each job already on the day, the earliest a later job can start
+    """For each job already on the day, the earliest a second job can start
     after it: (start, the earlier job)."""
     return [(earliest_after(rules, other.end, other.point, job.point)[0], other) for other in others]
 
 
-def slot_reasons(rules, job, start, day, hours, others, check_start_time=True):
-    """Conditions 2 to 6 for one start time on an open day."""
+def slot_reasons(rules, job, start, day, hours, others, check_start_time=True, earliest=None):
+    """Conditions 2 to 6 for one start time on an open day. earliest is the
+    first moment the lead time allows, when it counts hours."""
     reasons = []
     end = start + datetime.timedelta(minutes=job.minutes)
     step = rules.settings.round_start_up_to_minutes
 
+    if earliest is not None and start < earliest:
+        reasons.append(too_soon(rules, earliest))
+
     if check_start_time and hours is not None:
         local = timezone.localtime(start).time()
         before = [other for other in others if other.start <= start]
-        after_a_job = before and start == round_up(start, step) and all(
-            start >= earliest_after(rules, other.end, other.point, job.point)[0] for other in before
-        )
-        if local not in hours.starts and not after_a_job:
-            reasons.append(Reason("start_time", f"{clock(local)} is not a start time {hours.where}"))
+        if not before:
+            # The first job of the day: every half hour from Open to Latest start.
+            if local not in hours.starts:
+                starts = hours.starts or [hours.opens]
+                first, last = starts[0], starts[-1]
+                when = f"at {clock(first)}" if first == last else f"every half hour from {clock(first)} to {clock(last)}"
+                reasons.append(Reason("start_time", f"{clock(local)} is not a start time {hours.where}: the first job starts {when}"))
+        elif start != round_up(start, step):
+            # A second job: on the rounding step after the first; the buffer is condition 5.
+            reasons.append(Reason("start_time", f"{clock(local)} is not on the {step}-minute step a second job starts on"))
 
     buffer = datetime.timedelta(minutes=rules.settings.time_off_buffer_minutes)
     for off_start, off_end, summary in rules.timed_off:
         if start < off_end + buffer and off_start - buffer < end:
             reasons.append(Reason("time_off", f"Overlaps {summary}, {clock(off_start)} to {clock(off_end)}"))
 
-    reasons += capacity_reasons(rules, job, others)
+    reasons += capacity_reasons(others)
 
     for other in others:
         if other.start <= start:
@@ -398,25 +406,38 @@ def check(job, start, *, rules=None, now=None, exclude=None, window=True):
     """Every rule a job starting at start (aware) would break, as Reasons;
     an empty list means the time is open. exclude is an appointment's pk to
     leave out, for checking a booked job against the rules. window=False
-    skips the notice and the furthest date, which a booked job has passed."""
+    skips the lead time and the scheduling window, which a booked job has
+    passed."""
     start = start.astimezone(UTC)
     day = timezone.localtime(start).date()
     rules = rules or load_rules(day, day)
-    today = timezone.localdate(now or timezone.now())
-    hours, reasons = day_reasons(rules, day, today, window)
-    return reasons + slot_reasons(rules, job, start, day, hours, rules.jobs_on(day, exclude), check_start_time=hours is not None)
+    now = now or timezone.now()
+    hours, reasons = day_reasons(rules, day, now, window)
+    earliest = hours_lead(rules, now) if window and not reasons else None
+    return reasons + slot_reasons(rules, job, start, day, hours, rules.jobs_on(day, exclude),
+                                  check_start_time=hours is not None, earliest=earliest)
+
+
+def hours_lead(rules, now):
+    """The first moment a booking can start, when the lead time counts
+    hours: it can fall in the middle of a day. None for days."""
+    if rules.settings.lead_time_unit == rules.settings.LeadUnit.HOURS:
+        return rules.settings.earliest_start(now).astimezone(UTC)
+    return None
 
 
 def open_times(job, first, last, *, rules=None, now=None):
     """For each date from first to last, the start times with the reasons
     each closed one is closed (Day). A day with a job on it also offers the
-    placed start after each job, when it falls before closing."""
+    placed start after it, the earliest a second job can start; the day has
+    no open time when no second job fits."""
     rules = rules or load_rules(first, last)
-    today = timezone.localdate(now or timezone.now())
+    now = now or timezone.now()
+    earliest = hours_lead(rules, now)
     days = []
     for offset in range((last - first).days + 1):
         day = first + datetime.timedelta(days=offset)
-        hours, reasons = day_reasons(rules, day, today)
+        hours, reasons = day_reasons(rules, day, now)
         others = rules.jobs_on(day)
         slots = []
         if hours is not None:
@@ -433,7 +454,7 @@ def open_times(job, first, last, *, rules=None, now=None):
                 if moment not in listed and (closing is None or moment < closing):
                     placed.setdefault(moment, other)
             for moment in sorted(set(listed) | set(placed)):
-                slot_rules = reasons or slot_reasons(rules, job, moment, day, hours, others)
+                slot_rules = reasons or slot_reasons(rules, job, moment, day, hours, others, earliest=earliest)
                 after = placed.get(moment)
                 slots.append(Slot(moment, list(slot_rules), after.start if after else None))
         slots.sort(key=lambda slot: slot.start)

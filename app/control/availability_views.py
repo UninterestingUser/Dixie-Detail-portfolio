@@ -25,7 +25,7 @@ from pricebook.pricing import BookedByQuote, NotPriced, PricingError, price_job
 from publicapi import catalog
 from publicapi.http import ApiError
 from scheduling import availability
-from scheduling.models import SchedulingSettings, SharedService
+from scheduling.models import SchedulingSettings
 from staff.authorization import user_is_manager
 from vehicles.models import VehicleClass
 
@@ -74,6 +74,9 @@ def short_reason(day):
     rules = [{reason.rule for reason in slot.reasons} for slot in day.closed_slots]
     if any("capacity" in found for found in rules):
         return "Booked"
+    # A lead time in hours closes the start times before it, one by one.
+    if all(any(reason.text.startswith("Too soon") for reason in slot.reasons) for slot in day.closed_slots):
+        return "Too soon"
     if all("time_off" in found for found in rules):
         return "Time off"
     return "Doesn't fit"
@@ -97,10 +100,6 @@ def priced_services(vehicle_class, size_variant, version):
             pass
         offered.append(service)
     return offered
-
-
-def can_share_a_day(service):
-    return SchedulingSettings.get().jobs_per_day > 1 or SharedService.objects.filter(service=service).exists()
 
 
 def find_place(street, zip_code, purpose="the drive between jobs isn't counted"):
@@ -214,7 +213,9 @@ class Search:
         wanted = set(self.params.getlist("add_ons"))
         self.chosen_add_ons = [add_on for add_on in self.add_ons if str(add_on.pk) in wanted]
         self.takes_level = takes_level
-        self.shares = can_share_a_day(self.service)
+        # Any day can take a second job (decision 0158), so the address
+        # counts the drive whenever a day already has one.
+        self.shares = True
 
     @property
     def crew_shown(self):
@@ -252,7 +253,7 @@ class Search:
             except VerificationError as error:
                 self.errors.append(str(error))
         self.job = replace(job, point=self.point)
-        last = today + datetime.timedelta(days=SchedulingSettings.get().furthest_bookable_days)
+        last = SchedulingSettings.get().last_bookable_date(today)
         self.days = availability.open_times(self.job, today, last)
 
     def query(self, **extra):
