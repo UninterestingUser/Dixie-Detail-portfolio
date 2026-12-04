@@ -4,7 +4,7 @@ from django.views.generic import RedirectView
 
 from . import (
     approval_views, appointment_views, availability_views, calendar_views, catalog_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_views, pricebook_views, request_views, review_views,
-    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, views,
+    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
 )
 
 urlpatterns = [
@@ -134,8 +134,7 @@ urlpatterns = [
     path("pricebook/<int:number>/booked-jobs/", pricebook_views.pricebook_booked_jobs, name="pricebook-booked-jobs"),
     # The vehicle catalog (decision 0076).
     path("catalog/", catalog_views.catalog, name="catalog"),
-    path("catalog/makes/", catalog_views.catalog_makes, name="catalog-makes"),
-    path("catalog/models/", catalog_views.catalog_models, name="catalog-models"),
+    path("vehicle-picker/", vehicle_picker.vehicle_picker, name="vehicle-picker"),
     path("catalog/price/", catalog_views.catalog_price, name="catalog-price"),
     path("catalog/models/<int:pk>/override/", catalog_views.model_override, name="model-override"),
     path("catalog/models/<int:pk>/third-row/", catalog_views.third_row, name="third-row"),

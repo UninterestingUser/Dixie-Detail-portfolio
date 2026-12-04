@@ -285,7 +285,7 @@ class GapTests(SchedulingTestCase):
         self.assertEqual(self.placed_start(10).local_time, datetime.time(11, 30))
         with self.drive(10):
             reasons = check(self.job(point=self.second_point), eastern(TUESDAY, 11, 15), now=NOW)
-        self.assertIn("Gap between jobs: Too close to the 8:00 AM job, which ends at 11:00 AM: the earliest start after it is 11:30 AM "
+        self.assertIn("Job buffer window: Too close to the 8:00 AM job, which ends at 11:00 AM: the earliest start after it is 11:30 AM "
                       "(a 10-minute drive, so the 30-minute minimum gap)", rules_text(reasons))
 
     def test_the_rounding(self):
@@ -311,7 +311,7 @@ class GapTests(SchedulingTestCase):
             # 8:00 + 3 hours = 11:00, + 30 minutes = 11:30, before the 12:00 job: fine.
             self.assertEqual(check(self.job(point=self.second_point), eastern(TUESDAY, 8), now=NOW), [])
             reasons = check(self.job(point=self.second_point), eastern(TUESDAY, 9), now=NOW)
-        self.assertEqual(rules_text(reasons), ["Gap between jobs: Ends at 12:00 PM, too close to the 12:00 PM job, which would have to "
+        self.assertEqual(rules_text(reasons), ["Job buffer window: Ends at 12:00 PM, too close to the 12:00 PM job, which would have to "
                                                "start at 12:30 PM or later (a 20-minute drive, so the 30-minute minimum gap)"])
 
 

@@ -16,29 +16,7 @@
       </div>
       {% if not search.model %}<p><a href="{{ here }}">Pick the year, make and model instead</a></p>{% endif %}
     {% else %}
-      <div class="three">
-        <div class="field">
-          <label for="id_year">Year</label>
-          <select name="year" id="id_year">
-            <option value="">Year</option>
-            {% for year in search.years %}<option value="{{ year }}"{% if year == search.year %} selected{% endif %}>{{ year }}</option>{% endfor %}
-          </select>
-        </div>
-        <div class="field">
-          <label for="id_make">Make</label>
-          <select name="make" id="id_make"{% if not search.makes %} disabled{% endif %}>
-            <option value="">Make</option>
-            {% for make in search.makes %}<option{% if make == search.make %} selected{% endif %}>{{ make }}</option>{% endfor %}
-          </select>
-        </div>
-        <div class="field">
-          <label for="id_model">Model</label>
-          <select name="model" id="id_model"{% if not search.models %} disabled{% endif %}>
-            <option value="">Model</option>
-            {% for model in search.models %}<option{% if model.name == search.model %} selected{% endif %}>{{ model.name }}</option>{% endfor %}
-          </select>
-        </div>
-      </div>
+      {% include "control/_vehicle_picker.html" with picker=search.picker refresh=False %}
       <p><a href="{{ here }}?by_class=1">Not listed? Pick the vehicle class</a></p>
     {% endif %}
     {% if search.asked %}
@@ -68,8 +46,7 @@
       <div class="field">
         <label for="id_condition_level">Condition</label>
         <select name="condition_level" id="id_condition_level">
-          <option value="">Pick the condition</option>
-          {% for level, text, by_quote in search.levels %}<option value="{{ level }}"{% if level == search.params.condition_level %} selected{% endif %}>{{ text }}</option>{% endfor %}
+          {% for level, text, by_quote in search.levels %}<option value="{{ level }}"{% if level == search.level|stringformat:"s" %} selected{% endif %}>{{ text }}</option>{% endfor %}
         </select>
       </div>
     {% endif %}
@@ -84,8 +61,8 @@
     {% if search.service and show_crew %}
       <div class="field">
         <label for="id_crew_size">Crew</label>
-        <select name="crew_size" id="id_crew_size">
-          {% for value, text in crew_choices %}<option value="{{ value }}"{% if value == search.params.crew_size %} selected{% endif %}>{{ text }}</option>{% endfor %}
+        <select name="crew_size" id="id_crew_size" data-follows-service>
+          {% for value, text in crew_choices %}<option value="{{ value }}"{% if value == search.crew_shown %} selected{% endif %}>{{ text }}</option>{% endfor %}
         </select>
       </div>
     {% endif %}

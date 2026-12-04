@@ -30,6 +30,7 @@ from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm, VehicleOverrideForm
 from .location_views import address_summary
 from .search import find_customers
+from .vehicle_picker import Picker
 
 
 @require_safe
@@ -138,7 +139,10 @@ def vehicle_form(request, customer_pk=None, pk=None):
         if checked and request.GET.get("service"):
             return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{booking_query(request.GET)}&vehicle={saved.pk}")
         return redirect("customer", pk=customer.pk)
-    context = {"form": form, "customer": customer, "vehicle": vehicle}
+    # The year, make and model dropdowns, or the typed boxes for a vehicle
+    # the catalog doesn't have (vehicle_picker.py).
+    picker = Picker.for_vehicle(form["year"].value(), form["make"].value(), form["model"].value())
+    context = {"form": form, "customer": customer, "vehicle": vehicle, "picker": picker}
     if vehicle.pk:
         # The vehicle's own class override, beside what the catalog gives it (decision 0076).
         context.update(

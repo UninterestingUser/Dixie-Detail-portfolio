@@ -17,10 +17,18 @@ from vehicles.models import ClassificationRule, SizeVariant, Vehicle, VehicleCla
 
 
 class PhoneInput(forms.TextInput):
+    """A phone number field. It formats as you type, to (423) 555-0142
+    (app.js, the same as the website's booking form), and shows 10 stored
+    digits the same way; the form keeps the 10 digits (decision 0049)."""
+
     input_type = "tel"
 
     def __init__(self):
-        super().__init__(attrs={"inputmode": "tel", "autocomplete": "tel-national"})
+        super().__init__(attrs={"inputmode": "tel", "autocomplete": "tel-national", "data-phone": ""})
+
+    def format_value(self, value):
+        value = super().format_value(value)
+        return format_phone(value) if value and value.isdigit() and len(value) == 10 else value
 
 
 class OptionDataSelect(forms.Select):
@@ -41,25 +49,27 @@ class OptionDataSelect(forms.Select):
 
 
 def condition_choices(version):
-    """The condition levels of a version as booking-form choices."""
+    """The condition levels of a version as choices, lowest first: "1: regular
+    price", "2: 10% surcharge", "3: price manually". The percentage comes
+    from the version."""
     if version is None:
-        return [(1, "1: adds nothing"), (2, "2"), (3, "3")], set()
+        return [(1, "1: regular price"), (2, "2"), (3, "3")], set()
     choices, by_quote = [], set()
-    for level in version.condition_levels.all():
+    for level in version.condition_levels.order_by("level"):
         if level.booked_by_quote:
-            text = f"{level.level}: priced by hand"
+            text = f"{level.level}: price manually"
             by_quote.add(str(level.level))
         elif level.adjustment_percent:
-            text = f"{level.level}: adds {level.adjustment_percent.normalize():f}%"
+            text = f"{level.level}: {level.adjustment_percent.normalize():f}% surcharge"
         else:
-            text = f"{level.level}: adds nothing"
+            text = f"{level.level}: regular price"
         choices.append((level.level, text))
     return choices, by_quote
 
 
 class CustomerForm(forms.ModelForm):
     # Typed in any format; stored as 10 digits (decision 0049).
-    mobile = forms.CharField(required=False, max_length=30, widget=PhoneInput(), help_text="Any format, such as 423-555-0142.")
+    mobile = forms.CharField(required=False, max_length=30, widget=PhoneInput())
 
     class Meta:
         model = Customer
@@ -79,8 +89,9 @@ class VehicleForm(forms.ModelForm):
     class Meta:
         model = Vehicle
         fields = ["year", "make", "model", "color", "vehicle_class", "size_variant", "notes", "active"]
+        # Year, make and model are the shared dropdowns (vehicle_picker.py),
+        # drawn by the template; a vehicle not in the catalog is typed.
         widgets = {
-            "year": forms.NumberInput(attrs={"inputmode": "numeric"}),
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
@@ -129,8 +140,7 @@ class AppointmentForm(forms.Form):
     vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.none())
     size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
     condition_level = forms.TypedChoiceField(
-        choices=[], coerce=int, empty_value=None, required=False, initial=1,
-        help_text="Full Detail and Interior Only. Level 1 adds nothing.",
+        choices=[], coerce=int, empty_value=None, required=False, initial=1, label="Condition",
     )
     # A condition level booked by quote has no price: the owner types the
     # price and time on site, kept as a quote record (decisions 0059 and 0103).
@@ -145,8 +155,10 @@ class AppointmentForm(forms.Form):
         help_text="Setup and breakdown included, in steps of 15 minutes. This is what the availability check uses.",
     )
     add_ons = forms.ModelMultipleChoiceField(queryset=Service.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
+    # The service's default crew is preselected, here and when the service
+    # changes (app.js).
     crew_size = forms.TypedChoiceField(
-        choices=[("", "The service's default"), (1, "1 person"), (2, "2 people")], coerce=int, empty_value=None, required=False, label="Crew",
+        choices=[(1, "1 person"), (2, "2 people")], coerce=int, empty_value=None, required=False, label="Crew",
     )
     repeat = forms.ChoiceField(choices=REPEAT_CHOICES, required=False, help_text="Maintenance plans only.")
     visits = forms.IntegerField(min_value=2, max_value=24, initial=12, required=False, help_text="How many visits in the series, the first included.")
@@ -197,8 +209,20 @@ class AppointmentForm(forms.Form):
         self.fields["condition_level"].choices = choices
         self.fields["condition_level"].widget = OptionDataSelect(option_data=lambda key: {"by-quote": "1"} if key in by_quote else {})
         self.fields["condition_level"].widget.choices = choices
-        service_widget = OptionDataSelect(option_data=lambda key: {"takes-level": "1"} if key in takes_level else {})
+        default_crews = {str(pk): str(crew) for pk, crew in self.fields["service"].queryset.values_list("pk", "default_crew_size")}
+
+        def service_data(key):
+            data = {"default-crew": default_crews[key]} if key in default_crews else {}
+            if key in takes_level:
+                data["takes-level"] = "1"
+            return data
+
+        service_widget = OptionDataSelect(option_data=service_data)
         service_widget.choices = self.fields["service"].choices
+        if not self.is_bound and not self.initial.get("crew_size"):
+            chosen = self.initial.get("service")
+            chosen = getattr(chosen, "pk", chosen)
+            self.fields["crew_size"].initial = default_crews.get(str(chosen), "1") if chosen else None
         self.fields["service"].widget = service_widget
         self.takes_level = self.by_quote = False
         if editing:
@@ -448,8 +472,8 @@ class TestPriceForm(forms.Form):
     vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.offered(), label="Vehicle class")
     size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
     condition_level = forms.TypedChoiceField(
-        choices=[(1, "1: adds nothing"), (2, "2"), (3, "3")], coerce=int, initial=1, label="Condition level",
-        help_text="Used by Full Detail and Interior Only. A level priced by hand has no test price.",
+        choices=[], coerce=int, initial=1, label="Condition",
+        help_text="Used by Full Detail and Interior Only. A level priced manually has no test price.",
     )
 
     def __init__(self, *args, **kwargs):
@@ -459,6 +483,7 @@ class TestPriceForm(forms.Form):
         ).order_by("kind", "name")
         self.fields["size_variant"].queryset = SizeVariant.objects.filter(active=True, vehicle_class__active=True, vehicle_class__pending=False).select_related("vehicle_class")
         self.fields["size_variant"].label_from_instance = lambda size: f"{size.vehicle_class}: {size.label}"
+        self.fields["condition_level"].choices = condition_choices(PricebookVersion.current())[0]
 
 
 class AddressForm(forms.ModelForm):

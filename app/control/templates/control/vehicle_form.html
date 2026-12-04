@@ -6,7 +6,8 @@
 <p class="muted">For {{ customer }}</p>
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
-  {% for field in form %}{% include "control/_field.html" %}{% endfor %}
+  {% include "control/_vehicle_picker.html" with picker=picker refresh=True form=form %}
+  {% for field in form %}{% if field.name != "year" and field.name != "make" and field.name != "model" %}{% include "control/_field.html" %}{% endif %}{% endfor %}
   <div class="actions">
     <button type="submit" class="primary">Save</button>
   </div>

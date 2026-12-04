@@ -14,7 +14,7 @@ A start time is open when all six conditions hold:
    only when every job on it is a service that can share a day, each within
    its maximum, and the day stays within the jobs-per-day setting or, if
    higher, the largest maximum among its services.
-5. Gap between jobs: a later job starts no earlier than the earlier job's
+5. Job buffer window (the gap between jobs): a later job starts no earlier than the earlier job's
    end (after breakdown) plus the drive between the two addresses, at least
    the minimum gap, rounded up by the rounding setting.
 6. Closing time: when the day holds more than one job, the last one ends by
@@ -51,7 +51,7 @@ RULE_NAMES = {
     "start_time": "Start times",
     "time_off": "Time Off",
     "capacity": "Jobs per day",
-    "gap": "Gap between jobs",
+    "gap": "Job buffer window",
     "closing": "Closing time",
 }
 

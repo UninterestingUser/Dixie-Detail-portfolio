@@ -41,16 +41,19 @@ class SchedulingSettings(models.Model):
         help_text="Days between today (Eastern) and the first bookable date. 2 means no same-day or next-day booking."
     )
     furthest_bookable_days = models.PositiveSmallIntegerField(help_text="The furthest date bookable, in days from today.")
-    setup_minutes_one_person = models.PositiveSmallIntegerField(help_text="Divided by the number of people on the job.")
-    breakdown_minutes_one_person = models.PositiveSmallIntegerField(help_text="Divided by the number of people on the job.")
+    setup_minutes_one_person = models.PositiveSmallIntegerField(help_text="Minutes, divided by the number of people on the job.")
+    breakdown_minutes_one_person = models.PositiveSmallIntegerField(help_text="Minutes, divided by the number of people on the job.")
     time_on_site_rounding_minutes = models.PositiveSmallIntegerField(
-        choices=ROUNDING_CHOICES, help_text="Time on site is rounded to the nearest step."
+        choices=ROUNDING_CHOICES, help_text="Total time on site is rounded to the increment selected."
     )
     jobs_per_day = models.PositiveSmallIntegerField(
         help_text="Jobs a day. Services that can share a day may go past it, up to their own maximums."
     )
     minimum_gap_minutes = models.PositiveSmallIntegerField(
-        help_text="The least time between one job's end (after breakdown) and the next job's start, even when the drive is shorter."
+        help_text=(
+            "The minimum time, in minutes, between one job's scheduled end and the next job's scheduled start. "
+            "Drive time determines the buffer between jobs, but is never less than the value set here."
+        )
     )
     round_start_up_to_minutes = models.PositiveSmallIntegerField(
         choices=ROUNDING_CHOICES, help_text="A later job's earliest start is rounded up to the next step."

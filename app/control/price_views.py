@@ -21,6 +21,7 @@ from pricebook.pricing import BookedByQuote, PricingError, price_job
 
 from .availability_views import CREW_CHOICES, Search, find_place
 from .catalog_views import queue_count
+from .vehicle_picker import Picker
 from .templatetags.control import money
 
 
@@ -84,6 +85,7 @@ def price(request):
         return render(request, "control/_price_check.html", context)
     waiting, totals = queue_count(), gift_cards.totals()
     context.update(
+        catalog_picker=Picker(),
         queue_count=waiting,
         queue_line=f"{waiting} model{'' if waiting == 1 else 's'} waiting to be classified" if waiting else "No models waiting to be classified",
         gift_line=f"{money(totals.outstanding)} outstanding",

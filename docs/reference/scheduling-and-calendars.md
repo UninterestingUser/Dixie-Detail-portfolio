@@ -25,11 +25,11 @@ Every scheduling rule is a setting, so a new working pattern needs only new sett
 | Start times offered online, per weekday | 08:00, 08:30 and 09:00 on every open day |
 | Minimum notice | 2 days (no same-day or next-day booking) |
 | Furthest date bookable online | 90 days ahead |
-| Setup time before each job | 30 minutes for one person, divided by the number of people on the job |
-| Breakdown time after each job | 30 minutes for one person, divided by the number of people on the job |
+| Setup time before each job (**Total setup time** on the settings screen) | 30 minutes, divided by the number of people on the job |
+| Breakdown time after each job (**Total breakdown time**) | 30 minutes, divided by the number of people on the job |
 | Jobs per day | 1 |
 | Services that can share a day | Monthly Maintenance and Motorcycle Detail, each up to 2 a day (decision 0072) |
-| Gap before a later job the same day | Drive time between the two addresses, at least 30 minutes |
+| Gap before a later job the same day (**Minimum buffer between jobs**, under **Job buffer window**) | Drive time between the two addresses, at least 30 minutes |
 | Round a later job's start up to | The next 15 minutes (confirmed by the owner on 2026-11-04, [decision 0093](../decisions/0093-quarter-hour-rounding-confirmed.md)) |
 | Buffer around a timed Time Off event | 0 minutes |
 | Time Off check | Every 5 minutes, and again when a booking is submitted |

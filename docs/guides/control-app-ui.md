@@ -1,12 +1,12 @@
 ---
 title: The control app's UI guide
-summary: The rules every control app screen follows - the five tabs, labels, one main button, lists, colors with words, date and time formats, touch targets and widths, and empty lists.
+summary: The rules every control app screen follows - the five tabs, labels, one main button, lists, form controls, colors with words, date and time formats, touch targets and widths, and empty lists.
 audience: [owner, staff, developer]
 visibility: internal
 status: current
 updated: 2026-12-03
 tags: [guides, control-app, ui, design]
-related: [docs/reference/control-app.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, app/control/tabs.py, app/core/formats.py, app/control/templates/control/_head.html, app/control/templates/control/_nav_row.html, app/control/static/control/app.css, docs/guides/installing-the-control-app.md]
+related: [docs/reference/control-app.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, app/control/vehicle_picker.py, app/control/templates/control/_vehicle_picker.html, app/control/tabs.py, app/core/formats.py, app/control/templates/control/_head.html, app/control/templates/control/_nav_row.html, app/control/static/control/app.css, docs/guides/installing-the-control-app.md]
 ---
 
 # The control app's UI guide
@@ -46,6 +46,16 @@ The icons are served by the app from `control/icons/nav-icons.svg`. While any ac
 - At most two levels below a tab, each with the back arrow and the screen title at the top. For example: Admin, then Texts, then one text's wording.
 - An empty list says so in one plain line, such as "No rate is waiting for approval."
 - **The one exception: action items on Alerts.** Each row has what it is, who and when, and, in place of the chevron, its one main button for the usual action (**Call**, **Price it**, **Review**, **Match** or **Done**), outlined. Tapping the rest of the row opens the full detail. The groups are collapsed while empty, and with nothing open the screen says "All clear." (decision 0156).
+
+## Form controls
+
+The same field works the same way on every screen (decision 0157):
+
+- **Condition**, for the services that take one, on Check availability, the quick price check and the booking and job screens: preselected to 1, with no empty choice. The choices read "1: regular price", "2: 10% surcharge" and "3: price manually", the percentage from the pricebook.
+- **Crew:** "1 person", "2 people", with the service's default crew preselected. There's no "default" choice. Picking another service on the booking screen preselects that service's default.
+- **Phone numbers** format as you type, to (423) 555-0142, through `PhoneInput` in `app/control/forms.py` and the script in `app/control/static/control/app.js` (the same formatting as the website's booking form). A pasted number in any format is formatted too. The 10 digits are stored.
+- **Year, make and model:** three dropdowns, year then make then model, each holding only what the one before allows, from the catalog the website uses. They're one partial, `control/_vehicle_picker.html`, used by the quick price check, Check availability, the Vehicle Catalog search and a customer's vehicle. A customer's vehicle the catalog doesn't have, such as one older than the catalog, is typed instead: **Not listed? Type the year, make and model**.
+- **Picking a customer** for a booking looks like the Customers tab: the title, the label "Name or phone number" above a full-width search box, and **Add a customer** at the bottom.
 
 ## Colors
 

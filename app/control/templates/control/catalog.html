@@ -4,27 +4,11 @@
 {% block content %}
 {% url 'price' as back %}{% include "control/_head.html" with title="Vehicle catalog" back=back back_label="Price" %}
 
-<form method="get" action="{% url 'catalog' %}" class="lookup" role="search">
-  <div class="field">
-    <label for="year">Year</label>
-    <input id="year" name="year" value="{{ year|default_if_none:'' }}" inputmode="numeric" list="years" autocomplete="off"
-           hx-get="{% url 'catalog-makes' %}" hx-trigger="change" hx-target="#makes" hx-swap="innerHTML">
-    <datalist id="years">{% for found in years %}<option value="{{ found }}"></option>{% endfor %}</datalist>
-  </div>
-  <div class="field">
-    <label for="make">Make</label>
-    <input id="make" name="make" value="{{ make }}" list="makes" autocomplete="off"
-           hx-get="{% url 'catalog-models' %}" hx-trigger="change" hx-include="#year" hx-target="#models" hx-swap="innerHTML">
-    <datalist id="makes">{% for found in makes %}<option value="{{ found }}"></option>{% endfor %}</datalist>
-  </div>
-  <div class="field">
-    <label for="model">Model</label>
-    <input id="model" name="model" value="{{ model_name }}" list="models" autocomplete="off">
-    <datalist id="models">{% for found in models %}<option value="{{ found }}"></option>{% endfor %}</datalist>
-  </div>
+<form method="get" action="{% url 'catalog' %}" class="stack" role="search">
+  {% include "control/_vehicle_picker.html" with refresh=True %}
   <button type="submit">Look up</button>
 </form>
-<p class="help">Type in each box to narrow its list. Other spellings work too, such as GLE-Class for the GLE.</p>
+<p class="help">Pick the year, then the make, then the model.</p>
 
 {% if not_found %}<p class="notice">{{ not_found }}</p>{% endif %}
 

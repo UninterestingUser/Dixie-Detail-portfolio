@@ -16,7 +16,9 @@ from .fixtures import JobsTestCase
 from .tabs import TABS, tab_for
 
 # Screens with no tab: signing in, the install files and the phone fallback.
-NO_TAB = {"home", "sign-in", "sign-out", "manifest", "service-worker", "offline", "phone-fallback"}
+NO_TAB = {"home", "sign-in", "sign-out", "manifest", "service-worker", "offline", "phone-fallback",
+          # The year, make and model dropdowns, reloaded on any tab's screen.
+          "vehicle-picker"}
 
 
 def tab_bar(page):
