@@ -13,7 +13,7 @@ from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
 
-from importer.run import ImportRefused, run
+from importer.run import CHANGES, ImportRefused, run
 from importer.sources import SourceError, load
 
 DEFAULT_FOLDER = "/srv/import"
@@ -51,6 +51,14 @@ class Command(BaseCommand):
         write("\nCounts")
         for kind, count in sorted(report.counts.items()):
             write(f"  {kind}: {count}")
+        write("\nChanges since the last import")
+        for kind, title in CHANGES:
+            lines = report.changes[kind]
+            write(f"\n  {title} ({len(lines)})")
+            for line in lines:
+                write(f"    {line}")
+        write(f"\n  Booked jobs missing from this export ({len(report.missing)}): listed below, left as they are")
+        write("\n  Nothing in the import queues a text or a push.")
         sections = (
             ("Corrections applied", report.corrections),
             ("Warnings", report.warnings),

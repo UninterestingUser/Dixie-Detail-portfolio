@@ -5,6 +5,19 @@ run() imports every table inside one transaction. A dry run rolls the
 transaction back at the end, so its report shows exactly what --apply would
 write. Records are found by their Baserow ids, so a later run with fresh
 exports updates what an earlier run wrote instead of duplicating it.
+
+The report lists what changes since the last import, by kind (Report.changes,
+decision 0160): new customers and vehicles, new and changed booked jobs,
+completed jobs and their payments, cancellations, and booked jobs missing
+from the export.
+
+The import never queues a text or a push, whatever the settings say
+(decision 0160): it sends nothing itself, and it leaves nothing for the
+calendar worker to send about it. Imported booked jobs are confirmed; a job
+that becomes completed in the import is marked "Don't ask for a review", so
+the review request scheduler skips it; and each action item that is new
+after the import is recorded as already announced, so no push tells of it.
+Consent is never touched: imported customers keep whatever is recorded.
 """
 
 import datetime
@@ -23,6 +36,8 @@ from bookkeeping.models import ExportBatch
 from core.fields import normalize_phone
 from core.scheduling import current_values, round_to_nearest
 from customers.models import Address, Customer, SecondContact
+from notifications import notify
+from notifications.models import Announced
 from pricebook.models import Service
 from promotions.models import Promotion
 from staff.models import Assignment, PayType, StaffMember, StaffPayout
@@ -60,6 +75,15 @@ STATUSES = {
     "cancelled": Appointment.Status.CANCELED,
 }
 PROMO_KINDS = {"percentage off": Promotion.Kind.PERCENT_OFF, "fixed price": Promotion.Kind.FIXED_PRICE}
+# The kinds of change the report lists, in order (Report.changes).
+CHANGES = (
+    ("customers", "New customers"),
+    ("vehicles", "New vehicles"),
+    ("booked", "New booked jobs"),
+    ("changed", "Changed booked jobs"),
+    ("completed", "Completed jobs and their payments, already in GnuCash: the GnuCash export never sends them"),
+    ("canceled", "Cancellations"),
+)
 CUSTOMER_FIELDS = {"first_name", "last_name", "email", "company", "phone"}
 ADDRESS_FIELDS = {"address": "line1", "city": "city", "state": "state", "zip": "zip_code"}
 
@@ -90,6 +114,8 @@ class Report:
     helper_pay: list = field(default_factory=list)
     # Imported booked jobs no longer in the export, left for the owner.
     missing: list = field(default_factory=list)
+    # What changes since the last import, by kind (CHANGES): {kind: [line]}.
+    changes: dict = field(default_factory=lambda: {kind: [] for kind, _ in CHANGES})
 
     def count(self, kind, created=None):
         if created is None:
@@ -109,6 +135,43 @@ class Report:
     def pay(self, where, text):
         self.helper_pay.append(f"{where}: {text}")
 
+    def change(self, kind, where, text):
+        self.changes[kind].append(f"{where}: {text}")
+
+
+def when(moment):
+    return timezone.localtime(moment).strftime("%a %b %-d, %Y, %-I:%M %p")
+
+
+def money(amount):
+    return f"${amount:,.2f}"
+
+
+@dataclass(frozen=True)
+class JobState:
+    """What the change report compares on a job, before and after."""
+
+    status: str
+    start: datetime.datetime
+    vehicle: str
+    total: Decimal
+
+    @classmethod
+    def of(cls, job):
+        return cls(job.status, job.scheduled_start, str(job.vehicle) if job.vehicle else "no vehicle", job.total_before_tax)
+
+    def differences(self, other):
+        found = []
+        if self.status != other.status:
+            found.append(f"status {self.status} to {other.status}")
+        if self.start != other.start:
+            found.append(f"time {when(self.start)} to {when(other.start)}")
+        if self.vehicle != other.vehicle:
+            found.append(f"vehicle {self.vehicle} to {other.vehicle}")
+        if self.total != other.total:
+            found.append(f"price {money(self.total)} to {money(other.total)}")
+        return found
+
 
 class Importer:
     def __init__(self, tables, corrections, owner_name=None, report=None):
@@ -127,6 +190,7 @@ class Importer:
         self.services = {service.name: service for service in Service.objects.all()}
         self.batch = None
         self.payment_dates = []
+        self.new_payments = defaultdict(list)  # Appointment pk -> [Payment] created by this run
 
     # Corrections ----------------------------------------------------------
 
@@ -211,6 +275,8 @@ class Importer:
                 except ValueError as error:
                     self.report.warn(where, str(error))
             self.report.count("customers", created)
+            if created:
+                self.report.change("customers", where, f"{customer}, {values['phone'] or 'no phone number'}")
             if not values["phone"]:
                 self.report.count("customers with no phone number")
             self.customers[baserow_id] = customer
@@ -379,6 +445,8 @@ class Importer:
             )
             self.vehicles[int(row["id"])] = vehicle
             self.report.count("vehicles", created)
+            if created:
+                self.report.change("vehicles", where, f"{vehicle}, for {customer}")
             if vehicle.missing_details:
                 self.report.count("vehicles with details to fill in")
 
@@ -502,6 +570,11 @@ class Importer:
                     "breakdown_minutes": breakdown,
                 }
             notes = "\n".join(part for part in (squash(row["Notes"]), squash(row["Service Summary"]) and f"Service summary: {squash(row['Service Summary'])}") if part)
+            earlier = Appointment.objects.filter(baserow_id=baserow_id).select_related("vehicle").first()
+            before = JobState.of(earlier) if earlier else None
+            # Booked jobs come in confirmed. A job that becomes completed in
+            # this run asks for no review, so no request goes about it.
+            becomes_completed = status == Appointment.Status.COMPLETED and (before is None or before.status != status)
             appointment, created = Appointment.objects.update_or_create(
                 baserow_id=baserow_id,
                 defaults={
@@ -519,6 +592,8 @@ class Importer:
                     **({} if status == Appointment.Status.CANCELED else {"canceled_by": "", "canceled_at": None, "canceled_by_user": None}),
                     "notes": notes,
                     **times,
+                    **({"confirmation": Appointment.Confirmation.CONFIRMED, "unconfirmed_reason": ""} if status == Appointment.Status.BOOKED else {}),
+                    **({"no_review_request": True} if becomes_completed else {}),
                 },
             )
             self.report.count(f"{status} appointments", created)
@@ -538,14 +613,15 @@ class Importer:
                 used_bookkeeping.add(book_row["id"])
             self.import_payments(appointment, row, book_row, fix, bookkeeping_fixes, where)
             self.import_staff(appointment, row, book_row, names, staff, fix, where)
+            self.report_job(appointment, before, where)
 
         # A booked job imported earlier and missing from this export is never
         # removed silently: it is listed for the owner to deal with.
         gone = Appointment.objects.filter(baserow_id__isnull=False, status=Appointment.Status.BOOKED).exclude(baserow_id__in=seen)
         for appointment in gone.select_related("customer").order_by("scheduled_start"):
-            when = timezone.localtime(appointment.scheduled_start).strftime("%a %b %-d, %Y, %-I:%M %p")
             self.report.missing.append(
-                f"Appointments id {appointment.baserow_id}: {appointment.customer}, {when}, booked here but not in this export; left as it is"
+                f"Appointments id {appointment.baserow_id}: {appointment.customer}, {when(appointment.scheduled_start)},"
+                " booked here but not in this export; left as it is"
             )
 
         for book_row in self.tables["Bookkeeping"]:
@@ -555,6 +631,24 @@ class Importer:
             self.report.cannot_place(f"appointment_fixes baserow_id {baserow_id}", "no appointment with that id in the export")
         for baserow_id in set(bookkeeping_fixes) - {int(i) for i in used_bookkeeping}:
             self.report.cannot_place(f"bookkeeping_fixes bookkeeping_id {baserow_id}", "no imported appointment uses that Bookkeeping row")
+
+    def report_job(self, job, before, where):
+        """The job's line in the change report, if this run changes it."""
+        job.refresh_from_db()
+        after = JobState.of(job)
+        headline = f"{job.customer}, {when(job.scheduled_start)}"
+        paid = self.new_payments.get(job.pk, [])
+        if job.status == Appointment.Status.COMPLETED and (before is None or before.status != after.status or paid):
+            total = sum((payment.amount + payment.tip for payment in paid), ZERO)
+            payments = f"{len(paid)} new payment{'s' if len(paid) != 1 else ''}, {money(total)} with tips" if paid else "no new payment"
+            self.report.change("completed", where, f"{headline}, {money(after.total)}; {payments}")
+        elif job.status == Appointment.Status.CANCELED:
+            if before is None or before.status != after.status:
+                self.report.change("canceled", where, f"{headline}{'' if before else ' (new to the system)'}")
+        elif before is None:
+            self.report.change("booked", where, f"{headline}, {after.vehicle}, {money(after.total)}")
+        elif differences := before.differences(after):
+            self.report.change("changed", where, f"{headline}: {'; '.join(differences)}")
 
     def add_lines(self, appointment, row, list_price, promo_price, final_price, override, fix, promotions, where):
         """Lines at the price actually charged: the services at the list price,
@@ -662,7 +756,9 @@ class Importer:
 
     def save_payment(self, appointment, key, where, **fields):
         fields.setdefault("export_batch", self.already_in_books())
-        _, created = Payment.objects.update_or_create(import_key=key, defaults={"appointment": appointment, **fields})
+        payment, created = Payment.objects.update_or_create(import_key=key, defaults={"appointment": appointment, **fields})
+        if created:
+            self.new_payments[appointment.pk].append(payment)
         self.payment_dates.append(fields["paid_at"])
         self.report.count("payments", created)
 
@@ -933,11 +1029,23 @@ class Importer:
         return self.report
 
 
+def mark_announced(before, now):
+    """Record each action item that is new since before (keys) as already
+    announced, so the worker's next collect pushes nothing about it."""
+    known = set(Announced.objects.values_list("key", flat=True))
+    new = [key for key in notify.events(now) if key not in before and key not in known]
+    Announced.objects.bulk_create([Announced(key=key, at=now) for key in new])
+    return len(new)
+
+
 def run(tables, corrections, apply=False, owner_name=None):
     """Import everything; roll it all back unless apply is true."""
     report = Report()
     with transaction.atomic():
+        now = timezone.now()
+        before = set(notify.events(now))
         Importer(tables, corrections, owner_name=owner_name, report=report).run()
+        report.counts["action items recorded as announced, so no push tells of them"] = mark_announced(before, now)
         if not apply:
             transaction.set_rollback(True)
     return report

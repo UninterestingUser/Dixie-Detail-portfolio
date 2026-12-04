@@ -1,7 +1,7 @@
 meta:
   title: Text consent wording
   summary: The exact wording of the text consent checkbox, by version; the public API serves the current version and records the words shown with each answer.
-  updated: 2026-11-25
+  updated: 2026-12-04
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -42,6 +42,16 @@ versions:
       I also agree to receive occasional follow-up text messages from Dixie Detail, such as review
       requests, service reminders and offers. Message frequency varies. Message and data rates may
       apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase.
+
+# Asked on the phone (text-messages.md): the control app's "Record text
+# consent (by phone)" shows these words for the owner to read out, and
+# records the answer with them, its version and the source "Asked on the
+# phone" (decision 0160). A change of wording is a new version here.
+phone_question:
+  version: "2026-12-04"
+  words: >-
+    Is it okay if we text you at this number about your appointment, like confirmations, reminders and
+    a review request afterward? You can reply STOP at any time.
 
 links:
   privacy_policy: https://dixiedetail.com/privacy-policy/

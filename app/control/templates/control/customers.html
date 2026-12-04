@@ -11,6 +11,7 @@
          hx-target="#results" hx-push-url="true" hx-sync="this:replace">
   <p class="help" id="q-help">Results update as you type. Customers with the most completed jobs come first.</p>
 </form>
+<p><a href="{% url 'customers-consent' %}">Need text consent</a>: customers with booked jobs and no text consent, to call.</p>
 <div id="results" aria-live="polite">{% include "control/_customer_results.html" %}</div>
 {# Fixed at the bottom of the screen, above the tab bar on a phone. #}
 <div class="actions single bottom-action"><a class="button primary" href="{% url 'customer-new' %}">Add a customer</a></div>

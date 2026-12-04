@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-03
+  updated: 2026-12-04
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -238,6 +238,10 @@ website_build_settings:
     example: "24"
     purpose: The Node.js version Cloudflare builds with; matches site/.nvmrc
     note: Node 24 LTS (decision 0121); the build log names the version used
+  - name: LAUNCH_DATE
+    example: "2026-12-10"
+    purpose: The launch day, YYYY-MM-DD, the effective date written on the Privacy Policy and the Text Message Terms (site/src/lib/launch.js)
+    note: Optional, type Text on Cloudflare, Production only, set on launch day (docs/operations/launch.md, decision 0160). Unset, the pages say they take effect the day the new site goes live; a value that isn't a real date stops the build
   - name: PUBLIC_OFFLINE_BASE, PUBLIC_TURNSTILE_SCRIPT, PUBLIC_PLACES_ENDPOINT
     purpose: Left unset on Cloudflare; the test build points them at local fakes (site/tests/build-for-tests.mjs)
   - name: BTCPAY_URL

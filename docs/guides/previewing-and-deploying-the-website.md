@@ -4,9 +4,9 @@ summary: How to preview the website on the workstation against a fake API, run i
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-22
+updated: 2026-12-04
 tags: [website, cloudflare, deploy, preview, guide, phase-3]
-related: [docs/decisions/0116-worker-deploys-look-up-the-namespace.md, site/workers/offline-replay/deploy.sh, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/reference/website-and-seo.md, docs/reference/booking-flow.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/reference/configuration.md, data/configuration.yaml, docs/reference/public-api.md]
+related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0116-worker-deploys-look-up-the-namespace.md, site/workers/offline-replay/deploy.sh, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/reference/website-and-seo.md, docs/reference/booking-flow.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/reference/configuration.md, data/configuration.yaml, docs/reference/public-api.md]
 ---
 
 # Previewing and deploying the website
@@ -54,6 +54,7 @@ Do these in order. They need the Cloudflare account that holds dixiedetail.com, 
    - `PUBLIC_TURNSTILE_SITE_KEY` = the Turnstile widget's site key;
    - `PUBLIC_GOOGLE_MAPS_BROWSER_KEY` = the browser key;
    - `NODE_VERSION` = `24`, Node 24 LTS, the same as `site/.nvmrc` ([decision 0121](../decisions/0121-ubuntu-26-04-gnu-timeout-and-node-24.md)). The build log's first lines name the version Cloudflare used.
+   - `LAUNCH_DATE` is left unset until launch day; then it is set for Production only (the launch runbook, `docs/operations/launch.md`).
 4. **The offline piece's bindings** on the same project. Under Settings, Bindings, add a KV namespace binding named `OFFLINE_REQUESTS`, pointing to the namespace from step 1. Under Variables and Secrets, add `API_BASE` as above. Add two secrets, `TURNSTILE_SECRET_KEY` and `OFFLINE_REQUESTS_SIGNING_KEY`, as type **Secret**, the only two on this project, each pasted from the Bitwarden web vault into the dashboard, so neither touches disk. Then redeploy once, so the function picks them up.
 5. **The replay Worker.** From the repository: `site/workers/offline-replay/deploy.sh` (see [Deploying the replay Worker](#deploying-the-replay-worker)). Then, from `site/`, `npx wrangler@4.48.0 secret put OFFLINE_REQUESTS_SIGNING_KEY --config workers/offline-replay/wrangler.toml` and paste the key from Bitwarden at its prompt. Then `npx wrangler@4.48.0 secret put HEALTHCHECKS_OFFLINE_URL --config workers/offline-replay/wrangler.toml` and paste the offline requests check's ping address from Bitwarden the same way ([monitoring.md](../operations/monitoring.md#the-offline-requests-check), [decision 0114](../decisions/0114-offline-requests-kept-whatever-they-hold.md)). It then runs every 5 minutes and reports each run to that check.
 6. **The deploy hook.** On the Pages project, Settings, Builds, Deploy hooks: add one named "Pricebook" for branch `main`. Copy its URL into a new Bitwarden secret `CLOUDFLARE_PAGES_DEPLOY_HOOK` in the "Dixie Detail" project, then restart the stack on the server so the app gets it: `sudo systemctl restart dixie-stack.service`.
@@ -115,4 +116,13 @@ Deploy again after any change to the Worker, its shared code in `site/shared/off
 
 ## At the Phase 5 launch
 
-Remove the `X-Robots-Tag` line from `site/public/_headers`, and replace `site/public/robots.txt` with one that allows crawling. Add the redirects for any old address not kept, and point dixiedetail.com at the Pages project. The steps will be in the Phase 5 runbook.
+The site is ready for the launch as it is ([decision 0160](../decisions/0160-launch-readiness.md)): only `dixiedetail.com` is open to search, `www` redirects to it, and every other address, `dixie-detail.pages.dev` and the preview builds included, stays `noindex` (`site/functions/_middleware.js`, [website-and-seo.md](../reference/website-and-seo.md#which-address-is-indexed)). Nothing in the repository changes on launch day. The owner sets `LAUNCH_DATE`, attaches `dixiedetail.com` and `www.dixiedetail.com` to the Pages project as custom domains, and retries the build, in the order of the launch runbook (`docs/operations/launch.md`), which also has the rollback.
+
+To see the host rules on the workstation, serve a build the way Pages does, middleware included, from `site/`:
+
+```bash
+npx wrangler@4.48.0 pages dev dist --port 8788
+curl -sI -H "Host: www.dixiedetail.com" localhost:8788/about/   # 301 to https://dixiedetail.com/about/
+curl -sI -H "Host: dixie-detail.pages.dev" localhost:8788/       # x-robots-tag: noindex, nofollow
+curl -sI -H "Host: dixiedetail.com" localhost:8788/              # no x-robots-tag
+```

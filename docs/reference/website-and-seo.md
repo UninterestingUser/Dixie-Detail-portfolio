@@ -4,14 +4,14 @@ summary: The Astro website on Cloudflare Pages - its pages and addresses, where 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-12-04
 tags: [website, seo, design, astro, cloudflare, reviews, phase-3]
-related: [docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
+related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
 ---
 
 # Website and SEO
 
-The new website is a static Astro site in `site/`, on Cloudflare's free plan ([decision 0002](../decisions/0002-astro-on-cloudflare.md), [decision 0105](../decisions/0105-the-website-on-cloudflare-pages.md)). It is built (Phase 3, Step 6) and runs on a staging address, kept out of search, until the Phase 5 launch replaces the WordPress site. The look follows the mockups approved on the design canvas "Dixie Detail Website Mockups" (https://claude.ai/artifact/SEu6MoMF3yauwcTDhuxwkL). How to preview and deploy it is in [../guides/previewing-and-deploying-the-website.md](../guides/previewing-and-deploying-the-website.md).
+The new website is a static Astro site in `site/`, on Cloudflare's free plan ([decision 0002](../decisions/0002-astro-on-cloudflare.md), [decision 0105](../decisions/0105-the-website-on-cloudflare-pages.md)). It is built (Phase 3, Step 6) and runs on a staging address, kept out of search, until the Phase 5 launch replaces the WordPress site on `dixiedetail.com` ([decision 0160](../decisions/0160-launch-readiness.md); the cutover is in the launch runbook, `docs/operations/launch.md`). The look follows the mockups approved on the design canvas "Dixie Detail Website Mockups" (https://claude.ai/artifact/SEu6MoMF3yauwcTDhuxwkL). How to preview and deploy it is in [../guides/previewing-and-deploying-the-website.md](../guides/previewing-and-deploying-the-website.md).
 
 ## Pages and addresses
 
@@ -22,6 +22,7 @@ Every address of the current site is kept, with its title and search description
 | `/` | Homepage | Yes |
 | `/services/` | "Mobile Detailing Services", under it "We come to your driveway in Bradley, McMinn, Hamilton, Polk, and Meigs Counties.", then four full-width sections, anchored `#detail`, `#correction`, `#headlight` and `#extraction`: each with its photo, its services' full descriptions (Motorcycle Detail with Premium Detailing) and the red box with its heading ("Book your detail today", "Book a paint correction", "Restore your headlights", "Book your detail today") and its button, "See my price" or "Add to detail". No price tables: the exact price shows on the booking page | Yes |
 | `/services/detailing/`, `/services/paint-correction/`, `/services/headlight-restoration/`, `/services/shampoo-and-extraction/`, `/services/motorcycle-detail/` | The old category pages, redirected permanently (301) to their sections; `motorcycle-detail` goes to `#detail`. The build writes `_redirects` from `old_pages` in [data/site-content.yaml](../../data/site-content.yaml) | Redirected |
+| `/feed/`, `/comments/feed/`, `/<page>/feed/`, `/sitemap_index.xml`, `/page-sitemap.xml`, `/wp-sitemap.xml`, `/wp-login.php`, `/wp-admin/` and everything under it | WordPress's own addresses, each redirected permanently (301) to the closest page: a feed to the page it belongs to, a sitemap to `/sitemap.xml`, the sign-in pages to the homepage (`old_addresses` in [data/site-pages.yaml](../../data/site-pages.yaml)) | Redirected |
 | `/cleveland-tn-mobile-detailing/`, `/athens-tn-mobile-detailing/`, `/chattanooga-tn-mobile-detailing/` | The city pages, headed "Mobile detailing in Cleveland TN" (Athens TN, Chattanooga TN) with "We'll come to your driveway anywhere in Bradley County." (McMinn, Hamilton) under it and no small label above (owner, 2026-11-19); where we work, the same four service cards as the homepage, reading and working the same, and their own questions | Yes |
 | `/reviews/`, `/about/`, `/contact/` | Every shown review, on the plain white page of the other pages (no car photo behind it); the owner's story, headed "About Dixie Detail" with "An eye for perfection and a passion for quality" as a smaller subhead, laid out like the services and reviews pages; how to reach us, under "Have a question or comment? Call or text us and we'll get back to you right away." | Yes |
 | `/faq/` | Every common question, the homepage's six included | New |
@@ -30,7 +31,7 @@ Every address of the current site is kept, with its title and search description
 
 Every page but the homepage has the header photo (`site/src/assets/photos/page-header.webp`, 2026-11-18): it fills the whole header area, the menu bar and the page's heading, full width down to the red line, under a 50% black shade (`site/src/layouts/Base.astro`). Its crop ends at about the bottom edge of the nearest car's headlights, the photo's middle row, at every width and on a phone (owner, 2026-11-19; on WordPress the focal point was 20% from the top): the photo covers a box twice the header's height and only the box's top half shows.
 
-Every address ends in a slash, as WordPress's do. The Phase 5 launch adds redirects for any other old address, such as WordPress's own feeds.
+Every address ends in a slash, as WordPress's do. The ten pages of the WordPress site's own sitemap (`wordpress_pages` in [data/site-pages.yaml](../../data/site-pages.yaml)) all keep their addresses, and the tests check each one is built and none is redirected. An old address with a query string, such as `/?p=123`, can't be matched: Cloudflare Pages' `_redirects` matches the path only, so it serves the homepage.
 
 ## Homepage structure
 
@@ -66,7 +67,7 @@ Content is up to 1280 px wide, for 1920-wide screens.
 | The eight vehicle class pictures, 640×480 WebP with transparent backgrounds | `site/public/images/vehicle-classes/` | Served as they are at `/images/vehicle-classes/<file>`, on the booking form's photo cards. The same path goes in each class's photo card picture in the control app. They are third-party renders the owner chose knowing the business holds no license for them, so the public portfolio copy leaves them out ([decision 0104](../decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md)). |
 | The section photos, one per services page section, also on the homepage and city page service cards (`section_images` in [data/site-content.yaml](../../data/site-content.yaml); the detailing photo replaced 2026-11-18) | `site/src/assets/page-photos/` | Resized by Astro at build time, never shown larger than the original. |
 | The hero, header, shine and reviews-background photos, the logo, the about and city photos, the sharing image and icons | `site/src/assets/` and `site/public/` | From the design canvas and the current site. |
-| The Privacy Policy and Text Message Terms | `site/src/pages/privacy-policy.md` and `site/src/pages/sms-terms.md` | At `/privacy-policy/` and `/sms-terms/`, the addresses in [data/business.yaml](../../data/business.yaml) and the consent wording. Both take effect on the day the new site goes live, filled in at launch. They describe the one text consent (decision 0108): texts about a booked job, a review request after the service included, and no marketing texts. |
+| The Privacy Policy and Text Message Terms | `site/src/pages/privacy-policy.md` and `site/src/pages/sms-terms.md` | At `/privacy-policy/` and `/sms-terms/`, the addresses in [data/business.yaml](../../data/business.yaml) and the consent wording. Both take effect on the day the new site goes live: the build setting `LAUNCH_DATE` (YYYY-MM-DD) writes that date under each page's heading, and until it is set they say "Effective [the day the new site goes live]" (`site/src/lib/launch.js`). A value that isn't a real date stops the build. They describe the one text consent (decision 0108): texts about a booked job, a review request after the service included, and no marketing texts. |
 
 ## How content stays current
 
@@ -95,11 +96,19 @@ On 2026-11-19, after the third acceptance changes (the map, the reviews from the
 - **The map waits.** The service area's Google map is written in only as the visitor scrolls near it, so the first screen and the speed scores never load it.
 - **The service card photos wait.** The cards are laid out, and their photos fetched, only as they near the screen (`content-visibility: auto`), so on a phone the photos never share the connection with the hero. Without that the homepage's largest paint went from 1.9 to 2.0 seconds.
 
-Text shows at once in Arial sized to Archivo's width, so the swap to Archivo moves no line. Search-engine checks are left out while staging is deliberately not indexable.
+Text shows at once in Arial sized to Archivo's width, so the swap to Archivo moves no line. Search-engine checks are left out: the test server, like every address but `dixiedetail.com`, is deliberately not indexable.
 
-## Staging is not indexed
+## Which address is indexed
 
-Until the Phase 5 launch, `site/public/_headers` sends `X-Robots-Tag: noindex, nofollow` on every page and `site/public/robots.txt` disallows everything. The launch removes both, along with adding the redirects. Each page already carries its canonical `https://dixiedetail.com` address.
+One Cloudflare Pages deployment answers on several addresses, and only `dixiedetail.com` is open to search ([decision 0160](../decisions/0160-launch-readiness.md)). A Pages Function run before every request, `site/functions/_middleware.js`, applies the rules in `site/shared/hosts.js`:
+
+| Address | Answer |
+| --- | --- |
+| `https://dixiedetail.com` | The site as built: `robots.txt` allows everything and names the sitemap, and no page has `noindex` |
+| `www.dixiedetail.com` | A permanent redirect (301) to the same path and query on `https://dixiedetail.com` |
+| Every other address: `dixie-detail.pages.dev`, each preview build's `<id>.dixie-detail.pages.dev`, any other | `X-Robots-Tag: noindex, nofollow` on every response, and a `robots.txt` that disallows everything |
+
+So until the launch moves `dixiedetail.com` to Pages, the site is reachable only at addresses kept out of search, as before. Each page's canonical address is on `https://dixiedetail.com`, and `sitemap.xml`, written at build time from [data/site-pages.yaml](../../data/site-pages.yaml) (`site/src/lib/sitemap.js`), lists every public page there: the pages and the city pages, not the 404 page.
 
 ## Search ranking safeguards
 

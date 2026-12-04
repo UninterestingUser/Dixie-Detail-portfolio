@@ -20,7 +20,7 @@ from appointments.models import Appointment, AppointmentLine
 from billing.methods import PaymentMethod
 from billing.models import Payment
 from bookkeeping.models import ExportBatch
-from customers.models import Address, Customer, SecondContact
+from customers.models import Address, Consent, Customer, SecondContact
 from importer import parsing
 from importer.run import ALREADY_IN_BOOKS
 from importer.sources import BASEROW_TABLES, SETMORE_COLUMNS, SourceError, load
@@ -526,3 +526,183 @@ class CanceledJobTests(ImportTestCase):
         self.run_import("--apply")
         job.refresh_from_db()
         self.assertEqual((job.status, job.canceled_by, job.canceled_at), (Appointment.Status.BOOKED, "", None))
+
+
+def baserow_date(moment):
+    """A moment as Baserow writes it: UTC, MM/DD/YYYY hh:mm AM."""
+    return moment.astimezone(datetime.UTC).strftime("%m/%d/%Y %I:%M %p")
+
+
+def job_row(baserow_id, start, status, customer="Pat Example - 4235550101", vehicle="Toyota RAV4", bookkeeping=""):
+    """An Appointments row for a Monthly Maintenance at $125."""
+    return [str(baserow_id), f"{customer} - {vehicle}", baserow_date(start), status, customer, vehicle,
+            "Crossovers & Wagons", "Crossovers & Wagons - Monthly Maintenance (2 Rows)", "", "125", "$125", "", "", "0", "",
+            "$125", "", bookkeeping, "", "Owner Person", "", "", "0", "$0", "$0"]
+
+
+class FinalImportTests(ImportTestCase):
+    """The last import before launch (decision 0160): the report of what
+    changes since the last import, by kind; no text or push about anything
+    it brings in; booked jobs confirmed; consent left as recorded."""
+
+    def write(self, name, columns, rows):
+        write_csv(self.folder / name, columns, rows)
+
+    def fresh_export(self):
+        """The second export: a new customer and vehicle with a new booked
+        job, job 25 moved, a new completed job paid in Bookkeeping, job 27
+        canceled, and job 28 gone from the export."""
+        now = timezone.now()
+        self.write("export - Customers.csv", BASEROW_TABLES["Customers"], CUSTOMERS + [
+            ["4", "Kim Newcomer - 4235550106", "Kim", "Newcomer", "4235550106", "", "300 Invented Ln", "Calhoun", "TN", "37309",
+             "Ford Escape", "12/01/2026", "12/01/2026", "4", ""],
+        ])
+        self.write("BaserowExport - Vehicles - Grid.csv", BASEROW_TABLES["Vehicles"], VEHICLES + [
+            ["16", "Ford Escape", "2021", "Ford", "Escape", "Crossovers & Wagons", "2 Rows", "Red", "Kim Newcomer - 4235550106", ""],
+        ])
+        rows = [row[:] for row in APPOINTMENTS]
+        rows[4][2] = "12/11/2026 03:00 PM"  # Job 25, two hours later.
+        rows[4][17] = ""
+        rows.append(job_row(27, now + datetime.timedelta(days=9), "Canceled"))
+        rows.append(job_row(29, now + datetime.timedelta(days=12), "Booked", customer="Kim Newcomer - 4235550106", vehicle="Ford Escape"))
+        rows.append(job_row(30, now - datetime.timedelta(hours=20), "Completed", bookkeeping="Pat Example - paid yesterday"))
+        self.write("export - Appointments.csv", BASEROW_TABLES["Appointments"], rows)
+        self.write("BaserowExport - Bookkeeping - Grid.csv", BASEROW_TABLES["Bookkeeping"], BOOKKEEPING[:3] + BOOKKEEPING[4:] + [
+            ["36", "Pat Example - paid yesterday", "", "$125", "$135", "$10", "Venmo", baserow_date(now - datetime.timedelta(hours=18)),
+             "Pat Example - 14235550101", "Owner Person", "$0", "", "$135"],
+        ])
+
+    def first_import(self):
+        now = timezone.now()
+        rows = APPOINTMENTS + [job_row(27, now + datetime.timedelta(days=9), "Booked"), job_row(28, now + datetime.timedelta(days=15), "Booked")]
+        self.write("export - Appointments.csv", BASEROW_TABLES["Appointments"], rows)
+        return self.run_import("--apply")
+
+    def section(self, report, title):
+        """The lines of one change report section, after its heading."""
+        lines = report.split(f"\n  {title} (", 1)[1].split("\n")
+        count = int(lines[0].split(")")[0])
+        return count, [line.strip() for line in lines[1:1 + count]]
+
+    def test_the_first_import_reports_everything_as_new(self):
+        report = self.first_import()
+        self.assertIn("Changes since the last import", report)
+        count, lines = self.section(report, "New customers")
+        self.assertEqual(count, 3)
+        self.assertIn("Customers id 1: Pat Example, 4235550101", lines)
+        self.assertEqual(self.section(report, "New vehicles")[0], 4)
+        count, lines = self.section(report, "New booked jobs")
+        self.assertEqual(count, 3)
+        self.assertTrue(any(line.startswith("Appointments id 25: Pat Example, Fri Dec 11, 2026, 8:00 AM") for line in lines), lines)
+
+    def test_a_fresh_export_reports_only_what_changed_by_kind(self):
+        self.first_import()
+        self.fresh_export()
+        report = self.run_import()
+        self.assertIn("DRY RUN", report)
+        self.assertEqual(self.section(report, "New customers"), (1, ["Customers id 4: Kim Newcomer, 4235550106"]))
+        self.assertEqual(self.section(report, "New vehicles")[1], ["Vehicles id 16: 2021 Ford Escape, Red, for Kim Newcomer"])
+        count, lines = self.section(report, "New booked jobs")
+        self.assertEqual(count, 1)
+        self.assertRegex(lines[0], r"^Appointments id 29: Kim Newcomer, .*, \$125\.00$")
+        self.assertEqual(self.section(report, "Changed booked jobs"), (1, [
+            "Appointments id 25: Pat Example, Fri Dec 11, 2026, 10:00 AM: time Fri Dec 11, 2026, 8:00 AM to Fri Dec 11, 2026, 10:00 AM",
+        ]))
+        count, lines = self.section(report, "Completed jobs and their payments, already in GnuCash: the GnuCash export never sends them")
+        self.assertEqual(count, 1)
+        self.assertRegex(lines[0], r"^Appointments id 30: Pat Example, .*, \$125\.00; 1 new payment, \$135\.00 with tips$")
+        count, lines = self.section(report, "Cancellations")
+        self.assertEqual(count, 1)
+        self.assertRegex(lines[0], r"^Appointments id 27: Pat Example, ")
+        self.assertIn("Booked jobs missing from this export (1)", report)
+        self.assertRegex(report, r"Appointments id 28: Pat Example, .*, booked here but not in this export; left as it is")
+        # A dry run: nothing changed.
+        self.assertFalse(Customer.objects.filter(baserow_id=4).exists())
+        self.assertEqual(Appointment.objects.get(baserow_id=27).status, Appointment.Status.BOOKED)
+
+    def test_a_second_run_with_the_same_export_reports_no_changes(self):
+        self.first_import()
+        report = self.first_import()
+        for title in ("New customers", "New vehicles", "New booked jobs", "Changed booked jobs", "Cancellations"):
+            self.assertEqual(self.section(report, title), (0, []), title)
+
+    def test_apply_writes_it_all_with_payments_already_in_the_books(self):
+        self.first_import()
+        self.fresh_export()
+        self.run_import("--apply")
+        self.assertTrue(Customer.objects.filter(baserow_id=4).exists())
+        self.assertEqual(Appointment.objects.get(baserow_id=27).status, Appointment.Status.CANCELED)
+        payment = Payment.objects.get(import_key="bookkeeping:36")
+        self.assertEqual(payment.export_batch.file_name, ALREADY_IN_BOOKS)
+        self.assertEqual((payment.amount, payment.tip), (Decimal("125.00"), Decimal("10.00")))
+
+    def test_imported_booked_jobs_are_confirmed(self):
+        self.first_import()
+        Appointment.objects.filter(baserow_id=25).update(
+            confirmation=Appointment.Confirmation.UNCONFIRMED, unconfirmed_reason=Appointment.UnconfirmedReason.CALL)
+        self.first_import()
+        job = Appointment.objects.get(baserow_id=25)
+        self.assertEqual((job.confirmation, job.unconfirmed_reason), (Appointment.Confirmation.CONFIRMED, ""))
+
+    def test_a_job_completed_in_the_import_asks_for_no_review(self):
+        self.first_import()
+        self.fresh_export()
+        self.run_import("--apply")
+        self.assertTrue(Appointment.objects.get(baserow_id=30).no_review_request)
+
+    def test_a_job_completed_before_keeps_its_review_setting(self):
+        self.first_import()
+        Appointment.objects.filter(baserow_id=21).update(no_review_request=False)
+        self.first_import()
+        self.assertFalse(Appointment.objects.get(baserow_id=21).no_review_request)
+
+    def test_consent_is_left_as_recorded(self):
+        self.first_import()
+        pat = Customer.objects.get(baserow_id=1)
+        Consent.objects.create(customer=pat, kind=Consent.Kind.APPOINTMENT, granted=True, phone=pat.mobile, source=Consent.Source.PHONE)
+        self.fresh_export()
+        self.run_import("--apply")
+        self.assertEqual(list(Consent.objects.values_list("customer__baserow_id", "granted", "source")), [(1, True, "phone")])
+
+    def test_the_import_never_queues_a_text_or_a_push_whatever_the_settings_say(self):
+        from messaging import scheduled
+        from messaging.models import Message, TextSchedule
+        from notifications import notify
+        from notifications.models import Announced, Pending, State
+
+        schedule = TextSchedule.get()
+        TextSchedule.objects.filter(pk=schedule.pk).update(reminder_on=True, review_on=True)
+        State.objects.filter(pk=State.get().pk).update(started_at=timezone.now() - datetime.timedelta(days=1))
+        self.first_import()
+        pat = Customer.objects.get(baserow_id=1)
+        Consent.objects.create(customer=pat, kind=Consent.Kind.APPOINTMENT, granted=True, phone=pat.mobile, source=Consent.Source.PHONE)
+        self.fresh_export()
+        with self.settings(TEXTS_MODE="live"):
+            self.run_import("--apply")
+            now = timezone.now()
+            self.assertTrue(set(notify.events(now)) <= set(Announced.objects.values_list("key", flat=True)))
+            self.assertEqual(notify.collect(now), 0)
+            for later in (now, now + datetime.timedelta(hours=1), now + datetime.timedelta(days=1)):
+                report = scheduled.run(later)
+                self.assertEqual(report.review_requests, 0)
+        self.assertFalse(Message.objects.exists())
+        self.assertFalse(Pending.objects.exists())
+
+    def test_action_items_new_after_the_import_are_recorded_as_announced(self):
+        from unittest import mock
+
+        from notifications.models import Announced
+
+        old = notify_event("old")
+        found = [{"old": old}, {"old": old, "new": notify_event("new")}]
+        with mock.patch("importer.run.notify.events", side_effect=lambda now: found.pop(0)):
+            report = self.run_import("--apply")
+        # Only the new one: an item there before the import is announced as usual.
+        self.assertEqual(list(Announced.objects.values_list("key", flat=True)), ["new"])
+        self.assertIn("action items recorded as announced, so no push tells of them: 1", report)
+
+
+def notify_event(key):
+    from notifications.notify import Event
+
+    return Event(key, "An invented action item", "Pat", "/alerts/", False)

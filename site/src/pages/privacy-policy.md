@@ -3,11 +3,8 @@ layout: ../layouts/Policy.astro
 title: Privacy Policy - Dixie Detail
 description: How Dixie Detail collects, uses, and protects your information.
 path: /privacy-policy/
+heading: Privacy Policy
 ---
-
-# Privacy Policy
-
-**Effective [the day the new site goes live]**
 
 Dixie Detail LLC ("Dixie Detail", "we", "us") provides mobile vehicle detailing in southeast Tennessee. This policy explains what information we collect, how we use it, and the choices you have.
 

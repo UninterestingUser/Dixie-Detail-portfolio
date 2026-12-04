@@ -1,0 +1,30 @@
+{% extends "control/base.html" %}
+{% block title %}{{ customer }} · Text consent by phone{% endblock %}
+{% load control %}
+{% block content %}
+{# Text consent asked on the phone (consent_views.py, text-messages.md). #}
+{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Text consent by phone" back=next|default:customer_url back_label=customer %}
+<dl class="details">
+  <dt>Customer</dt><dd>{{ customer }}</dd>
+  <dt>Number</dt><dd>{% if customer.mobile %}<a href="{% call_url customer.mobile %}">{{ customer.mobile|phone }}</a>{% else %}No mobile number{% endif %}</dd>
+  <dt>Now</dt><dd>{% if has_consent %}Agreed to appointment texts{% else %}No text consent{% endif %}</dd>
+</dl>
+{% if opted_out %}<p class="notice warn-notice">This number replied STOP. A yes is recorded, but no text goes to it until the customer replies START from their phone.</p>{% endif %}
+{% if customer.mobile %}
+<section aria-labelledby="question-heading">
+  <h2 id="question-heading">Ask them</h2>
+  <p class="card" id="phone-question">{{ question.words }}</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <p class="help">Their answer is recorded with these words, the date and time, and the source "Asked on the phone".</p>
+    <div class="actions">
+      <button class="button primary" type="submit" name="answer" value="yes">Yes, they agreed</button>
+      <button class="button" type="submit" name="answer" value="no">No</button>
+    </div>
+  </form>
+</section>
+{% else %}
+<p class="empty">Add a mobile number to the customer first.</p>
+{% endif %}
+{% endblock %}

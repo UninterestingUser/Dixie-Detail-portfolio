@@ -4,9 +4,9 @@ summary: The automated texts and how they are sent (mode, consent, STOP, quiet h
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0160-launch-readiness.md, app/control/consent_views.py, docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -49,6 +49,11 @@ The wording below is version 2026-11-25, the current version in [data/consent-wo
 **On the phone,** the owner asks this and records the answer in the customer's record:
 
 > Is it okay if we text you at this number about your appointment, like confirmations, reminders and a review request afterward? You can reply STOP at any time.
+
+The question is `phone_question` in [data/consent-wording.yaml](../../data/consent-wording.yaml), with its own version; `tools/check_docs.py` checks it matches the words above. In the control app ([decision 0160](../decisions/0160-launch-readiness.md)):
+
+- **Record text consent (by phone),** in the Texts section of a customer's page, shows the question to read out, the customer's number with a call button, and two buttons, "Yes, they agreed" and "No". The answer is recorded as appointment-text consent with the source "Asked on the phone", the date and time, the number, and the question's words and version. A new answer adds a row and never changes an earlier one. A number that replied STOP stays stopped after a yes: the page says so, and only the customer's START clears it.
+- **Need text consent,** linked from the top of Customers, lists every customer with a booked job from today on and no appointment-text consent on record (no answer, or a latest answer of no), the soonest job first. Each has a call button and "Record answer", which opens the page above and comes back to the list.
 
 ## The automated texts
 

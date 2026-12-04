@@ -1,8 +1,9 @@
 ---
 // Every page: the head (title, description, canonical address, sharing
-// tags, structured data), the header, the footer. The site is on staging
-// until the Phase 5 launch: public/_headers sends noindex and
-// public/robots.txt blocks everything (website-and-seo.md).
+// tags, structured data), the header, the footer. The canonical address is
+// always on https://dixiedetail.com; on any other address, such as the
+// pages.dev one, functions/_middleware.js keeps every page out of search
+// (website-and-seo.md).
 // Archivo, trimmed and served with the site (src/styles/global.css). Text
 // shows at once in a fallback font and swaps when it arrives, so the font
 // never holds up the first screen.

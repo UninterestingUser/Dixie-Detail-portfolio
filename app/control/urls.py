@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_views, pricebook_views, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_views, pricebook_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
 )
 
@@ -27,6 +27,8 @@ urlpatterns = [
     path("account/notifications/devices/<int:pk>/remove/", notification_views.notification_device_remove, name="notification-device-remove"),
     path("customers/", views.customers, name="customers"),
     path("customers/new/", views.customer_form, name="customer-new"),
+    path("customers/need-text-consent/", consent_views.customers_needing_consent, name="customers-consent"),
+    path("customers/<int:pk>/consent/phone/", consent_views.record_phone_consent, name="customer-consent-phone"),
     path("customers/<int:pk>/", views.customer, name="customer"),
     path("customers/<int:pk>/edit/", views.customer_form, name="customer-edit"),
     path("customers/<int:customer_pk>/vehicles/new/", views.vehicle_form, name="vehicle-new"),

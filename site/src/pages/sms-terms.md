@@ -3,11 +3,8 @@ layout: ../layouts/Policy.astro
 title: Text Message Terms - Dixie Detail
 description: The terms for text messages from Dixie Detail, including how to stop them and get help.
 path: /sms-terms/
+heading: Text Message Terms
 ---
-
-# Text Message Terms
-
-**Effective [the day the new site goes live]**
 
 These terms cover text messages sent by Dixie Detail LLC ("Dixie Detail", "we", "us") from our business phone number.
 

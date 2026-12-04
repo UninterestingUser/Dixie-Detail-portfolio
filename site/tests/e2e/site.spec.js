@@ -1,7 +1,21 @@
 // The website's pages outside the booking flow: the homepage's cards and
 // hero, the one services page and the old addresses that redirect to it
 // (acceptance changes B, 2026-11-18; docs/reference/website-and-seo.md).
+import http from "node:http";
+import { gunzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
+
+// The WordPress site's pages (data/site-pages.yaml, wordpress_pages) and
+// its other addresses with where each lands (old_addresses there and
+// old_pages in data/site-content.yaml).
+const WORDPRESS_PAGES = ["/", "/about/", "/athens-tn-mobile-detailing/", "/chattanooga-tn-mobile-detailing/",
+  "/cleveland-tn-mobile-detailing/", "/contact/", "/privacy-policy/", "/reviews/", "/services/", "/sms-terms/"];
+const OLD_ADDRESSES = [
+  ["/feed/", "/"], ["/feed", "/"], ["/comments/feed/", "/"], ["/comments/feed", "/"],
+  ["/about/feed/", "/about/"], ["/athens-tn-mobile-detailing/feed/", "/athens-tn-mobile-detailing/"], ["/reviews/feed", "/reviews/"],
+  ["/sitemap_index.xml", "/sitemap.xml"], ["/page-sitemap.xml", "/sitemap.xml"], ["/wp-sitemap.xml", "/sitemap.xml"],
+  ["/wp-login.php", "/"], ["/wp-admin", "/"], ["/wp-admin/", "/"], ["/wp-admin/post.php", "/"],
+];
 
 const CARDS = [
   ["Premium Detailing", "See my price", "/services/#detail"],
@@ -309,4 +323,72 @@ test("reviews come from the API: name, text and stars when given, the Google lin
 test("the privacy policy says the map may set Google's cookies", async ({ page }) => {
   await page.goto("/privacy-policy/");
   await expect(page.getByText("The service area map on our homepage is embedded from Google Maps, which may set its own cookies.", { exact: false })).toBeVisible();
+});
+
+// Launch readiness (decision 0160). This test server answers like any
+// address but dixiedetail.com, as the pages.dev one does: noindex and a
+// robots.txt that disallows everything. Sent as www.dixiedetail.com, a
+// request is redirected; sent as dixiedetail.com, it is served as built.
+function asHost(host, pathname) {
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: "127.0.0.1", port: 4321, path: pathname, headers: { Host: host } }, (res) => {
+      const chunks = [];
+      res.on("data", (chunk) => chunks.push(chunk));
+      res.on("end", () => {
+        const raw = Buffer.concat(chunks);
+        const body = (res.headers["content-encoding"] === "gzip" ? gunzipSync(raw) : raw).toString("utf8");
+        resolve({ status: res.statusCode, headers: res.headers, body });
+      });
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+test("the staging address is noindex everywhere, with robots.txt disallowing everything", async ({ request }) => {
+  for (const pathname of ["/", "/services/", "/cleveland-tn-mobile-detailing/", "/sitemap.xml"]) {
+    const answer = await request.get(pathname);
+    expect(answer.status(), pathname).toBe(200);
+    expect(answer.headers()["x-robots-tag"], pathname).toBe("noindex, nofollow");
+  }
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toMatch(/^User-agent: \*\nDisallow: \/$/m);
+});
+
+test("www.dixiedetail.com redirects permanently to https://dixiedetail.com, and dixiedetail.com is open to search", async () => {
+  const www = await asHost("www.dixiedetail.com", "/about/?from=old");
+  expect(www.status).toBe(301);
+  expect(www.headers.location).toBe("https://dixiedetail.com/about/?from=old");
+  const page = await asHost("dixiedetail.com", "/about/");
+  expect(page.status).toBe(200);
+  expect(page.headers["x-robots-tag"]).toBeUndefined();
+  const robots = await asHost("dixiedetail.com", "/robots.txt");
+  expect(robots.body).toMatch(/^Allow: \/$/m);
+  expect(robots.body).toContain("Sitemap: https://dixiedetail.com/sitemap.xml");
+});
+
+test("every WordPress page is a page here with its canonical address on https://dixiedetail.com, and in the sitemap", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const pathname of WORDPRESS_PAGES) {
+    const answer = await request.get(pathname, { maxRedirects: 0 });
+    expect(answer.status(), pathname).toBe(200);
+    expect(await answer.text(), pathname).toContain(`<link rel="canonical" href="https://dixiedetail.com${pathname}">`);
+    expect(sitemap, pathname).toContain(`<loc>https://dixiedetail.com${pathname}</loc>`);
+  }
+});
+
+test("every old WordPress address redirects permanently to the closest page", async ({ request }) => {
+  for (const [from, to] of OLD_ADDRESSES) {
+    const answer = await request.get(from, { maxRedirects: 0 });
+    expect(answer.status(), from).toBe(301);
+    expect(answer.headers().location, from).toBe(to);
+  }
+});
+
+test("without LAUNCH_DATE the policy pages say they take effect the day the site goes live", async ({ page }) => {
+  for (const [pathname, heading] of [["/privacy-policy/", "Privacy Policy"], ["/sms-terms/", "Text Message Terms"]]) {
+    await page.goto(pathname);
+    await expect(page.locator("h1")).toHaveText(heading);
+    await expect(page.locator(".effective")).toHaveText("Effective [the day the new site goes live]");
+  }
 });

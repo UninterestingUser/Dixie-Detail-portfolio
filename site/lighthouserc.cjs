@@ -4,7 +4,8 @@
 //   performance score >= 0.9, accessibility >= 0.95, best practices >= 0.9,
 //   largest contentful paint <= 2.5 s, layout shift <= 0.1,
 //   total blocking time <= 200 ms.
-// Search-engine checks are left out: staging is deliberately not indexable.
+// Search-engine checks are left out: this test server, like any address
+// but dixiedetail.com, is deliberately not indexable (shared/hosts.js).
 const { chromium } = require("@playwright/test");
 
 module.exports = {
