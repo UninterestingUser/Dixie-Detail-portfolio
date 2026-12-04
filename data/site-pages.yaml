@@ -1,7 +1,7 @@
 meta:
   title: Website pages
   summary: Each website page's address, title and search description, and the page text carried over from the current dixiedetail.com - how it works, the counties, the questions, the about page and the three city pages - with prices read from the price book.
-  updated: 2026-11-19
+  updated: 2026-12-04
   status: current
   explained_in: docs/reference/website-and-seo.md
   read_by: the Astro site in site/, at build time
@@ -374,3 +374,30 @@ cities:
         answer: >-
           Typically yes. Sometimes we'll handle two cars in the same day, but
           it's on a case-by-case basis. We never sacrifice quality for speed.
+
+# The WordPress site's pages, from its sitemap (dixiedetail.com/sitemap_index.xml,
+# read 2026-12-04). Each keeps its address on the new site; the tests check
+# every one is built (decision 0160).
+wordpress_pages: [/, /about/, /athens-tn-mobile-detailing/, /chattanooga-tn-mobile-detailing/,
+                  /cleveland-tn-mobile-detailing/, /contact/, /privacy-policy/, /reviews/, /services/, /sms-terms/]
+
+# Old WordPress addresses that aren't pages any more, each redirected
+# permanently (301) to the closest page (decision 0160): WordPress's feeds
+# to the page they belong to, its sitemaps to the new sitemap.xml, and its
+# sign-in addresses to the homepage. The old category pages under
+# /services/ are old_pages in data/site-content.yaml. :page stands for one
+# path segment and * for the rest of the path, as Cloudflare Pages reads
+# them; the build writes these into _redirects (site/src/lib/redirects.js).
+old_addresses:
+  - {from: /feed/, to: /}
+  - {from: /feed, to: /}
+  - {from: /comments/feed/, to: /}
+  - {from: /comments/feed, to: /}
+  - {from: /:page/feed/, to: /:page/}
+  - {from: /:page/feed, to: /:page/}
+  - {from: /sitemap_index.xml, to: /sitemap.xml}
+  - {from: /page-sitemap.xml, to: /sitemap.xml}
+  - {from: /wp-sitemap.xml, to: /sitemap.xml}
+  - {from: /wp-login.php, to: /}
+  - {from: /wp-admin, to: /}
+  - {from: /wp-admin/*, to: /}

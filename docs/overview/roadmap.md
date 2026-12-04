@@ -4,7 +4,7 @@ summary: The eight build phases, what each delivers, the test that ends it, and 
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 tags: [roadmap, phases, status]
 related: [docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, data/phases.yaml, docs/operations/phase-0-foundations-runbook.md, docs/operations/phase-1-core-data-runbook.md, docs/operations/phase-2-vehicle-catalog-runbook.md, docs/operations/phase-3-scheduling-and-website-runbook.md, docs/operations/phase-4-texts-alerts-and-payments-runbook.md, docs/decisions/README.md]
 ---
@@ -60,7 +60,7 @@ The class photo cards carried over from Phase 2 show their pictures. The possibl
 - **Acceptance follow-ups:** the Stripe API pinned to 2025-08-27.basil (#124, decision 0147), notification settings per person with every notification through one function (#125, decision 0148), and call and text buttons that open Quo on Android (#126, decision 0149). The close also makes `delete_test_records` remove what Phase 4 adds for test records (decision 0150).
 - Side tasks: the bold first line on the text consent checkbox (#107), and the booking calendar opening on the month of the first open day (#116).
 
-**Phase 5, the launch, is next.** Customers keep booking through Setmore until then.
+**Phase 5, the launch, is next.** Customers keep booking through Setmore until then. The repository is ready for it ([decision 0160](../decisions/0160-launch-readiness.md)): only `dixiedetail.com` will be indexed, the old WordPress addresses redirect, the final import reports its changes and sends nothing, text consent can be recorded by phone, and `ops/launch-check.sh` checks the cutover. The steps are in the launch runbook, `docs/operations/launch.md`.
 
 Phase 1 started with two carry-overs from Phase 0, both done: `DEPLOY_REMOTE` and `DEPLOY_BRANCH` are in the server's `.env` and `ops/deploy.sh` works (confirmed by the owner 2026-10-17; the deploy key secret was renamed from `DEPLOY_KEY` to `DEPLOY_SSH_KEY` on 2026-10-13), and the restore test passed on 2026-10-14. Two more were done in the documentation migration on 2026-10-13: `BWS_SERVER_URL` is in `.env.example` and every script that calls `bws` uses it, and the secret names in `.env.example` and [data/configuration.yaml](../../data/configuration.yaml) match what the scripts fetch.
 
@@ -83,7 +83,7 @@ Answers and checks only the owner can give, including those carried over from Ph
 | Ongoing | Keep the server on the pinned kernel until a newer one passes the test in [updating-the-kernel.md](../operations/updating-the-kernel.md). Filing the Launchpad bug is optional |
 | Before Phase 5 | Ask the accountant about Georgia sales and income tax for the out-of-area customer (decision 0037), and how Tennessee sources sales tax for a mobile service ([sales-tax.md](../reference/sales-tax.md)) |
 | Before Phase 5 | Confirm the licenses of the five service page photos, believed to be royalty-free stock. The vehicle class pictures are renders the business holds no license for (the owner's decision, [decision 0104](../decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md)); the original SVG drawings are kept outside the repository as a swap |
-| Phase 5 | The new Privacy Policy and Text Message Terms take the effective date of the day the new site goes live. The WordPress pages stay as they are until the cutover |
+| At the launch | The new Privacy Policy and Text Message Terms take the effective date of the day the new site goes live, from the build setting `LAUNCH_DATE` ([launch runbook](../operations/launch.md)). The WordPress pages stay as they are until the cutover |
 | Always | Reviews live only in the control app's Reviews screen ([decision 0109](../decisions/0109-reviews-kept-in-the-control-app.md)). They never go in data files, fixtures or the portfolio copy |
 
 ## Where the plan review of 2026-10-17 lands

@@ -133,6 +133,17 @@ def check_secrets(path, text):
             problem(path, f"looks like a {label} was committed")
 
 
+def check_phone_question():
+    """The phone question the control app shows (data/consent-wording.yaml)
+    must be the one text-messages.md gives, word for word (decision 0160)."""
+    wording, doc = DATA / "consent-wording.yaml", DOCS / "reference" / "text-messages.md"
+    if not (wording.exists() and doc.exists()):
+        return
+    words = (yaml.safe_load(wording.read_text(encoding="utf-8")).get("phone_question") or {}).get("words", "")
+    if not words or " ".join(words.split()) not in " ".join(doc.read_text(encoding="utf-8").split()):
+        problem(wording, "phone_question.words is not the phone question in docs/reference/text-messages.md")
+
+
 def main():
     decision_ids = set()
     for path in sorted(DOCS.rglob("*.md")):
@@ -172,6 +183,8 @@ def main():
             if key not in meta:
                 problem(path, f"meta is missing '{key}'")
         check_date(path, meta.get("updated"), "meta.updated")
+
+    check_phone_question()
 
     for path in [ROOT / "README.md", ROOT / "CLAUDE.md", ROOT / "llms.txt", ROOT / ".env.example"]:
         if path.exists():

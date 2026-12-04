@@ -13,7 +13,8 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createFakeApi, GOOD_TOKEN, PLACES } from "./fake/api.mjs";
-import { parseRedirects } from "../src/lib/redirects.js";
+import { parseRedirects, resolveRedirect } from "../src/lib/redirects.js";
+import { NOINDEX, route } from "../shared/hosts.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, "../dist");
@@ -58,15 +59,27 @@ async function places(req, res) {
   res.end(JSON.stringify({ suggestions }));
 }
 
-// Cloudflare Pages' redirects, from the build's _redirects file.
+// Cloudflare Pages' redirects, from the build's _redirects file, with its
+// placeholders (src/lib/redirects.js).
 async function redirect(res, pathname) {
   let rules = [];
   try { rules = parseRedirects(await readFile(path.join(dist, "_redirects"), "utf8")); } catch { return false; }
-  const rule = rules.find(([from]) => from === pathname);
-  if (!rule) return false;
-  res.writeHead(rule[2], { Location: rule[1] });
+  const found = resolveRedirect(rules, pathname);
+  if (!found) return false;
+  res.writeHead(found.status, { Location: found.to });
   res.end();
   return true;
+}
+
+// What functions/_middleware.js does on Cloudflare, by the Host header
+// (shared/hosts.js): this server's own address, like pages.dev, is
+// noindex; a request sent as www.dixiedetail.com is redirected.
+function hostRules(req, res) {
+  const action = route(`http://${req.headers.host || "127.0.0.1"}${req.url}`);
+  if (action.redirect) { res.writeHead(301, { Location: action.redirect }); res.end(); return true; }
+  if (action.robots) { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": NOINDEX }); res.end(action.robots); return true; }
+  if (action.noindex) res.setHeader("X-Robots-Tag", NOINDEX);
+  return false;
 }
 
 async function file(res, pathname) {
@@ -97,6 +110,7 @@ createServer(async (req, res) => {
   const handled = await fake.handle(req, res);
   if (handled !== false) return;
   if (process.env.FAKE_ONLY) { res.writeHead(404); return res.end(); }
+  if (hostRules(req, res)) return;
   if (await redirect(res, pathname)) return;
   return file(res, pathname);
 }).listen(port, "127.0.0.1", () => console.log(`serving on http://127.0.0.1:${port}`));

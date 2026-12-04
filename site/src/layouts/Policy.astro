@@ -1,8 +1,15 @@
 ---
-// The two policy pages, written in Markdown in src/pages.
+// The two policy pages, written in Markdown in src/pages. The heading and
+// the effective date come first, the date from the LAUNCH_DATE build
+// setting (src/lib/launch.js, decision 0160).
 import Base from "./Base.astro";
+import { effectiveText } from "../lib/launch.js";
 const { frontmatter } = Astro.props;
 ---
 <Base title={frontmatter.title} description={frontmatter.description} path={frontmatter.path}>
-  <section class="section"><div class="wrap prose" style="max-width:820px"><slot /></div></section>
+  <section class="section"><div class="wrap prose" style="max-width:820px">
+    <h1 id={frontmatter.heading.toLowerCase().replaceAll(" ", "-")}>{frontmatter.heading}</h1>
+    <p class="effective"><strong>{effectiveText()}</strong></p>
+    <slot />
+  </div></section>
 </Base>

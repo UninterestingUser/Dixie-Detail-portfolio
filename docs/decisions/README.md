@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-02
+updated: 2026-12-04
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -170,4 +170,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0157](0157-shared-form-controls.md) | 2026-12-03 | control-app | Shared form controls: condition, crew, phone, vehicle and the customer step | accepted |
 | [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) | 2026-12-03 | scheduling | Business hours, booking policies and two jobs a day | accepted |
 | [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md) | 2026-12-04 | vehicles | The Small/Medium line moves to 473 cubic feet, and smoothing uses only measured model years | accepted |
+| [0160](0160-launch-readiness.md) | 2026-12-04 | website | Launch readiness: one indexable address, old addresses redirected, a quiet final import and consent by phone | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

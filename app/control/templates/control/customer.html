@@ -27,6 +27,7 @@
   {% elif text_consent %}<span class="badge status-booked">Agreed to appointment texts</span>
   {% elif consent_history %}<span class="badge">No consent</span> Their latest answer is no.
   {% else %}<span class="badge">No consent</span> No answer recorded.{% endif %}</p>
+  {% if customer.mobile %}<p><a class="button" href="{% url 'customer-consent-phone' customer.pk %}">Record text consent (by phone)</a></p>{% endif %}
   {% if consent_history %}
     <ul class="list">
       {% for consent in consent_history %}

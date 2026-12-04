@@ -1,8 +1,7 @@
 # Cloudflare Pages response headers (docs/reference/website-and-seo.md).
-# Staging: X-Robots-Tag keeps every page out of search until the Phase 5
-# launch, which removes that line, along with robots.txt's Disallow.
+# Search: dixiedetail.com is indexable; functions/_middleware.js adds
+# X-Robots-Tag noindex on every other address, such as the pages.dev one.
 /*
-  X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()

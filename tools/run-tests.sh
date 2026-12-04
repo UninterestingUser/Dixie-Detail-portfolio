@@ -16,7 +16,8 @@
 # restore (tools/test-backup-host.sh, which needs openssl), the VAPID key
 # maker with a fake clipboard (tools/test-vapid-keys.sh, openssl too), and the
 # production host's firewall, UPS, monitor account and requests-only switch
-# (tools/test-host-setup.sh), all with fakes. Then the control app's script
+# (tools/test-host-setup.sh), and the launch check (tools/test-launch-check.sh,
+# which needs jq), all with fakes. Then the control app's script
 # (tools/test-app-js.mjs, which needs node).
 #
 # Usage, from anywhere in the repository:  tools/run-tests.sh [pytest arguments]
@@ -56,6 +57,8 @@ echo "run-tests: testing the deploy and the stack's start (ops/lib/deploy.sh, op
 "$repo/tools/test-deploy.sh" >/dev/null || { "$repo/tools/test-deploy.sh"; exit 1; }
 echo "run-tests: testing the tunnel firewall (ops/tunnel-firewall.sh)"
 "$repo/tools/test-tunnel-firewall.sh" >/dev/null || { "$repo/tools/test-tunnel-firewall.sh"; exit 1; }
+echo "run-tests: testing the launch check (ops/launch-check.sh)"
+"$repo/tools/test-launch-check.sh" >/dev/null || { "$repo/tools/test-launch-check.sh"; exit 1; }
 echo "run-tests: testing the portfolio publisher (tools/publish-portfolio.sh)"
 "$repo/tools/test-portfolio.sh" >/dev/null || { "$repo/tools/test-portfolio.sh"; exit 1; }
 echo "run-tests: testing the VAPID key maker (tools/vapid-keys.sh)"
