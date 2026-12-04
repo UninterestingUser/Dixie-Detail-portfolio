@@ -4,18 +4,18 @@ title: "Cars, wagons, crossovers, SUVs and minivans are classed by measured size
 summary: "Five size-based classes by box volume (Small, Medium, Large, Full-size, Full-size Vans) replace the body-type classes; seat rows replace doors; pickups and motorcycles keep their rules."
 date: 2026-10-26
 area: vehicles
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-29
+updated: 2026-12-04
 supersedes: [docs/decisions/0014-cars-priced-by-doors.md, docs/decisions/0016-size-from-vehicle-data.md, docs/decisions/0029-vehicle-data-from-epa-and-nhtsa.md, docs/decisions/0060-vehicle-classification-rules-are-data.md]
-superseded_by: []
+superseded_by: [docs/decisions/0159-small-medium-line-at-473-and-smoothing-measured-years-only.md]
 related: [docs/decisions/0083-applying-the-size-based-classes.md, data/size-classes.yaml, data/vehicle-classes.yaml, docs/reference/vehicle-classification.md, docs/operations/classifying-vehicles.md, docs/decisions/0074-nameplates-aliases-and-majority.md, docs/decisions/0015-crossover-three-row-price.md, docs/decisions/0073-classification-per-model-year.md, docs/decisions/0079-approval-list.md]
 ---
 
 # 0082: Cars, wagons, crossovers, SUVs and minivans are classed by measured size
 
-**Status:** accepted and applied on 2026-10-28: `apply_size_classes` switches to the size-based classes with the new price book, and [decision 0083](0083-applying-the-size-based-classes.md) adds vans before pickups, the pickup line, smoothing and three model overrides · **Date:** 2026-10-26 · **Area:** vehicles
+**Status:** accepted and applied on 2026-10-28; superseded in part by [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md), which moves the Small/Medium line from 490 to 473 cubic feet; the rest stands: `apply_size_classes` switches to the size-based classes with the new price book, and [decision 0083](0083-applying-the-size-based-classes.md) adds vans before pickups, the pickup line, smoothing and three model overrides · **Date:** 2026-10-26 · **Area:** vehicles
 
 ## Context
 

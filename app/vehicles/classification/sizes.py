@@ -392,18 +392,23 @@ def apply_fallback(results, counts, classes, variants):
 
 
 # What smoothing may change: classes the rules and the steps gave, never an
-# override, a queue decision, a year carried from the nearest one, or a year
-# already smoothed.
-SMOOTHABLE = {Method.RULE, Method.PICKUP_LINE, Method.PICKUP_MODEL, Method.EPA_FALLBACK}
+# override, a queue decision, a year carried from the nearest one, a year
+# already smoothed, or a year the EPA size class fallback classed (decision
+# 0159).
+SMOOTHABLE = {Method.RULE, Method.PICKUP_LINE, Method.PICKUP_MODEL}
 
 
 def runs_of(entries):
     """[(class name, [(year, ModelYear, Result)])] for one model's classified
-    years in order, each run one class."""
+    years in order, each run one class. Only model years with a box volume,
+    measured or inherited from the nearest measured year, make runs (decision
+    0159): a year with none is neither smoothed nor a neighbor."""
     runs = []
     for entry in entries:
         result = entry[2]
         if result.vehicle_class is None or result.in_review:
+            continue
+        if getattr(entry[1], "box_volume", None) is None:
             continue
         if runs and runs[-1][0] == result.vehicle_class.name:
             runs[-1][1].append(entry)

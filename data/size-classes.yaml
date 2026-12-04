@@ -1,11 +1,11 @@
 meta:
   title: Size-based classification rules
   summary: The rules that give every model year its size-based vehicle class - the box-volume lines, vans before pickups, the pickup size line, smoothing, the model overrides, the EPA size class fallback and how customers' vehicles map to the classes.
-  updated: 2026-10-29
+  updated: 2026-12-04
   status: current
   explained_in: docs/reference/vehicle-classification.md
   note: >-
-    Decisions 0082, 0083, 0085 and 0086. The classes themselves, with their size variants, booking and photo
+    Decisions 0082, 0083, 0085, 0086 and 0159 (the Small/Medium line at 473, and smoothing). The classes themselves, with their size variants, booking and photo
     cards, are in data/vehicle-classes.yaml; this file holds the rules. classify_vehicles creates the
     rules and model overrides below as launch rules and overrides and keeps each in step with this
     file, except those the owner has edited or deleted in the database. apply_size_classes switched
@@ -13,10 +13,10 @@ meta:
 
 # Box volume is length x width x height / 1,728 in cubic feet, from the
 # median trim of each model year (or the nearest measured year of the
-# model). A model year at a line belongs to the class above it: 490.0 is
-# Medium and 489.9 is Small. The rules below name these lines.
+# model). A model year at a line belongs to the class above it: 473.0 is
+# Medium and 472.9 is Small. The rules below name these lines.
 lines:
-  - {name: medium, at: 490, below: Small, above: Medium}
+  - {name: medium, at: 473, below: Small, above: Medium}
   - {name: large, at: 580, below: Medium, above: Large}
   - {name: full-size, at: 700, below: Large, above: Full-size}
   - {name: full-size vans, at: 865, below: Full-size, above: Full-size Vans}
@@ -38,8 +38,11 @@ three_row_floor: {below: Small, above: Medium}
 
 # Smoothing: a run of up to this many model years between two runs of the
 # same class takes that class, so a model does not flip class for a year or
-# two at a line. Model overrides, review queue decisions and next year's
-# models carried from the nearest year are never smoothed. The
+# two at a line. Only model years with a box volume, their own or inherited
+# from the nearest measured year, make runs: a year with none is neither
+# smoothed nor a neighbor, and a year the EPA size class fallback classed is
+# never smoothed (decision 0159). Model overrides, review queue decisions and
+# next year's models carried from the nearest year are never smoothed. The
 # apply_size_classes and classify_vehicles reports list every smoothed run.
 smoothing:
   max_years: 6
