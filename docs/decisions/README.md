@@ -95,8 +95,8 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0079](0079-approval-list.md) | 2026-10-24 | vehicles | The approval list: models in the job history, a spot-check list and mixed-class models, approved by year range and cleared by any change | superseded |
 | [0080](0080-link-vehicles-follow-up.md) | 2026-10-24 | vehicles | Vehicles with no year link by make and model, customer aliases can hold for some years, and motorcycle-only makes give the Motorcycles class | accepted |
 | [0081](0081-monthly-vehicle-data-refresh.md) | 2026-10-24 | vehicles | The vehicle data is refreshed on the first Sunday of each month, and a refresh never changes the class of a model the owner relies on | accepted |
-| [0082](0082-size-based-vehicle-classes.md) | 2026-10-26 | vehicles | Cars, wagons, crossovers, SUVs and minivans are classed by measured size | accepted |
-| [0083](0083-applying-the-size-based-classes.md) | 2026-10-28 | vehicles | The size-based classes are applied in one step with the new price book, with vans before pickups, a pickup line at 760 cu ft and smoothing | accepted |
+| [0082](0082-size-based-vehicle-classes.md) | 2026-10-26 | vehicles | Cars, wagons, crossovers, SUVs and minivans are classed by measured size | superseded in part by [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md) |
+| [0083](0083-applying-the-size-based-classes.md) | 2026-10-28 | vehicles | The size-based classes are applied in one step with the new price book, with vans before pickups, a pickup line at 760 cu ft and smoothing | superseded in part by [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md) |
 | [0084](0084-booked-jobs-with-no-vehicle-or-class.md) | 2026-10-28 | pricing | A booked job in a retired class with no vehicle, class or size is not re-priced and is checked by hand | accepted |
 | [0085](0085-size-class-fixes-after-the-first-dry-run.md) | 2026-10-28 | vehicles | Fixes from the first apply_size_classes dry run: seat rows, pickups in every year, full-size vans by nameplate, the Escalade | accepted |
 | [0086](0086-three-row-floor-after-seat-rows.md) | 2026-10-28 | vehicles | The three-row floor runs after seat rows are final, so every three-row vehicle under the Medium line is Medium | accepted |
@@ -169,4 +169,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0156](0156-the-alerts-tab.md) | 2026-12-03 | control-app | The Alerts tab: one name, six groups, one row an item | accepted |
 | [0157](0157-shared-form-controls.md) | 2026-12-03 | control-app | Shared form controls: condition, crew, phone, vehicle and the customer step | accepted |
 | [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) | 2026-12-03 | scheduling | Business hours, booking policies and two jobs a day | accepted |
+| [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md) | 2026-12-04 | vehicles | The Small/Medium line moves to 473 cubic feet, and smoothing uses only measured model years | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

@@ -140,7 +140,7 @@ class RuleTests(SizeClassTestCase):
 
     def test_each_line_belongs_to_the_class_above_it(self):
         for volume, expected in (
-            ("0.1", "Small"), ("489.9", "Small"), ("490.0", "Medium"), ("579.9", "Medium"), ("580.0", "Large"),
+            ("0.1", "Small"), ("472.9", "Small"), ("473.0", "Medium"), ("579.9", "Medium"), ("580.0", "Large"),
             ("699.9", "Large"), ("700.0", "Full-size"), ("864.9", "Full-size"), ("865.0", "Full-size Vans"), ("1200", "Full-size Vans"),
         ):
             with self.subTest(volume=volume):
@@ -167,10 +167,10 @@ class RuleTests(SizeClassTestCase):
 
     def test_the_lines_are_settings_in_the_data_file(self):
         data = read_scheme()
-        self.assertEqual({line["name"]: line["at"] for line in data["lines"]}, {"medium": 490, "large": 580, "full-size": 700, "full-size vans": 865})
+        self.assertEqual({line["name"]: line["at"] for line in data["lines"]}, {"medium": 473, "large": 580, "full-size": 700, "full-size vans": 865})
         self.assertEqual(data["pickup_line"]["at"], 760)
         medium = next(rule for rule in self.rules if rule.name == "Medium")
-        self.assertEqual(medium.conditions, {"box_volume": {"at_least": 490, "under": 580}})
+        self.assertEqual(medium.conditions, {"box_volume": {"at_least": 473, "under": 580}})
 
     def test_vans_come_before_the_pickup_rules_and_are_classed_by_size(self):
         truck = {"source_vehicle_types": ["Truck"]}
@@ -256,6 +256,33 @@ class SchemeTests(SizeClassTestCase):
         call_command("classify_vehicles", "--dry-run", stdout=out)
         self.assertIn("Smoothed: runs of model years given the class around them (1)", out.getvalue())
         self.assertIn("Acme Flip 6 2014-2019: Medium, smoothed from Large", out.getvalue())
+
+    def test_a_year_that_inherits_its_box_volume_is_smoothed_and_counts_as_a_neighbor(self):
+        # Measured: 2010-2011 Medium, 2013 Large, 2014 and 2016 Medium. 2012
+        # inherits 2013's Large (the newer on a tie) and 2015 inherits Medium.
+        model = add_model("Acme", "Inherits", year_from=2010, year_to=2016)
+        for year, length in ((2010, 200), (2011, 200), (2013, 240), (2014, 200), (2016, 200)):
+            self.add_year(model, year, lengths=(length,), epa=SMALL_SUVS)
+        for year in (2012, 2015):
+            self.add_year(model, year, epa=SMALL_SUVS)
+        results = self.classified()
+        for year in (2012, 2013):
+            result = self.result(results, model, year)
+            self.assertEqual((result.vehicle_class.name, result.method), ("Medium", Method.SMOOTHED))
+        self.assertEqual(self.result(results, model, 2015).method, Method.RULE)
+
+    def test_a_year_the_epa_fallback_classed_is_never_smoothed(self):
+        # Decision 0159: the 2014 model year takes Small from the Compact
+        # Cars majority and stays Small between years that take Medium.
+        for name, length, epa in (("Mid", 200, "Midsize Cars"), ("Compact", 180, "Compact Cars")):
+            self.add_year(add_model("Acme", name), 2019, lengths=(length,), epa=[epa])
+        model = add_model("Acme", "Unmeasured", year_from=2010, year_to=2018)
+        for year in range(2010, 2019):
+            self.add_year(model, year, epa=["Compact Cars" if year == 2014 else "Midsize Cars"])
+        results = self.classified()
+        result = self.result(results, model, 2014)
+        self.assertEqual((result.vehicle_class.name, result.method), ("Small", Method.EPA_FALLBACK))
+        self.assertEqual({self.result(results, model, year).vehicle_class.name for year in (2013, 2015)}, {"Medium"})
 
     def test_an_override_is_never_smoothed(self):
         model = self.flip(2)
@@ -699,7 +726,7 @@ class ThreeRowFloorTests(SizeClassTestCase):
 
     def test_a_minivan_under_the_medium_line_is_medium_with_three_rows(self):
         caravan = add_model("Dodge", "Caravan", year_from=1988, year_to=1988)
-        self.add_year(caravan, 1988, lengths=(190,), epa=["Minivan - 2WD"])
+        self.add_year(caravan, 1988, lengths=(186,), epa=["Minivan - 2WD"])
         # A listed minivan with no EPA size class, and a model the third-row data marks always three rows.
         voyager = add_model("Plymouth", "Voyager", year_from=1990, year_to=1990)
         add_facts(voyager, Source.VPIC, year=1990, source_vehicle_types=["Multipurpose Passenger Vehicle (MPV)"])
