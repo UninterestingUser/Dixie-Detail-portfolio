@@ -140,7 +140,7 @@ class PricingEngineTests(PricebookTestCase):
         self.assertFalse(job.full_day)
         self.assertIs(job.full_day, rules["full_day"])
 
-    def test_monthly_maintenance_with_two_people_takes_2_25_to_4_5_hours_on_site(self):
+    def test_monthly_maintenance_with_two_people_takes_2_25_to_4_25_hours_on_site(self):
         monthly = self.service("Monthly Maintenance")
         self.assertEqual(monthly.default_crew_size, 2)
         stays = []
@@ -153,17 +153,18 @@ class PricingEngineTests(PricebookTestCase):
             self.assertEqual(job.time_on_site.setup_minutes, 15)
             self.assertEqual(job.time_on_site.breakdown_minutes, 15)
             stays.append(job.time_on_site.total_minutes)
-        self.assertEqual((hours(min(stays)), hours(max(stays))), (Decimal("2.25"), Decimal("4.5")))
+        self.assertEqual((hours(min(stays)), hours(max(stays))), (Decimal("2.25"), Decimal("4.25")))
 
-    def test_two_people_take_60_percent_rounded_to_15_minutes(self):
+    def test_two_people_take_75_percent_rounded_to_15_minutes(self):
         job = price_job(
             self.service("Full Detail"),
-            self.vehicle_class("Large"),
-            size_variant=self.size("Large", 2),
+            self.vehicle_class("Medium"),
+            size_variant=self.size("Medium", 2),
             condition_level=1,
             crew_size=2,
         )
-        self.assertEqual(job.one_person_service_hours, Decimal("5"))
+        # 75% of 4 hours (decision 0161).
+        self.assertEqual(job.one_person_service_hours, Decimal("4"))
         self.assertEqual(hours(job.service_minutes), Decimal("3"))
         self.assertEqual(hours(job.time_on_site.total_minutes), Decimal("3.5"))
 
@@ -314,6 +315,65 @@ class PricingEngineTests(PricebookTestCase):
         self.assertEqual((stay.setup_minutes, stay.breakdown_minutes, stay.total_minutes), (15, 15, 225))
 
 
+class MaintenanceHoursAndCrewFactorTests(PricebookTestCase):
+    """Monthly Maintenance takes 75% of the Full Detail hours, Quarterly all
+    of them, and two people take 75% of the one-person service time
+    (decision 0161). Prices don't change."""
+
+    def plan(self, name, class_name, size, crew_size=None):
+        return price_job(self.service(name), self.vehicle_class(class_name), size_variant=self.size(class_name, size), crew_size=crew_size)
+
+    def assert_times(self, job, service_hours, on_site_hours):
+        self.assertEqual((hours(job.service_minutes), hours(job.time_on_site.total_minutes)), (Decimal(service_hours), Decimal(on_site_hours)))
+
+    def test_medium_two_row_monthly(self):
+        one, two = self.plan("Monthly Maintenance", "Medium", 2, 1), self.plan("Monthly Maintenance", "Medium", 2, 2)
+        self.assertEqual(one.total_before_tax, Decimal("125.00"))
+        self.assertEqual(two.total_before_tax, Decimal("125.00"))
+        self.assertEqual(one.one_person_service_hours, Decimal("3"))
+        self.assert_times(one, "3", "4")
+        self.assert_times(two, "2.25", "2.75")
+
+    def test_small_one_row_monthly_with_two_people(self):
+        # 75% of 2.25 hours is 1.6875, rounded once to 1.75.
+        job = self.plan("Monthly Maintenance", "Small", 1)
+        self.assertEqual(job.crew_size, 2)
+        self.assertEqual(job.one_person_service_hours, Decimal("2.25"))
+        self.assert_times(job, "1.75", "2.25")
+
+    def test_full_size_monthly_keeps_its_exact_hours(self):
+        one, two = self.plan("Monthly Maintenance", "Full-size", 3, 1), self.plan("Monthly Maintenance", "Full-size", 3, 2)
+        self.assertEqual(one.total_before_tax, Decimal("165.00"))
+        # 75% of 6.5 is 4.875, stored exact and rounded once: 5 hours for
+        # one person, and 75% of 4.875 is 3.65625, 3.75 hours for two.
+        self.assertEqual(one.one_person_service_hours, Decimal("4.875"))
+        self.assertEqual(one.lines[0].one_person_service_hours, Decimal("4.875"))
+        self.assert_times(one, "5", "6")
+        self.assert_times(two, "3.75", "4.25")
+
+    def test_quarterly_is_unchanged(self):
+        job = self.plan("Quarterly Maintenance", "Medium", 2, 1)
+        self.assertEqual(job.total_before_tax, Decimal("200.00"))
+        self.assertEqual(job.one_person_service_hours, Decimal("4"))
+        self.assert_times(job, "4", "5")
+
+    def test_the_rules_are_stored_with_the_version(self):
+        monthly = DerivedPriceRule.objects.get(version=self.version, service__name="Monthly Maintenance")
+        quarterly = DerivedPriceRule.objects.get(version=self.version, service__name="Quarterly Maintenance")
+        self.assertEqual((monthly.percent, monthly.hours_percent), (Decimal("50"), Decimal("75")))
+        self.assertEqual((quarterly.percent, quarterly.hours_percent), (Decimal("80"), Decimal("100")))
+        self.assertEqual(self.version.rules.two_person_time_factor, Decimal("0.75"))
+
+    def test_a_matrix_cell_holds_three_places(self):
+        cell = Price.objects.get(version=self.version, service__name="Full Detail", vehicle_class__name="Full-size")
+        draft = PricebookVersion.new_draft()
+        copy = Price.objects.get(version=draft, service=cell.service, vehicle_class=cell.vehicle_class, size_variant=cell.size_variant)
+        copy.one_person_service_hours = Decimal("4.875")
+        copy.save()
+        copy.refresh_from_db()
+        self.assertEqual(copy.one_person_service_hours, Decimal("4.875"))
+
+
 class ConditionLengthensServiceTimeTests(PricebookTestCase):
     """The condition percentage also lengthens the main service (decision 0065)."""
 
@@ -334,10 +394,10 @@ class ConditionLengthensServiceTimeTests(PricebookTestCase):
         self.assertEqual(hours(job.service_minutes), Decimal("3.25"))
         self.assertEqual(hours(job.time_on_site.total_minutes), Decimal("4.25"))
 
-    def test_two_person_large_full_detail_at_level_2(self):
-        job = self.full_detail("Large", 2, 2, crew_size=2)
-        # 5 hours plus 10% is 5.5; 60% of that is 3.3, rounded once to 3.25.
-        self.assertEqual(job.one_person_service_hours, Decimal("5.5"))
+    def test_two_person_medium_full_detail_at_level_2(self):
+        job = self.full_detail("Medium", 2, 2, crew_size=2)
+        # 4 hours plus 10% is 4.4; 75% of that is 3.3, rounded once to 3.25.
+        self.assertEqual(job.one_person_service_hours, Decimal("4.4"))
         self.assertEqual(hours(job.service_minutes), Decimal("3.25"))
         self.assertEqual(hours(job.time_on_site.total_minutes), Decimal("3.75"))
         self.assertEqual((job.time_on_site.setup_minutes, job.time_on_site.breakdown_minutes), (15, 15))
@@ -420,7 +480,9 @@ class MaintenanceFollowsFullDetailTests(PricebookTestCase):
         quarterly = price_job(self.service("Quarterly Maintenance"), crossover, size_variant=two_rows)
         self.assertEqual(monthly.total_before_tax, Decimal("150.00"))
         self.assertEqual(quarterly.total_before_tax, Decimal("240.00"))
-        self.assertEqual(monthly.one_person_service_hours, Decimal("4"))
+        # 75% of the Full Detail hours (decision 0161), which this draft left at 4.
+        self.assertEqual(monthly.one_person_service_hours, Decimal("3"))
+        self.assertEqual(quarterly.one_person_service_hours, Decimal("4"))
         # Version 1 is unchanged.
         old = price_job(self.service("Monthly Maintenance"), crossover, size_variant=two_rows, version=self.version)
         self.assertEqual(old.total_before_tax, Decimal("125.00"))

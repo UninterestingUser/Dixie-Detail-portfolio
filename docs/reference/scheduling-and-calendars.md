@@ -4,9 +4,9 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 tags: [scheduling, availability, calendar, alerts, settings]
-related: [docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
+related: [docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
 
 # Scheduling, calendars and time-to-leave alerts
@@ -70,11 +70,11 @@ A manager cancels a booked job from the **Cancel job** popup on its page ([decis
 **Time on site = setup + service time + breakdown.** It is how long the crew is at the customer's address.
 
 - **Setup and breakdown** are divided by the number of people: 30 + 30 minutes for one person, 15 + 15 for two.
-- **Service time** is the one-person service hours from the price matrix, multiplied by 0.60 for two people, rounded to the nearest 15 minutes. Time on site is also rounded to the nearest 15 minutes. How service time is priced is in [pricing.md](pricing.md).
+- **Service time** is the one-person service hours from the price matrix, multiplied by 0.75 for two people ([decision 0161](../decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md); 0.60 until then), rounded to the nearest 15 minutes. Time on site is also rounded to the nearest 15 minutes. How service time is priced is in [pricing.md](pricing.md).
 - **The start time the customer picks is the arrival time,** when setup starts. The Jobs calendar event covers the whole time on site. The time-to-leave alert still counts back from the arrival time.
 - **The estimate card shows time on site,** not service time, and shows "full day" when the one-person time on site is 8 hours or more.
 
-Examples: one person with 5 hours of service is 6 hours on site, so an 8:00 arrival runs to 14:00. The RAV4 worked example in [pricing.md](pricing.md), at the second condition level, is 7 hours of service and 8 hours on site. Monthly Maintenance with two people runs 2.25 to 4.5 hours on site. A two-person Full Detail on a 2-row Midsize SUV is 3.25 hours of service and 3.75 hours on site at the first condition level, and 4 and 4.5 hours at the third, because condition lengthens the service time.
+Examples: one person with 5 hours of service is 6 hours on site, so an 8:00 arrival runs to 14:00. The RAV4 worked example in [pricing.md](pricing.md), at the second condition level with Seat Extraction, is 6 hours of service and 7 hours on site. Monthly Maintenance with two people runs 2.25 to 4.25 hours on site. A two-person Full Detail on a two-row Medium is 3 hours of service and 3.5 hours on site at the first condition level, and 3.25 and 3.75 hours at the second, because condition lengthens the service time.
 
 ## The availability check
 

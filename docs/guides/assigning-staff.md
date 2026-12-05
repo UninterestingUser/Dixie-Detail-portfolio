@@ -4,7 +4,7 @@ summary: How to set which services each staff member is authorized for, the defa
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 tags: [guides, staff, authorization, assignment, control-app]
 related: [docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/guides/booking-a-job.md, data/booking-rules.yaml]
 ---
@@ -31,7 +31,7 @@ Staff members are added in the Django admin, under **Staff members**, until a st
 
 - **Two people** are fine when together they are authorized for every service on the job; neither needs all of them. A helper who does interiors can join a Full Detail with the owner.
 - **Someone not yet authorized**, for training: tick them and tap **Save staff**. A warning names the services no one on the crew is authorized for. Type the reason, such as "Training on carpet extraction", and tap **Assign anyway**. The reason is kept on that person's assignment and shown on the job. Only a manager sees **Assign anyway**.
-- **A different crew size** than the job was booked with recalculates its service time and time on site: two people take 60% of the service time and half the setup and breakdown. The price does not change. A warning appears if the job now overlaps another that day.
+- **A different crew size** than the job was booked with recalculates its service time and time on site with the rules in effect on the job's date: two people take 75% of the one-person service time and half the setup and breakdown. The price does not change. A warning appears if the job now overlaps another that day.
 - To take everyone off a job, untick them all and tap **Save staff**.
 
 ## The default staff on every new booking

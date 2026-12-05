@@ -34,12 +34,12 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0009](0009-bitcoin-later-phase.md) | 2026-10-07 | payments | Bitcoin automation moves to its own phase after launch | accepted |
 | [0010](0010-gnucash-stays.md) | 2026-10-07 | bookkeeping | GnuCash stays the general ledger, fed by an export | accepted |
 | [0011](0011-price-matrix-supersedes-website.md) | 2026-10-07 | pricing | The price matrix supersedes every price on the old website | accepted |
-| [0012](0012-maintenance-priced-from-full-detail.md) | 2026-10-07 | pricing | Maintenance plans are priced as a share of Full Detail | accepted |
+| [0012](0012-maintenance-priced-from-full-detail.md) | 2026-10-07 | pricing | Maintenance plans are priced as a share of Full Detail | superseded in part by [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) |
 | [0013](0013-condition-levels.md) | 2026-10-07 | pricing | Three condition levels add 0%, 10% or 20% | superseded |
 | [0014](0014-cars-priced-by-doors.md) | 2026-10-07 | pricing | Cars are priced by doors, not seats | superseded |
 | [0015](0015-crossover-three-row-price.md) | 2026-10-07 | pricing | Crossovers & Wagons gain a three-row price | superseded |
 | [0016](0016-size-from-vehicle-data.md) | 2026-10-07 | booking | Derive the size variant from vehicle data; ask only when needed | superseded |
-| [0017](0017-two-person-crew-time.md) | 2026-10-07 | crew | Two people take 60% of the one-person time | accepted |
+| [0017](0017-two-person-crew-time.md) | 2026-10-07 | crew | Two people take 60% of the one-person time | superseded in part by [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) |
 | [0018](0018-monthly-maintenance-two-person-default.md) | 2026-10-07 | crew | Monthly Maintenance defaults to a two-person crew | accepted |
 | [0019](0019-second-person-flag-at-8-hours.md) | 2026-10-07 | crew | Flag a second person at 8 one-person hours | accepted |
 | [0020](0020-arrival-times-and-notice.md) | 2026-10-07 | booking | Arrival at 8:00, 8:30 or 9:00 AM, closed Sundays, two days' notice | accepted |
@@ -70,7 +70,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0053](0053-check-and-trade-owner-only.md) | 2026-10-14 | payments | Check and trade are owner-only payment methods; helper pay follows the pay type | accepted |
 | [0054](0054-gift-cards-and-vouchers.md) | 2026-10-14 | payments | Gift cards are a balance owed until used; vouchers are promotions | accepted |
 | [0055](0055-percentage-promotions-round-to-the-cent.md) | 2026-10-14 | pricing | Percentage promotions round to the nearest cent | accepted |
-| [0056](0056-scheduling-rules-are-settings.md) | 2026-10-17 | scheduling | Scheduling rules are settings, checked by one availability check | superseded in part by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) |
+| [0056](0056-scheduling-rules-are-settings.md) | 2026-10-17 | scheduling | Scheduling rules are settings, checked by one availability check | superseded in part by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) and [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) |
 | [0057](0057-calendar-sync-and-conflict-rules.md) | 2026-10-17 | calendar | Calendar sync and conflict rules: the app writes Jobs, reads Time Off, and neither calendar changes an appointment | accepted |
 | [0058](0058-service-times-exclude-setup-and-breakdown.md) | 2026-10-17 | pricing | Service times in the price matrix exclude setup and breakdown | accepted |
 | [0059](0059-quoted-price-is-price-of-record.md) | 2026-10-17 | pricing | The quoted price is the price of record | accepted |
@@ -171,4 +171,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) | 2026-12-03 | scheduling | Business hours, booking policies and two jobs a day | accepted |
 | [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md) | 2026-12-04 | vehicles | The Small/Medium line moves to 473 cubic feet, and smoothing uses only measured model years | accepted |
 | [0160](0160-launch-readiness.md) | 2026-12-04 | website | Launch readiness: one indexable address, old addresses redirected, a quiet final import and consent by phone | accepted |
+| [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) | 2026-12-04 | crew | Monthly Maintenance takes 75% of the Full Detail hours, and two people take 75% of the one-person time | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

@@ -1,0 +1,11 @@
+{% load control %}{% if job.time_changes %}
+<span class="sub">Service time {{ job.booked_service_minutes|duration }} → {{ job.new_service_minutes|duration }}; time on site {{ job.booked_time_on_site_minutes|duration }} → {{ job.new_time_on_site_minutes|duration }}{% if job.appointment.crew_size == 2 %} (2 people){% endif %}</span>
+{% for reason in job.time_rules_broken %}<span class="sub warn">With the new time: {{ reason }}</span>{% endfor %}
+<div class="field">
+  <label for="time-{{ job.appointment.pk }}">Time on site</label>
+  <select id="time-{{ job.appointment.pk }}" name="time-{{ job.appointment.pk }}">
+    <option value="new" selected>Take new time ({{ job.new_time_on_site_minutes|duration }})</option>
+    <option value="keep">Keep booked time ({{ job.booked_time_on_site_minutes|duration }})</option>
+  </select>
+</div>
+{% endif %}

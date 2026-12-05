@@ -8,6 +8,7 @@ pricebook publish lists affected jobs. The lead time and the scheduling
 window are not checked: a booked job has already passed them.
 """
 
+import dataclasses
 import datetime
 
 from django.db import transaction
@@ -34,12 +35,17 @@ def snapshot():
     return load_rules(*found) if found else None
 
 
-def broken(rules, appointment):
-    """The rules a booked job breaks under rules, as text."""
+def broken(rules, appointment, minutes=None):
+    """The rules a booked job breaks under rules, as text. minutes is a
+    different time on site to check it with, as a pricebook publish does
+    for a job whose time changes (decision 0161)."""
     day = timezone.localtime(appointment.scheduled_start).date()
     hours, reasons = day_reasons(rules, day, timezone.now(), window=False)
     others = rules.jobs_on(day, exclude=appointment.pk)
-    reasons += slot_reasons(rules, job_from(appointment), appointment.scheduled_start.astimezone(datetime.timezone.utc),
+    job = job_from(appointment)
+    if minutes is not None:
+        job = dataclasses.replace(job, minutes=minutes)
+    reasons += slot_reasons(rules, job, appointment.scheduled_start.astimezone(datetime.timezone.utc),
                             day, hours, others, check_start_time=hours is not None)
     return [str(reason) for reason in reasons]
 

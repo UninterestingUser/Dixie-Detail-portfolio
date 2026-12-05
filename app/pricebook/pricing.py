@@ -103,9 +103,9 @@ def format_percent(percent):
 
 
 def format_hours(hours):
-    """6.50 as "6.5", 4.00 as "4"."""
-    text = f"{Decimal(hours).quantize(CENT):f}"
-    return text.rstrip("0").rstrip(".")
+    """6.50 as "6.5", 4.00 as "4", 4.875 as "4.875": exact, never rounded
+    (Monthly Maintenance hours have three places, decision 0161)."""
+    return format_percent(Decimal(hours))
 
 
 @dataclass(frozen=True)
@@ -141,13 +141,20 @@ PRICE_BASES = {
 def base_price(version, service, vehicle_class, size_variant=None):
     """The base price and one-person service hours of one service, before the
     condition adjustment. A derived service takes a percentage of its base
-    service's price, rounded to the cent, and the same service hours."""
+    service's price, rounded to the cent, and a percentage of its service
+    hours, exact (Monthly Maintenance 75%, decision 0161): service time is
+    rounded once, for the crew, after add-ons and the crew factor."""
     basis = PRICE_BASES[vehicle_class.price_basis]
     rule = DerivedPriceRule.objects.filter(version=version, service=service).select_related("base_service").first()
     if rule is None:
         return basis.base_price(version, service, vehicle_class, size_variant)
     base = basis.base_price(version, rule.base_service, vehicle_class, size_variant)
-    return BasePrice(to_cents(base.price * rule.percent / 100), base.one_person_service_hours, base.size_variant)
+    hours = base.one_person_service_hours
+    if rule.hours_percent != 100:
+        hours = hours * rule.hours_percent / 100
+        # Exact, without trailing zeros or an exponent: 4.875, 3.
+        hours = hours.quantize(Decimal(1)) if hours == hours.to_integral_value() else hours.normalize()
+    return BasePrice(to_cents(base.price * rule.percent / 100), hours, base.size_variant)
 
 
 @dataclass

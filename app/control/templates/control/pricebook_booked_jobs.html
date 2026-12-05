@@ -3,17 +3,19 @@
 {% block title %}Booked jobs, version {{ version.number }}{% endblock %}
 {% block content %}
 {% url 'pricebook-version' version.number as back %}{% with number=version.number|stringformat:'d' %}{% with title='Booked jobs for version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="the version" %}{% endwith %}{% endwith %}
-<p class="help">Booked jobs on or after {{ version.effective_date|short_date }} that version {{ version.number }} prices differently, still waiting for your choice. Each keeps its quoted price, the price of record, until you choose. A job booked in a retired class is priced in its vehicle's class now. Completed jobs never change.</p>
+<p class="help">Booked jobs on or after {{ version.effective_date|short_date }} that version {{ version.number }} prices or times differently, still waiting for your choice. Each keeps its quoted price, the price of record, until you choose. A job booked in a retired class is priced in its vehicle's class now. Completed jobs never change.</p>
 
 {% if jobs %}
 <form method="post" class="stack">
   {% csrf_token %}
   <h2>{{ jobs|length }} booked job{{ jobs|length|pluralize }}</h2>
-  <p class="help">Keep quoted price is the default. "Use new price" re-prices the job from this version. A custom amount becomes the job's total before tax.</p>
+  {% if any_price %}<p class="help">Keep quoted price is the default. "Use new price" re-prices the job from this version. A custom amount becomes the job's total before tax.</p>{% endif %}
+  {% if any_time %}<p class="help">Where the service time changes, "Take new time" is the default: the job's time on site and calendar event change, and its price and lines stay as booked. "Keep booked time" leaves the job as it is.</p>{% endif %}
   {% if can_edit %}
   <div class="button-row">
-    <button type="submit" name="all" value="keep">Keep all</button>
-    <button type="submit" name="all" value="use_new">Use new for all</button>
+    {% if any_price %}<button type="submit" name="all" value="keep">Keep all prices</button>
+    <button type="submit" name="all" value="use_new">Use new prices for all</button>{% endif %}
+    {% if any_time %}<button type="submit" name="all_time" value="new">Take new time for all</button>{% endif %}
   </div>
   {% endif %}
   {% for series_obj, series_jobs in series %}
@@ -34,8 +36,10 @@
         <span class="sub">{{ job.appointment.vehicle|default:"No vehicle" }}{% if job.new_class %}: priced in {{ job.new_class }}{% if job.new_size %}, {{ job.new_size.label }}{% endif %}{% endif %}</span>
         {% if not job.check_by_hand %}{% for reason in job.reasons %}<span class="sub">{{ reason }}</span>{% endfor %}{% endif %}
         {% if job.becomes_full_day %}<span class="sub warn">The new service hours make this a full day.</span>{% endif %}
+        {% include "control/_affected_job_time.html" %}
+        {% if job.price_choice %}
         <div class="field">
-          <label for="choice-{{ job.appointment.pk }}">Choice</label>
+          <label for="choice-{{ job.appointment.pk }}">Price</label>
           <select id="choice-{{ job.appointment.pk }}" name="choice-{{ job.appointment.pk }}">
             <option value="keep">Keep quoted price ({{ job.booked_total|money }})</option>
             {% if job.new_total is not None %}<option value="use_new">Use new price ({{ job.new_total|money }})</option>{% endif %}
@@ -46,6 +50,7 @@
           <label for="amount-{{ job.appointment.pk }}">Custom amount <span class="muted">(only for a custom amount)</span></label>
           <input id="amount-{{ job.appointment.pk }}" name="amount-{{ job.appointment.pk }}" inputmode="decimal">
         </div>
+        {% else %}<span class="sub">The price stays {{ job.booked_total|money }}.</span>{% endif %}
         {% if job.check_by_hand %}<p class="help">Booked in a retired class, and the job has no vehicle, or its vehicle has no class or size yet, so it was not re-priced and keeps its quoted price. Check it by hand: give the vehicle its class and size on its screen or the differences screen, or keep the price or give a custom amount.</p>{% elif job.new_total is None %}<p class="help">This job cannot be priced from this version. Keep it as it is or give a custom amount.</p>{% endif %}
       </li>
     {% endfor %}

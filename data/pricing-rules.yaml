@@ -1,7 +1,7 @@
 meta:
   title: Pricing rules
   summary: The numbers behind pricing and service time - condition levels, maintenance ratios, crew time, rounding and the full-day flag - used to seed the pricebook.
-  updated: 2026-11-19
+  updated: 2026-12-04
   status: current
   explained_in: docs/reference/pricing.md
   note: Launch defaults. Once the control app exists, the live values are in the database; update this file when a default changes.
@@ -37,7 +37,11 @@ maintenance_plans:
   base_service: Full Detail
   quarterly_percent_of_full_detail: 80
   monthly_percent_of_full_detail: 50
-  service_hours: same as Full Detail
+  # Percent of the Full Detail one-person service hours for the same class
+  # and size, exact, never rounded on its own (decision 0161). Quarterly is
+  # a full detail and takes all of them; Monthly is lighter work.
+  quarterly_hours_percent_of_full_detail: 100
+  monthly_hours_percent_of_full_detail: 75
 
 service_time:
   matrix_hours: one-person service time only; setup and breakdown are not included (decision 0058)
@@ -45,7 +49,7 @@ service_time:
 
 crew:
   sizes: [1, 2]
-  two_person_time_factor: 0.60     # applies to service time
+  two_person_time_factor: 0.75     # applies to service time; was 0.60 until decision 0161
   service_time_rounding_minutes: 15   # service time for the crew; time on site rounds the same way
   rounding_method: nearest
   default_crew:

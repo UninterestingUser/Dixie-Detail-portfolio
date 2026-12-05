@@ -4,18 +4,18 @@ title: "Maintenance plans are priced as a share of Full Detail"
 summary: "Quarterly Maintenance is 80% and Monthly Maintenance 50% of the Full Detail price, stored as a rule."
 date: 2026-10-07
 area: pricing
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-13
+updated: 2026-12-04
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md]
 related: [docs/reference/pricing.md, data/pricing-rules.yaml]
 ---
 
 # 0012: Maintenance plans are priced as a share of Full Detail
 
-**Status:** accepted · **Date:** 2026-10-07 · **Area:** pricing
+**Status:** superseded in part by [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md): Monthly Maintenance takes 75% of the Full Detail hours and Quarterly 100%; the price ratios stand · **Date:** 2026-10-07 · **Area:** pricing
 
 ## Context
 

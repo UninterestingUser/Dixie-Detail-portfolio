@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-04
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -19,7 +19,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Condition level.** The customer's choice of how dirty the vehicle's interior is, called a service level on the website, for Full Detail and Interior Only only. Level 1 is preselected and adds nothing; Level 2 adds 10% to the base price and the service time; Level 3 has no price and is quoted by hand. The price adjustment is rounded to the whole dollar; the extra time is not rounded until the job's service time is. Every other service has no condition level. See [../reference/pricing.md](../reference/pricing.md).
 
-**Derived price rule.** A pricebook rule that prices one service as a percentage of another for the same vehicle class and size variant, with its hours. Quarterly Maintenance at 80% and Monthly Maintenance at 50% of Full Detail are derived price rules.
+**Derived price rule.** A pricebook rule that prices one service as a percentage of another for the same vehicle class and size variant, with a percentage of its hours. Quarterly Maintenance (80% of the Full Detail price, 100% of its hours) and Monthly Maintenance (50% of the price, 75% of the hours) are derived price rules.
 
 **Estimate.** The price shown before the job, built from the pricebook. The final price is confirmed on site.
 
@@ -57,7 +57,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Quote.** The server's record of a priced job before booking: its inputs, lines, totals, pricebook version, tax rate, service time and time on site. It never changes once issued. A booking refers to the quote, and its lines become the appointment's line snapshot. See [../reference/pricing.md](../reference/pricing.md).
 
-**Service time.** The time spent working on the vehicle, without setup and breakdown. The price matrix holds one-person service time; two people take 60% of it, rounded to the nearest 15 minutes. The pricing engine returns service time.
+**Service time.** The time spent working on the vehicle, without setup and breakdown. The price matrix holds one-person service time; two people take 75% of it, rounded to the nearest 15 minutes. The pricing engine returns service time.
 
 **Box volume.** A model year's length × width × height ÷ 1,728, in cubic feet, from the median trim's dimensions: a rough measure of a vehicle's bulk, not its cargo space. A model year with no dimensions takes the nearest measured model year's. The size-based vehicle classes are set by it (decisions 0082 and 0083).
 
@@ -103,7 +103,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Breakdown time.** The time after the service to pack up, 30 minutes for one person divided by the number of people on the job. A scheduling setting.
 
-**Crew.** The one or two people working a job. Two people take 60% of the one-person service time, and split setup and breakdown between them.
+**Crew.** The one or two people working a job. Two people take 75% of the one-person service time, and split setup and breakdown between them.
 
 **Estimate card.** The running total shown beside the booking steps on a desktop, and as a bar at the bottom of a phone screen.
 

@@ -197,7 +197,8 @@ class Price(VersionContent):
     vehicle_class = models.ForeignKey("vehicles.VehicleClass", on_delete=models.PROTECT)
     size_variant = models.ForeignKey("vehicles.SizeVariant", on_delete=models.PROTECT, null=True, blank=True)
     price = MoneyField()
-    one_person_service_hours = HoursField()
+    # Three places, so a cell such as 4.875 hours is stored exact (decision 0161).
+    one_person_service_hours = HoursField(max_digits=6, decimal_places=3)
 
     history = HistoricalRecords()
 
@@ -228,12 +229,16 @@ class Price(VersionContent):
 
 class DerivedPriceRule(VersionContent):
     """A service priced as a percentage of another service for the same vehicle
-    class and size variant, with that service's service hours: Quarterly
-    Maintenance at 80% and Monthly Maintenance at 50% of Full Detail (pricing.md)."""
+    class and size variant, taking a percentage of that service's one-person
+    service hours: Quarterly Maintenance at 80% of the Full Detail price with
+    100% of its hours, and Monthly Maintenance at 50% of the price with 75%
+    of the hours (pricing.md, decision 0161)."""
 
     service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="+")
     base_service = models.ForeignKey(Service, on_delete=models.PROTECT, related_name="+")
     percent = PercentField()
+    # Every version before decision 0161 took the base service's hours whole.
+    hours_percent = PercentField(default=100)
 
     history = HistoricalRecords()
 
@@ -244,7 +249,7 @@ class DerivedPriceRule(VersionContent):
         ]
 
     def __str__(self):
-        return f"{self.service} = {self.percent}% of {self.base_service}"
+        return f"{self.service} = {self.percent}% of {self.base_service}, {self.hours_percent}% of its hours"
 
 
 class ConditionLevel(VersionContent):

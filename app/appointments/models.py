@@ -387,18 +387,27 @@ class MatchFlag(models.Model):
 
 class RepricingDecision(models.Model):
     """The owner's choice for one booked job when a pricebook version is
-    published (pricebook-changes.md). Every choice is logged."""
+    published (pricebook-changes.md): the price, and for a job whose service
+    time the version changes, the time (decision 0161). Every choice is logged."""
 
     class Choice(models.TextChoices):
         KEEP = "keep", "Keep booked price"
         USE_NEW = "use_new", "Use new price"
         CUSTOM = "custom", "Custom amount"
 
+    class TimeChoice(models.TextChoices):
+        NEW = "new", "Take new time"
+        KEEP = "keep", "Keep booked time"
+
     appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name="repricing_decisions")
     pricebook_version = models.ForeignKey("pricebook.PricebookVersion", on_delete=models.PROTECT)
     choice = models.CharField(max_length=10, choices=Choice.choices)
     old_amount = MoneyField()
     new_amount = MoneyField()
+    # Blank, with no times, when the version doesn't change the job's time.
+    time_choice = models.CharField(max_length=4, choices=TimeChoice.choices, blank=True)
+    old_time_on_site_minutes = models.PositiveIntegerField(null=True, blank=True)
+    new_time_on_site_minutes = models.PositiveIntegerField(null=True, blank=True)
     decided_at = models.DateTimeField(auto_now_add=True)
     decided_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
