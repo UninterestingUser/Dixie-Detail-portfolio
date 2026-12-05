@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-12-03
+  updated: 2026-12-04
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -160,4 +160,6 @@ owner_actions_open:        # answers and checks only the owner can give
   - At the launch - set PAYMENTS_LIVE=on (docs/operations/setting-up-stripe.md, step 6)
   - At the launch - test a pay link and the receipt text on the first real job paid that way
   - Now - check that QUO_FROM_NUMBER is the business number now that it is ported to Quo, and send a test text
+  # Decision 0161, 2026-12-04.
+  - After the deploy of decision 0161 - run load_pricebook and publish its draft (Monthly Maintenance at 75% of the Full Detail hours, two people at 75%) with an effective date, taking or keeping the new time for each booked job on the review (docs/reference/pricebook-changes.md)
   - After the launch - the companion Android app, watching Arrived and Departed distances, and last of all the Stripe API move (later_add_ons)

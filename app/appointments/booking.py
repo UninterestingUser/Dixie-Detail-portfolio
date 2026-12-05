@@ -22,7 +22,7 @@ from django.utils import timezone
 from core.scheduling import time_on_site
 from geo.drive import drive_from_home
 from pricebook.models import PricebookVersion, PricedLine, PricingRules, Quote, Service
-from pricebook.pricing import crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job
+from pricebook.pricing import PricingError, crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job
 from scheduling import availability
 from scheduling.models import RuleOverride
 
@@ -424,24 +424,49 @@ def one_person_service_hours(appointment):
 
 
 def pricing_rules_for(appointment):
-    """The crew rules of the version the job was priced from, or of the
-    version in effect on its date."""
-    line = appointment.lines.filter(pricebook_version__isnull=False).select_related("pricebook_version").first()
-    version = line.pricebook_version if line else PricebookVersion.current(local_date(appointment.scheduled_start))
+    """The crew rules in effect on the job's date (decision 0161), or, before
+    any version took effect, those of the version the job was priced from."""
+    version = PricebookVersion.current(local_date(appointment.scheduled_start))
+    if version is None:
+        line = appointment.lines.filter(pricebook_version__isnull=False).select_related("pricebook_version").first()
+        version = line.pricebook_version if line else None
     return PricingRules.objects.filter(version=version).first() if version else None
+
+
+def crew_hours(appointment, rules):
+    """The one-person service hours to recalculate a job's time from: its
+    services priced as booked under the rules' version, so a Monthly
+    Maintenance booked before decision 0161 takes 75% of the Full Detail
+    hours, or its booked hours for a job that version can't price, such as
+    one priced by hand. The job's lines and price never change."""
+    booked = one_person_service_hours(appointment)
+    inputs = inputs_from_appointment(appointment)
+    if rules is None or inputs is None or inputs.priced_by_hand or (appointment.quote_id and appointment.quote.priced_by_hand):
+        return booked
+    try:
+        job = price_job(
+            inputs.service, inputs.vehicle_class, size_variant=inputs.size_variant, condition_level=inputs.condition_level,
+            add_ons=inputs.add_ons, promotions=inputs.promotions, crew_size=1, version=rules.version,
+            check_promotion_dates=False, allow_any_add_on=True,
+        )
+    except (PricingError, ValueError):
+        return booked
+    return job.one_person_service_hours
 
 
 @transaction.atomic
 def change_crew_size(appointment, crew_size):
     """Recalculate the service time and time on site for a different crew:
-    the crew factor on the service hours, and setup and breakdown divided by
-    the crew (decision 0061). The price does not change."""
+    the crew factor in effect on the job's date on its service hours, and
+    setup and breakdown divided by the crew (decisions 0061 and 0161). The
+    price does not change."""
     if crew_size not in (1, 2):
         raise BookingError("A crew is one or two people.")
     if crew_size == appointment.crew_size:
         return appointment
     appointment.crew_size = crew_size
-    hours, rules = one_person_service_hours(appointment), pricing_rules_for(appointment)
+    rules = pricing_rules_for(appointment)
+    hours = crew_hours(appointment, rules)
     if hours is not None and rules is not None:
         stay = time_on_site(crew_service_minutes(hours, crew_size, rules), crew_size)
         appointment.setup_minutes = stay.setup_minutes

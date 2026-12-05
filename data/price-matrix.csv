@@ -27,17 +27,17 @@ Exterior Only,Large,,2,150
 Exterior Only,Full-size,,2.5,170
 Exterior Only,Light Pickups,,1.5,140
 Exterior Only,Full-size Trucks,,2,170
-Monthly Maintenance,Small,1,3,100
-Monthly Maintenance,Light Pickups,1,4,115
-Monthly Maintenance,Full-size Trucks,1,5,130
-Monthly Maintenance,Small,2,4,115
-Monthly Maintenance,Medium,2,4,125
-Monthly Maintenance,Large,2,5,140
-Monthly Maintenance,Light Pickups,2,5,125
-Monthly Maintenance,Full-size Trucks,2,6,145
-Monthly Maintenance,Medium,3,5,135
-Monthly Maintenance,Large,3,6,155
-Monthly Maintenance,Full-size,3,6.5,165
+Monthly Maintenance,Small,1,2.25,100
+Monthly Maintenance,Light Pickups,1,3,115
+Monthly Maintenance,Full-size Trucks,1,3.75,130
+Monthly Maintenance,Small,2,3,115
+Monthly Maintenance,Medium,2,3,125
+Monthly Maintenance,Large,2,3.75,140
+Monthly Maintenance,Light Pickups,2,3.75,125
+Monthly Maintenance,Full-size Trucks,2,4.5,145
+Monthly Maintenance,Medium,3,3.75,135
+Monthly Maintenance,Large,3,4.5,155
+Monthly Maintenance,Full-size,3,4.875,165
 Quarterly Maintenance,Small,1,3,160
 Quarterly Maintenance,Light Pickups,1,4,184
 Quarterly Maintenance,Full-size Trucks,1,5,208

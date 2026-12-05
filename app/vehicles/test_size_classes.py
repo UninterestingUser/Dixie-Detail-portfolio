@@ -333,9 +333,13 @@ class PriceBookCheckTests(SizeClassTestCase):
                 row["price"] = Decimal("120")
             if cell(row) == ("Quarterly Maintenance", "Large", 3):
                 row["hours"] = Decimal("5")
+            if cell(row) == ("Monthly Maintenance", "Medium", 2):
+                # The Full Detail hours, as before decision 0161.
+                row["hours"] = Decimal("4")
         problems = check(matrix)
         self.assertIn("Monthly Maintenance / Small size 2 is $120; 50% of Full Detail is $115.00.", problems)
-        self.assertIn("Quarterly Maintenance / Large size 3 is 5 hours; Full Detail is 6.", problems)
+        self.assertIn("Quarterly Maintenance / Large size 3 is 5 hours; 100% of Full Detail's 6 is 6.", problems)
+        self.assertIn("Monthly Maintenance / Medium size 2 is 4 hours; 75% of Full Detail's 4 is 3.", problems)
         self.assertIn("Quarterly Maintenance / Medium size 2 is missing: Full Detail has a price there.", problems)
 
     def test_every_class_and_row_count_the_rules_can_give_needs_a_full_detail_price(self):

@@ -4,9 +4,9 @@ summary: How every price is built from the price matrix, which add-ons go with w
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-11-19
+updated: 2026-12-04
 tags: [pricing, pricebook, crew, quote]
-related: [docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
+related: [docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
 ---
 
 # Pricing rules
@@ -83,7 +83,7 @@ A dirtier vehicle takes longer as well as costing more ([decision 0065](../decis
 - **The condition line carries the extra time:** the base service hours times the percentage, unrounded. A 5-hour Full Detail at Level 2 adds 0.5 hours.
 - **Nothing else is lengthened.** Add-ons, maintenance plans, and setup and breakdown never change with condition.
 - **Rounded once.** The add-on hours are added, the two-person factor is applied, and the service time is rounded to the nearest 15 minutes once, at the end. Time on site follows from that service time.
-- Examples: a one-row Small Full Detail at Level 2 is 3 + 0.3 = 3.3 hours, rounded to 3.25 hours of service and 4.25 hours on site. A two-person two-row Large Full Detail at Level 2 is (5 + 0.5) × 0.60 = 3.3 hours, rounded to 3.25 hours of service and 3.75 hours on site. The three levels follow the Armstrong booking template to start, described in the owner's own words.
+- Examples: a one-row Small Full Detail at Level 2 is 3 + 0.3 = 3.3 hours, rounded to 3.25 hours of service and 4.25 hours on site. A two-person two-row Medium Full Detail at Level 2 is (4 + 0.4) × 0.75 = 3.3 hours, rounded to 3.25 hours of service and 3.75 hours on site. The three levels follow the Armstrong booking template to start, described in the owner's own words.
 
 ## Motorcycles have one service at one price
 
@@ -91,17 +91,20 @@ Motorcycles are a vehicle class with one price and no size variant ([decision 00
 
 ## Maintenance plans are priced from Full Detail
 
-Quarterly Maintenance is 80% and Monthly Maintenance 50% of the Full Detail price for the same vehicle class and size variant, and both take the Full Detail service hours. This is stored as a rule, not as separate prices, so changing a Full Detail price moves both. Maintenance plans are booked only by the owner, never on the website.
+Quarterly Maintenance is 80% and Monthly Maintenance 50% of the Full Detail price for the same vehicle class and size variant. Quarterly takes 100% of the Full Detail one-person service hours, and Monthly 75%, because a monthly visit is lighter work ([decision 0161](../decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md); until then both took the Full Detail hours). These are stored as rules, a price percentage and an hours percentage, not as separate prices, so changing a Full Detail price or its hours moves both plans. Maintenance plans are booked only by the owner, never on the website.
+
+- **The hours are exact.** 75% of a 6.5-hour Full-size three-row Full Detail is 4.875 hours, stored as it is and never rounded on its own. Service time is rounded once, for the crew, like every job's. Matrix hours hold three decimal places.
+- **Examples:** a two-row Medium Monthly Maintenance ($125) is 3 one-person service hours: 3 hours of service and 4 on site for one person, 2.25 and 2.75 for two. A Full-size Monthly ($165) is 4.875 hours: 5 hours of service and 6 on site for one person, 3.75 and 4.25 for two. A two-row Medium Quarterly ($200) is 4 hours of service and 5 on site for one person.
 
 ## The price book check
 
 `load_pricebook` runs the price book check on [data/price-matrix.csv](../../data/price-matrix.csv) before it loads anything, `apply_size_classes` runs it on the draft it publishes, and the tests run it on the file ([decision 0083](../decisions/0083-applying-the-size-based-classes.md)). It refuses a price book, and nothing changes, when:
 
-- **a maintenance plan does not follow Full Detail:** Monthly Maintenance is not 50% and Quarterly Maintenance not 80% of Full Detail for the same class and size, a plan's hours are not Full Detail's, or Full Detail has a price with no maintenance plan price beside it; or
+- **a maintenance plan does not follow Full Detail:** Monthly Maintenance is not 50% and Quarterly Maintenance not 80% of the Full Detail price for the same class and size, a plan's hours are not its percentage of the Full Detail hours (Monthly 75%, Quarterly 100%, exact), or Full Detail has a price with no maintenance plan price beside it; or
 - **a class and row count the rules can give has no base price:** Full Detail, or for Motorcycles, Motorcycle Detail. Every size variant a class lists in [data/vehicle-classes.yaml](../../data/vehicle-classes.yaml) counts, and `apply_size_classes` adds every class and size the classified catalog gives, such as a one-row vehicle in Small, with the model years that give it. A class booked by quote, Full-size Vans, needs no price; or
 - **the condition rules disagree:** the services with `condition_applies` in [data/services.yaml](../../data/services.yaml) are not the `applies_to` list in [data/pricing-rules.yaml](../../data/pricing-rules.yaml), or a level booked by quote also adds a percentage.
 
-`load_pricebook` also compares the condition rules with the latest published version: which services take a level, each level's percentage and which level is booked by quote. A difference, like a changed price, loads the data files as a new draft for the owner to publish ([pricebook-changes.md](pricebook-changes.md)).
+`load_pricebook` also compares the rules with the latest published version: which services take a level, each level's percentage and which level is booked by quote, which add-ons go with which service, the two-person factor, the rounding, the full-day threshold and the maintenance plans' price and hours percentages. A difference, like a changed price, loads the data files as a new draft for the owner to publish ([pricebook-changes.md](pricebook-changes.md)).
 
 ## Service time and time on site
 
@@ -114,9 +117,10 @@ The price matrix holds **service time** only: the hours spent working on the veh
 ## Crew size and service time
 
 - Matrix hours are one-person service hours.
-- Two people take 60% of the one-person service time, the owner's measured figure. Crews are one or two people only.
-- Service time for the crew is rounded to the nearest 15 minutes, and so is time on site. A Full Detail of 5.5 service hours at the first condition level, with two people, is 3.3 hours, rounded to 3.25 hours of service, and 3.75 hours on site.
-- Monthly Maintenance defaults to a two-person crew, which puts it at 2.25 to 4.5 hours on site. Every other service defaults to one person.
+- Two people take 75% of the one-person service time, the owner's measured figure ([decision 0161](../decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md); it was 60% until then). Crews are one or two people only. The factor is stored with each pricebook version, so a change to it comes as a new version with the owner's review of the booked jobs it changes ([pricebook-changes.md](pricebook-changes.md)).
+- Service time for the crew is rounded to the nearest 15 minutes, and so is time on site. A two-row Medium Full Detail at the first condition level is 4 hours; with two people it is 3 hours of service and 3.5 hours on site.
+- Monthly Maintenance defaults to a two-person crew, which puts it at 2.25 to 4.25 hours on site. Every other service defaults to one person.
+- A crew change on a booked job recalculates its service time and time on site with the rules in effect on the job's date. The price doesn't change.
 - A job of 8 or more hours of one-person **time on site** (7 or more one-person service hours, condition time included) is flagged in the control app for a second person, and the customer's estimate card shows "full day" instead of hours. Level 2 can therefore make a job a full day; a Level 3 job is a full day when the owner's hand time on site is. Long jobs are allowed; nothing blocks them.
 
 ## The quoted price is the price of record

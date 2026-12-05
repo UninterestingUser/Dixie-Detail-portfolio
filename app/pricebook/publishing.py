@@ -20,10 +20,20 @@ A job with an add-on the draft says doesn't go with its service (decision
 0106) is listed as breaking the add-on rules, unless a manager booked it
 that way with a reason. It is re-priced with the add-on all the same, so
 the owner can keep it, use the new price or give a custom amount.
+
+A job whose service time the draft changes, through its service hours or
+the two-person factor (decision 0161), is listed with its booked and new
+service time and time on site, and any scheduling rule the new time would
+break, with every changed job on its day taking its new time. The owner
+takes the new time (the default) or keeps the booked time, apart from the
+price choice, which is offered only when there is a price to decide. Setup
+and breakdown stay as booked, and the job's lines, its snapshot, never
+change for a time choice. Taking the new time saves the job, which updates
+its calendar event.
 """
 
 import datetime
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from django.db import transaction
@@ -54,6 +64,25 @@ class AffectedJob:
     # Booked in a retired class with no vehicle, or a vehicle with no live
     # class or size variant: not re-priced, keeps its quoted price.
     check_by_hand: bool = False
+    # Whether the owner has a price to decide: the price changes, the job
+    # can no longer be priced, it is re-priced in another class or it breaks
+    # the add-on rules. A change to time alone leaves the price as booked.
+    price_choice: bool = False
+    # Service time for the crew and time on site, in minutes, as booked and
+    # under the draft (None when the draft can't price the job or the job
+    # has no booked time).
+    booked_setup_minutes: int = None
+    booked_service_minutes: int = None
+    booked_breakdown_minutes: int = None
+    booked_time_on_site_minutes: int = None
+    new_service_minutes: int = None
+    new_time_on_site_minutes: int = None
+    # The scheduling rules the new time breaks that the booked time did not.
+    time_rules_broken: list = field(default_factory=list)
+
+    @property
+    def time_changes(self):
+        return self.new_service_minutes is not None and self.new_service_minutes != self.booked_service_minutes
 
     def describe(self):
         """The job without the customer's name: id, date and vehicle."""
@@ -98,7 +127,34 @@ def affected_jobs(version, effective_date):
             raise RepriceFailed(f"re-pricing {describe_appointment(appointment)}: {type(error).__name__}: {error}") from error
         if job is not None:
             affected.append(job)
+    flag_time_rules(affected)
     return affected
+
+
+def flag_time_rules(affected):
+    """For each job whose time changes, the scheduling rules (closing time,
+    the buffer between two jobs, Time Off) its new time breaks that its
+    booked time did not, with every changed job taking its new time."""
+    from scheduling.availability import load_rules
+    from scheduling.changes import broken
+
+    changing = [job for job in affected if job.time_changes]
+    if not changing:
+        return
+    days = [timezone.localtime(job.appointment.scheduled_start).date() for job in changing]
+    before = load_rules(min(days), max(days))
+    after = load_rules(min(days), max(days))
+    new_minutes = {job.appointment.pk: job.new_time_on_site_minutes for job in changing}
+    after.booked = {
+        day: [replace(booked, minutes=new_minutes.get(booked.pk, booked.minutes)) for booked in jobs]
+        for day, jobs in after.booked.items()
+    }
+    after.drives = before.drives
+    for job in changing:
+        had = set(broken(before, job.appointment))
+        job.time_rules_broken = [
+            reason for reason in broken(after, job.appointment, job.new_time_on_site_minutes) if reason not in had
+        ]
 
 
 def vehicle_class_and_size(vehicle):
@@ -121,21 +177,29 @@ def _reprice(appointment, version):
         return None  # Nothing priced from the pricebook, such as a custom job.
     booked_total = sum((line.amount for line in lines), Decimal("0.00"))
     booked_hours = sum((line.one_person_service_hours or 0 for line in lines), Decimal("0"))
-    result = AffectedJob(appointment, booked_total, booked_hours)
+    result = AffectedJob(
+        appointment, booked_total, booked_hours,
+        booked_setup_minutes=appointment.setup_minutes,
+        booked_service_minutes=appointment.service_minutes,
+        booked_breakdown_minutes=appointment.breakdown_minutes,
+        booked_time_on_site_minutes=appointment.time_on_site_minutes,
+    )
     vehicle_class = main.vehicle_class
     size_variant = next((line.size_variant for line in lines if line.size_variant), None)
     if not vehicle_class.active:
         found = vehicle_class_and_size(appointment.vehicle)
         if found is None:
-            result.check_by_hand = True
+            result.check_by_hand = result.price_choice = True
             result.reasons.append(CHECK_BY_HAND)
             return result
         vehicle_class, size_variant = found
         result.new_class, result.new_size = vehicle_class, size_variant
+        result.price_choice = True
     add_ons = [line.service for line in lines if line.kind == PricedLine.Kind.ADD_ON]
     unfit = unfit_add_ons(version, main.service, [add_on for add_on in add_ons if add_on is not None])
     if unfit and not has_add_on_override(appointment):
         result.reasons.append("Breaks the add-on rules: " + "; ".join(add_on_rule_text(add_on, main.service) for add_on in unfit))
+        result.price_choice = True
     try:
         job = price_job(
             main.service,
@@ -151,16 +215,22 @@ def _reprice(appointment, version):
         )
     except PricingError as error:
         result.reasons.append(f"Can no longer be priced: {error}")
+        result.price_choice = True
         return result
     result.new_total = job.total_before_tax
     result.new_service_hours = job.one_person_service_hours
     if job.total_before_tax != booked_total:
         result.reasons.append(f"Price changes from ${booked_total} to ${job.total_before_tax}")
+        result.price_choice = True
     if job.one_person_service_hours != booked_hours:
-        result.reasons.append(f"Service hours change from {booked_hours:g} to {job.one_person_service_hours:g}")
+        result.reasons.append(f"One-person service hours change from {booked_hours:g} to {job.one_person_service_hours:g}")
         booked_stay = time_on_site(round_to_nearest(booked_hours * 60, 1), 1)
         result.becomes_full_day = job.full_day and booked_stay.total_minutes < job.full_day_time_on_site_hours * 60
-    return result if result.reasons else None
+    if appointment.service_minutes is not None and appointment.time_on_site_minutes is not None:
+        # Setup and breakdown stay as booked; only the service time changes.
+        result.new_service_minutes = job.service_minutes
+        result.new_time_on_site_minutes = appointment.time_on_site_minutes - appointment.service_minutes + job.service_minutes
+    return result if (result.reasons or result.time_changes) else None
 
 
 def has_add_on_override(appointment):
@@ -174,7 +244,12 @@ class PublishError(ValueError):
     """The draft cannot be published with these choices."""
 
 
+TIME_CHOICES = ("new", "keep")
+
+
 def check_choice(job, choice, amount):
+    if choice != "keep" and not job.price_choice:
+        raise PublishError(f"{job.describe()} has no price to decide; its price stays as booked.")
     if choice == "use_new" and job.new_total is None:
         raise PublishError(f"{job.describe()} can no longer be priced; keep it or give a custom amount.")
     if choice == "custom" and (amount is None or amount < 0):
@@ -183,12 +258,16 @@ def check_choice(job, choice, amount):
         raise PublishError(f"Unknown choice {choice!r}.")
 
 
-def decide(version, job, choice, amount=None, user=None):
-    """Apply and log the owner's choice for one affected job of a published version."""
+def decide(version, job, choice, amount=None, user=None, time_choice="new"):
+    """Apply and log the owner's choice for one affected job of a published
+    version: the price choice, and for a job whose time changes, "new" to
+    take the new time (the default) or "keep" to keep the booked time."""
     from appointments.booking import inputs_from_appointment, reprice, set_final_price
     from appointments.models import RepricingDecision
 
     check_choice(job, choice, amount)
+    if time_choice not in TIME_CHOICES:
+        raise PublishError(f"Unknown time choice {time_choice!r}.")
     appointment = job.appointment
     if choice == "use_new":
         inputs = inputs_from_appointment(appointment)
@@ -200,24 +279,47 @@ def decide(version, job, choice, amount=None, user=None):
     elif choice == "custom":
         set_final_price(appointment, amount, f"Custom amount chosen for pricebook version {version.number}")
     appointment.refresh_from_db()
+    if job.time_changes:
+        set_time(appointment, job, time_choice, version)
     return RepricingDecision.objects.create(
         appointment=appointment,
         pricebook_version=version,
         choice=choice,
         old_amount=job.booked_total,
         new_amount=appointment.total_before_tax if choice != "keep" else job.booked_total,
+        time_choice=time_choice if job.time_changes else "",
+        old_time_on_site_minutes=job.booked_time_on_site_minutes if job.time_changes else None,
+        new_time_on_site_minutes=appointment.time_on_site_minutes if job.time_changes else None,
         decided_by=user,
     )
 
 
+def set_time(appointment, job, time_choice, version):
+    """Give a job the new service time or keep its booked one, with setup
+    and breakdown as booked. "Use new price" re-quotes the job, so keeping
+    the booked time puts it back. Saving the job updates its calendar event."""
+    service = job.new_service_minutes if time_choice == "new" else job.booked_service_minutes
+    wanted = (job.booked_setup_minutes, service, job.booked_breakdown_minutes)
+    if (appointment.setup_minutes, appointment.service_minutes, appointment.breakdown_minutes) == wanted:
+        return
+    appointment.setup_minutes, appointment.service_minutes, appointment.breakdown_minutes = wanted
+    appointment._change_reason = (
+        f"New service time from pricebook version {version.number}" if time_choice == "new"
+        else f"Booked service time kept for pricebook version {version.number}"
+    )
+    appointment.save()
+
+
 @transaction.atomic
-def publish(version, effective_date, choices, user=None, log_choices=True):
+def publish(version, effective_date, choices, user=None, log_choices=True, time_choices=None):
     """Publish a draft and apply the owner's choice for every affected job.
 
     choices maps an appointment id to ("keep", None), ("use_new", None) or
     ("custom", amount). A job with no choice keeps its booked price, the
     default. A job the draft can no longer price can only be kept or given a
-    custom amount. Every choice is logged with the old and new amounts;
+    custom amount. time_choices maps an appointment id to "new" or "keep"
+    for a job whose time changes; a job with none takes the new time.
+    Every choice is logged with the old and new amounts and times;
     with log_choices off, as apply_size_classes publishes, none is, and the
     owner decides each job later on the booked-job review. Once it commits,
     the website is asked to rebuild (site_rebuild).
@@ -232,8 +334,10 @@ def publish(version, effective_date, choices, user=None, log_choices=True):
     # effective later is picked up by the nightly `rebuild_website --if-due`.
     transaction.on_commit(lambda: request_rebuild(f"pricebook version {version.number} published"))
     if log_choices:
+        time_choices = time_choices or {}
         for job in affected:
-            decide(version, job, *choices.get(job.appointment.pk, ("keep", None)), user=user)
+            decide(version, job, *choices.get(job.appointment.pk, ("keep", None)), user=user,
+                   time_choice=time_choices.get(job.appointment.pk, "new"))
     return affected
 
 

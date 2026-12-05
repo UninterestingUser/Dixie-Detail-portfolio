@@ -18,6 +18,7 @@ from django.views.decorators.http import require_POST, require_safe
 from appointments.models import RepricingDecision
 from pricebook.models import PricebookVersion, PublishedVersionError
 from pricebook.pricing import base_price
+from pricebook import publishing
 from pricebook.publishing import PublishError, affected_jobs, decide, publish, undecided_jobs
 from staff.authorization import user_is_manager
 
@@ -165,6 +166,9 @@ def pricebook_save_draft(request, number):
         for rule in version.derived_price_rules.select_related("service"):
             try:
                 rule.percent = decimal_from(request.POST.get(f"derived-{rule.pk}", ""), f"{rule.service} percentage")
+                hours = request.POST.get(f"derived-hours-{rule.pk}")
+                if hours is not None:
+                    rule.hours_percent = decimal_from(hours, f"{rule.service} hours percentage")
                 rule.save()
             except ValueError as error:
                 errors.append(str(error))
@@ -208,7 +212,8 @@ def choices_from(request, jobs):
     for job in jobs:
         appointment = job.appointment
         choice = everything or request.POST.get(f"series-{appointment.series_id}") or request.POST.get(f"choice-{appointment.pk}", "keep")
-        if choice == "use_new" and job.new_total is None:
+        if (choice == "use_new" and job.new_total is None) or not job.price_choice:
+            # A job with no price to decide keeps its booked price and lines.
             choice = "keep"
         amount = None
         if choice == "custom":
@@ -217,6 +222,18 @@ def choices_from(request, jobs):
             except ValueError:
                 amount = None
         choices[appointment.pk] = (choice, amount)
+    return choices
+
+
+def time_choices_from(request, jobs):
+    """Each changed job's time choice from the form: "new" (the default) or
+    "keep". "Take new time for all" sets every job at once (decision 0161)."""
+    everything = request.POST.get("all_time")
+    choices = {}
+    for job in jobs:
+        if job.time_changes:
+            choice = everything or request.POST.get(f"time-{job.appointment.pk}", "new")
+            choices[job.appointment.pk] = choice if choice in publishing.TIME_CHOICES else "new"
     return choices
 
 
@@ -229,10 +246,11 @@ def pricebook_publish(request, number):
         return redirect("pricebook-version", number=number)
     form = PublishForm(request.POST or request.GET or None, initial={"effective_date": timezone.localdate()})
     jobs = affected_jobs(version, form.cleaned_data["effective_date"]) if form.is_valid() else None
-    if request.method == "POST" and form.is_valid() and ("publish" in request.POST or "all" in request.POST):
+    if request.method == "POST" and form.is_valid() and ({"publish", "all", "all_time"} & set(request.POST)):
         choices = choices_from(request, jobs)
         try:
-            publish(version, form.cleaned_data["effective_date"], choices, user=request.user)
+            publish(version, form.cleaned_data["effective_date"], choices, user=request.user,
+                    time_choices=time_choices_from(request, jobs))
         except (PublishError, ValueError) as error:
             messages.error(request, str(error))
         else:
@@ -242,7 +260,14 @@ def pricebook_publish(request, number):
     for job in jobs or []:
         if job.appointment.series_id:
             series.setdefault(job.appointment.series, []).append(job)
-    context = {"version": version, "form": form, "jobs": jobs, "series": [(s, j) for s, j in series.items() if len(j) > 1]}
+    context = {
+        "version": version,
+        "form": form,
+        "jobs": jobs,
+        "series": [(s, j) for s, j in series.items() if len(j) > 1],
+        "any_price": any(job.price_choice for job in jobs or []),
+        "any_time": any(job.time_changes for job in jobs or []),
+    }
     return render(request, "control/pricebook_publish.html", context)
 
 
@@ -257,11 +282,12 @@ def pricebook_booked_jobs(request, number):
     jobs = undecided_jobs(version)
     if request.method == "POST":
         require_manager(request)
-        choices = choices_from(request, jobs)
+        choices, times = choices_from(request, jobs), time_choices_from(request, jobs)
         try:
             with transaction.atomic():
                 for job in jobs:
-                    decide(version, job, *choices[job.appointment.pk], user=request.user)
+                    decide(version, job, *choices[job.appointment.pk], user=request.user,
+                           time_choice=times.get(job.appointment.pk, "new"))
         except (PublishError, ValueError) as error:
             messages.error(request, str(error))
         else:
@@ -276,5 +302,7 @@ def pricebook_booked_jobs(request, number):
         "jobs": jobs,
         "series": [(found, found_jobs) for found, found_jobs in series.items() if len(found_jobs) > 1],
         "can_edit": user_is_manager(request.user),
+        "any_price": any(job.price_choice for job in jobs),
+        "any_time": any(job.time_changes for job in jobs),
     }
     return render(request, "control/pricebook_booked_jobs.html", context)

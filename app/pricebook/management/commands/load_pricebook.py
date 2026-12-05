@@ -6,7 +6,9 @@ hours are one-person service hours without setup and breakdown (decision
 0058). Which services take a condition level (condition_applies in
 services.yaml) and which levels are booked by quote are pricebook data,
 stored with each version (decision 0103), and so are the services each
-add-on goes with (goes_with, decision 0106). Maintenance plans are stored as derived price rules, not prices. The
+add-on goes with (goes_with, decision 0106). Maintenance plans are stored
+as derived price rules, not prices: a percentage of the Full Detail price
+and of its hours (decision 0161). The
 price book check (pricebook.checks, decision 0083) runs first, and nothing
 is loaded if it fails. In an empty database the retired classes the file
 lists are created retired, for the job history.
@@ -16,7 +18,9 @@ any vehicle class, size variant or service the data files have and the
 database does not, fills in a class's photo card and example models where it
 has none, changes a service's kind to the file's (Headlight Restoration
 became an add-on, decision 0106), and compares the matrix, the condition
-rules and the add-on rules with the latest published version. If they differ, the whole matrix is loaded as a new draft for the owner to publish
+rules, the add-on rules and the crew and maintenance numbers with the
+latest published version. If they differ, the whole matrix is loaded as a
+new draft for the owner to publish
 (pricebook-changes.md). A class the file renames is found under its old name
 until apply_size_classes renames it, and a new class made while the
 body-type classes are still live waits as pending, not offered, until
@@ -32,7 +36,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from pricebook.checks import MAINTENANCE_PERCENT_KEYS, cell_name, check
+from pricebook.checks import MAINTENANCE_HOURS_PERCENT_KEYS, MAINTENANCE_PERCENT_KEYS, cell_name, check
 from pricebook.models import (
     AddOnFit,
     ConditionLevel,
@@ -43,7 +47,7 @@ from pricebook.models import (
     PricingRules,
     Service,
 )
-from pricebook.pricing import NotPriced, base_price, format_percent
+from pricebook.pricing import NotPriced, base_price, format_hours, format_percent
 from vehicles.classification.switch import switched
 from vehicles.models import SizeVariant, VehicleClass
 
@@ -268,6 +272,46 @@ class Command(BaseCommand):
                 )
         return differences
 
+    @staticmethod
+    def crew_rules(rules):
+        """The crew numbers and the maintenance plans' percentages as the data files give them."""
+        crew, plans = rules["crew"], rules["maintenance_plans"]
+        found = {
+            "Two-person time factor": Decimal(str(crew["two_person_time_factor"])),
+            "Service time rounding (minutes)": Decimal(str(crew["service_time_rounding_minutes"])),
+            "Full-day flag (hours on site)": Decimal(str(rules["full_day_flag"]["threshold_one_person_time_on_site_hours"])),
+        }
+        for name, key in MAINTENANCE_PERCENT_KEYS.items():
+            found[f"{name} price (% of {plans['base_service']})"] = Decimal(str(plans[key]))
+            found[f"{name} hours (% of {plans['base_service']})"] = Decimal(str(plans[MAINTENANCE_HOURS_PERCENT_KEYS[name]]))
+        return found
+
+    @staticmethod
+    def version_crew_rules(version):
+        found = {}
+        rules = PricingRules.objects.filter(version=version).first()
+        if rules is not None:
+            found["Two-person time factor"] = rules.two_person_time_factor
+            found["Service time rounding (minutes)"] = Decimal(rules.service_time_rounding_minutes)
+            found["Full-day flag (hours on site)"] = rules.full_day_time_on_site_hours
+        for rule in DerivedPriceRule.objects.filter(version=version).select_related("service", "base_service"):
+            found[f"{rule.service} price (% of {rule.base_service})"] = rule.percent
+            found[f"{rule.service} hours (% of {rule.base_service})"] = rule.hours_percent
+        return found
+
+    def compare_crew_rules(self, version, rules):
+        """How the version's crew numbers and maintenance percentages differ
+        from pricing-rules.yaml: a change to the two-person factor alone
+        makes a draft (decision 0161)."""
+        wanted, had = self.crew_rules(rules), self.version_crew_rules(version)
+        return [
+            f"{name}: version {version.number} has {format_percent(had[name])}, the file {format_percent(wanted[name])}"
+            if name in had
+            else f"{name}: {format_percent(wanted[name])} in the file, missing from version {version.number}"
+            for name in wanted
+            if had.get(name) != wanted[name]
+        ]
+
     def load_rules(self, version, rules, services):
         crew = rules["crew"]
         PricingRules.objects.create(
@@ -298,6 +342,7 @@ class Command(BaseCommand):
                 service=Service.objects.get(name=name),
                 base_service=base_service,
                 percent=Decimal(str(plans[key])),
+                hours_percent=Decimal(str(plans[MAINTENANCE_HOURS_PERCENT_KEYS[name]])),
             )
 
     def load_prices(self, version, matrix, rules, data):
@@ -338,6 +383,7 @@ class Command(BaseCommand):
             differences, dropped = self.compare(latest, matrix, data)
             differences += self.compare_condition_rules(latest, rules, services)
             differences += self.compare_add_on_rules(latest, services)
+            differences += self.compare_crew_rules(latest, rules)
             draft = None
             if differences:
                 open_draft = PricebookVersion.objects.filter(status=PricebookVersion.Status.DRAFT).first()
@@ -367,7 +413,7 @@ class Command(BaseCommand):
             return
         self.stdout.write(
             self.style.SUCCESS(
-                f"Draft version {draft.number} holds data/price-matrix.csv, the condition rules and the add-on rules, which differ from version {latest.number}"
+                f"Draft version {draft.number} holds data/price-matrix.csv and the rules, which differ from version {latest.number}"
                 f" in {len(differences)} place(s):"
             )
         )
@@ -407,7 +453,7 @@ class Command(BaseCommand):
             if (found.price, found.one_person_service_hours) != (row["price"], row["hours"]):
                 differences.append(
                     f"{cell_name(row)}: version {version.number} has ${found.price} and"
-                    f" {found.one_person_service_hours} hours, the file ${row['price']} and {row['hours']} hours"
+                    f" {format_hours(found.one_person_service_hours)} hours, the file ${row['price']} and {row['hours']} hours"
                 )
         dropped = [
             f"{price.service} / {price.vehicle_class}{f' size {price.size_variant.value}' if price.size_variant else ''}"

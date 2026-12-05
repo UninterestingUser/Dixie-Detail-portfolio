@@ -4,7 +4,7 @@ summary: How every document and data file in this repository is written, labeled
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-10-18
+updated: 2026-12-04
 tags: [documentation, conventions, rag]
 related: [docs/README.md, docs/templates/doc-template.md, docs/templates/decision-template.md, tools/check_docs.py]
 ---
@@ -71,7 +71,7 @@ A retrieval system hands the AI a few paragraphs cut from the middle of a file. 
 - **Name the subject in each section.** Write "The condition adjustment adds 10%", not "It adds 10%". Never write "see above" or "as mentioned".
 - **Define terms once in the [glossary](overview/glossary.md)** and use them exactly. A class is always a "vehicle class", and a size variant is never also called a "tier".
 - **Keep files short.** A few screens at most. Long procedures become numbered steps under clear headings.
-- **Give the reason with the rule.** "Two people take 60% of the time (the owner's measured figure)" lets an AI explain the rule, not just recite it.
+- **Give the reason with the rule.** "Two people take 75% of the time (the owner's measured figure)" lets an AI explain the rule, not just recite it.
 - **Use plain words.** The owner and future staff read these too.
 - **Write in US English.** The owner writes US English: color, behavior, canceled, catalog, labeled, recognize. Third-party names, commands and library identifiers keep their own spelling.
 

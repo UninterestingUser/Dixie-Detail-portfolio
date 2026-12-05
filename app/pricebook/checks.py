@@ -4,7 +4,8 @@ by the tests. It refuses a price book where:
 
 - a maintenance plan is not its percentage of Full Detail for the same class
   and size (Monthly 50% and Quarterly 80%, from data/pricing-rules.yaml), or
-  its service hours are not Full Detail's, or Full Detail has a price with
+  its service hours are not its percentage of Full Detail's, exact (Monthly
+  75% and Quarterly 100%, decision 0161), or Full Detail has a price with
   no maintenance plan price beside it;
 - a class and size the rules can give has no base price: Full Detail, or for
   a class with a service of its own (Motorcycles) that service. Every size
@@ -24,6 +25,7 @@ vehicle_class, size_variant (a value or None), hours and price.
 """
 
 from collections import defaultdict
+from decimal import Decimal
 
 from vehicles.classification.seed import read_data
 
@@ -33,6 +35,10 @@ from .pricing import base_price, to_cents
 MAINTENANCE_PERCENT_KEYS = {
     "Quarterly Maintenance": "quarterly_percent_of_full_detail",
     "Monthly Maintenance": "monthly_percent_of_full_detail",
+}
+MAINTENANCE_HOURS_PERCENT_KEYS = {
+    "Quarterly Maintenance": "quarterly_hours_percent_of_full_detail",
+    "Monthly Maintenance": "monthly_hours_percent_of_full_detail",
 }
 QUOTE = "ask for a quote"
 SHOWN = 5
@@ -133,6 +139,7 @@ def check(cells, produced=None, data_dir=None):
     # The maintenance plans follow Full Detail.
     for service, key in MAINTENANCE_PERCENT_KEYS.items():
         percent = rules[key]
+        hours_percent = Decimal(str(rules[MAINTENANCE_HOURS_PERCENT_KEYS[service]]))
         for cell in cells:
             if cell["service"] == base_service and (service, cell["vehicle_class"], cell["size_variant"]) not in by_cell:
                 problems.append(f"{cell_name({**cell, 'service': service})} is missing: {base_service} has a price there.")
@@ -145,8 +152,12 @@ def check(cells, produced=None, data_dir=None):
             expected = to_cents(base["price"] * percent / 100)
             if cell["price"] != expected:
                 problems.append(f"{cell_name(cell)} is ${cell['price']}; {percent}% of {base_service} is ${expected}.")
-            if cell["hours"] != base["hours"]:
-                problems.append(f"{cell_name(cell)} is {cell['hours']:g} hours; {base_service} is {base['hours']:g}.")
+            hours = base["hours"] * hours_percent / 100
+            if cell["hours"] != hours:
+                problems.append(
+                    f"{cell_name(cell)} is {cell['hours']:g} hours; {hours_percent:g}% of {base_service}'s"
+                    f" {base['hours']:g} is {hours:g}."
+                )
 
     # Every class and size the rules can give has a base price.
     needed = defaultdict(list)
