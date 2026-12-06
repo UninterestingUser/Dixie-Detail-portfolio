@@ -17,7 +17,8 @@
 #   - the public health check through the domain (PUBLIC_HEALTH_URL);
 #   - the newest backup's age, from the local dump the hourly backup
 #     writes, and whether the last backup run succeeded;
-#   - the number of test records left (delete_test_records removes them).
+#   - the number of test records left, from delete_test_records --dry-run
+#     --json (the records delete_test_records removes).
 # It exits 0 when every line is OK and 1 otherwise.
 #
 # The addresses and commands can be changed for tools/test-launch-check.sh:
@@ -169,16 +170,30 @@ result=$(systemctl show --property=Result --value dixie-backup.service \
 line "$(verdict test "$result" = success)" \
 	"Last backup run: ${result:-unknown}"
 
-if counts=$("${manage[@]}" shell -c 'from customers.models import Customer
-from appointments.models import Appointment
-print(Customer.objects.filter(is_test=True).count(),
-      Appointment.objects.filter(is_test=True).count())' 2>/dev/null) &&
-	read -r customers jobs <<<"$counts" && [[ $customers =~ ^[0-9]+$ ]]
+# The test records left, as delete_test_records --dry-run counts them: one
+# line of JSON, every count a whole number. Anything else, such as a banner
+# or a traceback, is CHECK with the first line of what came back.
+counts=$("${manage[@]}" delete_test_records --dry-run --json 2>/dev/null)
+if summary=$(jq -er 'select(type == "object" and (.customers | type) == "number"
+		and (.appointments | type) == "number"
+		and ([to_entries[] | select(.key != "kept") | .value | type == "number"
+			and . >= 0 and . == floor] | all))
+	| [.customers, .appointments,
+	   ([to_entries[] | select(.key != "kept" and .key != "customers"
+		and .key != "appointments") | .value] | add // 0),
+	   ([to_entries[] | select(.key != "kept" and .key != "customers"
+		and .key != "appointments" and .value > 0)
+		| "\(.key | gsub("_"; " ")) \(.value)"] | join(", "))]
+	| @tsv' <<<"$counts" 2>/dev/null) &&
+	IFS=$'\t' read -r customers jobs others detail <<<"$summary" &&
+	[[ $customers =~ ^[0-9]+$ && $jobs =~ ^[0-9]+$ && $others =~ ^[0-9]+$ ]]
 then
-	line "$(verdict test "$((customers + jobs))" -eq 0)" \
-		"Test records left: $customers customers, $jobs jobs"
+	text="Test records left: $customers customers, $jobs jobs"
+	((others == 0)) || text+=", $others other ($detail)"
+	line "$(verdict test "$((customers + jobs + others))" -eq 0)" "$text"
 else
-	line CHECK "Test records left: couldn't ask the app"
+	first=${counts%%$'\n'*}
+	line CHECK "Test records left: no count from delete_test_records${first:+ (got: ${first:0:60})}"
 fi
 
 echo

@@ -6,7 +6,9 @@
 #   - launched: every line OK, exit 0;
 #   - before the launch: the staging state, each line that needs it CHECK,
 #     exit 1;
-#   - read-only: it calls curl, systemctl show and one shell -c only.
+#   - read-only: it calls curl, systemctl show and one
+#     delete_test_records --dry-run --json only;
+#   - a count it can't read, such as Django's shell banner, is CHECK.
 # Needs bash, coreutils, jq; no network.
 # Run by tools/run-tests.sh, or on its own:  tools/test-launch-check.sh
 set -euo pipefail
@@ -48,10 +50,17 @@ echo "${FAKE_BACKUP_RESULT:-success}"
 FAKE
 cat >"$work/bin/manage" <<'FAKE'
 #!/usr/bin/env bash
-echo "manage $1 $2" >>"$FAKE_LOG"
-echo "${FAKE_TEST_RECORDS:-0 0}"
+echo "manage $*" >>"$FAKE_LOG"
+printf '%s\n' "${FAKE_TEST_RECORDS-$(records 0 0)}"
 FAKE
 chmod +x "$work/bin/"*
+
+# records CUSTOMERS JOBS [TEXTS]: delete_test_records --dry-run --json.
+records() {
+	printf '{"customers": %s, "appointments": %s, "quote_requests": 0, "photos": 0, "time_requests": 0, "second_vehicle_requests": 0, "quotes": 0, "texts": %s, "pushes": 0, "payments": 0, "refunds": 0, "stripe_charges": 0, "gift_cards": 0, "kept": []}' \
+		"$1" "$2" "${3:-0}"
+}
+export -f records
 
 # respond URL STATUS BODY [HEADER...]
 respond() {
@@ -125,7 +134,7 @@ says '^Test records left: 0 customers, 0 jobs +OK$' &&
 says 'Every line is OK' && pass "the summary" || fail "the summary"
 
 echo "test-launch-check: read-only"
-grep -vE '^(curl --silent --max-time 20 --dump-header |systemctl show --property=Result --value dixie-backup.service$|manage shell -c$)' \
+grep -vE '^(curl --silent --max-time 20 --dump-header |systemctl show --property=Result --value dixie-backup.service$|manage delete_test_records --dry-run --json$)' \
 	"$FAKE_LOG" | grep -q . && fail "an unexpected call: $(cat "$FAKE_LOG")" ||
 	pass "only fetches, systemctl show and a count"
 grep -q -- '-L\|--location\|-X\|--request\|--data' "$FAKE_LOG" &&
@@ -149,7 +158,7 @@ for page in privacy-policy sms-terms; do
 done
 rm -f "$FAKE_WEB"/https___api_dixiedetail_com_health.*
 touch -d '-5 hours' "$work/backups/dixie-detail-latest.dump"
-FAKE_BACKUP_RESULT=exit-code FAKE_TEST_RECORDS="2 3" run
+FAKE_BACKUP_RESULT=exit-code FAKE_TEST_RECORDS="$(records 2 3 4)" run
 [[ $code == 1 ]] && pass "exit 1" || fail "exit $code"
 for expected in \
 	'^TEXTS_MODE: test +CHECK$' \
@@ -164,7 +173,7 @@ for expected in \
 	'^Public health check: https://api.dixiedetail.com/health +CHECK$' \
 	'^Newest backup: 30[0-9] minutes old +CHECK$' \
 	'^Last backup run: exit-code +CHECK$' \
-	'^Test records left: 2 customers, 3 jobs +CHECK$' \
+	'^Test records left: 2 customers, 3 jobs, 4 other \(texts 4\) +CHECK$' \
 	'^CORS origins: .* +OK$' \
 	'^Allowed hosts: .* +OK$' \
 	'line\(s\) to CHECK: see docs/operations/launch.md'; do
@@ -182,6 +191,24 @@ says '^CORS origins: https://dixie-detail.pages.dev +CHECK$' &&
 says '^Allowed hosts: server.example.ts.net +CHECK$' &&
 	pass "allowed hosts without the API host" || fail "allowed hosts"
 says '^PAYMENTS_LIVE: 1 +OK$' && pass "PAYMENTS_LIVE=1 is on" || fail "PAYMENTS_LIVE=1"
+
+echo "test-launch-check: a count it can't read is CHECK, not an error"
+env_file live true
+launched
+# Django 5.2's shell banner, which an earlier version read as the count.
+FAKE_TEST_RECORDS=$'139 objects imported automatically (use -v 2 for details).\n0 0' run
+says '^Test records left: no count from delete_test_records \(got: 139 objects' &&
+	pass "a banner is CHECK" || fail "a banner"
+! says 'unbound variable' && pass "no shell error" || fail "a shell error"
+[[ $code == 1 ]] && pass "exit 1" || fail "exit $code"
+# shellcheck disable=SC2016 # the $(reboot) is meant literally
+for bad in '' 'Traceback (most recent call last):' '{"customers": "x", "appointments": 0}' \
+	'{"customers": 0, "appointments": 0, "texts": "$(reboot)"}' '{"customers": -1, "appointments": 0}'; do
+	FAKE_TEST_RECORDS=$bad run
+	says '^Test records left: no count from delete_test_records' &&
+		! says 'unbound variable|syntax error' && pass "CHECK for: ${bad:-nothing}" ||
+		fail "not CHECK for: ${bad:-nothing}"
+done
 
 if ((failures)); then
 	echo "test-launch-check: $failures failure(s)" >&2

@@ -4,6 +4,7 @@ a used-up card, a wrong code, refunds back onto a card, the void, and the
 totals. Every name, number, code and amount is made up."""
 
 import io
+import json
 import re
 from decimal import Decimal
 
@@ -373,6 +374,15 @@ class CleanupTests(GiftCardsTestCase):
         self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s)", dry)
         self.assertEqual(Payment.objects.count(), 3)
         self.assertEqual(Message.objects.count(), dropped_in)
+        # The launch check's count: test records only, though a real
+        # customer is on record too, as one line of JSON.
+        counts = json.loads(self.run_cleanup("--dry-run", "--json"))
+        self.assertEqual(
+            (counts["customers"], counts["appointments"], counts["texts"], counts["pushes"], counts["payments"],
+             counts["refunds"], counts["stripe_charges"], counts["gift_cards"], counts["kept"]),
+            (1, 2, 2, 3, 3, 1, 2, 2, []))
+        self.assertEqual(Customer.objects.count(), 2)
+        self.assertEqual(Payment.objects.count(), 3)
 
         done = self.run_cleanup()
         self.assertIn("Deleted 1 test customer(s), 2 appointment(s)", done)
