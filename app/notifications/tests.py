@@ -398,7 +398,11 @@ class ControlAppTests(PushTestCase):
         [payload] = self.helper_payloads()
         self.assertEqual((payload["title"], payload["body"]), ("New appointment", f"Pat, Full Detail, {self.when(job.scheduled_start).rsplit(',', 1)[0]}"))
         SchedulingSettings.objects.filter(pk=1).update(default_staff=self.owner)
-        self.client.post(reverse("appointment-new", args=[self.customer.pk]), self.booking_data(open_day(15)))
+        # The day after the first job's: open_day(15) is that same Monday
+        # when the tests run on a Sunday.
+        next_day = open_day((self.day - timezone.localdate()).days + 1)
+        response = self.client.post(reverse("appointment-new", args=[self.customer.pk]), self.booking_data(next_day))
+        self.assertEqual(response.status_code, 302, response.content)
         self.assertEqual(self.helper_payloads(), [])
         self.assertEqual(self.logged(self.owner_user)[-1], ("New appointment", "not_sent", "You booked it yourself"))
 
