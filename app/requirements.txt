@@ -1,6 +1,6 @@
 cryptography==50.0.2
 django-simple-history==3.13.0
-Django==5.2.19
+Django==5.2.20
 gunicorn==27.0.1
 pillow-heif==1.9.0
 Pillow==13.0.0
