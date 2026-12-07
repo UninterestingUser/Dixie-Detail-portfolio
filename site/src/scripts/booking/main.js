@@ -391,10 +391,10 @@ function renderStep1() {
     : h("button", { type: "button", class: "link-button", onclick: () => { S.vehicle.showCards = true; clearLookup(); vehicleChanged(); } }, "My vehicle isn't listed");
   parts.push(h("div", { class: "color-row" },
     field("color", "Color", h("input", { id: "color", class: "input", value: S.color, maxlength: "40", placeholder: "Such as silver or dark blue", oninput: (event) => (S.color = event.target.value) }),
-      "Only used to tell your vehicles apart if you have two the same. It never changes the price."),
+      "Color doesn't affect price. It just helps us identify the vehicle."),
     other ? h("div", { class: "color-row-link" }, other) : null));
   if (sizeSettled() && quoteClass()) parts.push(quoteNote());
-  const intro = S.mode === "offline" ? "Pick the picture closest to your vehicle. We'll confirm the details with you." : "Pick the year, make and model. We work out the vehicle's size and price it for you.";
+  const intro = S.mode === "offline" ? "Pick the picture closest to your vehicle. We'll confirm the details with you." : "Pick the year, make and model. Pricing starts with the size and type of vehicle.";
   frame(1, "What are we detailing?", intro, h("div", { class: "stack" }, parts));
 }
 
@@ -486,7 +486,7 @@ function renderStep3() {
       h("span", { class: "desc" }, words.card || level.description));
     })),
     byQuoteLevel() ? h("p", { class: "quote-note", "data-quote-note": "" }, (built.text.levels[S.condition] || {}).quoteNote) : null);
-  frame(3, "What is the condition of the interior?", "Pick the one closest to today. We confirm it when we arrive.", body);
+  frame(3, "What is the condition of the interior?", "Select the condition that best describes your vehicle's current state. We'll confirm when we arrive.", body);
 }
 
 // Step 4: the location ------------------------------------------------------
