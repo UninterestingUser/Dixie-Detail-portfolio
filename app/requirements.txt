@@ -1,4 +1,4 @@
-cryptography==50.0.2
+cryptography==51.0.1
 django-simple-history==3.13.0
 Django==5.2.19
 gunicorn==27.0.1
