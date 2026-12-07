@@ -545,6 +545,12 @@ class FinalImportTests(ImportTestCase):
     changes since the last import, by kind; no text or push about anything
     it brings in; booked jobs confirmed; consent left as recorded."""
 
+    def setUp(self):
+        super().setUp()
+        # One clock reading for the whole test: Baserow dates are to the
+        # minute, so two readings a minute apart make two different exports.
+        self.now = timezone.now()
+
     def write(self, name, columns, rows):
         write_csv(self.folder / name, columns, rows)
 
@@ -552,7 +558,7 @@ class FinalImportTests(ImportTestCase):
         """The second export: a new customer and vehicle with a new booked
         job, job 25 moved, a new completed job paid in Bookkeeping, job 27
         canceled, and job 28 gone from the export."""
-        now = timezone.now()
+        now = self.now
         self.write("export - Customers.csv", BASEROW_TABLES["Customers"], CUSTOMERS + [
             ["4", "Kim Newcomer - 4235550106", "Kim", "Newcomer", "4235550106", "", "300 Invented Ln", "Calhoun", "TN", "37309",
              "Ford Escape", "12/01/2026", "12/01/2026", "4", ""],
@@ -573,7 +579,7 @@ class FinalImportTests(ImportTestCase):
         ])
 
     def first_import(self):
-        now = timezone.now()
+        now = self.now
         rows = APPOINTMENTS + [job_row(27, now + datetime.timedelta(days=9), "Booked"), job_row(28, now + datetime.timedelta(days=15), "Booked")]
         self.write("export - Appointments.csv", BASEROW_TABLES["Appointments"], rows)
         return self.run_import("--apply")
