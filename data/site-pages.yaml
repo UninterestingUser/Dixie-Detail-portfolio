@@ -1,7 +1,7 @@
 meta:
   title: Website pages
   summary: Each website page's address, title and search description, and the page text carried over from the current dixiedetail.com - how it works, the counties, the questions, the about page and the three city pages - with prices read from the price book.
-  updated: 2026-12-04
+  updated: 2026-12-07
   status: current
   explained_in: docs/reference/website-and-seo.md
   read_by: the Astro site in site/, at build time
@@ -96,12 +96,12 @@ how_it_works:
 
 service_area:
   heading: Serving Cleveland, Athens, Chattanooga, and nearby counties
-  # The homepage's map (owner, 2026-11-19): centered on Cleveland TN with no
-  # marker, at the closest zoom that still shows Chattanooga, Athens,
-  # Decatur and Ocoee on a phone. title is for screen readers.
+  # The homepage's map, with no marker. Owner, 2026-12-07: one zoom level
+  # closer than the first map (owner, 2026-11-19, zoom 9 on Cleveland TN),
+  # centered north of Cleveland. title is for screen readers.
   map:
-    center: { latitude: 35.1595, longitude: -84.8766 }
-    zoom: 9
+    center: { latitude: 35.251423, longitude: -84.944224 }
+    zoom: 10
     title: Map of the Dixie Detail service area around Cleveland, Tennessee
   counties:
     - name: Bradley County

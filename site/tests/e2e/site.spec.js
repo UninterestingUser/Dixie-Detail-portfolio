@@ -275,8 +275,8 @@ test("the service area: counties under the heading, the city buttons over the ma
   await expect(frame).toHaveAttribute("title", "Map of the Dixie Detail service area around Cleveland, Tennessee");
   const src = new URL(await frame.getAttribute("src"));
   expect(src.origin + src.pathname).toBe("https://www.google.com/maps/embed/v1/view");
-  expect(src.searchParams.get("center")).toBe("35.1595,-84.8766");
-  expect(src.searchParams.get("zoom")).toBe("9");
+  expect(src.searchParams.get("center")).toBe("35.251423,-84.944224");
+  expect(src.searchParams.get("zoom")).toBe("10");
   expect(src.searchParams.get("q")).toBeNull();
   expect(src.searchParams.get("key")).toBeTruthy();
   await expect.poll(() => asked.length).toBe(1);

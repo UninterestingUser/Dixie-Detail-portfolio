@@ -1,7 +1,7 @@
 meta:
   title: Website content
   summary: The website's text in the owner's words - the four service cards and services page sections, each service's text, the condition level cards and the quote notes - and which picture goes with each vehicle class and section. Prices and times come from the price book.
-  updated: 2026-11-19
+  updated: 2026-12-07
   status: current
   explained_in: docs/reference/website-and-seo.md
   read_by: the Astro site in site/, at build time
@@ -79,8 +79,10 @@ services:
     takes_condition: true
     heading: Full Detail
     card: >-
-      Every corner, inside and out: paint, undercarriage, engine, wheels,
-      seats, trunk and door jambs.
+      Our full interior+exterior detail package. Meticulous cleaning of every
+      surface inside and out. Includes all the services found in the interior
+      and exterior packages - multi-stage wash and all surfaces cleaned and
+      dressed.
     full: >-
       Dixie Detail takes pride in delivering a full-service cleaning that
       meticulously reaches every corner of your car, inside and out. This
@@ -94,8 +96,10 @@ services:
     takes_condition: true
     heading: Interior Detail
     card: >-
-      Our premium detail for the inside: every crevice deep cleaned, surfaces
-      renewed, a thorough vacuum and spot cleaning of carpets and cloth.
+      Our premium detail for the inside: every crevice of the interior
+      thoroughly cleaned and dressed. Cupholders, carpet, between seats,
+      glass, leather, buttons, handles, screens, vents - everything will look
+      and feel brand new.
     full: >-
       Our premium detail service focused on just the interior of your
       vehicle. Every crack and crevice gets deep cleaned, surfaces renewed,
@@ -107,8 +111,10 @@ services:
     section: detail
     heading: Exterior Detail
     card: >-
-      Our premium detail for the outside: multistage paint wash, ceramic wax,
-      undercarriage, engine bay, wheels and streak-free glass.
+      Our premium exterior refresh: Presoak, touchless pressure wash,
+      polymer-based hand wash, towel dry, ceramic wax, wheels washed and
+      dressed, engine bay, gas cap, undercarriage, and glass cleaned. As
+      clean as the day you bought it.
     full: >-
       Our premium detail service focused on just the exterior of your
       vehicle. This service delivers a multistage paint wash followed by a
@@ -120,8 +126,12 @@ services:
     section: correction
     heading: Paint Decontamination + 1-Step Correction
     card: >-
-      The best value for most cars: decontamination, one polishing pass that
-      removes or reduces most defects, and a ceramic wax.
+      A thorough decontamination wash and one pass around the vehicle with a
+      medium polish. The process involves a presoak, touchless pressure wash,
+      second soak and hand contact wash, clay bar decontamination, rinse, and
+      towel dry. Then we machine polish every painted panel to remove swirls,
+      light scratches, and restore gloss. The end result is a paint job that
+      looks years newer.
     full: >-
       The 1-Step Paint Correction is the right fit for most situations. It's
       the best bang for your buck, striking a good balance between cost and
@@ -137,8 +147,13 @@ services:
     section: correction
     heading: Paint Decontamination + 2-Step Correction
     card: >-
-      For a high-gloss showroom finish: decontamination, a cutting pass for
-      deeper defects, a fine polish to a mirror shine, and a ceramic wax.
+      A thorough decontamination wash and two polishing passes around the
+      vehicle - a cutting step to remove deeper imperfections and a fine
+      polish step to bring the paint to a mirror shine. The process involves a
+      presoak, touchless pressure wash, second soak and hand contact wash,
+      clay bar decontamination, rinse, and towel dry. Then we make two machine
+      polish passes around the vehicle to restore a high-gloss mirror finish.
+      This is the service that will give your car a glossy, showroom finish.
     full: >-
       The 2-Step Paint Correction is needed when a high-gloss showroom finish
       is the goal. It's also the right fit when paint requires the extra
@@ -184,9 +199,8 @@ services:
     heading: Headlight Restoration
     add_on: true       # added to Full Detail, Exterior Only or a paint correction (decision 0106)
     card: >-
-      Foggy, yellowed lenses restored to clear, with UV protection so they
-      stay that way. Covers both headlights. Add it to a Full Detail,
-      Exterior Only or paint correction.
+      Cloudy, yellowed lenses restored to clear and UV protected to ensure
+      they stay clear. Restoration lasts about 1 year.
     full: >-
       Over time, headlights become foggy and yellowed due to UV damage,
       environmental exposure, and normal wear and tear when driving. Dull
