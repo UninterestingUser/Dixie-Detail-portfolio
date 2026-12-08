@@ -1,5 +1,6 @@
 """Texts in the control app (decision 0133): the texts settings screen, the
-templates and their wording, Resend for a text that failed or wasn't sent,
+templates and their wording, the switches for the replies to the carrier's
+keywords (decision 0162), Resend for a text that failed or wasn't sent,
 and "Done" on a customer's reply. Texts are sent by the calendar worker
 (messaging.outbox).
 
@@ -69,28 +70,51 @@ class TextScheduleForm(forms.ModelForm):
         return self.outside_quiet_hours("review_quiet_hours_time")
 
 
+class KeywordRepliesForm(forms.ModelForm):
+    """The switches for the system's replies to HELP and START (decision
+    0162), off by default: the carrier already answers both."""
+
+    class Meta:
+        model = TextSchedule
+        fields = ["help_reply_on", "opt_in_reply_on"]
+
+
+# Which form a POST to the Texts screen is for, by its "form" field.
+FORMS = {
+    "schedule": (TextScheduleForm, "Saved. The scheduler uses the new settings from its next run, within 5 minutes.", ""),
+    "keywords": (KeywordRepliesForm, "Saved. Keywords texted from now on use the new settings.", "#keyword-replies"),
+}
+
+
 @require_http_methods(["GET", "HEAD", "POST"])
 def texts_settings(request):
     """The mode, quiet hours and the from number, from .env; changed on the
     server (docs/operations/texting-through-quo.md), shown here. The
-    scheduled texts' switches and timing are changed here, by managers."""
+    scheduled texts' switches and timing, and the switches for the replies
+    to the carrier's keywords, are changed here, by managers."""
     schedule = TextSchedule.get()
     is_manager = user_is_manager(request.user)
-    form = TextScheduleForm(request.POST if request.method == "POST" else None, instance=schedule)
+    posted = request.POST.get("form", "schedule") if request.method == "POST" else ""
+    if posted not in FORMS:
+        posted = "schedule"
+    forms_shown = {name: form_class(request.POST if name == posted else None, instance=schedule)
+                   for name, (form_class, _, _) in FORMS.items()}
     if request.method == "POST":
         if not is_manager:
-            messages.error(request, "Only a manager can change the scheduled texts.")
+            messages.error(request, "Only a manager can change these settings.")
             return redirect("texts-settings")
+        form, saved_words, anchor = forms_shown[posted], FORMS[posted][1], FORMS[posted][2]
         if form.is_valid():
             if form.has_changed():
                 saved = form.save(commit=False)
                 saved._change_reason = "Changed in the control app"
                 saved.save()
-                messages.success(request, "Saved. The scheduler uses the new settings from its next run, within 5 minutes.")
-            return redirect("texts-settings")
+                messages.success(request, saved_words)
+            return redirect(reverse("texts-settings") + anchor)
     now = timezone.now()
     context = {
-        "schedule": schedule, "schedule_form": form, "is_manager": is_manager,
+        "schedule": schedule, "schedule_form": forms_shown["schedule"], "keywords_form": forms_shown["keywords"],
+        "is_manager": is_manager,
         "schedule_history": list(schedule.history.select_related("history_user").order_by("-history_date")[:10]),
         "review_url": settings.GOOGLE_REVIEW_URL,
         "mode": settings.TEXTS_MODE,
@@ -125,8 +149,7 @@ def message_resend(request, pk):
     return back(request, redirect("appointment", pk=message.appointment_id) if message.appointment_id else redirect("texts-settings"))
 
 
-TEXT_TITLES = {Message.Kind.REPLY: "Customer replied", Message.Kind.OPT_OUT: "Customer replied STOP",
-               Message.Kind.HELP: "Customer replied HELP"}
+TEXT_KINDS = (Message.Kind.REPLY, Message.Kind.OPT_OUT, Message.Kind.OPT_IN, Message.Kind.HELP)
 
 
 @require_safe
@@ -137,12 +160,16 @@ def alert_text(request, pk):
     from .request_views import contact_links
 
     message = get_object_or_404(Message.objects.select_related("customer", "handled_by"), pk=pk,
-                                direction=Message.Direction.INBOUND, kind__in=list(TEXT_TITLES))
+                                direction=Message.Direction.INBOUND, kind__in=list(TEXT_KINDS))
     customer = message.customer
-    detail = action_items.stop_detail(message) if message.kind == Message.Kind.OPT_OUT else (
-        "They asked for help by text and got the help text. Call them if they need more." if message.kind == Message.Kind.HELP else "")
+    title, detail = {
+        Message.Kind.REPLY: lambda: ("Customer replied", ""),
+        Message.Kind.OPT_OUT: lambda: (action_items.stop_title(message), action_items.stop_detail(message)),
+        Message.Kind.OPT_IN: lambda: ("Customer replied START", action_items.start_detail(message)),
+        Message.Kind.HELP: lambda: ("Customer replied HELP", action_items.HELP_DETAIL),
+    }[message.kind]()
     return render(request, "control/alert_text.html", {
-        "message": message, "title": TEXT_TITLES[message.kind], "customer": customer, "detail": detail,
+        "message": message, "title": title, "customer": customer, "detail": detail,
         "who": customer or f"Unknown number {format_phone(message.phone)}",
         "next_job": action_items.next_appointment(customer),
         "contact": contact_links(customer) if customer else {"phone": message.phone, "number": format_phone(message.phone), "body": "", "can_text": False},
@@ -169,6 +196,7 @@ LABELS = {
     "cancellation_notice": "Cancellation notice",
     "cancellation_notice_series": "Cancellation notice, a series",
     "help_reply": "Reply to HELP",
+    "opt_in_reply": "Reply to START",
     "reminder": "Reminder",
     "on_my_way": "On my way",
     "on_my_way_no_name": "On my way, without a name",
@@ -197,14 +225,19 @@ class TemplateForm(forms.Form):
         return self.review.text
 
 
+# The replies with an on/off switch on the Texts screen (decision 0162).
+SWITCHED = {"help_reply": "help_reply_on", "opt_in_reply": "opt_in_reply_on"}
+
+
 def template_row(key, rules):
     saved = MessageTemplate.objects.filter(key=key).first()
+    switch = getattr(TextSchedule.get(), SWITCHED[key]) if key in SWITCHED else None
     text = (saved.text if saved else "") or rules.default_text
     checked = templates.review(key, text) if text else None
     return {
         "key": key, "label": LABELS.get(key, key.replace("_", " ").capitalize()), "rules": rules, "text": text,
         "preview": templates.preview(key, text) if text else None, "saved": saved, "review": checked,
-        "not_sent_yet": key in NOT_SENT_YET,
+        "not_sent_yet": key in NOT_SENT_YET, "switched": key in SWITCHED, "on": switch,
         "placeholders": ["{" + name + "}" for name in sorted(rules.placeholders)],
     }
 

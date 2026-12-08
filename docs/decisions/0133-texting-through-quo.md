@@ -4,18 +4,18 @@ title: "Texts go through an outbox the calendar worker sends through Quo, behind
 summary: "Each text is queued and sent by the calendar worker through Quo after the mode, STOP, consent, duplicate and quiet-hours checks; a signed webhook brings replies; the owner edits the wording."
 date: 2026-11-25
 area: texting
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-25
+updated: 2026-12-08
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0162-the-carriers-keywords.md]
 related: [app/messaging/templates.py, app/control/text_views.py, docs/reference/text-messages.md, docs/reference/public-api.md, docs/reference/control-app.md, data/message-templates.yaml, data/configuration.yaml, app/messaging/outbox.py, app/messaging/quo.py, app/messaging/webhooks.py, app/messaging/booking_texts.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0007-quo-phone-and-texts.md, docs/decisions/0098-calendar-sync-queue-and-worker.md]
 ---
 
 # 0133: Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours
 
-**Status:** accepted · **Date:** 2026-11-25 · **Area:** texting
+**Status:** superseded in part by [0162](0162-the-carriers-keywords.md): the carrier answers HELP too; only the whole word is a keyword; START records appointment-text consent; the system's reply to HELP is a switch, off by default; the rest stands · **Date:** 2026-11-25 · **Area:** texting
 
 ## Context
 

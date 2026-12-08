@@ -5,6 +5,7 @@
 {% url 'texts-settings' as texts %}{% with back=texts|add:'#wording' %}{% include "control/_head.html" with title=row.label back=back back_label="Texts" %}{% endwith %}
 <dl class="details">
   <dt>Sent</dt><dd>{{ row.rules.sent }}</dd>
+  {% if row.switched %}<dt>Switch</dt><dd>{% if row.on %}<span class="badge state-ok">On</span>{% else %}<span class="badge state-off">Off</span>{% endif %} The carrier already sends its own reply. <a href="{% url 'texts-settings' %}#keyword-replies">Change it on the Texts screen</a>.</dd>{% endif %}
   <dt>Needs</dt><dd>{% if row.rules.needs_consent %}Appointment-text consent{% else %}No consent: it answers the customer's own text{% endif %}</dd>
   <dt>Quiet hours</dt><dd>{% if row.rules.quiet_hours == "send" %}Goes at once{% elif row.rules.quiet_hours == "customer" %}Goes at once when the customer's own website booking or YES caused it; otherwise waits until they end{% else %}Waits until they end{% endif %}</dd>
   <dt>Can use</dt><dd>{{ row.placeholders|join:" " }}</dd>

@@ -20,13 +20,21 @@ The events:
   can't be delivered puts its job on Alerts at once (finding H1).
   Events about texts the owner sent from the Quo app are ignored.
 - message.received: the customer's reply, kept as an incoming Message.
-  - STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone: consent
-    withdrawn (when and how) and the number opted out. Quo answers by
-    itself; the app sends nothing.
-  - START or UNSTOP, alone: the opt-out cleared, and the consent a STOP
-    withdrew restored. Quo answers by itself.
-  - HELP: the help text from the Text Message Terms (Quo doesn't answer
-    HELP), and Alerts as "Customer replied HELP" (decision 0148).
+  The carrier's keywords (decision 0162) count only as the whole text, in
+  any letter case, with nothing but spaces around it; anything longer is
+  an ordinary text. The carrier answers each by itself, in its own
+  standard wording, and each goes on Alerts.
+  - STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT: consent withdrawn
+    (when, and the keyword) and the number opted out. The system never
+    answers: nothing may follow the carrier's opt-out confirmation. On
+    Alerts, since the customer may mean "cancel my appointment" (decision
+    0139), CANCEL most of all.
+  - START or UNSTOP: the opt-out cleared and appointment-text consent
+    given again (when, and the keyword), so the system's consent matches
+    what the carrier delivers. The system's own reply only while its
+    switch is on (off by default).
+  - HELP: the system's own reply only while its switch is on (off by
+    default), and Alerts as "Customer replied HELP" (decision 0148).
   - YES, Y or CONFIRM, any case, punctuation ignored: the number's soonest
     unconfirmed job is confirmed by text reply and its booking confirmation
     queued.
@@ -55,14 +63,13 @@ from appointments.confirmation import CONFIRMING_REPLIES
 from core.fields import normalize_phone
 
 from . import booking_texts, outbox, templates
-from .models import Message, OptOut, WebhookDelivery
+from .models import Message, OptOut, TextSchedule, WebhookDelivery
 
 log = logging.getLogger(__name__)
 
 TOLERANCE_SECONDS = 5 * 60
 MAX_BODY_BYTES = 65_536
 NOT_WORDS = re.compile(r"[^A-Z0-9 ]+")
-HELP_WORDS = frozenset({"HELP"})
 
 
 class SignatureError(ValueError):
@@ -113,17 +120,19 @@ def words_of(text):
     return " ".join(NOT_WORDS.sub(" ", (text or "").upper()).split())
 
 
+def carrier_keyword(text):
+    """The carrier's keyword the whole text is, in capitals, or "": any
+    letter case, spaces around it ignored, nothing else (decision 0162)."""
+    word = (text or "").strip().upper()
+    return word if word in templates.carrier_keywords() else ""
+
+
 def keyword(text):
     """What a reply asks for: opt_out, opt_in, help, confirm, or None."""
-    words = words_of(text)
-    opt_out, opt_in = templates.quo_words()
-    if words in opt_out:
-        return "opt_out"
-    if words in opt_in:
-        return "opt_in"
-    if words in HELP_WORDS:
-        return "help"
-    if words in CONFIRMING_REPLIES:
+    word = carrier_keyword(text)
+    if word:
+        return templates.carrier_keywords()[word]
+    if words_of(text) in CONFIRMING_REPLIES:
         return "confirm"
     return None
 
@@ -201,28 +210,31 @@ def received(resource, context, link):
         customer=customers[0] if customers else None, provider_message_id=str(resource.get("id", ""))[:100],
         quo_link=link[:500] if link.startswith("https://") else "", kind=Message.Kind.REPLY,
     )
+    word = carrier_keyword(text)
+    switches = TextSchedule.get()
     if asked == "opt_out":
-        opt_out(phone, words_of(text), customers)
+        # Never answered: nothing may follow the carrier's opt-out confirmation.
+        opt_out(phone, word, customers)
         kind, done = Message.Kind.OPT_OUT, "opted out"
     elif asked == "opt_in":
-        opt_in(phone, words_of(text), customers)
+        opt_in(phone, word, customers)
+        if switches.opt_in_reply_on:
+            reply_to_keyword(Message.Kind.OPT_IN_REPLY, message, phone)
         kind, done = Message.Kind.OPT_IN, "opted in"
     elif asked == "help":
-        outbox.queue(
-            Message.Kind.HELP_REPLY, customer=message.customer, phone=phone, trigger=Message.Trigger.CUSTOMER,
-            details={"phone": templates.business_phone()},
-        )
-        kind, done = Message.Kind.HELP, "help sent"
+        if switches.help_reply_on:
+            reply_to_keyword(Message.Kind.HELP_REPLY, message, phone)
+        kind, done = Message.Kind.HELP, "help"
     elif asked == "confirm" and confirm_by_reply(phone, message):
         kind, done = Message.Kind.CONFIRM_REPLY, "confirmed"
     else:
         kind, done = Message.Kind.REPLY, "on Alerts"
-    # A reply the system acts on needs no one; anything else does. A STOP
-    # is acted on as an opt-out only, but goes on Alerts too: the
-    # customer may mean "cancel my appointment" (decision 0139). Nothing
-    # is ever canceled here. A HELP is answered, and goes on Alerts
-    # too, since the customer may need a person (decision 0148).
-    handled = timezone.now() if kind not in (Message.Kind.REPLY, Message.Kind.OPT_OUT, Message.Kind.HELP) else None
+    # A YES the system acts on needs no one; anything else does. A keyword
+    # goes on Alerts whatever the system did: an opt-out may mean "cancel
+    # my appointment" (decision 0139), and nothing is ever canceled here; a
+    # HELP may need a person (decision 0148); and someone should know a
+    # customer's texts are back on (decision 0162).
+    handled = timezone.now() if kind == Message.Kind.CONFIRM_REPLY else None
     Message.objects.filter(pk=message.pk).update(kind=kind, handled_at=handled)
     if kind == Message.Kind.REPLY:
         # Told only to people with SMS text notifications on (decision 0148).
@@ -233,9 +245,21 @@ def received(resource, context, link):
     return done
 
 
+def reply_to_keyword(kind, message, phone):
+    """The system's own reply to HELP or an opt-in keyword, once, at once,
+    with its switch on (decision 0162). It needs no consent: it answers
+    the customer's own text."""
+    outbox.queue(
+        kind, customer=message.customer, phone=phone, trigger=Message.Trigger.CUSTOMER,
+        details={"phone": templates.business_phone()},
+    )
+
+
 def opt_out(phone, word, customers, now=None):
     """Withdraw every consent this number's customers have, recording when
-    and how, and stop texts to the number."""
+    and the keyword, and stop texts to the number. The carrier stops
+    delivering everything from the business number, so the follow-up
+    consent goes too."""
     from customers.models import Consent
 
     now = now or timezone.now()
@@ -250,8 +274,10 @@ def opt_out(phone, word, customers, now=None):
 
 
 def opt_in(phone, word, customers, now=None):
-    """Clear the opt-out and give back each consent a text reply withdrew.
-    A customer who never agreed to texts doesn't get consent from START."""
+    """Clear the opt-out and record appointment-text consent as given again,
+    with when and the keyword, for each of the number's customers, since
+    the carrier delivers texts again from now on (decision 0162). A
+    follow-up consent comes back only if a keyword withdrew it."""
     from customers.models import Consent
 
     now = now or timezone.now()
@@ -259,7 +285,10 @@ def opt_in(phone, word, customers, now=None):
     for customer in customers:
         for kind in Consent.Kind.values:
             latest = customer.consents.filter(kind=kind).order_by("-recorded_at", "-id").first()
-            if latest and not latest.granted and latest.source == Consent.Source.TEXT_REPLY:
+            if latest is not None and latest.granted:
+                continue
+            withdrawn_by_keyword = latest is not None and latest.source == Consent.Source.TEXT_REPLY
+            if kind == Consent.Kind.APPOINTMENT or withdrawn_by_keyword:
                 Consent.objects.create(
                     customer=customer, kind=kind, granted=True, phone=phone, source=Consent.Source.TEXT_REPLY,
                     wording=f"Replied {word}", recorded_at=now,

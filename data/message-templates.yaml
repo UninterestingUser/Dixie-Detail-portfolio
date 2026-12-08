@@ -1,7 +1,7 @@
 meta:
   title: Text message templates
-  summary: The starting wording of each automated text, the rules the owner's edits can't change, and what Quo answers by itself to STOP and START.
-  updated: 2026-12-03
+  summary: The starting wording of each automated text, the rules the owner's edits can't change, and the carrier's keywords (HELP, STOP and START), which the carrier answers by itself.
+  updated: 2026-12-08
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -10,7 +10,7 @@ meta:
     a migration copied this wording in, and a template with no saved wording uses the text here.
     consent, quiet_hours, placeholders and stop_line are fixed here, changed only by a pull request:
     consent is "appointment" (the one consent collected, decision 0108) or "none" for a reply to a
-    customer's own HELP; quiet_hours is "wait", which waits until quiet hours end whatever caused the text,
+    customer's own HELP or opt-in keyword; quiet_hours is "wait", which waits until quiet hours end whatever caused the text,
     "send", which goes at once (a text someone taps for, or a reply), or "customer", which goes at once
     when the customer's own action caused it right then (their website booking or their YES reply) and
     otherwise waits, as for the same text from the control app or the scheduler (decision 0142); placeholders
@@ -58,8 +58,14 @@ templates:
     placeholders: [phone]
     consent: none
     quiet_hours: send
-    sent: In answer to HELP. Quo doesn't answer HELP by itself. The owner's wording (2026-12-03), also the HELP reply given at the carrier re-registration.
+    sent: "In answer to HELP, only while its switch on Admin, Texts is on (off by default). The carrier already sends its own standard reply to HELP, so with the switch on the customer gets two replies (decision 0162). The owner's wording (2026-12-03)."
     text: "Dixie Detail: How can we help? Reply here or call {phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
+  - key: opt_in_reply
+    placeholders: [phone]
+    consent: none
+    quiet_hours: send
+    sent: "In answer to START or UNSTOP, only while its switch on Admin, Texts is on (off by default). The carrier already sends its own standard reply, so with the switch on the customer gets two replies (decision 0162)."
+    text: "Dixie Detail: Texts from us are back on. For help, call or text {phone}. Message and data rates may apply. Reply STOP to opt out."
   - key: reminder
     stop_line: true
     confirm_line: true
@@ -134,12 +140,17 @@ preparation_notes:
     services: []
     text: "Prep note: replace this in the control app."
 
-# Quo answers these words by itself, from its own wording, and the app sends
-# nothing back (support.quo.com, "Opt-out", read 2026-11-25). The app records
-# the consent change. Only a message of the single word counts.
-quo_automatic_replies:
+# The carrier's keywords (Quo support, 2026-12-08, decision 0162). A text that
+# is exactly one of these words, in any letter case, with only spaces around
+# it, gets the carrier's own automated reply, in standard wording that can't
+# be changed; anything longer is an ordinary text. The system records the
+# consent change and puts each on Alerts. It never answers an opt-out
+# keyword; it answers HELP and an opt-in keyword only while that reply's
+# switch on Admin, Texts is on. The reply wording below is Quo's, as its
+# help center gave it (support.quo.com, "Opt-out", read 2026-11-25).
+carrier_keywords:
+  help_words: [HELP]
   opt_out_words: [STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT]
   opt_in_words: [START, UNSTOP]
   opt_out_reply: "You have successfully been unsubscribed. You will not receive any more messages from this number. Reply START to resubscribe."
   opt_in_reply: "You have successfully been re-subscribed to messages from this number. Reply HELP for help. Reply STOP to unsubscribe. Msg&Data Rates May Apply."
-  help: Not answered by Quo; the app sends help_reply.

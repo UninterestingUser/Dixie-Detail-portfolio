@@ -9,7 +9,7 @@ stops it as the text's reason:
    TEST_PHONE_NUMBERS; live sends to anyone who passes the rest.
 2. The number hasn't replied STOP (OptOut).
 3. Consent: the customer's latest appointment-text answer is yes. A reply
-   to the customer's own HELP needs none.
+   to the customer's own HELP or START needs none.
 4. The text is still wanted: a confirmation request only while its job is
    unconfirmed, a booking text only while its job is booked and ahead; a
    reminder only on the evening before, for the job's time as queued; a
@@ -209,7 +209,7 @@ def still_wanted_reason(message, now):
 
     job = message.appointment
     kind = message.kind
-    if kind == Message.Kind.HELP_REPLY:
+    if kind in (Message.Kind.HELP_REPLY, Message.Kind.OPT_IN_REPLY):
         return None
     if job is None:
         return "The job is gone."

@@ -375,10 +375,15 @@ def review_note(key, text):
 
 
 @lru_cache
-def quo_words():
-    """(opt-out words, opt-in words) Quo acts on by itself."""
-    replies = load()["quo_automatic_replies"]
-    return frozenset(replies["opt_out_words"]), frozenset(replies["opt_in_words"])
+def carrier_keywords():
+    """{word: "help", "opt_out" or "opt_in"}: the carrier's keywords, which
+    it answers by itself in its own standard wording (decision 0162)."""
+    words = load()["carrier_keywords"]
+    return {
+        **{word: "help" for word in words["help_words"]},
+        **{word: "opt_out" for word in words["opt_out_words"]},
+        **{word: "opt_in" for word in words["opt_in_words"]},
+    }
 
 
 @lru_cache

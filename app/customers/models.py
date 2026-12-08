@@ -180,7 +180,8 @@ class Consent(models.Model):
     class Source(models.TextChoices):
         WEB_FORM = "web_form", "Website booking form"
         PHONE = "phone", "Asked on the phone"
-        TEXT_REPLY = "text_reply", "Text reply (STOP or START)"
+        # A carrier keyword the customer texted, named in wording (decision 0162).
+        TEXT_REPLY = "text_reply", "Text keyword (STOP or START)"
         IMPORT = "import", "Imported"
 
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="consents")

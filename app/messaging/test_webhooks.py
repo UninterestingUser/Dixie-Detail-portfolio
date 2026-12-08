@@ -25,7 +25,7 @@ from publicapi.testing import PublicClient
 from scheduling.models import SchedulingSettings
 
 from . import outbox, webhooks
-from .models import Message, OptOut, WebhookDelivery
+from .models import Message, OptOut, TextSchedule, WebhookDelivery
 from .testing import FakeQuo, post_webhook, received, signed_headers, status_event
 
 SECRET = settings.QUO_WEBHOOK_SECRET
@@ -197,7 +197,7 @@ class StopAndStartTests(WebhookTestCase):
         self.assertEqual(self.fake.sends, [])
 
     def test_every_opt_out_word_alone_in_any_case(self):
-        for number, word in enumerate(["stop", "STOPALL", "Unsubscribe", "cancel", "END", "quit."]):
+        for number, word in enumerate(["stop", "STOPALL", "Unsubscribe", "cancel", "END", " quit "]):
             with self.subTest(word=word):
                 phone = f"42355502{number:02d}"
                 self.assertEqual(self.reply(word, phone=phone).kind, Message.Kind.OPT_OUT)
@@ -221,17 +221,20 @@ class StopAndStartTests(WebhookTestCase):
         self.reply("UNSTOP")
         self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
 
-    def test_start_gives_no_consent_to_a_customer_who_never_gave_it(self):
+    def test_start_records_consent_even_for_a_customer_who_never_gave_it(self):
+        """The carrier delivers texts after START, so the system's consent
+        matches it (decision 0162)."""
         other = Customer.objects.create(first_name="Casey", last_name="Example", mobile="4235550177")
         self.reply("START", phone="4235550177")
-        self.assertFalse(other.has_consent(Consent.Kind.APPOINTMENT))
+        self.assertTrue(other.has_consent(Consent.Kind.APPOINTMENT))
+        self.assertFalse(other.has_consent(Consent.Kind.FOLLOW_UP))
 
     def test_the_customer_page_shows_the_consent_and_its_history(self):
         self.reply("STOP")
         page = control_client("owner-page").get(reverse("customer", args=[self.customer.pk]))
         self.assertContains(page, "Replied STOP")
         self.assertContains(page, "Website booking form")
-        self.assertContains(page, "Text reply (STOP or START)")
+        self.assertContains(page, "Text keyword (STOP or START)")
 
 
 class StopOnNeedsYouTests(WebhookTestCase):
@@ -284,12 +287,20 @@ class StopOnNeedsYouTests(WebhookTestCase):
         self.owner.post(reverse("message-handled", args=[message.pk]))
         self.assertNotContains(self.home(), "Customer replied STOP")
 
-    def test_start_is_not_listed(self):
-        self.reply("START")
-        self.assertNotContains(self.home(), "Customer replied")
+    def test_start_is_listed(self):
+        message = self.reply("START")
+        self.assertIsNone(message.handled_at)
+        self.assertContains(self.home(), "<strong>Customer replied START</strong>")
 
 
 class HelpTests(WebhookTestCase):
+    """The system's reply to HELP goes only while its switch is on: the
+    carrier already answers HELP (decision 0162)."""
+
+    def setUp(self):
+        super().setUp()
+        TextSchedule.objects.update_or_create(pk=1, defaults={"help_reply_on": True})
+
     def test_help_gets_the_help_text_at_once(self):
         self.unconfirmed()
         self.reply("help")
@@ -317,6 +328,155 @@ class HelpTests(WebhookTestCase):
         with override_settings(TEXTS_MODE="live"):
             outbox.send_due()
         self.assertEqual(Message.objects.get(kind=Message.Kind.HELP_REPLY).status, Message.Status.BLOCKED)
+
+
+class CarrierKeywordTests(WebhookTestCase):
+    """The carrier's keywords (Quo support, 2026-12-08, decision 0162):
+    each counts only as the whole text, any case, spaces around it
+    ignored; each is recorded and goes on Alerts; the system replies to
+    HELP and START only with that reply's switch on, and never to an
+    opt-out keyword."""
+
+    KEYWORDS = {
+        "HELP": Message.Kind.HELP,
+        "STOP": Message.Kind.OPT_OUT, "STOPALL": Message.Kind.OPT_OUT, "UNSUBSCRIBE": Message.Kind.OPT_OUT,
+        "CANCEL": Message.Kind.OPT_OUT, "END": Message.Kind.OPT_OUT, "QUIT": Message.Kind.OPT_OUT,
+        "START": Message.Kind.OPT_IN, "UNSTOP": Message.Kind.OPT_IN,
+    }
+    REPLIES = (Message.Kind.HELP_REPLY, Message.Kind.OPT_IN_REPLY)
+
+    def setUp(self):
+        super().setUp()
+        self.job = self.unconfirmed()
+        self.customer = self.job.customer
+        self.owner = control_client("owner-keywords")
+
+    def switches(self, **values):
+        TextSchedule.objects.update_or_create(pk=1, defaults=values)
+
+    def replies_queued(self):
+        return list(Message.objects.filter(direction=Message.Direction.OUTBOUND, kind__in=self.REPLIES).values_list("kind", flat=True))
+
+    def alerts(self):
+        return self.owner.get(reverse("alerts"))
+
+    def detail(self, message):
+        return self.owner.get(reverse("alert-text", args=[message.pk]))
+
+    @staticmethod
+    def mixed_case(word):
+        return "".join(letter.lower() if number % 2 else letter for number, letter in enumerate(word))
+
+    def test_every_keyword_in_mixed_case_and_with_spaces_around_it(self):
+        for number, (word, kind) in enumerate(self.KEYWORDS.items()):
+            for shown in (word, word.lower(), self.mixed_case(word), f"  {self.mixed_case(word)}\n"):
+                with self.subTest(text=shown):
+                    self.assertEqual(webhooks.keyword(shown), kind)
+            phone = f"42355503{number:02d}"
+            self.assertEqual(self.reply(self.mixed_case(word), phone=phone).kind, kind)
+
+    def test_a_longer_text_with_a_keyword_in_it_is_an_ordinary_text(self):
+        for number, text in enumerate(["Stop by at 9", "please cancel", "HELP!", "Stop.", "start now", "end of day works",
+                                       "I quit", "cancel my appointment", "stop stop"]):
+            with self.subTest(text=text):
+                message = self.reply(text, phone=f"42355504{number:02d}")
+                self.assertEqual(message.kind, Message.Kind.REPLY)
+        self.assertFalse(OptOut.objects.exists())
+        self.assertEqual(self.replies_queued(), [])
+        self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+
+    def test_an_opt_out_withdraws_consent_with_the_keyword_as_its_source(self):
+        before = timezone.now()
+        self.reply(" Cancel ")
+        latest = self.customer.consents.filter(kind=Consent.Kind.APPOINTMENT).latest("recorded_at")
+        self.assertEqual((latest.granted, latest.source, latest.wording), (False, Consent.Source.TEXT_REPLY, "Replied CANCEL"))
+        self.assertGreaterEqual(latest.recorded_at, before)
+        self.assertEqual(OptOut.objects.get(phone=self.customer.mobile).keyword, "CANCEL")
+
+    def test_an_opt_in_gives_consent_again_with_the_keyword_as_its_source(self):
+        self.reply("STOP")
+        self.reply("unstop")
+        latest = self.customer.consents.filter(kind=Consent.Kind.APPOINTMENT).latest("recorded_at")
+        self.assertEqual((latest.granted, latest.source, latest.wording), (True, Consent.Source.TEXT_REPLY, "Replied UNSTOP"))
+        self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+        self.assertFalse(OptOut.objects.get(phone=self.customer.mobile).active)
+
+    def test_an_opt_in_with_consent_already_given_adds_nothing(self):
+        count = self.customer.consents.count()
+        self.reply("START")
+        self.assertEqual(self.customer.consents.count(), count)
+
+    def test_the_alerts_item_for_each_kind(self):
+        help_text = self.reply("Help", phone="4235550150")
+        stop = self.reply("Stop")
+        page = self.alerts()
+        self.assertContains(page, "<strong>Customer replied HELP</strong>")
+        self.assertContains(page, "<strong>Customer replied STOP</strong>")
+        self.assertContains(self.detail(help_text), "the carrier sent its standard reply")
+        self.assertContains(self.detail(stop), f"Replied STOP · next appointment {formats.short_when(self.job.scheduled_start)}")
+        start = self.reply("Start")
+        self.assertContains(self.alerts(), "<strong>Customer replied START</strong>")
+        self.assertContains(self.detail(start), "Replied START · texts to this number are back on")
+
+    def test_cancels_item_says_they_may_mean_an_appointment_and_shows_the_next_job(self):
+        message = self.reply("cancel")
+        self.assertContains(self.alerts(), "<strong>Customer texted CANCEL</strong>")
+        page = self.detail(message)
+        self.assertContains(page, "<h1>Customer texted CANCEL</h1>")
+        self.assertContains(page, "They opted out of texts by texting CANCEL and may mean an appointment · "
+                                  f"next appointment {formats.short_when(self.job.scheduled_start)}")
+        self.assertContains(page, "nothing was canceled")
+        self.assertContains(page, reverse("appointment", args=[self.job.pk]))
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, Appointment.Status.BOOKED)
+
+    def test_with_the_switches_off_nothing_is_queued(self):
+        """Off by default: the record and the Alerts item still happen."""
+        self.assertFalse(TextSchedule.get().help_reply_on)
+        self.assertFalse(TextSchedule.get().opt_in_reply_on)
+        self.assertEqual(self.reply("HELP").kind, Message.Kind.HELP)
+        self.reply("STOP")
+        self.assertEqual(self.reply("START").kind, Message.Kind.OPT_IN)
+        self.assertEqual(self.replies_queued(), [])
+        self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+        page = self.alerts()
+        self.assertContains(page, "Customer replied HELP")
+        self.assertContains(page, "Customer replied START")
+
+    def test_with_a_switch_on_exactly_one_reply(self):
+        self.switches(help_reply_on=True, opt_in_reply_on=True)
+        self.reply("HELP")
+        self.assertEqual(self.replies_queued(), [Message.Kind.HELP_REPLY])
+        self.reply("STOP")
+        self.reply("START")
+        self.assertEqual(sorted(self.replies_queued()), sorted([Message.Kind.HELP_REPLY, Message.Kind.OPT_IN_REPLY]))
+        reply = Message.objects.get(kind=Message.Kind.OPT_IN_REPLY)
+        self.assertEqual(reply.trigger, Message.Trigger.CUSTOMER)
+        self.assertEqual(reply.body, "Dixie Detail: Texts from us are back on. For help, call or text (423) 380-9120. "
+                                     "Message and data rates may apply. Reply STOP to opt out.")
+        self.send_queued()
+        reply.refresh_from_db()
+        self.assertEqual(reply.status, Message.Status.SENT)
+        self.assertEqual(len([send for send in self.fake.sends if "back on" in str(send)]), 1)
+
+    def test_each_switch_alone(self):
+        self.switches(help_reply_on=False, opt_in_reply_on=True)
+        self.reply("HELP")
+        self.reply("START")
+        self.assertEqual(self.replies_queued(), [Message.Kind.OPT_IN_REPLY])
+        Message.objects.filter(direction=Message.Direction.OUTBOUND, kind__in=self.REPLIES).delete()
+        self.switches(help_reply_on=True, opt_in_reply_on=False)
+        self.reply("HELP")
+        self.reply("START")
+        self.assertEqual(self.replies_queued(), [Message.Kind.HELP_REPLY])
+
+    def test_nothing_is_ever_queued_after_an_opt_out_keyword(self):
+        self.switches(help_reply_on=True, opt_in_reply_on=True)
+        Message.objects.filter(direction=Message.Direction.OUTBOUND).delete()
+        for number, word in enumerate(["STOP", "stopall", "Unsubscribe", "CANCEL", "end", "Quit"]):
+            with self.subTest(word=word):
+                self.reply(word, phone=self.customer.mobile if number == 0 else f"42355505{number:02d}")
+        self.assertFalse(Message.objects.filter(direction=Message.Direction.OUTBOUND).exists())
 
 
 class YesTests(WebhookTestCase):

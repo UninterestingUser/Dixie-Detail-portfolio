@@ -4,18 +4,18 @@ title: "Notification settings per person, and every notification through one fun
 summary: "Six per-person settings, appointment changes and texts added; every notification goes through notify.send from wherever it is triggered, test records notify marked test, and each push or decision not to send is logged."
 date: 2026-12-02
 area: control-app
-status: accepted
+status: superseded
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-02
+updated: 2026-12-08
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0162-the-carriers-keywords.md]
 related: [app/notifications/notify.py, app/notifications/models.py, app/control/notification_views.py, app/control/action_items.py, app/messaging/webhooks.py, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md]
 ---
 
 # 0148: Notification settings per person, and every notification through one function
 
-**Status:** accepted · **Date:** 2026-12-02 · **Area:** control-app
+**Status:** superseded in part by [0162](0162-the-carriers-keywords.md): a HELP gets the system's reply only with its switch on, off by default; the rest stands · **Date:** 2026-12-02 · **Area:** control-app
 
 ## Context
 
