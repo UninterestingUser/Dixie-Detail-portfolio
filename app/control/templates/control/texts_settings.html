@@ -14,9 +14,9 @@
     <dt>Quo</dt><dd>{% if sending.ok %}{{ sending.text }}{% else %}<span class="warn">{{ sending.text }}</span>{% endif %}</dd>
     <dt>Replies</dt><dd>{% if webhook.ok %}{{ webhook.text }}{% else %}<span class="warn">{{ webhook.text }}</span>{% endif %}</dd>
     <dt>Queued now</dt><dd>{{ queued }}{% if stuck %} <span class="warn">· {{ stuck }} waiting more than 30 minutes</span>{% endif %}</dd>
-    <dt>Replied STOP</dt><dd>{{ opted_out }} number{{ opted_out|pluralize }}</dd>
+    <dt>Texted STOP</dt><dd>{{ opted_out }} number{{ opted_out|pluralize }}</dd>
   </dl>
-  <p class="help">The mode, quiet hours and from number are set on the server and change with a restart. In quiet hours, texts the system sends by itself wait until they end, and so do booking texts from the control app. A text the customer just caused, On my way, payment links, receipts and the HELP reply go at once.</p>
+  <p class="help">The mode, quiet hours and from number are set on the server and change with a restart. In quiet hours, texts the system sends by itself wait until they end, and so do booking texts from the control app. A text the customer just caused, On my way, payment links, receipts and the replies to HELP and START go at once.</p>
 </section>
 
 <section aria-labelledby="wording">
@@ -27,15 +27,39 @@
       {% url 'text-template' row.key as url %}
       {% if row.not_sent_yet %}{% include "control/_nav_row.html" with url=url name=row.label summary="Not sent yet" %}
       {% else %}
-        {% with parts=row.review.parts.describe|default:"" %}
-        {% if row.saved and row.saved.text != row.rules.default_text %}{% with summary=parts|add:" · Changed · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}
-        {% else %}{% with summary=parts|add:" · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}{% endif %}
-        {% endwith %}
+        {% with parts=row.review.parts.describe|default:"" %}{% with lead=row.on|yesno:"On · ,Off · ,"|add:parts %}
+        {% if row.saved and row.saved.text != row.rules.default_text %}{% with summary=lead|add:" · Changed · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}
+        {% else %}{% with summary=lead|add:" · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}{% endif %}
+        {% endwith %}{% endwith %}
       {% endif %}
     {% empty %}
       <li class="empty">No texts.</li>
     {% endfor %}
   </ul>
+</section>
+
+<section aria-labelledby="keyword-replies">
+  <h2 id="keyword-replies">Replies to HELP, STOP and START</h2>
+  <p class="help">These are the carrier's keywords. When a customer texts one of them as the whole text, in any letter case, the carrier sends its own automated reply in standard wording that can't be changed. Each one is saved on the customer's record and goes on Alerts whatever these switches say.</p>
+  <dl class="details">
+    <dt>HELP</dt><dd>{% if schedule.help_reply_on %}<span class="badge state-ok">On</span> the customer gets the carrier's reply and then the system's Reply to HELP, at once.{% else %}<span class="badge state-off">Off</span> the customer gets only the carrier's reply.{% endif %}</dd>
+    <dt>START, UNSTOP</dt><dd>{% if schedule.opt_in_reply_on %}<span class="badge state-ok">On</span> the customer gets the carrier's reply and then the system's Reply to START, at once.{% else %}<span class="badge state-off">Off</span> the customer gets only the carrier's reply.{% endif %} Either way their texts are back on and their appointment-text consent is recorded as given again.</dd>
+    <dt>STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT</dt><dd>The system never replies: nothing may follow the carrier's opt-out confirmation. Texts to the number stop and its consent is recorded as withdrawn. CANCEL's Alerts item says they may mean an appointment.</dd>
+  </dl>
+  {% if is_manager %}
+  <form method="post" action="{% url 'texts-settings' %}#keyword-replies" class="stack" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="form" value="keywords">
+    <fieldset>
+      <legend>The system's own replies</legend>
+      {% include "control/_field.html" with field=keywords_form.help_reply_on %}
+      {% include "control/_field.html" with field=keywords_form.opt_in_reply_on %}
+    </fieldset>
+    <div class="actions"><button type="submit" class="primary">Save</button></div>
+  </form>
+  {% else %}
+  <p class="help">Only a manager can change these.</p>
+  {% endif %}
 </section>
 
 <section aria-labelledby="notes-heading">
@@ -63,6 +87,7 @@
   {% if is_manager %}
   <form method="post" class="stack" novalidate>
     {% csrf_token %}
+    <input type="hidden" name="form" value="schedule">
     {% for error in schedule_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
     <fieldset>
       <legend>Reminder</legend>

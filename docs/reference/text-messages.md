@@ -1,12 +1,12 @@
 ---
 title: Text messages and consent
-summary: The automated texts and how they are sent (mode, consent, STOP, quiet hours), customers' replies, the one consent texts need, its exact wording, and the carrier registration answers.
+summary: The automated texts and how they are sent (mode, consent, STOP, quiet hours), customers' replies and the carrier's keywords, the one consent texts need, its exact wording, and the carrier registration answers.
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-08
 tags: [texting, sms, consent, compliance, quo]
-related: [docs/decisions/0160-launch-readiness.md, app/control/consent_views.py, docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
+related: [docs/decisions/0162-the-carriers-keywords.md, docs/decisions/0160-launch-readiness.md, app/control/consent_views.py, docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
@@ -52,7 +52,7 @@ The wording below is version 2026-11-25, the current version in [data/consent-wo
 
 The question is `phone_question` in [data/consent-wording.yaml](../../data/consent-wording.yaml), with its own version; `tools/check_docs.py` checks it matches the words above. In the control app ([decision 0160](../decisions/0160-launch-readiness.md)):
 
-- **Record text consent (by phone),** in the Texts section of a customer's page, shows the question to read out, the customer's number with a call button, and two buttons, "Yes, they agreed" and "No". The answer is recorded as appointment-text consent with the source "Asked on the phone", the date and time, the number, and the question's words and version. A new answer adds a row and never changes an earlier one. A number that replied STOP stays stopped after a yes: the page says so, and only the customer's START clears it.
+- **Record text consent (by phone),** in the Texts section of a customer's page, shows the question to read out, the customer's number with a call button, and two buttons, "Yes, they agreed" and "No". The answer is recorded as appointment-text consent with the source "Asked on the phone", the date and time, the number, and the question's words and version. A new answer adds a row and never changes an earlier one. A number that texted STOP stays stopped after a yes: the page says so, and only the customer's START clears it.
 - **Need text consent,** linked from the top of Customers, lists every customer with a booked job from today on and no appointment-text consent on record (no answer, or a latest answer of no), the soonest job first. Each has a call button and "Record answer", which opens the page above and comes back to the list.
 
 ## The automated texts
@@ -62,7 +62,7 @@ A manager edits each text's wording in the control app, on **Admin, Texts**, und
 - Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
 - Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
-- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to stop texts." ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)); saving refuses the old "Reply STOP to opt out." and names the new line. The reply to HELP keeps the Text Message Terms' own words. An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
+- The confirmation request, the booking confirmation and the reminder end with "Reply STOP to stop texts." ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)); saving refuses the old "Reply STOP to opt out." and names the new line. The replies to HELP and START keep their own words; neither has the STOP-line rule. An unconfirmed job's reminder has "Reply YES to confirm." before it, and the length check counts it.
 - Each text may use only its own placeholders, in braces; the edit screen lists them ([decision 0138](../decisions/0138-the-owners-placeholder-names.md)). Each placeholder has one formatter (`app/messaging/placeholders.py`, [decision 0143](../decisions/0143-one-formatter-per-placeholder.md)). A real text, the **Text wording** preview and the two-part check all use it, so the preview reads exactly as the text will:
 
   | Placeholder | Gives | Format | Example |
@@ -101,14 +101,14 @@ A manager edits each text's wording in the control app, on **Admin, Texts**, und
 
   A test checks that this job, booked and sent for real, reads exactly as the preview.
 
-  `{customer_name}`, `{make}`, `{model}` and `{vehicle}` are allowed in every text tied to a job, which is all but the reply to HELP. The old names (`{day_and_date}`, `{arrival}`, `{total}`, `{business_phone}`, `{preparation}`, `{staff_first_name}`, `{first_name}`, `{review_link}`) are refused on save with the new one named, such as "{arrival} is now {time}."
-- Every text tied to a job (all but the reply to HELP) may name the job's vehicle ([decision 0137](../decisions/0137-vehicle-placeholders.md)):
+  `{customer_name}`, `{make}`, `{model}` and `{vehicle}` are allowed in every text tied to a job, which is all but the replies to HELP and START. The old names (`{day_and_date}`, `{arrival}`, `{total}`, `{business_phone}`, `{preparation}`, `{staff_first_name}`, `{first_name}`, `{review_link}`) are refused on save with the new one named, such as "{arrival} is now {time}."
+- Every text tied to a job (all but the replies to HELP and START) may name the job's vehicle ([decision 0137](../decisions/0137-vehicle-placeholders.md)):
   - `{make}`, such as "Toyota";
   - `{model}`, such as "RAV4";
   - `{vehicle}`, the year, make and model as on the booking, such as "2019 Toyota RAV4".
 
   `{vehicle}` uses whatever is known. An unknown make or model reads "vehicle", so a text never shows a blank. A job with more than one vehicle would read "vehicles". Saving warns when `{make}` and `{model}` are side by side and suggests `{vehicle}`, which reads better when a part is missing. The two-part check counts a long sample vehicle.
-- Every one needs appointment-text consent except the reply to HELP, and its quiet-hours rule is fixed (the table below and [Quiet hours by trigger](#quiet-hours-by-trigger)).
+- Every one needs appointment-text consent except the replies to HELP and START, which answer the customer's own text, and its quiet-hours rule is fixed (the table below and [Quiet hours by trigger](#quiet-hours-by-trigger)).
 
 Saving refuses wording that breaks any of these. The carrier registration quotes the texts as samples ([below](#quo-registration-answers)), so settle the wording before registering and keep later changes close in meaning.
 
@@ -118,7 +118,8 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 | Booking confirmation | At booking for a known customer's website booking; after a new customer replies YES; for every booking made in the control app (one for a whole series) | Goes at once from a website booking or a YES; waits from the control app |
 | Change notice | When a booked job's date, time, services or address change in the control app, unless "Don't text the customer about this change" is ticked | Waits |
 | Cancellation notice | When a job is canceled as "Customer canceled" or "Dixie Detail canceled"; one text for a series visit canceled with the visits after it. Nothing for "Created by mistake" | Waits |
-| Reply to HELP | When a customer texts HELP | Goes at once |
+| Reply to HELP | When a customer texts HELP, only while its switch on **Admin, Texts** is on (off by default). The carrier already sends its own reply to HELP ([below](#the-carriers-keywords)) | Goes at once |
+| Reply to START | When a customer texts START or UNSTOP, only while its switch on **Admin, Texts** is on (off by default). The carrier already sends its own reply | Goes at once |
 | Reminder | The evening before each booked job, at 5 PM (a setting), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
 | Review request | 2 hours after a job is marked completed (a setting), once, at most one to a customer in 90 days ([below](#the-reminder-and-the-review-request)) | Waits until 10 AM (a setting) |
 | On my way | A tap on On my way, from the time-to-leave notification or the job screen (decision 0141); once per job, a second asks first | Go at once |
@@ -164,8 +165,8 @@ A scheduler in the calendar worker queues these two every 5 minutes ([decision 0
 Every outgoing text is first a queued message in the database (the outbox), written with the booking, change or cancellation that causes it. The calendar worker sends the due ones every few seconds through Quo's API, from the business number in `QUO_FROM_NUMBER`. Before each send it checks, in order, and records the first that stops the text as its reason, shown on the job's page:
 
 1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **Admin, Texts**, and a banner on every screen while it isn't live.
-2. **STOP:** nothing goes to a number that replied STOP until it replies START.
-3. **Consent:** the customer's latest appointment-text answer is yes. The reply to HELP needs none.
+2. **STOP:** nothing goes to a number that texted STOP (or another opt-out keyword) until it texts START or UNSTOP.
+3. **Consent:** the customer's latest appointment-text answer is yes. The replies to HELP and START need none.
 4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.
 5. **No duplicate:** the same kind of text for the same job goes once, unless its details changed.
 6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`), by what caused the text and its template's rule ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md), [below](#quiet-hours-by-trigger)).
@@ -176,7 +177,7 @@ Quo has no way to tell a send it has seen before, so the worker never simply rep
 
 Each outgoing text records what caused it, its trigger, shown on the job's **Texts** as "Caused by: …" ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md)):
 
-- **The customer, right then:** their website booking, which queues the confirmation request or, for a known customer, the booking confirmation; their YES reply, which queues the booking confirmation; their HELP.
+- **The customer, right then:** their website booking, which queues the confirmation request or, for a known customer, the booking confirmation; their YES reply, which queues the booking confirmation; their HELP or START, with that reply's switch on.
 - **Someone in the control app:** a booking, change or cancellation made there, a quote, offline or second-vehicle request a manager books, On my way, and **Resend**.
 - **The scheduler:** the reminder and the review request.
 
@@ -186,7 +187,7 @@ Each template's rule, `quiet_hours` in `data/message-templates.yaml`, is fixed. 
 | --- | --- | --- |
 | `wait` | Change notice, cancellation notices, reminder, review request, updated estimate | Waits until they end, whatever caused it |
 | `customer` | Confirmation request, booking confirmation | Goes at once when the customer caused it; otherwise waits |
-| `send` | Reply to HELP, On my way, payment link, receipt | Goes at once |
+| `send` | Reply to HELP, reply to START, On my way, payment link, receipt | Goes at once |
 
 So a new customer who books at 9 PM gets the confirmation request at once and can reply YES, and the booking confirmation for that YES goes at once too. The same booking confirmation from a booking a manager makes in the control app at 9 PM waits until 8 AM. A text the customer caused counts as "right then" for an hour: one that didn't go within an hour of being queued, because the calendar worker was stopped, waits for quiet hours to end. **Resend** is caused by staff, so a resent booking confirmation or change notice waits too.
 
@@ -198,23 +199,34 @@ Quo sends each reply to the business number to the public API's webhook ([public
 
 | The customer texts | What happens |
 | --- | --- |
-| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT, alone | Every consent the number's customers have is withdrawn, recorded with when and the word ("Replied STOP"), and nothing more is sent to the number. Quo answers by itself (below); the system sends nothing. It also goes on **Alerts**, under **Messages**, as "Customer replied STOP" with **Done**; tapping it shows the customer, their next appointment, **Open in Quo** and the call and text buttons, since a customer may mean "cancel my appointment" ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). The system treats it only as a text opt-out and never cancels anything: call them if they may have meant to cancel. |
-| START or UNSTOP, alone | The STOP is cleared, and each consent a text reply withdrew is given back, recorded the same way. A customer who never agreed to texts doesn't get consent from START. Quo answers by itself. |
-| HELP | The help text from the Text Message Terms, at once. It also goes on **Alerts**, under **Messages**, as "Customer replied HELP", with **Done**, and **Open in Quo** on its detail, in case they need a person ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). |
+| HELP | Saved on the customer's record. The carrier sends its own standard reply. The system's **Reply to HELP** goes too, at once, only while its switch is on ([below](#the-carriers-keywords)). It goes on **Alerts**, under **Messages**, as "Customer replied HELP", with **Done**, and **Open in Quo** on its detail, in case they need a person ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). |
+| STOP, STOPALL, UNSUBSCRIBE, CANCEL, END or QUIT | Every consent the number's customers have is withdrawn, recorded with when and the keyword as its source ("Text keyword", "Replied STOP"), and nothing more is sent to the number. The carrier sends its own opt-out confirmation, and the system never answers: nothing may follow it. It goes on **Alerts**, under **Messages**, as "Customer replied STOP" with **Done**; tapping it shows the customer, their next appointment, **Open in Quo** and the call and text buttons, since a customer may mean "cancel my appointment" ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). CANCEL's item is "Customer texted CANCEL": it says they opted out of texts by texting CANCEL and may mean an appointment, and shows their next booked job, so the owner knows to call. The system treats every one only as a text opt-out and never cancels anything. |
+| START or UNSTOP | The opt-out is cleared, and each of the number's customers has appointment-text consent recorded as given again, with when and the keyword as its source, since the carrier delivers texts again from then on. A follow-up consent comes back only if a keyword withdrew it. The carrier sends its own reply; the system's **Reply to START** goes too, at once, only while its switch is on. It goes on **Alerts**, under **Messages**, as "Customer replied START", with **Done** ([decision 0162](../decisions/0162-the-carriers-keywords.md)). |
 | YES, Y or CONFIRM, in any case, punctuation ignored ("yes!", "Y.", "Confirm") | The soonest unconfirmed job for the number is confirmed, recorded as confirmed by text reply, and its booking confirmation is queued. A second unconfirmed job stays as it is until the next YES. |
 | Anything else, or a YES with no job to confirm | **Alerts** lists it under **Messages** as "Customer replied", with **Done**; tapping it shows the words, the customer and **Open in Quo**, for people with **SMS text notifications** on, who also get a push ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). Answer from the Quo app, then tap **Done**. The system never answers free text. It is saved on the customer's record either way. |
 
-Only a message of the single word counts, as with Quo: "Please stop by at 9" is a reply to read, not an opt-out.
+### The carrier's keywords
 
-**What Quo answers by itself** (support.quo.com, "Opt-out", read 2026-11-25). Quo's opt-out covers every Quo number on the account.
+Quo support confirmed on 2026-12-08 that the carrier sends its own automated reply, in standard wording that can't be changed, when a customer texts one of these as a single-word reply ([decision 0162](../decisions/0162-the-carriers-keywords.md)). The list is in [data/message-templates.yaml](../../data/message-templates.yaml), under `carrier_keywords`.
 
-| Word | Quo's reply |
+| Kind | Keywords | The carrier's reply | The system's own reply |
+| --- | --- | --- | --- |
+| Help | HELP | Its standard help reply | **Reply to HELP**, only with its switch on |
+| Opt-out | STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT | Its standard opt-out confirmation | Never: nothing may follow the opt-out confirmation |
+| Opt-in (resubscribe) | START, UNSTOP | Its standard resubscribe reply | **Reply to START**, only with its switch on |
+
+- **Only the whole text counts:** exactly one of these words, in any letter case, with only spaces around it. "stop", "Stop" and " STOP " are keywords; "Please stop by at 9", "Stop." and "cancel my appointment" are ordinary texts, which go on **Alerts** as "Customer replied" and change nothing. The system's consent so always matches what the carrier will deliver.
+- **The switches** are on **Admin, Texts**, under **Replies to HELP, STOP and START**, beside the text wording, and only a manager changes them. Both are off by default, existing installs included, since the carrier already answers: with a switch on, the customer gets two replies. Off, nothing is sent; the record and the **Alerts** item still happen. On, one reply, sent at once. The screen notes that the system never answers an opt-out keyword.
+- **Every keyword is saved** on the customer's record and goes on **Alerts**, whatever the switches say and whatever the **SMS text notifications** setting.
+
+Quo's help center gave its opt-out and resubscribe wording as (support.quo.com, "Opt-out", read 2026-11-25):
+
+| Keywords | Quo's reply |
 | --- | --- |
 | STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT | You have successfully been unsubscribed. You will not receive any more messages from this number. Reply START to resubscribe. |
 | START, UNSTOP | You have successfully been re-subscribed to messages from this number. Reply HELP for help. Reply STOP to unsubscribe. Msg&Data Rates May Apply. |
-| HELP | Nothing; the system sends: "Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out." |
 
-A text Quo refuses because the number opted out with Quo, for example by replying STOP to another of the account's numbers, isn't sent, and the number is recorded as having replied STOP.
+Quo's opt-out covers every Quo number on the account. A text Quo refuses because the number opted out with Quo, for example by replying STOP to another of the account's numbers, isn't sent, and the number is recorded as having texted STOP.
 
 ## The confirmation request
 
@@ -258,15 +270,11 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 The consent checkbox wording does not change for it: "confirmations" already covers a request to confirm (decision 0112).
 
-**HELP reply** for the re-registration at the launch: the wording the system sends, as on the **Text wording** screen (the owner, 2026-12-03):
+**HELP reply** for the re-registration at the launch: the carrier's standard help reply, which it sends by itself and which can't be changed (Quo support, 2026-12-08, [decision 0162](../decisions/0162-the-carriers-keywords.md)). The system's own **Reply to HELP** is off by default; if the owner turns it on, it follows the carrier's reply:
 
 > Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out.
 
-**Opt-out reply:** ask Quo whether its reply to STOP can be customized to:
-
-> Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.
-
-If it can't, Quo's own reply stays, and a STOP still goes on **Alerts** so someone calls about any booked job ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)).
+**Opt-out reply:** the carrier's standard opt-out confirmation, which can't be customized (Quo support, 2026-12-08). The system sends nothing after it, and an opt-out keyword goes on **Alerts** so someone calls about any booked job, CANCEL above all ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)).
 
 ## Published policy pages
 

@@ -418,6 +418,47 @@ class SettingsScreenTests(ScheduledTestCase):
         self.assertTrue(TextSchedule.get().reminder_on)
 
 
+class KeywordReplySwitchTests(ScheduledTestCase):
+    """The switches for the system's replies to HELP and START, beside
+    their wording on the Texts screen (decision 0162)."""
+
+    def test_both_are_off_by_default_with_the_carriers_reply_noted(self):
+        schedule = TextSchedule.get()
+        self.assertEqual((schedule.help_reply_on, schedule.opt_in_reply_on), (False, False))
+        page = self.client.get(reverse("texts-settings"))
+        self.assertContains(page, "the customer gets only the carrier's reply", count=2)
+        self.assertContains(page, "The carrier already sends its own standard reply to HELP.")
+        self.assertContains(page, "The carrier already sends its own standard reply to START and UNSTOP.")
+        self.assertContains(page, "The system never replies: nothing may follow the carrier's opt-out confirmation.")
+        self.assertContains(page, "<strong>Reply to START</strong>")
+
+    def test_a_manager_turns_one_on_without_touching_the_scheduled_texts(self):
+        self.client.post(reverse("texts-settings"), {"form": "keywords", "help_reply_on": "on"})
+        schedule = TextSchedule.get()
+        self.assertEqual((schedule.help_reply_on, schedule.opt_in_reply_on), (True, False))
+        self.assertTrue(schedule.reminder_on)
+        self.assertTrue(schedule.review_on)
+        self.assertEqual(schedule.history.first().history_user, self.owner_user)
+        page = self.client.get(reverse("text-template", args=["help_reply"]))
+        self.assertContains(page, "The carrier already sends its own reply.")
+        self.assertContains(page, '<span class="badge state-ok">On</span>')
+
+    def test_saving_the_scheduled_texts_leaves_the_switches_alone(self):
+        TextSchedule.objects.update_or_create(pk=1, defaults={"opt_in_reply_on": True})
+        self.client.post(reverse("texts-settings"), {
+            "form": "schedule", "reminder_on": "on", "reminder_time": "17:00", "review_on": "on",
+            "review_delay_minutes": "120", "review_quiet_hours_time": "10:00", "review_once_in_days": "90",
+        })
+        self.assertTrue(TextSchedule.get().opt_in_reply_on)
+
+    def test_only_a_manager_changes_them(self):
+        helper = TailnetClient()
+        helper.force_login(self.helper_user)
+        helper.post(reverse("texts-settings"), {"form": "keywords", "help_reply_on": "on", "opt_in_reply_on": "on"})
+        schedule = TextSchedule.get()
+        self.assertEqual((schedule.help_reply_on, schedule.opt_in_reply_on), (False, False))
+
+
 class NoteScreenTests(ScheduledTestCase):
     def test_the_wording_screen_lists_the_notes_as_placeholders(self):
         page = self.client.get(reverse("texts-settings"))

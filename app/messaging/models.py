@@ -66,7 +66,9 @@ class Message(models.Model):
         BOOKING_CONFIRMATION = "booking_confirmation", "Booking confirmation"
         CHANGE_NOTICE = "change_notice", "Change notice"
         CANCELLATION_NOTICE = "cancellation_notice", "Cancellation notice"
+        # Each only while its switch on the Texts screen is on (decision 0162).
         HELP_REPLY = "help_reply", "Reply to HELP"
+        OPT_IN_REPLY = "opt_in_reply", "Reply to START"
         # Queued by the scheduler (messaging.scheduled, decision 0136).
         REMINDER = "reminder", "Reminder"
         REVIEW_REQUEST = "review_request", "Review request"
@@ -75,7 +77,8 @@ class Message(models.Model):
         # The payment screen and a job paid in full (decision 0144).
         PAYMENT_LINK = "payment_link", "Payment link"
         RECEIPT = "receipt", "Receipt"
-        # Incoming, by what the reply was.
+        # Incoming, by what the reply was: the carrier's keywords
+        # (decision 0162), then YES and anything else.
         OPT_OUT = "opt_out", "STOP reply"
         OPT_IN = "opt_in", "START reply"
         HELP = "help", "HELP reply"
@@ -165,8 +168,8 @@ class Message(models.Model):
 
 
 class OptOut(models.Model):
-    """A number that replied STOP (or another opt-out word). Nothing is sent
-    to it while active; START or UNSTOP clears it. One row per number, its
+    """A number that texted STOP (or another opt-out keyword). Nothing is
+    sent to it while active; START or UNSTOP clears it. One row per number, its
     customers' consent history keeps every change."""
 
     phone = PhoneField(unique=True)
@@ -223,7 +226,8 @@ class QuoStatus(models.Model):
 
 
 class TextSchedule(models.Model):
-    """The scheduled texts' switches and timing (decision 0136): one row,
+    """The scheduled texts' switches and timing (decision 0136), and the
+    switches for the replies to the carrier's keywords (decision 0162): one row,
     changed by managers on the control app's Texts screen, with its change
     history. Eastern times."""
 
@@ -248,6 +252,18 @@ class TextSchedule(models.Model):
     on_my_way_names_staff = models.BooleanField(
         "On my way gives the first name", default=True,
         help_text="Off: \"Dixie Detail: We're on the way and should arrive around 8:05.\"",
+    )
+    # The system's own replies to the carrier's keywords (decision 0162).
+    # The carrier already answers each in its standard wording, so these
+    # are off by default. There is no switch for an opt-out keyword: nothing
+    # may follow the carrier's opt-out confirmation.
+    help_reply_on = models.BooleanField(
+        "Send the system's reply to HELP", default=False,
+        help_text="The carrier already sends its own standard reply to HELP. On, the customer gets this one too.",
+    )
+    opt_in_reply_on = models.BooleanField(
+        "Send the system's reply to START", default=False,
+        help_text="The carrier already sends its own standard reply to START and UNSTOP. On, the customer gets this one too.",
     )
     updated_at = models.DateTimeField(auto_now=True)
 

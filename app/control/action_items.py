@@ -16,11 +16,13 @@ anywhere else is gone the next time the screen or the badge is read.
 - Messages:
   - a customer's reply that the system doesn't act on (decision 0133),
     only for people with SMS text notifications on (decision 0148);
-  - a customer's STOP (or another opt-out word), with their next
-    appointment: the system only stops texts to the number, but the
-    customer may mean "cancel my appointment" (decision 0139);
-  - a customer's HELP, answered with the help text, for a person to follow
-    up (decision 0148), whatever the SMS setting.
+  - the carrier's keywords (decision 0162), whatever the SMS setting:
+    - a customer's STOP (or another opt-out keyword), with their next
+      appointment: the system only stops texts to the number, but the
+      customer may mean "cancel my appointment" (decision 0139), and
+      CANCEL's item says so;
+    - a customer's START or UNSTOP: their texts are back on;
+    - a customer's HELP, for a person to follow up (decision 0148).
 - Customer matches: a website booking from a returning customer whose
   name, address or vehicle differs from the record (returning-customers.md).
 - Payments: a Stripe payment still not on a job 24 hours after it arrived,
@@ -75,7 +77,7 @@ GROUPS = [
 GROUP_OF = {
     "call_to_confirm": "confirm", "unconfirmed": "confirm",
     "quote_request": "requests", "time_request": "requests", "second_vehicle": "requests",
-    "reply": "messages", "stop_reply": "messages", "help_reply": "messages",
+    "reply": "messages", "stop_reply": "messages", "start_reply": "messages", "help_reply": "messages",
     "customer_match": "matches",
     "unmatched_payment": "payments", "unpaid": "payments",
 }
@@ -204,19 +206,47 @@ def message_item(kind, reply, title, detail):
     )
 
 
+def keyword_of(reply, default):
+    from messaging import webhooks
+
+    return webhooks.carrier_keyword(reply.body) or default
+
+
+def stop_title(reply):
+    word = keyword_of(reply, "STOP")
+    return "Customer texted CANCEL" if word == "CANCEL" else "Customer replied STOP"
+
+
 def stop_detail(reply):
     job = next_appointment(reply.customer)
-    word = " ".join(reply.body.split()).upper()[:20] or "STOP"
-    detail = (f"Replied {word} · next appointment {when_text(job.scheduled_start)}" if job else f"Replied {word} · no appointment booked")
-    return detail + ". Texts to this number are stopped; nothing was canceled. If they meant to cancel, call them."
+    word = keyword_of(reply, "STOP")
+    when = f"next appointment {when_text(job.scheduled_start)}" if job else "no appointment booked"
+    if word == "CANCEL":
+        # CANCEL is the carrier's opt-out keyword, but the customer may mean
+        # their appointment (decision 0162).
+        return (f"They opted out of texts by texting CANCEL and may mean an appointment · {when}. "
+                "Texts to this number are stopped; nothing was canceled. Call them to ask.")
+    return f"Replied {word} · {when}. Texts to this number are stopped; nothing was canceled. If they meant to cancel, call them."
 
 
 def stop_item(reply):
-    return message_item("stop_reply", reply, "Customer replied STOP", stop_detail(reply))
+    return message_item("stop_reply", reply, stop_title(reply), stop_detail(reply))
+
+
+def start_detail(reply):
+    word = keyword_of(reply, "START")
+    return f"Replied {word} · texts to this number are back on, and their appointment-text consent is recorded as given again."
+
+
+def start_item(reply):
+    return message_item("start_reply", reply, "Customer replied START", start_detail(reply))
+
+
+HELP_DETAIL = "They asked for help by text, and the carrier sent its standard reply. Call them if they need more."
 
 
 def help_item(reply):
-    return message_item("help_reply", reply, "Customer replied HELP", "They asked for help by text. Call them if they need more.")
+    return message_item("help_reply", reply, "Customer replied HELP", HELP_DETAIL)
 
 
 def reply_item(reply):
@@ -309,6 +339,8 @@ def each_item():
         found.append(reply_item(reply))
     for reply in replies.filter(kind=Message.Kind.OPT_OUT):
         found.append(stop_item(reply))
+    for reply in replies.filter(kind=Message.Kind.OPT_IN):
+        found.append(start_item(reply))
     for reply in replies.filter(kind=Message.Kind.HELP):
         found.append(help_item(reply))
 

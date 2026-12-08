@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-08
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -143,7 +143,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0128](0128-production-on-a-dedicated-host.md) | 2026-11-22 | infrastructure | Production on a dedicated host, with its own firewall, a shared UPS, a monitor account and a closed tailnet tag | accepted |
 | [0129](0129-a-requests-only-switch.md) | 2026-11-22 | website | A requests-only switch pauses online booking while the request form keeps working | accepted |
 | [0132](0132-the-public-decision-index-lists-only-public-decisions.md) | 2026-11-25 | repository | The public decision index lists only public decisions | accepted |
-| [0133](0133-texting-through-quo.md) | 2026-11-25 | texting | Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours | accepted |
+| [0133](0133-texting-through-quo.md) | 2026-11-25 | texting | Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours | superseded in part by [0162](0162-the-carriers-keywords.md) |
 | [0134](0134-text-parts-counted-by-encoding.md) | 2026-11-25 | texting | Text wording is checked by parts in the encoding it will use, and curly quotes and dashes are made plain | accepted |
 | [0135](0135-quo-status-from-the-services-that-hold-the-secrets.md) | 2026-11-26 | texting | The Texts screen shows the Quo status recorded by the services that hold the Quo secrets | accepted |
 | [0136](0136-the-reminder-and-the-review-request.md) | 2026-11-26 | texting | A scheduler queues the evening-before reminder, with preparation notes, and one review request after a completed job | accepted |
@@ -158,7 +158,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0145](0145-matching-tap-to-pay-payments.md) | 2026-11-27 | payments | Matching Tap to Pay payments, and payments before the launch | accepted |
 | [0146](0146-selling-and-redeeming-gift-cards.md) | 2026-11-29 | payments | Selling, redeeming and voiding gift cards | accepted |
 | [0147](0147-stripe-api-version-2025-08-27-basil.md) | 2026-12-01 | payments | Stripe API version 2025-08-27.basil, to match the live webhook | accepted |
-| [0148](0148-notification-settings-and-one-way-to-notify.md) | 2026-12-02 | control-app | Notification settings per person, and every notification through one function | accepted |
+| [0148](0148-notification-settings-and-one-way-to-notify.md) | 2026-12-02 | control-app | Notification settings per person, and every notification through one function | superseded in part by [0162](0162-the-carriers-keywords.md) |
 | [0149](0149-call-and-text-buttons-open-quo.md) | 2026-12-02 | control-app | Call and text buttons open Quo on Android | accepted |
 | [0150](0150-test-records-cleanup-covers-phase-4.md) | 2026-12-02 | control-app | The test records cleanup covers Phase 4's records | accepted |
 | [0151](0151-business-number-ported-before-the-re-registration.md) | 2026-12-03 | texting | The business number is ported to Quo before the re-registration | accepted |
@@ -172,4 +172,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0159](0159-small-medium-line-at-473-and-smoothing-measured-years-only.md) | 2026-12-04 | vehicles | The Small/Medium line moves to 473 cubic feet, and smoothing uses only measured model years | accepted |
 | [0160](0160-launch-readiness.md) | 2026-12-04 | website | Launch readiness: one indexable address, old addresses redirected, a quiet final import and consent by phone | accepted |
 | [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) | 2026-12-04 | crew | Monthly Maintenance takes 75% of the Full Detail hours, and two people take 75% of the one-person time | accepted |
+| [0162](0162-the-carriers-keywords.md) | 2026-12-08 | texting | The carrier answers its keywords; the system's replies to HELP and START are switches, off by default | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

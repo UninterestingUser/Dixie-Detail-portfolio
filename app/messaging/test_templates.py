@@ -18,6 +18,8 @@ from .models import Message, MessageTemplate
 from .testing import FakeQuo
 
 WITH_STOP_LINE = {"confirmation_request", "booking_confirmation", "reminder"}
+# The replies to the customer's own HELP and START, tied to no job (decision 0162).
+KEYWORD_REPLIES = {"help_reply", "opt_in_reply"}
 
 
 class RulesTests(TestCase):
@@ -50,10 +52,12 @@ class RulesTests(TestCase):
                 self.assertTrue(rules.waits(Message.Trigger.SCHEDULER))
                 self.assertTrue(rules.waits(""))
 
-    def test_the_help_reply_needs_no_consent_and_goes_at_once(self):
-        rules = templates.rules_for("help_reply")
-        self.assertFalse(rules.needs_consent)
-        self.assertFalse(rules.waits(Message.Trigger.CUSTOMER))
+    def test_the_replies_to_keywords_need_no_consent_and_go_at_once(self):
+        for key in KEYWORD_REPLIES:
+            with self.subTest(key=key):
+                rules = templates.rules_for(key)
+                self.assertFalse(rules.needs_consent)
+                self.assertFalse(rules.waits(Message.Trigger.CUSTOMER))
 
     def test_texts_someone_triggers_go_at_once(self):
         for key in ("on_my_way", "on_my_way_no_name", "payment_link", "receipt"):
@@ -78,10 +82,13 @@ class RulesTests(TestCase):
         MessageTemplate.objects.filter(key="change_notice").delete()
         self.assertEqual(templates.get("change_notice").text, templates.rules_for("change_notice").default_text)
 
-    def test_quo_handles_these_words(self):
-        opt_out, opt_in = templates.quo_words()
-        self.assertEqual(opt_out, {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"})
-        self.assertEqual(opt_in, {"START", "UNSTOP"})
+    def test_the_carriers_keywords(self):
+        """As Quo support gave them on 2026-12-08 (decision 0162)."""
+        self.assertEqual(templates.carrier_keywords(), {
+            "HELP": "help",
+            "STOP": "opt_out", "STOPALL": "opt_out", "UNSUBSCRIBE": "opt_out", "CANCEL": "opt_out", "END": "opt_out", "QUIT": "opt_out",
+            "START": "opt_in", "UNSTOP": "opt_in",
+        })
 
 
 class CheckWordingTests(TestCase):
@@ -266,10 +273,10 @@ class VehiclePlaceholderTests(JobsTestCase):
 
         return Vehicle(customer=self.customer, **fields)
 
-    def test_every_text_tied_to_a_job_may_use_them_and_the_help_reply_may_not(self):
+    def test_every_text_tied_to_a_job_may_use_them_and_the_keyword_replies_may_not(self):
         for key, rules in templates.all_rules().items():
             with self.subTest(key=key):
-                if key == "help_reply":
+                if key in KEYWORD_REPLIES:
                     self.assertFalse({"make", "model", "vehicle"} & rules.placeholders)
                 else:
                     self.assertLessEqual({"make", "model", "vehicle"}, rules.placeholders)
@@ -374,7 +381,7 @@ class RenamedPlaceholderTests(JobsTestCase):
     def test_customer_name_is_for_every_text_tied_to_a_job(self):
         for key, rules in templates.all_rules().items():
             with self.subTest(key=key):
-                self.assertEqual("customer_name" in rules.placeholders, key != "help_reply")
+                self.assertEqual("customer_name" in rules.placeholders, key not in KEYWORD_REPLIES)
         self.assertEqual(placeholders.customer_name(self.customer.first_name), "Pat")
         self.customer.first_name = "  "
         self.assertEqual(placeholders.customer_name(self.customer.first_name), "")
