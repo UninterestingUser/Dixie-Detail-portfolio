@@ -4,18 +4,18 @@ title: "A customer-level \"Request Google review\" switch, and the job's box bec
 summary: "A manager turns off Request Google review on a customer who already left a review, and none of their jobs gets a review request; the job's box is Request Google review, checked by default, locked when it can't send."
 date: 2026-12-08
 area: texting
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
 updated: 2026-12-08
 supersedes: [docs/decisions/0136-the-reminder-and-the-review-request.md]
-superseded_by: []
+superseded_by: [docs/decisions/0164-the-review-box-follows-the-jobs-timeline.md]
 related: [app/messaging/scheduled.py, app/control/text_views.py, app/control/appointment_views.py, app/customers/models.py, app/customers/migrations/0007_request_google_review.py, app/control/templates/control/customer.html, app/control/templates/control/appointment.html, docs/reference/text-messages.md, docs/reference/control-app.md, docs/guides/managing-website-reviews.md, docs/guides/booking-a-job.md]
 ---
 
 # 0163: A customer-level "Request Google review" switch, and the job's box becomes "Request Google review"
 
-**Status:** accepted · **Date:** 2026-12-08 · **Area:** texting
+**Status:** superseded in part by [0164](0164-the-review-box-follows-the-jobs-timeline.md): the job's box counts the 90 days from the job's date and says what happened once the job is completed; the rest stands · **Date:** 2026-12-08 · **Area:** texting
 
 ## Context
 
