@@ -21,9 +21,10 @@ once, never queues a text twice.
   hours it waits until review_quiet_hours_time. Only for a job completed
   in the last CATCH_UP and started in it too, so marking an old job
   completed, or importing completed jobs, asks no one. At send time it
-  goes only if the job is still completed, its "Don't ask for a review" is
-  off, review requests are on, and the customer had none sent in the last
-  review_once_in_days.
+  goes only if the job is still completed, its "Request Google review" is
+  on, the customer's "Request Google review" is on (decision 0163), review
+  requests are on, and the customer had none sent in the last
+  review_once_in_days. A customer with theirs off gets none queued either.
 
 Consent isn't checked here: the outbox checks it before each send, and
 records why a text wasn't sent on the job's page.
@@ -176,7 +177,7 @@ def queue_review_requests(now, schedule):
     from appointments.models import Appointment
 
     jobs = Appointment.objects.filter(
-        status=Appointment.Status.COMPLETED, no_review_request=False,
+        status=Appointment.Status.COMPLETED, no_review_request=False, customer__request_google_review=True,
         completed_at__gte=now - CATCH_UP, scheduled_start__gte=now - CATCH_UP,
     ).exclude(customer__mobile="").exclude(messages__kind=Message.Kind.REVIEW_REQUEST).select_related("customer", "vehicle")
     queued = 0
@@ -201,22 +202,77 @@ def review_unwanted(message, job, now):
     if job.status != Appointment.Status.COMPLETED:
         return f"The job is {job.get_status_display().lower()}."
     if job.no_review_request:
-        return '"Don\'t ask for a review" is on for this job.'
+        return '"Request Google review" is off for this job.'
+    if job.customer_id and not job.customer.request_google_review:
+        return CUSTOMER_OFF
     if message.customer_id:
-        days = schedule.review_once_in_days
-        # Only one sent counts: the worker sends in the order texts were
-        # queued, so of two going the same day the second sees the first.
-        earlier = Message.objects.filter(
-            direction=Message.Direction.OUTBOUND, kind=Message.Kind.REVIEW_REQUEST, customer_id=message.customer_id,
-        ).exclude(pk=message.pk)
-        sent = earlier.filter(status__in=[Message.Status.SENT, Message.Status.DELIVERED], sent_at__gte=now - datetime.timedelta(days=days)).order_by("-sent_at").first()
+        sent = last_review_sent(message.customer_id, now, schedule, exclude=message.pk)
         if sent:
-            return f"Asked for a review on {timezone.localtime(sent.sent_at):%b %-d, %Y}: at most one in {days} days."
+            return within_days(sent, schedule)
     return None
 
 
+CUSTOMER_OFF = "The customer's \"Request Google review\" is off."
+
+
+def last_review_sent(customer_id, now, schedule, exclude=None, job=None):
+    """The customer's latest review request sent within review_once_in_days,
+    or None. Only one sent counts: the worker sends in the order texts were
+    queued, so of two going the same day the second sees the first."""
+    sent = Message.objects.filter(
+        direction=Message.Direction.OUTBOUND, kind=Message.Kind.REVIEW_REQUEST, customer_id=customer_id,
+        status__in=[Message.Status.SENT, Message.Status.DELIVERED],
+        sent_at__gte=now - datetime.timedelta(days=schedule.review_once_in_days),
+    )
+    if exclude is not None:
+        sent = sent.exclude(pk=exclude)
+    if job is not None:
+        sent = sent.exclude(appointment=job)
+    return sent.order_by("-sent_at").first()
+
+
+def within_days(sent, schedule):
+    return f"Asked for a review on {timezone.localtime(sent.sent_at):%b %-d, %Y}: at most one in {schedule.review_once_in_days} days."
+
+
+def delay_text(minutes):
+    """120 is "2 hours", 60 "1 hour", 90 "90 minutes"."""
+    if minutes and minutes % 60 == 0:
+        hours = minutes // 60
+        return f"{hours} hour{'s' if hours != 1 else ''}"
+    return f"{minutes} minute{'s' if minutes != 1 else ''}"
+
+
+def review_box(job, now=None):
+    """The job screen's "Request Google review" box (decision 0163):
+    {checked, locked, text}. Locked, and unchecked, when the customer's
+    switch is off or they were asked within review_once_in_days by another
+    job; otherwise the job's own choice, with why nothing goes when it is
+    unchecked."""
+    now = now or timezone.now()
+    schedule = TextSchedule.get()
+    if job.customer_id and not job.customer.request_google_review:
+        return {"checked": False, "locked": True,
+                "text": "No review request will be sent: the customer's \"Request Google review\" is off on their page."}
+    sent = last_review_sent(job.customer_id, now, schedule, job=job) if job.customer_id else None
+    if sent:
+        return {"checked": False, "locked": True, "text": f"No review request will be sent: {within_days(sent, schedule)}"}
+    if job.no_review_request:
+        return {"checked": False, "locked": False, "text": "No review request will be sent: it is unchecked for this job."}
+    return {"checked": True, "locked": False,
+            "text": f"A Google review request text will be sent to the customer {delay_text(schedule.review_delay_minutes)} after the job is marked completed."}
+
+
 def stop_review_request(job):
-    """Turning on "Don't ask for a review" stops one already queued."""
+    """Unchecking "Request Google review" on a job stops one already queued."""
     return Message.objects.filter(
         appointment=job, kind=Message.Kind.REVIEW_REQUEST, direction=Message.Direction.OUTBOUND, status=Message.Status.QUEUED,
-    ).update(status=Message.Status.BLOCKED, reason='"Don\'t ask for a review" was turned on.', claimed_until=None)
+    ).update(status=Message.Status.BLOCKED, reason='"Request Google review" was turned off for this job.', claimed_until=None)
+
+
+def stop_customer_review_requests(customer):
+    """Turning off the customer's "Request Google review" stops every
+    review request queued for them (decision 0163)."""
+    return Message.objects.filter(
+        customer=customer, kind=Message.Kind.REVIEW_REQUEST, direction=Message.Direction.OUTBOUND, status=Message.Status.QUEUED,
+    ).update(status=Message.Status.BLOCKED, reason=CUSTOMER_OFF.replace("is off", "was turned off"), claimed_until=None)

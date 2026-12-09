@@ -38,6 +38,12 @@
       {% endfor %}
     </ul>
   {% endif %}
+  <form method="post" action="{% url 'customer-review-switch' customer.pk %}" class="button-row">
+    {% csrf_token %}
+    <label class="choice{% if not is_manager %} muted{% endif %}"><input type="checkbox" role="switch" name="request_google_review" value="on"{% if customer.request_google_review %} checked{% endif %}{% if not is_manager %} disabled{% endif %}> <span>Request Google review <span class="sub">{% if customer.request_google_review %}Their completed jobs get a Google review request text, at most one in 90 days.{% else %}No review request is sent for any of their jobs, for example because they already left a review.{% endif %}</span></span></label>
+    {% if is_manager %}<button type="submit">Save</button>{% endif %}
+  </form>
+  {% if not is_manager %}<p class="help">Only a manager can change it.</p>{% endif %}
   {% if texts %}
     <details>
       <summary>Latest texts ({{ texts|length }})</summary>

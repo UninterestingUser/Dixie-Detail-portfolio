@@ -100,6 +100,8 @@ def customer(request, pk):
         "consent_history": list(customer.consents.order_by("-recorded_at", "-id")),
         "opted_out": OptOut.objects.filter(phone=customer.mobile, active=True).first() if customer.mobile else None,
         "texts": list(customer.messages.order_by("-created_at")[:20]),
+        # "Request Google review", managers only (decision 0163).
+        "is_manager": user_is_manager(request.user),
         # Cards bought or received (decision 0146).
         "gift_cards": list(gift_cards.for_customer(customer)),
     }

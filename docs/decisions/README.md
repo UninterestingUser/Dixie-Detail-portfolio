@@ -146,7 +146,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0133](0133-texting-through-quo.md) | 2026-11-25 | texting | Texts go through an outbox the calendar worker sends through Quo, behind a mode switch, consent, STOP and quiet hours | superseded in part by [0162](0162-the-carriers-keywords.md) |
 | [0134](0134-text-parts-counted-by-encoding.md) | 2026-11-25 | texting | Text wording is checked by parts in the encoding it will use, and curly quotes and dashes are made plain | accepted |
 | [0135](0135-quo-status-from-the-services-that-hold-the-secrets.md) | 2026-11-26 | texting | The Texts screen shows the Quo status recorded by the services that hold the Quo secrets | accepted |
-| [0136](0136-the-reminder-and-the-review-request.md) | 2026-11-26 | texting | A scheduler queues the evening-before reminder, with preparation notes, and one review request after a completed job | accepted |
+| [0136](0136-the-reminder-and-the-review-request.md) | 2026-11-26 | texting | A scheduler queues the evening-before reminder, with preparation notes, and one review request after a completed job | superseded in part by [0163](0163-request-google-review-per-customer.md) |
 | [0137](0137-vehicle-placeholders.md) | 2026-11-26 | texting | Every text tied to a job may name its vehicle: {make}, {model} and {vehicle}, with fallbacks | accepted |
 | [0138](0138-the-owners-placeholder-names.md) | 2026-11-26 | texting | The text placeholders take the owner's names, and {date} gives the short month | accepted |
 | [0139](0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md) | 2026-11-26 | texting | The opt-out line is "Reply STOP to stop texts.", and a STOP goes on needs you | accepted |
@@ -173,4 +173,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0160](0160-launch-readiness.md) | 2026-12-04 | website | Launch readiness: one indexable address, old addresses redirected, a quiet final import and consent by phone | accepted |
 | [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) | 2026-12-04 | crew | Monthly Maintenance takes 75% of the Full Detail hours, and two people take 75% of the one-person time | accepted |
 | [0162](0162-the-carriers-keywords.md) | 2026-12-08 | texting | The carrier answers its keywords; the system's replies to HELP and START are switches, off by default | accepted |
+| [0163](0163-request-google-review-per-customer.md) | 2026-12-08 | texting | A customer-level "Request Google review" switch, and the job's box becomes "Request Google review" | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

@@ -43,6 +43,7 @@ urlpatterns = [
     path("settings/texts/notes/<slug:key>/", text_views.preparation_note, name="preparation-note"),
     path("texts/<int:pk>/resend/", text_views.message_resend, name="message-resend"),
     path("appointments/<int:pk>/review-request/", text_views.appointment_review_switch, name="appointment-review-switch"),
+    path("customers/<int:pk>/review-request/", text_views.customer_review_switch, name="customer-review-switch"),
     path("texts/<int:pk>/done/", text_views.message_handled, name="message-handled"),
     path("sales-tax/", location_views.sales_tax, name="sales-tax"),
     path("sales-tax/rates/<int:pk>/approve/", location_views.rate_approve, name="rate-approve"),

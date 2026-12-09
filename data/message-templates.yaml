@@ -102,7 +102,7 @@ templates:
     placeholders: [customer_name, review, phone, make, model, vehicle]
     consent: appointment
     quiet_hours: wait
-    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job or one with \"Don't ask for a review\" on. The times and days are settings on Admin, Texts. {review} is GOOGLE_REVIEW_URL."
+    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job, a job with \"Request Google review\" unchecked, or a customer with \"Request Google review\" off (decision 0163). The times and days are settings on Admin, Texts. {review} is GOOGLE_REVIEW_URL."
     text: "Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: {review}"
   - key: updated_estimate
     placeholders: [service, date, price, phone, make, model, vehicle, customer_name]

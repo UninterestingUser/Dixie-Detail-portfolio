@@ -156,9 +156,10 @@ A scheduler in the calendar worker queues these two every 5 minutes ([decision 0
 - **Content:** it gives the Google review link in `GOOGLE_REVIEW_URL`:
   > Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: https://g.page/r/CZe2__zuD68oEBM/review
 - **How often:** once per job, and at most once to a customer in 90 days, so a monthly maintenance customer isn't asked every month.
-- **Never sent for:** a canceled job, or a job marked booked again.
+- **Never sent for:** a canceled job, a job marked booked again, a job with **Request Google review** unchecked, or a customer with **Request Google review** off ([decision 0163](../decisions/0163-request-google-review-per-customer.md)).
 - **Old jobs:** a job completed, or started, more than 2 days ago gets none, so marking an old job completed asks no one.
-- **The switch:** each job's screen has **Don't ask for a review**, off by default, that only a manager changes. When it's on the job sends none, and turning it on stops one already queued.
+- **The customer's switch:** the customer page has **Request Google review**, on by default, that only a manager changes. Turn it off for a customer who already left a Google review: none of their jobs gets a review request, the scheduler queues none, the send-time check stops any that was queued, and turning it off stops one already queued.
+- **The job's box:** each job's screen has **Request Google review**, checked by default, that only a manager changes. Checked, the review request follows the rules above; unchecked, none is sent, and unchecking stops one already queued. It is grayed out and unchecked when the customer's switch is off or the customer was asked within the 90 days, and its description says why none will be sent.
 
 ## How a text is sent
 
@@ -167,7 +168,7 @@ Every outgoing text is first a queued message in the database (the outbox), writ
 1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **Admin, Texts**, and a banner on every screen while it isn't live.
 2. **STOP:** nothing goes to a number that texted STOP (or another opt-out keyword) until it texts START or UNSTOP.
 3. **Consent:** the customer's latest appointment-text answer is yes. The replies to HELP and START need none.
-4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Don't ask for a review** is off, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.
+4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; a review request only while its job is completed, its **Request Google review** is checked, the customer's **Request Google review** is on, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.
 5. **No duplicate:** the same kind of text for the same job goes once, unless its details changed.
 6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`), by what caused the text and its template's rule ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md), [below](#quiet-hours-by-trigger)).
 
