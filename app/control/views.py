@@ -25,6 +25,7 @@ from staff.authorization import user_is_manager
 from vehicles.classification.lookup import classify
 from vehicles.models import Vehicle
 
+from . import consent_views
 from .availability_views import booking_query
 from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm, VehicleOverrideForm
@@ -97,7 +98,7 @@ def customer(request, pk):
         "vehicles": customer.vehicles.select_related("vehicle_class", "size_variant").order_by("-active", "make", "model", "year", "color"),
         # Text consent and its history, and the latest texts (decision 0133).
         "text_consent": customer.has_consent(Consent.Kind.APPOINTMENT),
-        "consent_history": list(customer.consents.order_by("-recorded_at", "-id")),
+        "consent_history": list(customer.consents.select_related("recorded_by").order_by("-recorded_at", "-id")),
         "opted_out": OptOut.objects.filter(phone=customer.mobile, active=True).first() if customer.mobile else None,
         "texts": list(customer.messages.order_by("-created_at")[:20]),
         # "Request Google review", managers only (decision 0163).
@@ -105,6 +106,11 @@ def customer(request, pk):
         # Cards bought or received (decision 0146).
         "gift_cards": list(gift_cards.for_customer(customer)),
     }
+    # The latest appointment-text answer, shown beside the status, and
+    # whether a manager may mark it recorded by mistake (decision 0165).
+    latest = next((row for row in context["consent_history"] if row.kind == Consent.Kind.APPOINTMENT), None)
+    context["latest_consent"] = latest
+    context["can_mark_mistake"] = context["is_manager"] and consent_views.can_mark_mistake(latest)
     # Canceled jobs are listed apart, below the appointments (decision 0095).
     rows = appointment_rows(customer)
     context["appointments"] = [row for row in rows if not row["is_canceled"]]

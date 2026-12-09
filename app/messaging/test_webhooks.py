@@ -229,11 +229,20 @@ class StopAndStartTests(WebhookTestCase):
         self.assertTrue(other.has_consent(Consent.Kind.APPOINTMENT))
         self.assertFalse(other.has_consent(Consent.Kind.FOLLOW_UP))
 
+    def test_start_never_gives_back_a_consent_recorded_by_mistake(self):
+        """A mistake row isn't a no the customer gave (decision 0165)."""
+        Consent.objects.create(customer=self.customer, kind=Consent.Kind.APPOINTMENT, granted=False, phone="4235550142",
+                               source=Consent.Source.MISTAKE, note="Wrong customer")
+        self.reply("START")
+        self.assertFalse(self.customer.has_consent(Consent.Kind.APPOINTMENT))
+        self.assertEqual(self.customer.consents.latest("recorded_at", "id").source, Consent.Source.MISTAKE)
+        self.assertFalse(OptOut.objects.filter(phone="4235550142", active=True).exists())
+
     def test_the_customer_page_shows_the_consent_and_its_history(self):
         self.reply("STOP")
         page = control_client("owner-page").get(reverse("customer", args=[self.customer.pk]))
         self.assertContains(page, "Replied STOP")
-        self.assertContains(page, "Website booking form")
+        self.assertContains(page, "Website checkbox")
         self.assertContains(page, "Text keyword (STOP or START)")
 
 
@@ -528,6 +537,55 @@ class YesTests(WebhookTestCase):
         self.reply("YES")
         later.refresh_from_db()
         self.assertEqual(later.confirmation, Appointment.Confirmation.CONFIRMED)
+
+    def test_a_customer_with_consent_still_confirms_by_yes(self):
+        job = self.unconfirmed()
+        self.assertTrue(job.customer.has_consent(Consent.Kind.APPOINTMENT))
+        self.assertEqual(self.reply("YES").kind, Message.Kind.CONFIRM_REPLY)
+        job.refresh_from_db()
+        self.assertEqual(job.confirmation, Appointment.Confirmation.CONFIRMED)
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.CONSENT_YES).exists())
+
+    def test_yes_without_text_consent_confirms_nothing_and_goes_on_alerts(self):
+        """The app never texted them, so the YES most likely answers the
+        consent question texted by hand (decision 0165)."""
+        from control.consent_views import input_value
+        from notifications import notify
+
+        job = self.unconfirmed()
+        Consent.objects.filter(customer=job.customer).delete()
+        message = self.reply("Yes")
+        self.assertEqual(message.kind, Message.Kind.CONSENT_YES)
+        self.assertIsNone(message.handled_at)
+        job.refresh_from_db()
+        self.assertEqual(job.confirmation, Appointment.Confirmation.UNCONFIRMED)
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.BOOKING_CONFIRMATION).exists())
+        self.assertFalse(job.customer.consents.exists())
+
+        # On Alerts, for everyone, and pushed.
+        owner = control_client("owner-yes")
+        page = owner.get(reverse("alerts"))
+        self.assertContains(page, "Replied YES, no text consent on file")
+        record = (f'{reverse("customer-consent", args=[job.customer.pk])}?method=text_yes&amp;'
+                  f'agreed_at={input_value(message.created_at).replace(":", "%3A")}&amp;reply={message.pk}')
+        self.assertContains(page, record)
+        self.assertContains(owner.get(reverse("alert-text", args=[message.pk])), record)
+        self.assertIn(f"consent_yes:{message.pk}", notify.events(timezone.now()))
+
+        # The button's screen comes filled in; Save records it and takes the alert off.
+        form = owner.get(reverse("customer-consent", args=[job.customer.pk]),
+                         {"method": "text_yes", "agreed_at": input_value(message.created_at), "reply": message.pk})
+        self.assertContains(form, 'value="text_yes" required checked')
+        self.assertContains(form, f'value="{input_value(message.created_at)}"')
+        owner.post(reverse("customer-consent", args=[job.customer.pk]), {
+            "answer": "yes", "method": "text_yes", "agreed_at": input_value(message.created_at), "reply": message.pk,
+        })
+        consent = job.customer.consents.get()
+        self.assertEqual((consent.granted, consent.source), (True, Consent.Source.TEXT_YES))
+        self.assertEqual(input_value(consent.agreed_at), input_value(message.created_at))
+        message.refresh_from_db()
+        self.assertIsNotNone(message.handled_at)
+        self.assertNotContains(owner.get(reverse("alerts")), "Replied YES, no text consent on file")
 
     def test_yes_with_no_job_to_confirm_goes_on_alerts(self):
         message = self.reply("YES", phone="4235550166")

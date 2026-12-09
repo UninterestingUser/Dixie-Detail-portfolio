@@ -1,7 +1,7 @@
 meta:
   title: Text consent wording
   summary: The exact wording of the text consent checkbox, by version; the public API serves the current version and records the words shown with each answer.
-  updated: 2026-12-04
+  updated: 2026-12-08
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -43,10 +43,11 @@ versions:
       requests, service reminders and offers. Message frequency varies. Message and data rates may
       apply. Reply STOP to opt out or HELP for help. Consent is not a condition of purchase.
 
-# Asked on the phone (text-messages.md): the control app's "Record text
-# consent (by phone)" shows these words for the owner to read out, and
-# records the answer with them, its version and the source "Asked on the
-# phone" (decision 0160). A change of wording is a new version here.
+# The consent question (text-messages.md, decision 0165): the control app's
+# "Record text consent" shows these words to ask in person or on the phone,
+# or to copy into the customer's existing text conversation, and records
+# the answer with them, its version, and how and when they agreed. A change
+# of wording is a new version here.
 phone_question:
   version: "2026-12-04"
   words: >-

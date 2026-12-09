@@ -197,7 +197,7 @@ def consent_reason(message, template):
     if message.customer is None:
         return "No customer record for this number, so no consent."
     latest = message.customer.consents.filter(kind=Consent.Kind.APPOINTMENT).order_by("-recorded_at", "-id").first()
-    if latest is None:
+    if latest is None or latest.is_mistake:
         return "No appointment-text consent recorded."
     if not latest.granted:
         return f"Appointment-text consent withdrawn on {timezone.localtime(latest.recorded_at):%b %-d, %Y}."

@@ -173,7 +173,10 @@ class Consent(models.Model):
     """One recorded answer to a text consent question (text-messages.md).
 
     Rows are never edited: a STOP reply or a change of mind adds a new row
-    with granted=False, so the consent history is kept.
+    with granted=False, so the consent history is kept. An answer entered
+    wrongly is never deleted either: a manager adds a "Recorded by mistake"
+    row (granted=False, with the reason in note), and the customer is back
+    to having no answer recorded (decision 0165).
     """
 
     class Kind(models.TextChoices):
@@ -181,11 +184,23 @@ class Consent(models.Model):
         FOLLOW_UP = "follow_up", "Follow-up texts"
 
     class Source(models.TextChoices):
-        WEB_FORM = "web_form", "Website booking form"
-        PHONE = "phone", "Asked on the phone"
-        # A carrier keyword the customer texted, named in wording (decision 0162).
+        """How the customer answered (decision 0165). The control app records
+        PHONE and TEXT_YES, each an answer to the current phone_question."""
+
+        WEB_FORM = "web_form", "Website checkbox"
+        PHONE = "phone", "Said yes in person or on the phone"
+        # The owner texted the consent question in an existing conversation
+        # and the customer replied yes.
+        TEXT_YES = "text_yes", "Replied yes by text"
+        # A carrier keyword the customer texted, named in wording (decision
+        # 0162). Only STOP and START: START gives consent back only after one.
         TEXT_REPLY = "text_reply", "Text keyword (STOP or START)"
         IMPORT = "import", "Imported"
+        # Cancels a control-app answer entered wrongly; never START's to undo.
+        MISTAKE = "mistake", "Recorded by mistake"
+
+    # The control app's methods, as a "no" answer reads.
+    NO_LABELS = {Source.PHONE: "Said no in person or on the phone", Source.TEXT_YES: "Replied no by text"}
 
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="consents")
     kind = models.CharField(max_length=20, choices=Kind.choices)
@@ -197,6 +212,16 @@ class Consent(models.Model):
     # (data/consent-wording.yaml, by wording_version).
     wording = models.TextField(blank=True)
     recorded_at = models.DateTimeField(default=timezone.now)
+    # When the customer said it, which may be earlier than when it was
+    # recorded; never in the future. For the website and a keyword, the same.
+    agreed_at = models.DateTimeField(default=timezone.now)
+    # Who recorded it in the control app; empty for the website, a keyword
+    # and answers recorded before 2026-12-08.
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    # The owner's note, such as "Quo thread"; for "Recorded by mistake", the reason.
+    note = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering = ["-recorded_at"]
@@ -205,3 +230,14 @@ class Consent(models.Model):
     def __str__(self):
         answer = "yes" if self.granted else "no"
         return f"{self.customer}: {self.get_kind_display()} {answer}"
+
+    @property
+    def method(self):
+        """How they answered, worded for a yes or a no."""
+        if not self.granted and self.source in self.NO_LABELS:
+            return self.NO_LABELS[self.source]
+        return self.get_source_display()
+
+    @property
+    def is_mistake(self):
+        return self.source == self.Source.MISTAKE
