@@ -149,7 +149,7 @@ def message_resend(request, pk):
     return back(request, redirect("appointment", pk=message.appointment_id) if message.appointment_id else redirect("texts-settings"))
 
 
-TEXT_KINDS = (Message.Kind.REPLY, Message.Kind.OPT_OUT, Message.Kind.OPT_IN, Message.Kind.HELP)
+TEXT_KINDS = (Message.Kind.REPLY, Message.Kind.OPT_OUT, Message.Kind.OPT_IN, Message.Kind.HELP, Message.Kind.CONSENT_YES)
 
 
 @require_safe
@@ -167,11 +167,13 @@ def alert_text(request, pk):
         Message.Kind.OPT_OUT: lambda: (action_items.stop_title(message), action_items.stop_detail(message)),
         Message.Kind.OPT_IN: lambda: ("Customer replied START", action_items.start_detail(message)),
         Message.Kind.HELP: lambda: ("Customer replied HELP", action_items.HELP_DETAIL),
+        Message.Kind.CONSENT_YES: lambda: (action_items.CONSENT_YES_TITLE, action_items.CONSENT_YES_DETAIL),
     }[message.kind]()
     return render(request, "control/alert_text.html", {
         "message": message, "title": title, "customer": customer, "detail": detail,
         "who": customer or f"Unknown number {format_phone(message.phone)}",
         "next_job": action_items.next_appointment(customer),
+        "record_consent": action_items.consent_yes_url(message) if message.kind == Message.Kind.CONSENT_YES and customer else "",
         "contact": contact_links(customer) if customer else {"phone": message.phone, "number": format_phone(message.phone), "body": "", "can_text": False},
     })
 
@@ -399,14 +401,3 @@ def customer_review_switch(request, pk):
         stopped = scheduled.stop_customer_review_requests(customer)
         messages.success(request, "No more review requests for this customer." + (" The one queued won't be sent." if stopped else ""))
     return redirect("customer", pk=pk)
-    on = request.POST.get("no_review_request") == "on"
-    if job.no_review_request != on:
-        job.no_review_request = on
-        job._change_reason = "Don't ask for a review: " + ("on" if on else "off")
-        job.save(update_fields=["no_review_request"])
-    if on:
-        stopped = scheduled.stop_review_request(job)
-        messages.success(request, "No review request for this job." + (" The one queued won't be sent." if stopped else ""))
-    else:
-        messages.success(request, "A review request can be sent for this job.")
-    return redirect("appointment", pk=pk)

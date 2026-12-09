@@ -37,7 +37,11 @@ The events:
     default), and Alerts as "Customer replied HELP" (decision 0148).
   - YES, Y or CONFIRM, any case, punctuation ignored: the number's soonest
     unconfirmed job is confirmed by text reply and its booking confirmation
-    queued.
+    queued. But when none of the number's customers has appointment-text
+    consent, the app never texted them, so the YES most likely answers the
+    consent question the owner texted by hand (decision 0165): no job is
+    confirmed, and it goes on Alerts as "Replied YES, no text consent on
+    file", with a button to record their consent.
   - Anything else, a YES with no job to confirm included: Alerts as
     "Customer replied", with a link to the conversation in the Quo app,
     and a push to whoever turned on SMS text notifications (decision
@@ -199,6 +203,8 @@ def customers_for(phone):
 
 
 def received(resource, context, link):
+    from customers.models import Consent
+
     phone = sender_digits(resource, context)
     if not phone:
         return "no number"
@@ -225,6 +231,8 @@ def received(resource, context, link):
         if switches.help_reply_on:
             reply_to_keyword(Message.Kind.HELP_REPLY, message, phone)
         kind, done = Message.Kind.HELP, "help"
+    elif asked == "confirm" and customers and not any(c.has_consent(Consent.Kind.APPOINTMENT) for c in customers):
+        kind, done = Message.Kind.CONSENT_YES, "on Alerts"
     elif asked == "confirm" and confirm_by_reply(phone, message):
         kind, done = Message.Kind.CONFIRM_REPLY, "confirmed"
     else:
@@ -269,7 +277,7 @@ def opt_out(phone, word, customers, now=None):
             if customer.has_consent(kind):
                 Consent.objects.create(
                     customer=customer, kind=kind, granted=False, phone=phone, source=Consent.Source.TEXT_REPLY,
-                    wording=f"Replied {word}", recorded_at=now,
+                    wording=f"Replied {word}", recorded_at=now, agreed_at=now,
                 )
 
 
@@ -285,13 +293,16 @@ def opt_in(phone, word, customers, now=None):
     for customer in customers:
         for kind in Consent.Kind.values:
             latest = customer.consents.filter(kind=kind).order_by("-recorded_at", "-id").first()
-            if latest is not None and latest.granted:
+            # Already on, or a control-app answer entered wrongly: a
+            # keyword never gives back what a mistake row took away
+            # (decision 0165).
+            if latest is not None and (latest.granted or latest.is_mistake):
                 continue
             withdrawn_by_keyword = latest is not None and latest.source == Consent.Source.TEXT_REPLY
             if kind == Consent.Kind.APPOINTMENT or withdrawn_by_keyword:
                 Consent.objects.create(
                     customer=customer, kind=kind, granted=True, phone=phone, source=Consent.Source.TEXT_REPLY,
-                    wording=f"Replied {word}", recorded_at=now,
+                    wording=f"Replied {word}", recorded_at=now, agreed_at=now,
                 )
 
 

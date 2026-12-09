@@ -11,6 +11,7 @@
 </dl>
 <blockquote class="card text-body">{{ message.body }}</blockquote>
 {% if detail %}<p class="help">{{ detail }}</p>{% endif %}
+{% if record_consent and not message.handled_at %}<p><a class="button primary" href="{{ record_consent }}">Record consent</a></p>{% endif %}
 {% include "control/_contact.html" %}
 {% if message.quo_link %}<p><a class="button" href="{{ message.quo_link }}" target="_blank" rel="noopener">Open in Quo</a></p>{% endif %}
 {% if message.handled_at %}

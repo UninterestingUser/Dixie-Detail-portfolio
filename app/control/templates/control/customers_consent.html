@@ -4,16 +4,16 @@
 {% block content %}
 {# Customers with a booked job from today on and no appointment-text consent (consent_views.py). #}
 {% url 'customers' as customers_url %}{% include "control/_head.html" with title="Need text consent" back=customers_url back_label="Customers" %}
-<p class="help">Customers with a booked job and no text consent on record, the soonest job first. Call, ask the question, and record the answer.</p>
+<p class="help">Customers with a booked job and no text consent on record, the soonest job first. Ask the consent question in person, on the phone or by text, and record the answer.</p>
 {% if customers %}
   <ul class="list">
     {% for customer in customers %}
       <li class="card consent-row">
         <a href="{% url 'customer' customer.pk %}"><strong>{{ customer }}</strong></a>
-        <span class="sub">Next job {{ customer.next_job|short_when }} · {% if customer.latest_answer is False %}Said no{% else %}No answer recorded{% endif %}{% if customer.stopped %} · Replied STOP{% endif %}</span>
+        <span class="sub">Next job {{ customer.next_job|short_when }} · {% if customer.latest_answer is False and customer.latest_source != "mistake" %}Said no{% else %}No answer recorded{% endif %}{% if customer.stopped %} · Replied STOP{% endif %}</span>
         <div class="actions">
           {% if customer.mobile %}<a class="button" href="{% call_url customer.mobile %}">Call {{ customer.mobile|phone }}</a>{% else %}<span class="muted">No mobile number</span>{% endif %}
-          {% if customer.mobile %}<a class="button" href="{% url 'customer-consent-phone' customer.pk %}?next={% url 'customers-consent' %}">Record answer</a>{% endif %}
+          {% if customer.mobile %}<a class="button" href="{% url 'customer-consent' customer.pk %}?next={% url 'customers-consent' %}">Record answer</a>{% endif %}
         </div>
       </li>
     {% endfor %}

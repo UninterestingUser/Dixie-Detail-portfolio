@@ -64,5 +64,6 @@ def record(customer, phone, answers, when=None):
         Consent.objects.create(
             customer=customer, kind=Consent.Kind.APPOINTMENT, granted=answers["appointment"], phone=phone,
             source=Consent.Source.WEB_FORM, wording_version=answers["version"], wording=shown(answers["version"]), recorded_at=when,
+            agreed_at=when,
         )
     ]

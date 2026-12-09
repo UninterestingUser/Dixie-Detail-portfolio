@@ -25,15 +25,27 @@
   <h2 id="texting">Texts</h2>
   <p>{% if opted_out %}<span class="badge">Replied {{ opted_out.keyword }}</span> The number replied {{ opted_out.keyword }} on {{ opted_out.changed_at|long_date }}: no text goes to it until the customer replies START.
   {% elif text_consent %}<span class="badge status-booked">Agreed to appointment texts</span>
-  {% elif consent_history %}<span class="badge">No consent</span> Their latest answer is no.
-  {% else %}<span class="badge">No consent</span> No answer recorded.{% endif %}</p>
-  {% if customer.mobile %}<p><a class="button" href="{% url 'customer-consent-phone' customer.pk %}">Record text consent (by phone)</a></p>{% endif %}
+  {% elif latest_consent and not latest_consent.is_mistake %}<span class="badge">No consent</span> Their latest answer is no.
+  {% else %}<span class="badge">No consent</span> No answer recorded.{% endif %}
+  {% if latest_consent and not latest_consent.is_mistake %}<span class="sub" id="consent-detail">{{ latest_consent.method }} · {% if latest_consent.granted %}agreed{% else %}answered{% endif %} {{ latest_consent.agreed_at|long_date }}{% if latest_consent.wording_version %} · wording {{ latest_consent.wording_version }}{% endif %}{% if latest_consent.note %} · {{ latest_consent.note }}{% endif %}</span>{% endif %}</p>
+  {% if customer.mobile %}<p><a class="button" href="{% url 'customer-consent' customer.pk %}">Record text consent</a></p>{% endif %}
+  {% if can_mark_mistake %}
+    <details>
+      <summary>Recorded by mistake?</summary>
+      <form method="post" action="{% url 'customer-consent-mistake' customer.pk %}" class="stack">
+        {% csrf_token %}
+        <p class="help">For an answer entered wrongly, such as on the wrong customer. Nothing is deleted: a row is added with your name and the reason, and the customer has no answer recorded again. A START reply never gives it back.</p>
+        <div class="field"><label for="mistake-reason">Reason</label><input id="mistake-reason" name="reason" maxlength="200" required></div>
+        <button type="submit" class="danger">Mark recorded by mistake</button>
+      </form>
+    </details>
+  {% endif %}
   {% if consent_history %}
     <ul class="list">
       {% for consent in consent_history %}
         <li class="card">
-          <strong>{% if consent.granted %}Yes{% else %}No{% endif %}: {{ consent.get_kind_display|lower }}</strong>
-          <span class="sub">{{ consent.recorded_at|short_when }} · {{ consent.get_source_display }}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %} · {{ consent.phone|phone }}</span>
+          <strong>{% if consent.is_mistake %}Recorded by mistake{% elif consent.granted %}Yes{% else %}No{% endif %}: {{ consent.get_kind_display|lower }}</strong>
+          <span class="sub">{% if not consent.is_mistake %}{{ consent.method }} · {% if consent.granted %}agreed{% else %}answered{% endif %} {{ consent.agreed_at|short_when }}{% if consent.agreed_at|date:"YmdHi" != consent.recorded_at|date:"YmdHi" %} · recorded {{ consent.recorded_at|short_when }}{% endif %}{% else %}{{ consent.recorded_at|short_when }}{% endif %}{% if consent.recorded_by %} by {{ consent.recorded_by }}{% endif %}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %}{% if consent.note %} · {{ consent.note }}{% endif %} · {{ consent.phone|phone }}</span>
         </li>
       {% endfor %}
     </ul>

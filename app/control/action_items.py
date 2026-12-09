@@ -23,6 +23,10 @@ anywhere else is gone the next time the screen or the badge is read.
       CANCEL's item says so;
     - a customer's START or UNSTOP: their texts are back on;
     - a customer's HELP, for a person to follow up (decision 0148).
+  - a YES from a customer with no text consent on file, most likely a yes
+    to the consent question the owner texted by hand: no job is confirmed,
+    and its button opens Record text consent with "Replied yes by text"
+    and the reply's time filled in (decision 0165).
 - Customer matches: a website booking from a returning customer whose
   name, address or vehicle differs from the record (returning-customers.md).
 - Payments: a Stripe payment still not on a job 24 hours after it arrived,
@@ -50,6 +54,7 @@ several things need a decision on one job, the item names them all.
 import datetime
 import uuid
 from dataclasses import dataclass, field
+from urllib.parse import urlencode
 
 from django.urls import reverse
 from django.utils import timezone
@@ -60,6 +65,7 @@ from billing.models import TaxRate
 from calendars.models import CalendarFlag, SyncTask
 from core import formats
 from core.fields import format_phone
+from customers.models import Consent
 from messaging import outbox, status
 from messaging.models import Message
 from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
@@ -78,6 +84,7 @@ GROUP_OF = {
     "call_to_confirm": "confirm", "unconfirmed": "confirm",
     "quote_request": "requests", "time_request": "requests", "second_vehicle": "requests",
     "reply": "messages", "stop_reply": "messages", "start_reply": "messages", "help_reply": "messages",
+    "consent_yes": "messages",
     "customer_match": "matches",
     "unmatched_payment": "payments", "unpaid": "payments",
 }
@@ -249,6 +256,25 @@ def help_item(reply):
     return message_item("help_reply", reply, "Customer replied HELP", HELP_DETAIL)
 
 
+CONSENT_YES_TITLE = "Replied YES, no text consent on file"
+CONSENT_YES_DETAIL = ("No job was confirmed: they have no text consent, so the app never texted them, and the YES "
+                      "most likely answers the consent question you texted. If it does, record it.")
+
+
+def consent_yes_url(reply):
+    """Record text consent, filled in with "Replied yes by text" and the reply's time."""
+    from .consent_views import input_value
+
+    query = urlencode({"method": Consent.Source.TEXT_YES, "agreed_at": input_value(reply.created_at), "reply": reply.pk})
+    return f"{reverse('customer-consent', args=[reply.customer_id])}?{query}"
+
+
+def consent_yes_item(reply):
+    item = message_item("consent_yes", reply, CONSENT_YES_TITLE, CONSENT_YES_DETAIL)
+    item.button, item.button_url, item.post = "Record consent", consent_yes_url(reply), False
+    return item
+
+
 def reply_item(reply):
     return message_item("reply", reply, "Customer replied", f"“{reply.body[:300]}”")
 
@@ -343,6 +369,8 @@ def each_item():
         found.append(start_item(reply))
     for reply in replies.filter(kind=Message.Kind.HELP):
         found.append(help_item(reply))
+    for reply in replies.filter(kind=Message.Kind.CONSENT_YES, customer__isnull=False):
+        found.append(consent_yes_item(reply))
 
     # Customer matches.
     flagged = {}

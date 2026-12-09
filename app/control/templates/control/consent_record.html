@@ -1,0 +1,50 @@
+{% extends "control/base.html" %}
+{% block title %}{{ customer }} · Text consent{% endblock %}
+{% load control %}
+{% block content %}
+{# Text consent recorded in the control app (consent_views.py, text-messages.md, decision 0165). #}
+{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Text consent" back=next|default:customer_url back_label=customer %}
+<dl class="details">
+  <dt>Customer</dt><dd>{{ customer }}</dd>
+  <dt>Number</dt><dd>{% if customer.mobile %}<a href="{% call_url customer.mobile %}">{{ customer.mobile|phone }}</a>{% else %}No mobile number{% endif %}</dd>
+  <dt>Now</dt><dd>{% if has_consent %}Agreed to appointment texts{% else %}No text consent{% endif %}</dd>
+</dl>
+{% if opted_out %}<p class="notice warn-notice">This number replied STOP. A yes is recorded, but no text goes to it until the customer replies START from their phone.</p>{% endif %}
+{% if alert %}<p class="notice">They replied “{{ alert.body }}” on {{ alert.created_at|short_when }} with no text consent on file. If that answers the question below, which you texted them, save it as a yes.</p>{% endif %}
+{% if customer.mobile %}
+<section aria-labelledby="question-heading">
+  <h2 id="question-heading">The consent question</h2>
+  <p class="card" id="phone-question">{{ question.words }}</p>
+  <p><button type="button" data-copy="{{ question.words }}">Copy wording</button></p>
+  <p class="help">Ask it in person or on the phone, or paste it into your existing text conversation with them. Use these exact words: the answer is recorded with them and their version, {{ question.version }}.</p>
+  <form method="post" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if alert %}<input type="hidden" name="reply" value="{{ alert.pk }}">{% endif %}
+    {% for error in errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <fieldset>
+      <legend>How did they agree?</legend>
+      {% for value, label in methods %}
+        <label class="choice"><input type="radio" name="method" value="{{ value }}" required{% if form.method == value %} checked{% endif %}> <span>{{ label }}</span></label>
+      {% endfor %}
+    </fieldset>
+    <div class="field">
+      <label for="agreed_at">When they agreed</label>
+      <input type="datetime-local" id="agreed_at" name="agreed_at" value="{{ form.agreed_at }}" max="{{ max_agreed }}" required>
+      <p class="help">Eastern time. Now, or earlier if they said it before; never in the future.</p>
+    </div>
+    <div class="field">
+      <label for="note">Note <span class="sub">Optional, such as “Quo thread”</span></label>
+      <input id="note" name="note" value="{{ form.note }}" maxlength="200">
+    </div>
+    <p class="help">Recorded with how and when they answered, the note, these words and their version, the number, and your name.</p>
+    <div class="actions">
+      <button class="button primary" type="submit" name="answer" value="yes">Save: they said yes</button>
+      <button class="button" type="submit" name="answer" value="no">They said no</button>
+    </div>
+  </form>
+</section>
+{% else %}
+<p class="empty">Add a mobile number to the customer first.</p>
+{% endif %}
+{% endblock %}

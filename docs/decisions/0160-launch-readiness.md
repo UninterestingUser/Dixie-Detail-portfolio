@@ -4,18 +4,18 @@ title: "Launch readiness: one indexable address, old addresses redirected, a qui
 summary: "Only dixiedetail.com is indexable (a Pages middleware keeps other hosts noindex, www redirects); old WordPress addresses redirect; LAUNCH_DATE; a quiet final import; phone consent; a launch check."
 date: 2026-12-04
 area: website
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-12-04
+updated: 2026-12-08
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0165-how-each-customer-agreed-to-texts.md]
 related: [docs/operations/launch.md, ops/launch-check.sh, docs/reference/website-and-seo.md, site/functions/_middleware.js, site/shared/hosts.js, data/site-pages.yaml, docs/operations/importing-baserow.md, app/importer/run.py, docs/reference/text-messages.md, app/control/consent_views.py, data/consent-wording.yaml, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0136-the-reminder-and-the-review-request.md]
 ---
 
 # 0160: Launch readiness: one indexable address, old addresses redirected, a quiet final import and consent by phone
 
-**Status:** accepted · **Date:** 2026-12-04 · **Area:** website
+**Status:** superseded in part by [0165](0165-how-each-customer-agreed-to-texts.md): a consent recorded in the control app records how the customer agreed (in person or on the phone, or by text), when, a note and who; the rest stands · **Date:** 2026-12-04 · **Area:** website
 
 ## Context
 

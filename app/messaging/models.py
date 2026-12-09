@@ -83,6 +83,9 @@ class Message(models.Model):
         OPT_IN = "opt_in", "START reply"
         HELP = "help", "HELP reply"
         CONFIRM_REPLY = "confirm_reply", "YES reply"
+        # A YES from a number with no appointment-text consent: most likely
+        # a yes to the consent question texted by hand (decision 0165).
+        CONSENT_YES = "consent_yes", "YES reply, no consent on file"
         REPLY = "reply", "Customer reply"
 
     customer = models.ForeignKey(
