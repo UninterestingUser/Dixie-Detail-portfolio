@@ -173,5 +173,6 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0160](0160-launch-readiness.md) | 2026-12-04 | website | Launch readiness: one indexable address, old addresses redirected, a quiet final import and consent by phone | accepted |
 | [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md) | 2026-12-04 | crew | Monthly Maintenance takes 75% of the Full Detail hours, and two people take 75% of the one-person time | accepted |
 | [0162](0162-the-carriers-keywords.md) | 2026-12-08 | texting | The carrier answers its keywords; the system's replies to HELP and START are switches, off by default | accepted |
-| [0163](0163-request-google-review-per-customer.md) | 2026-12-08 | texting | A customer-level "Request Google review" switch, and the job's box becomes "Request Google review" | accepted |
+| [0163](0163-request-google-review-per-customer.md) | 2026-12-08 | texting | A customer-level "Request Google review" switch, and the job's box becomes "Request Google review" | superseded in part by [0164](0164-the-review-box-follows-the-jobs-timeline.md) |
+| [0164](0164-the-review-box-follows-the-jobs-timeline.md) | 2026-12-08 | texting | The job's "Request Google review" box counts the 90 days from the job's date and says what happened after completion | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

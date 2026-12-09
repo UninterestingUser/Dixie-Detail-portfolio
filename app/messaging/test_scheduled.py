@@ -15,6 +15,7 @@ from django.utils import timezone
 from appointments import booking
 from appointments.models import Appointment, AppointmentLine
 from control.fixtures import TailnetClient, local
+from core import formats
 from pricebook.models import Service
 from publicapi.testing import PublicClient
 
@@ -395,8 +396,66 @@ class ReviewRequestTests(ScheduledTestCase):
         self.assertContains(page, 'value="on" disabled>')
         sent = timezone.localtime(self.done + datetime.timedelta(hours=2))
         self.assertContains(page, f"No review request will be sent: Asked for a review on {sent:%b %-d, %Y}: at most one in 90 days.")
-        # The job that sent it isn't locked by its own request.
-        self.assertContains(self.client.get(reverse("appointment", args=[self.job.pk])), 'value="on" checked>')
+        # The job that sent it says so.
+        with at(local(self.day + datetime.timedelta(days=1), 9)):
+            own = self.client.get(reverse("appointment", args=[self.job.pk]))
+        self.assertContains(own, 'value="on" checked disabled>')
+        self.assertContains(own, f"A Google review request text was sent to the customer {formats.short_when(self.done + datetime.timedelta(hours=2))}.")
+
+    def box_on(self, job, moment):
+        with at(moment):
+            return self.client.get(reverse("appointment", args=[job.pk]))
+
+    def test_the_90_days_count_from_the_jobs_date_not_today(self):
+        """A request sent today doesn't gray out a job more than 90 days
+        out, since its own request would go after the 90 days are up, and
+        the send at the real date agrees (decision 0163)."""
+        self.consent()
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        self.run_worker(self.done + datetime.timedelta(hours=2))
+        far = self.another_job(100)
+        near = self.another_job(60)
+        tomorrow = local(self.day + datetime.timedelta(days=1), 9)
+        self.assertContains(self.box_on(far, tomorrow), 'name="request_google_review" value="on" checked>')
+        self.assertContains(self.box_on(near, tomorrow), 'name="request_google_review" value="on" disabled>')
+        done = local(self.day + datetime.timedelta(days=100), 13)
+        self.complete(far, done)
+        self.run_scheduler(done)
+        self.run_worker(done + datetime.timedelta(hours=2))
+        self.assertEqual(self.reviews(far)[0].status, Message.Status.SENT)
+
+    def test_a_completed_job_says_what_happened(self):
+        self.consent()
+        self.complete(self.job, self.done)
+        due = self.done + datetime.timedelta(hours=2)
+        # Completed, before the scheduler's next run: when it will go.
+        self.assertContains(self.box_on(self.job, self.done), f"will be sent to the customer {formats.short_when(due)}.")
+        self.run_scheduler(self.done)
+        page = self.box_on(self.job, self.done + datetime.timedelta(minutes=10))
+        self.assertContains(page, f"A Google review request text is queued for {formats.short_when(due)}. Uncheck to stop it.")
+        self.assertContains(page, 'name="request_google_review" value="on" checked>')
+        self.assertNotContains(page, "after the job is marked completed")
+        self.run_worker(due)
+        self.assertContains(self.box_on(self.job, due + datetime.timedelta(minutes=5)),
+                            f"A Google review request text was sent to the customer {formats.short_when(self.fresh(self.reviews()[0]).sent_at)}.")
+
+    def test_a_completed_job_whose_request_was_stopped_says_why(self):
+        self.consent()
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        with at(self.done + datetime.timedelta(minutes=10)):
+            self.client.post(reverse("appointment-review-switch", args=[self.job.pk]), {})
+        page = self.box_on(self.job, self.done + datetime.timedelta(minutes=15))
+        self.assertContains(page, 'name="request_google_review" value="on" disabled>')
+        self.assertContains(page, "The review request wasn&#x27;t sent: &quot;Request Google review&quot; was turned off for this job.")
+
+    def test_a_job_completed_too_late_says_none_was_sent(self):
+        self.consent()
+        self.complete(self.job, self.done)
+        page = self.box_on(self.job, self.done + datetime.timedelta(days=3))
+        self.assertContains(page, 'value="on" disabled>')
+        self.assertContains(page, "No review request was sent: only a job completed in the last 2 days gets one.")
 
     def test_switched_off_sends_none(self):
         self.consent()

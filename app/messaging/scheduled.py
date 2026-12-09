@@ -197,6 +197,8 @@ def review_unwanted(message, job, now):
     from appointments.models import Appointment
 
     schedule = TextSchedule.get()
+    if job.customer_id and not job.customer.mobile:
+        return {"checked": False, "locked": True, "text": "No review request will be sent: the customer has no mobile number."}
     if not schedule.review_on:
         return "Review requests are switched off (Account, Texts)."
     if job.status != Appointment.Status.COMPLETED:
@@ -243,22 +245,67 @@ def delay_text(minutes):
     return f"{minutes} minute{'s' if minutes != 1 else ''}"
 
 
+def expected_review_send(job, now, schedule):
+    """When this job's review request would go: from the job's end (its
+    start plus its time on site) before it is completed, from its
+    completion after, never before now. The 90 days are counted back from
+    this, as the send-time check counts them from the real send."""
+    from appointments.models import Appointment
+
+    if job.status == Appointment.Status.COMPLETED and job.completed_at:
+        return max(review_due(job.completed_at, schedule), now)
+    return max(review_due(job.ends_at or job.scheduled_start, schedule), now)
+
+
 def review_box(job, now=None):
     """The job screen's "Request Google review" box (decision 0163):
-    {checked, locked, text}. Locked, and unchecked, when the customer's
-    switch is off or they were asked within review_once_in_days by another
-    job; otherwise the job's own choice, with why nothing goes when it is
-    unchecked."""
+    {checked, locked, text}, saying what will happen, or once the job has
+    a review request, what did: queued for a time, sent at a time, or not
+    sent and why. Locked, and unchecked, when nothing the box does would
+    change it: the customer's switch is off, review requests are off, the
+    job was completed too long ago, or the customer was asked within
+    review_once_in_days of when this job's request would go."""
+    from appointments.models import Appointment
+    from core import formats
+
     now = now or timezone.now()
     schedule = TextSchedule.get()
+    own = Message.objects.filter(
+        appointment=job, kind=Message.Kind.REVIEW_REQUEST, direction=Message.Direction.OUTBOUND,
+    ).order_by("-created_at", "-pk").first()
+    if own is not None:
+        if own.status in (Message.Status.SENT, Message.Status.DELIVERED):
+            return {"checked": True, "locked": True,
+                    "text": f"A Google review request text was sent to the customer {formats.short_when(own.sent_at)}."}
+        if own.status == Message.Status.QUEUED:
+            due = own.send_after or own.due_at
+            when = f" for {formats.short_when(due)}" if due and due > now else ""
+            return {"checked": True, "locked": False,
+                    "text": f"A Google review request text is queued{when}. Uncheck to stop it."}
+        what = "failed" if own.status == Message.Status.FAILED else "wasn't sent"
+        return {"checked": False, "locked": True,
+                "text": f"The review request {what}" + (f": {own.reason}" if own.reason else ".")}
     if job.customer_id and not job.customer.request_google_review:
         return {"checked": False, "locked": True,
                 "text": "No review request will be sent: the customer's \"Request Google review\" is off on their page."}
-    sent = last_review_sent(job.customer_id, now, schedule, job=job) if job.customer_id else None
+    if not schedule.review_on:
+        return {"checked": False, "locked": True,
+                "text": "No review request will be sent: review requests are switched off on Admin, Texts."}
+    completed = job.status == Appointment.Status.COMPLETED
+    if completed and (not job.completed_at or job.completed_at < now - CATCH_UP or job.scheduled_start < now - CATCH_UP):
+        return {"checked": False, "locked": True,
+                "text": "No review request was sent: the job was marked completed more than 2 days after its start."
+                if job.completed_at and job.completed_at >= now - CATCH_UP
+                else "No review request was sent: only a job completed in the last 2 days gets one."}
+    expected = expected_review_send(job, now, schedule)
+    sent = last_review_sent(job.customer_id, expected, schedule, job=job) if job.customer_id else None
     if sent:
         return {"checked": False, "locked": True, "text": f"No review request will be sent: {within_days(sent, schedule)}"}
     if job.no_review_request:
         return {"checked": False, "locked": False, "text": "No review request will be sent: it is unchecked for this job."}
+    if completed:
+        return {"checked": True, "locked": False,
+                "text": f"A Google review request text will be sent to the customer {formats.short_when(expected)}."}
     return {"checked": True, "locked": False,
             "text": f"A Google review request text will be sent to the customer {delay_text(schedule.review_delay_minutes)} after the job is marked completed."}
 
