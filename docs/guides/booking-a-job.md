@@ -4,7 +4,7 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-08
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
 related: [docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
@@ -100,7 +100,7 @@ On the day, tapping **Departed** marks the job completed ([running-a-job-day.md]
 
 Two hours after you mark it completed, the customer is texted a request for a Google review, if they agreed to texts. It goes once per job, and not at all if the customer was asked in the last 90 days; one that would fall at night waits until 10 AM. Marking the job booked again stops it.
 
-**Don't ask for a review.** If a job went badly, or the customer shouldn't be asked, a manager turns on **Don't ask for a review** under the job's **Texts** and taps **Save**, before or after marking it completed. A request already queued is stopped.
+**Request Google review.** If a job went badly, or the customer shouldn't be asked, a manager unchecks **Request Google review** under the job's **Texts** and taps **Save**, before or after marking it completed. A request already queued is stopped. For a customer who already left a Google review, turn off **Request Google review** on the customer's page instead, so none of their jobs asks again; the job's box is then grayed out.
 
 ## Preparation notes and scheduled texts
 

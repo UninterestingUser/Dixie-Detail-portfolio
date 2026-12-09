@@ -352,14 +352,53 @@ def preparation_note(request, key):
 
 @require_POST
 def appointment_review_switch(request, pk):
-    """"Don't ask for a review" on a job, managers only (decision 0136).
-    Turning it on stops a review request already queued."""
+    """"Request Google review" on a job, managers only (decisions 0136 and
+    0163). Unchecking it stops a review request already queued. Locked
+    while the customer's own switch is off or the 90 days aren't up."""
     from appointments.models import Appointment
 
-    job = get_object_or_404(Appointment, pk=pk)
+    job = get_object_or_404(Appointment.objects.select_related("customer"), pk=pk)
     if not user_is_manager(request.user):
-        messages.error(request, "Only a manager can change \"Don't ask for a review\".")
+        messages.error(request, "Only a manager can change \"Request Google review\".")
         return redirect("appointment", pk=pk)
+    if scheduled.review_box(job)["locked"]:
+        messages.error(request, "This job's review request can't be changed: " + scheduled.review_box(job)["text"])
+        return redirect("appointment", pk=pk)
+    off = request.POST.get("request_google_review") != "on"
+    if job.no_review_request != off:
+        job.no_review_request = off
+        job._change_reason = "Request Google review: " + ("off" if off else "on")
+        job.save(update_fields=["no_review_request"])
+    if off:
+        stopped = scheduled.stop_review_request(job)
+        messages.success(request, "No review request for this job." + (" The one queued won't be sent." if stopped else ""))
+    else:
+        messages.success(request, "A review request can be sent for this job.")
+    return redirect("appointment", pk=pk)
+
+
+@require_POST
+def customer_review_switch(request, pk):
+    """The customer's "Request Google review", managers only (decision
+    0163). Off: none of their jobs gets a review request, and any queued
+    isn't sent."""
+    from customers.models import Customer
+
+    customer = get_object_or_404(Customer, pk=pk)
+    if not user_is_manager(request.user):
+        messages.error(request, "Only a manager can change \"Request Google review\".")
+        return redirect("customer", pk=pk)
+    on = request.POST.get("request_google_review") == "on"
+    if customer.request_google_review != on:
+        customer.request_google_review = on
+        customer._change_reason = "Request Google review: " + ("on" if on else "off")
+        customer.save(update_fields=["request_google_review"])
+    if on:
+        messages.success(request, "Review requests can be sent to this customer again, at most one in 90 days.")
+    else:
+        stopped = scheduled.stop_customer_review_requests(customer)
+        messages.success(request, "No more review requests for this customer." + (" The one queued won't be sent." if stopped else ""))
+    return redirect("customer", pk=pk)
     on = request.POST.get("no_review_request") == "on"
     if job.no_review_request != on:
         job.no_review_request = on

@@ -4,9 +4,9 @@ summary: How a manager adds, edits, reorders, shows or hides and deletes the cus
 audience: [owner]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-08
 tags: [guides, reviews, website, control-app]
-related: [docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/reference/website-and-seo.md, docs/reference/control-app.md, docs/reference/public-api.md]
+related: [docs/decisions/0163-request-google-review-per-customer.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/reference/website-and-seo.md, docs/reference/control-app.md, docs/reference/public-api.md]
 ---
 
 # Managing the website's reviews
@@ -29,6 +29,10 @@ The reviews on the website's homepage and reviews page are kept in the control a
    - **Link to the Google review** (optional): the review's share link, starting with https://.
    - **Shown on the website:** ticked to show it.
 4. Tap **Save**. A new review goes to the end of the list; move it up to show it sooner.
+
+## Stop asking a customer who already reviewed
+
+When you add a review from a customer, open their page in the control app and turn off **Request Google review** under **Texts**, then tap **Save**. None of their jobs gets the automated review request text again, and one already queued isn't sent ([decision 0163](../decisions/0163-request-google-review-per-customer.md)). Only a manager can change it.
 
 ## Change the order, hide or delete
 

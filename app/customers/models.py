@@ -27,6 +27,9 @@ class Customer(models.Model):
     # in TEST_PHONE_NUMBERS, kept out of reports and the Jobs calendar, and
     # removed by delete_test_records.
     is_test = models.BooleanField("test record", default=False, db_default=False)
+    # Off for a customer who already left a Google review: none of their
+    # jobs gets an automated review request (decision 0163). Managers only.
+    request_google_review = models.BooleanField("Request Google review", default=True, db_default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     history = HistoricalRecords()

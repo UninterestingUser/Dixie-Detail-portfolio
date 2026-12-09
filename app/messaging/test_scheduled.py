@@ -343,7 +343,7 @@ class ReviewRequestTests(ScheduledTestCase):
         self.run_scheduler(self.done)
         self.assertEqual(self.reviews(), [])
 
-    def test_dont_ask_for_a_review_sends_none(self):
+    def test_a_job_unchecked_sends_none(self):
         self.consent()
         Appointment.objects.filter(pk=self.job.pk).update(no_review_request=True)
         self.job.refresh_from_db()
@@ -351,31 +351,52 @@ class ReviewRequestTests(ScheduledTestCase):
         self.run_scheduler(self.done)
         self.assertEqual(self.reviews(), [])
 
-    def test_turning_the_switch_on_stops_one_already_queued(self):
+    def test_unchecking_the_job_stops_one_already_queued(self):
         self.consent()
         self.complete(self.job, self.done)
         self.run_scheduler(self.done)
-        response = self.client.post(reverse("appointment-review-switch", args=[self.job.pk]), {"no_review_request": "on"})
+        response = self.client.post(reverse("appointment-review-switch", args=[self.job.pk]), {})
         self.assertRedirects(response, reverse("appointment", args=[self.job.pk]), fetch_redirect_response=False)
         [review] = self.reviews()
-        self.assertEqual((review.status, review.reason), (Message.Status.BLOCKED, '"Don\'t ask for a review" was turned on.'))
+        self.assertEqual((review.status, review.reason), (Message.Status.BLOCKED, '"Request Google review" was turned off for this job.'))
         self.job.refresh_from_db()
         self.assertTrue(self.job.no_review_request)
-        self.assertEqual(self.job.history.order_by("-history_id").first().history_change_reason, "Don't ask for a review: on")
+        self.assertEqual(self.job.history.order_by("-history_id").first().history_change_reason, "Request Google review: off")
         # Running the scheduler again queues no other.
         self.run_scheduler(self.done + datetime.timedelta(minutes=5))
         self.assertEqual(len(self.reviews()), 1)
 
-    def test_the_switch_is_off_by_default_and_for_managers_only(self):
+    def test_the_job_box_is_checked_by_default_and_for_managers_only(self):
         self.assertFalse(self.job.no_review_request)
         page = self.client.get(reverse("appointment", args=[self.job.pk]))
-        self.assertContains(page, 'name="no_review_request"')
+        self.assertContains(page, 'name="request_google_review" value="on" checked>')
+        self.assertContains(page, "A Google review request text will be sent to the customer 2 hours after the job is marked completed.")
         helper = TailnetClient()
         helper.force_login(self.helper_user)
-        self.assertNotContains(helper.get(reverse("appointment", args=[self.job.pk])), 'name="no_review_request"')
-        helper.post(reverse("appointment-review-switch", args=[self.job.pk]), {"no_review_request": "on"})
+        self.assertContains(helper.get(reverse("appointment", args=[self.job.pk])), 'value="on" checked disabled>')
+        helper.post(reverse("appointment-review-switch", args=[self.job.pk]), {})
         self.job.refresh_from_db()
         self.assertFalse(self.job.no_review_request)
+
+    def test_the_job_box_unchecked_says_why(self):
+        Appointment.objects.filter(pk=self.job.pk).update(no_review_request=True)
+        page = self.client.get(reverse("appointment", args=[self.job.pk]))
+        self.assertContains(page, 'name="request_google_review" value="on">')
+        self.assertContains(page, "No review request will be sent: it is unchecked for this job.")
+
+    def test_inside_the_90_days_the_job_box_is_grayed_out_and_unchecked(self):
+        self.consent()
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        self.run_worker(self.done + datetime.timedelta(hours=2))
+        job = self.another_job(30)
+        with at(local(self.day + datetime.timedelta(days=1), 9)):
+            page = self.client.get(reverse("appointment", args=[job.pk]))
+        self.assertContains(page, 'value="on" disabled>')
+        sent = timezone.localtime(self.done + datetime.timedelta(hours=2))
+        self.assertContains(page, f"No review request will be sent: Asked for a review on {sent:%b %-d, %Y}: at most one in 90 days.")
+        # The job that sent it isn't locked by its own request.
+        self.assertContains(self.client.get(reverse("appointment", args=[self.job.pk])), 'value="on" checked>')
 
     def test_switched_off_sends_none(self):
         self.consent()
@@ -383,6 +404,84 @@ class ReviewRequestTests(ScheduledTestCase):
         self.complete(self.job, self.done)
         self.run_scheduler(self.done)
         self.assertEqual(self.reviews(), [])
+
+
+@LIVE
+class CustomerReviewSwitchTests(ScheduledTestCase):
+    """The customer's "Request Google review" (decision 0163)."""
+
+    def setUp(self):
+        super().setUp()
+        self.done = local(self.day, 13)
+        self.consent()
+
+    def switch(self, client=None, on=False):
+        return (client or self.client).post(reverse("customer-review-switch", args=[self.customer.pk]),
+                                            {"request_google_review": "on"} if on else {})
+
+    def test_on_by_default_on_the_customer_page(self):
+        self.assertTrue(self.customer.request_google_review)
+        page = self.client.get(reverse("customer", args=[self.customer.pk]))
+        self.assertContains(page, 'role="switch" name="request_google_review" value="on" checked>')
+
+    def test_with_the_customer_switch_off_nothing_is_queued(self):
+        self.switch()
+        self.customer.refresh_from_db()
+        self.assertFalse(self.customer.request_google_review)
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        self.assertEqual(self.reviews(), [])
+
+    def test_turning_it_off_stops_one_queued_and_nothing_is_sent(self):
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        [review] = self.reviews()
+        self.assertEqual(review.status, Message.Status.QUEUED)
+        response = self.switch()
+        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]), fetch_redirect_response=False)
+        self.run_worker(self.done + datetime.timedelta(hours=2))
+        review = self.fresh(review)
+        self.assertEqual((review.status, review.reason),
+                         (Message.Status.BLOCKED, 'The customer\'s "Request Google review" was turned off.'))
+        self.assertIsNone(review.sent_at)
+        self.assertEqual(self.customer.history.order_by("-history_id").first().history_change_reason, "Request Google review: off")
+
+    def test_checked_again_at_send_time(self):
+        """Switched off another way, a queued request still doesn't go."""
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        type(self.customer).objects.filter(pk=self.customer.pk).update(request_google_review=False)
+        self.run_worker(self.done + datetime.timedelta(hours=2))
+        [review] = self.reviews()
+        self.assertEqual((review.status, review.reason), (Message.Status.BLOCKED, 'The customer\'s "Request Google review" is off.'))
+
+    def test_the_job_box_is_grayed_out_and_unchecked(self):
+        self.switch()
+        page = self.client.get(reverse("appointment", args=[self.job.pk]))
+        self.assertContains(page, 'name="request_google_review" value="on" disabled>')
+        self.assertContains(page, "No review request will be sent: the customer&#x27;s &quot;Request Google review&quot; is off on their page.")
+        self.client.post(reverse("appointment-review-switch", args=[self.job.pk]), {"request_google_review": "on"})
+        self.job.refresh_from_db()
+        self.assertFalse(self.job.no_review_request)
+
+    def test_turning_it_on_again_lets_requests_go(self):
+        self.switch()
+        self.switch(on=True)
+        self.customer.refresh_from_db()
+        self.assertTrue(self.customer.request_google_review)
+        self.complete(self.job, self.done)
+        self.run_scheduler(self.done)
+        self.assertEqual(len(self.reviews()), 1)
+
+    def test_non_managers_cant_change_it(self):
+        helper = TailnetClient()
+        helper.force_login(self.helper_user)
+        page = helper.get(reverse("customer", args=[self.customer.pk]))
+        self.assertContains(page, 'value="on" checked disabled>')
+        self.assertContains(page, "Only a manager can change it.")
+        self.switch(client=helper)
+        self.customer.refresh_from_db()
+        self.assertTrue(self.customer.request_google_review)
 
 
 class SettingsScreenTests(ScheduledTestCase):

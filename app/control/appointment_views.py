@@ -19,7 +19,7 @@ from core.scheduling import time_on_site
 from customers.models import Customer
 from geo import service_area
 from geo.drive import drive_from_home
-from messaging import booking_texts
+from messaging import booking_texts, scheduled
 from messaging.models import Message
 from notifications import notify
 from pricebook.pricing import PricingError, hand_description, price_job, reference_price
@@ -448,6 +448,8 @@ def appointment_context(appointment, user=None, **extra):
         "contact": contact_links(appointment.customer) if appointment.is_unconfirmed else None,
         # Its texts, sent and received, newest first (decision 0133).
         "texts": list(appointment.messages.order_by("-created_at")[:30]),
+        # "Request Google review": checked, locked and why (decision 0163).
+        "review_box": scheduled.review_box(appointment),
     }
     # The day of the job: drive, leave time, On my way, Arrived and Departed (decision 0141).
     from .day_of_views import day_of_context

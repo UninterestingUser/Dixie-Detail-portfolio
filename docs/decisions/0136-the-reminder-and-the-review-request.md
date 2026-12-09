@@ -4,18 +4,18 @@ title: "A scheduler queues the evening-before reminder, with preparation notes, 
 summary: "The calendar worker queues reminders at 5 PM the evening before and review requests 2 hours after completion, once each by a unique key, through the outbox; timing, switches and notes are control-app settings."
 date: 2026-11-26
 area: texting
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-26
+updated: 2026-12-08
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0163-request-google-review-per-customer.md]
 related: [app/messaging/scheduled.py, app/messaging/templates.py, app/messaging/models.py, app/control/text_views.py, data/message-templates.yaml, docs/reference/text-messages.md, docs/reference/control-app.md, docs/decisions/0133-texting-through-quo.md, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0112-confirming-bookings-from-new-customers.md]
 ---
 
 # 0136: A scheduler queues the evening-before reminder, with preparation notes, and one review request after a completed job
 
-**Status:** accepted · **Date:** 2026-11-26 · **Area:** texting
+**Status:** superseded in part by [0163](0163-request-google-review-per-customer.md): the job's switch is now "Request Google review", checked by default, and a customer's own "Request Google review" switch is a new condition; the rest stands · **Date:** 2026-11-26 · **Area:** texting
 
 ## Context
 

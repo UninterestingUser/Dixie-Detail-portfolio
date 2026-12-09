@@ -195,15 +195,12 @@
 <section aria-labelledby="texts-heading">
   <h2 id="texts-heading">Texts</h2>
   {% if appointment.status != 'canceled' %}
-  {% if is_manager %}
   <form method="post" action="{% url 'appointment-review-switch' appointment.pk %}" class="button-row">
     {% csrf_token %}
-    <label class="choice"><input type="checkbox" role="switch" name="no_review_request" value="on"{% if appointment.no_review_request %} checked{% endif %}> <span>Don't ask for a review <span class="sub">No review request for this job. Turning it on stops one already queued.</span></span></label>
-    <button type="submit">Save</button>
+    <label class="choice{% if review_box.locked or not is_manager %} muted{% endif %}"><input type="checkbox" name="request_google_review" value="on"{% if review_box.checked %} checked{% endif %}{% if review_box.locked or not is_manager %} disabled{% endif %}> <span>Request Google review <span class="sub">{{ review_box.text }}</span></span></label>
+    {% if is_manager and not review_box.locked %}<button type="submit">Save</button>{% endif %}
   </form>
-  {% elif appointment.no_review_request %}
-  <p class="muted">Don't ask for a review: on. Only a manager can change it.</p>
-  {% endif %}
+  {% if not is_manager %}<p class="help">Only a manager can change it.</p>{% endif %}
   {% endif %}
   {% if texts %}
     <ul class="list">{% for text in texts %}{% include "control/_text_row.html" %}{% endfor %}</ul>
