@@ -4,7 +4,8 @@ Schedule, a list of the days with jobs that loads more as it scrolls; Day,
 
 Weeks start on Sunday. Canceled jobs are on none of them. An unconfirmed
 job is yellow in every view, with its reason, and a banner at the top lists
-those that start soon (decision 0112). The last view
+those that start soon (decision 0112). Time Off and closed dates are gray
+in every view, beside the jobs (decision 0167, blocked_time). The last view
 used is remembered on each device in a cookie; with none, the screen opens
 in Schedule. A bar of icons along the top, one per view, picks the view
 (decision 0097).
@@ -16,21 +17,23 @@ from dataclasses import dataclass, field
 
 from django.db.models import Prefetch
 from django.db.models.functions import TruncDate
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_safe
 
 from appointments import confirmation
 from appointments.models import Appointment
 from calendars import sync as calendar_sync
+from calendars.models import CalendarFlag
 from geo import google
 from scheduling.availability import day_reasons, load_rules, local_midnight
-from scheduling.models import OpenWeekday, SchedulingSettings
+from scheduling.models import DateException, OpenWeekday, SchedulingSettings, TimeOffEvent
 from staff.authorization import user_is_manager
 from staff.models import Assignment
 from vehicles.models import ModelYearClassification, VehicleDataRefresh
 
-from . import calendar_views
+from . import blocked_time, calendar_views
+from .blocked_time import minutes_of
 from .request_views import contact_links
 
 VIEWS = {"schedule": "Schedule", "day": "Day", "3day": "3 Days", "week": "Week", "month": "Month"}
@@ -41,7 +44,7 @@ COOKIE = "schedule_view"
 COOKIE_AGE = 400 * 24 * 60 * 60
 # Days with jobs the Schedule list loads at a time, each way.
 CHUNK = 14
-# Jobs a month box shows before "+N more".
+# Jobs and blocked times a month box shows before "+N more".
 MONTH_BOX = 3
 # The working day when no day in view is open.
 DEFAULT_HOURS = (8, 17)
@@ -71,14 +74,38 @@ def jobs(first, last):
         Appointment.objects.filter(scheduled_start__gte=local_midnight(first), scheduled_start__lt=local_midnight(last + DAY))
         .exclude(status=Appointment.Status.CANCELED)
         .select_related("customer", "vehicle", "service_address")
-        .prefetch_related("lines", Prefetch("assignments", queryset=Assignment.objects.select_related("staff_member")))
+        .prefetch_related(
+            "lines", Prefetch("assignments", queryset=Assignment.objects.select_related("staff_member")),
+            Prefetch("calendar_flags", to_attr="clash_flags", queryset=CalendarFlag.objects.filter(
+                kind=CalendarFlag.Kind.CLASH, outcome__in=[CalendarFlag.Outcome.OPEN, CalendarFlag.Outcome.KEPT])),
+        )
         .order_by("scheduled_start")
     )
 
 
+def mark_clashes(appointments):
+    """Set each job's clash: "Time Off clash" while its clash flag is open,
+    "Time Off clash, kept" once a manager kept it. A kept flag stays after
+    the job or the event moves away, so it counts only while they overlap."""
+    kept_ids = {flag.event_id for job in appointments for flag in job.clash_flags if flag.outcome == CalendarFlag.Outcome.KEPT}
+    events, buffer = {}, None
+    if kept_ids:
+        events = {event.event_id: event for event in TimeOffEvent.objects.filter(
+            calendar=TimeOffEvent.Calendar.TIME_OFF, event_id__in=kept_ids)}
+        buffer = datetime.timedelta(minutes=SchedulingSettings.get().time_off_buffer_minutes)
+    for job in appointments:
+        job.clash = ""
+        if any(flag.outcome == CalendarFlag.Outcome.OPEN for flag in job.clash_flags):
+            job.clash = "Time Off clash"
+        elif any(flag.event_id in events and calendar_sync.covers(events[flag.event_id], job, buffer) for flag in job.clash_flags):
+            job.clash = "Time Off clash, kept"
+
+
 def by_day(first, last):
     found = {}
-    for appointment in jobs(first, last):
+    appointments = list(jobs(first, last))
+    mark_clashes(appointments)
+    for appointment in appointments:
         found.setdefault(timezone.localtime(appointment.scheduled_start).date(), []).append(appointment)
     return found
 
@@ -108,47 +135,60 @@ def job_dates(**lookups):
     )
 
 
-def groups(first, last):
-    """[(date, jobs)] for the days with jobs from first to last, with today
-    even when it has none."""
+def in_order(appointments, timed):
+    """A day's jobs and timed blocks by start, each {"job": …} or {"off": …}."""
+    entries = [(minutes_of(job.scheduled_start), 1, {"job": job}) for job in appointments]
+    entries += [(off.start, 0, {"off": off}) for off in timed]
+    return [entry for _, _, entry in sorted(entries, key=lambda item: item[:2])]
+
+
+def groups(first, last, is_manager):
+    """[(date, {"bars", "entries", "jobs"})] for the days with jobs or
+    blocked time from first to last, with today even when it has none."""
     found = by_day(first, last)
+    bars, timed = blocked_time.between(first, last, is_manager)
+    days = set(found) | set(bars) | set(timed)
     today = timezone.localdate()
     if first <= today <= last:
-        found.setdefault(today, [])
-    return sorted(found.items())
+        days.add(today)
+    return [(day, {"bars": bars.get(day, []), "jobs": found.get(day, []),
+                   "entries": in_order(found.get(day, []), timed.get(day, []))}) for day in sorted(days)]
 
 
-def later_chunk(day):
-    """The days from day on, up to CHUNK days with jobs, and the date to load
-    from next, or None when no later job is booked."""
-    dates = list(job_dates(scheduled_start__gte=local_midnight(day)).order_by("day")[:CHUNK])
+def later_chunk(day, is_manager):
+    """The days from day on, up to CHUNK days with jobs or blocked time, and
+    the date to load from next, or None when there is nothing later."""
+    dates = set(job_dates(scheduled_start__gte=local_midnight(day)).order_by("day")[:CHUNK])
+    dates = sorted(dates | blocked_time.dates(first=day))[:CHUNK]
     today = timezone.localdate()
     if len(dates) == CHUNK:
-        return groups(day, dates[-1]), dates[-1] + DAY
+        return groups(day, dates[-1], is_manager), dates[-1] + DAY
     last = max(dates + ([today] if today >= day else []), default=None)
-    return (groups(day, last) if last else []), None
+    return (groups(day, last, is_manager) if last else []), None
 
 
-def earlier_chunk(day):
-    """The days before day, back to CHUNK days with jobs, and the date to
-    load before next, or None when no earlier job is booked."""
-    dates = list(job_dates(scheduled_start__lt=local_midnight(day)).order_by("-day")[:CHUNK])
+def earlier_chunk(day, is_manager):
+    """The days before day, back to CHUNK days with jobs or blocked time, and
+    the date to load before next, or None when there is nothing earlier."""
+    dates = set(job_dates(scheduled_start__lt=local_midnight(day)).order_by("-day")[:CHUNK])
+    dates = sorted(dates | blocked_time.dates(last=day - DAY), reverse=True)[:CHUNK]
     today = timezone.localdate()
     if len(dates) == CHUNK:
-        return groups(dates[-1], day - DAY), dates[-1]
+        return groups(dates[-1], day - DAY, is_manager), dates[-1]
     first = min(dates + ([today] if today < day else []), default=None)
-    return (groups(first, day - DAY) if first else []), None
+    return (groups(first, day - DAY, is_manager) if first else []), None
 
 
 @require_safe
 def schedule_more(request):
     """More of the Schedule list as it scrolls (htmx): later days after=,
     or earlier days before=."""
+    is_manager = user_is_manager(request.user)
     if "before" in request.GET:
-        days, before = earlier_chunk(parse_date(request.GET["before"]))
+        days, before = earlier_chunk(parse_date(request.GET["before"]), is_manager)
         context = {"days": days, "before": before, "earlier": True}
     else:
-        days, after = later_chunk(parse_date(request.GET.get("after")))
+        days, after = later_chunk(parse_date(request.GET.get("after")), is_manager)
         context = {"days": days, "after": after}
     context["today"] = timezone.localdate()
     return render(request, "control/_schedule_days.html", context)
@@ -159,9 +199,12 @@ def schedule_more(request):
 
 @dataclass
 class Block:
-    appointment: Appointment
+    """A job, or a timed Time Off event (off), in a day's column."""
+
+    appointment: Appointment | None
     start: int  # minutes since midnight, Eastern
     end: int
+    off: blocked_time.Blocked | None = None
     lane: int = 0
     lanes: int = 1
     style: str = ""
@@ -172,12 +215,8 @@ class Column:
     day: datetime.date
     closed: list
     blocks: list = field(default_factory=list)
+    bars: list = field(default_factory=list)  # all-day Time Off and a closed date
     now: str = ""
-
-
-def minutes_of(moment):
-    local = timezone.localtime(moment)
-    return local.hour * 60 + local.minute
 
 
 def place(appointment, day):
@@ -193,8 +232,8 @@ def place(appointment, day):
 
 
 def set_lanes(blocks):
-    """Side by side where jobs overlap: each cluster of overlapping jobs
-    shares the column's width, each job in the first lane free at its start."""
+    """Side by side where blocks overlap: each cluster of overlapping blocks
+    shares the column's width, each block in the first lane free at its start."""
     cluster, cluster_end = [], 0
 
     def close():
@@ -229,14 +268,17 @@ def working_hours(days, closed):
     return first.hour, last.hour + (1 if last.minute else 0)
 
 
-def time_grid(days):
+def time_grid(days, is_manager):
     """The columns and hour rows for days: the working day, stretched to fit
-    any job outside it."""
+    any job or timed Time Off outside it."""
     found = by_day(days[0], days[-1])
     closed = closed_days(days[0], days[-1])
+    bars, timed = blocked_time.between(days[0], days[-1], is_manager)
     columns = []
     for day in days:
-        column = Column(day, closed.get(day, []), [place(appointment, day) for appointment in found.get(day, [])])
+        blocks = [place(appointment, day) for appointment in found.get(day, [])]
+        blocks += [Block(None, off.start, off.end, off=off) for off in timed.get(day, [])]
+        column = Column(day, closed.get(day, []), blocks, bars.get(day, []))
         set_lanes(column.blocks)
         columns.append(column)
     first_hour, last_hour = working_hours(days, closed)
@@ -257,27 +299,31 @@ def time_grid(days):
         if column.day == now.date() and first_hour * 60 <= minute <= last_hour * 60:
             column.now = f"top:{(minute - first_hour * 60) / span * 100:.3f}%"
     hours = [datetime.time(hour) for hour in range(first_hour, last_hour)]
-    return {"columns": columns, "hours": hours, "first_minute": first_hour * 60, "last_minute": last_hour * 60}
+    return {"columns": columns, "has_bars": bool(bars), "hours": hours, "first_minute": first_hour * 60, "last_minute": last_hour * 60}
 
 
 # Month -------------------------------------------------------------------------
 
 
-def month_grid(day):
+def month_grid(day, is_manager):
     first = day.replace(day=1)
     last = first.replace(day=calendar.monthrange(first.year, first.month)[1])
     start, end = week_start(first), week_start(last) + 6 * DAY
     found = by_day(start, end)
     closed = closed_days(start, end)
+    bars, timed = blocked_time.between(start, end, is_manager)
     weeks, cell = [], start
     while cell <= end:
         week = []
         for _ in range(7):
             day_jobs = found.get(cell, [])
-            shown = day_jobs if len(day_jobs) <= MONTH_BOX else day_jobs[: MONTH_BOX - 1]
+            # The bars first: they say the day is closed.
+            entries = [{"off": bar} for bar in bars.get(cell, [])] + in_order(day_jobs, timed.get(cell, []))
+            shown = entries if len(entries) <= MONTH_BOX else entries[: MONTH_BOX - 1]
             week.append({
                 "day": cell, "in_month": cell.month == first.month, "closed": cell in closed,
-                "jobs": shown, "more": len(day_jobs) - len(shown),
+                "jobs": day_jobs, "entries": shown, "more": len(entries) - len(shown),
+                "blocked": bool(bars.get(cell) or timed.get(cell)),
             })
             cell += DAY
         weeks.append(week)
@@ -314,6 +360,7 @@ def schedule(request):
     view = chosen_view(request)
     day = parse_date(request.GET.get("date"))
     today = timezone.localdate()
+    is_manager = user_is_manager(request.user)
     context = {
         "view": view,
         "views": VIEWS,
@@ -329,22 +376,22 @@ def schedule(request):
         "time_off_warning": calendar_sync.time_off_warning(),
         # The website's share of today's address lookups is used up (decision 0115).
         "lookups_used_up": google.public_share_used(),
-        "is_manager": user_is_manager(request.user),
+        "is_manager": is_manager,
         # Unconfirmed jobs that start soon, with call and text links (decision 0112).
         "unconfirmed_soon": unconfirmed_soon(),
     }
     if view == "schedule":
-        days, after = later_chunk(day)
+        days, after = later_chunk(day, is_manager)
         context.update(days=days, after=after, before=day, title=day.strftime("%B %Y"), step=7)
     elif view == "month":
         first = day.replace(day=1)
-        context.update(weeks=month_grid(day), title=first.strftime("%B %Y"),
+        context.update(weeks=month_grid(day, is_manager), title=first.strftime("%B %Y"),
                        previous=add_months(first, -1), next=add_months(first, 1))
     else:
         count = {"day": 1, "3day": 3, "week": 7}[view]
         first = week_start(day) if view == "week" else day
         days = [first + offset * DAY for offset in range(count)]
-        context.update(time_grid(days), title=span_title(days[0], days[-1]), step=count, first=first)
+        context.update(time_grid(days, is_manager), title=span_title(days[0], days[-1]), step=count, first=first)
     if "step" in context:
         anchor = context.get("first", day)
         context.update(previous=anchor - context["step"] * DAY, next=anchor + context["step"] * DAY)
@@ -352,3 +399,29 @@ def schedule(request):
     if "view" in request.GET and request.GET["view"] in VIEWS:
         response.set_cookie(COOKIE, view, max_age=COOKIE_AGE, samesite="Lax", httponly=True, secure=request.is_secure())
     return response
+
+
+# Blocked time ------------------------------------------------------------------
+
+
+@require_safe
+def time_off_detail(request, pk):
+    """One event from the stored Time Off copy, read-only: it changes only in
+    Google Calendar."""
+    event = get_object_or_404(TimeOffEvent, pk=pk)
+    return render(request, "control/blocked_time.html", {
+        "title": blocked_time.title_of(event, user_is_manager(request.user)),
+        "event": event, "last_day": blocked_time.last_day(event),
+        "source": blocked_time.SOURCES[event.calendar],
+        "back_date": parse_date(request.GET.get("date") or event.first_date.isoformat()),
+    })
+
+
+@require_safe
+def closed_date_detail(request, pk):
+    """One date closed in the control app, read-only: it changes on
+    Scheduling settings."""
+    closed = get_object_or_404(DateException, pk=pk, kind=DateException.Kind.CLOSED)
+    return render(request, "control/blocked_time.html", {
+        "title": closed.reason or "Closed", "closed": closed, "source": "Closed in the control app", "back_date": closed.date,
+    })

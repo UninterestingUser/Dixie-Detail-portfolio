@@ -98,6 +98,9 @@ urlpatterns = [
     path("appointments/<int:pk>/cancel/", appointment_views.appointment_cancel, name="appointment-cancel"),
     path("appointments/<int:pk>/confirm/", appointment_views.appointment_confirm, name="appointment-confirm"),
     path("calendar-flags/<int:pk>/", calendar_views.calendar_flag, name="calendar-flag"),
+    # Blocked time on the schedule, read-only (decision 0167).
+    path("schedule/time-off/<int:pk>/", schedule_views.time_off_detail, name="schedule-time-off"),
+    path("schedule/closed/<int:pk>/", schedule_views.closed_date_detail, name="schedule-closed-date"),
     # Website requests: quote requests with photos, offline requests and a
     # second vehicle the same day; customer matches, the differences quiet
     # matching found (the review queue before decision 0156, whose

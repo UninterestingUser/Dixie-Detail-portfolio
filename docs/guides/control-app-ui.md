@@ -4,9 +4,9 @@ summary: The rules every control app screen follows - the five tabs, labels, one
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-09
 tags: [guides, control-app, ui, design]
-related: [docs/reference/control-app.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, app/control/vehicle_picker.py, app/control/templates/control/_vehicle_picker.html, app/control/tabs.py, app/core/formats.py, app/control/templates/control/_head.html, app/control/templates/control/_nav_row.html, app/control/static/control/app.css, docs/guides/installing-the-control-app.md]
+related: [docs/decisions/0167-blocked-time-on-the-schedule.md, docs/reference/control-app.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, app/control/vehicle_picker.py, app/control/templates/control/_vehicle_picker.html, app/control/tabs.py, app/core/formats.py, app/control/templates/control/_head.html, app/control/templates/control/_nav_row.html, app/control/static/control/app.css, docs/guides/installing-the-control-app.md]
 ---
 
 # The control app's UI guide
@@ -66,8 +66,19 @@ A color always comes with a word, so the meaning never rests on the color alone.
 | Green | Available or confirmed | "On", "Completed" |
 | Yellow | Unconfirmed | "Unconfirmed" |
 | Red | A problem | "Home base not set", "1 rate waiting for approval" |
-| Gray | Unavailable or off | "Off", "Test", "Hidden", "Inactive" |
+| Gray | Unavailable or off | "Off", "Test", "Hidden", "Inactive", "Time off", "Closed" |
 | Blue | An override | A vehicle's own class |
+
+## Blocked time on the schedule
+
+Time Off and closed dates look the same in all five schedule views (decision 0167):
+
+- **Gray, always with words:** the event's title, "Time off" or "Closed". Jobs keep their own colors.
+- **Timed events** sit at their times, side by side with any job they overlap. **All-day events and closed dates** are bars: above the hours in Day, 3 Days and Week, first in the day's box in Month, and first under the date in Schedule, where the date also says "Closed".
+- **Titles are for managers.** Anyone else sees "Time off", on every screen. A template that shows a broken rule's words passes them through the `rule_text` filter.
+- **A tap opens the detail,** which is read-only: title, times, source and **Open in Google Calendar**, an outlined button. A closed date links to **Scheduling settings** instead.
+- **A job that Time Off covers** says "Time Off clash" in red, or "Time Off clash, kept" in gray. In Week and Month on a phone there's room only for "!", and a screen reader still reads the words.
+- **The out-of-date warning** is the first notice on the screen.
 
 ## Dates and times
 

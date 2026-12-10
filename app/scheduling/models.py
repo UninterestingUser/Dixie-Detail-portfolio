@@ -240,6 +240,8 @@ class TimeOffEvent(models.Model):
     last_date = models.DateField(null=True, blank=True, help_text="The last date covered, inclusive.")
     starts_at = models.DateTimeField(null=True, blank=True)
     ends_at = models.DateTimeField(null=True, blank=True)
+    # The event's page in Google Calendar, for the schedule's detail screen (decision 0167).
+    link = models.URLField(max_length=1000, blank=True)
     copied_at = models.DateTimeField()
 
     class Meta:

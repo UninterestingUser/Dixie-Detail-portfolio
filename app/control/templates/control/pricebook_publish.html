@@ -39,7 +39,7 @@
           <span class="sub">Appointment {{ job.appointment.pk }}{% if job.check_by_hand %} · <span class="warn">no vehicle or class: check by hand</span>{% endif %}</span>
           {% if not job.check_by_hand %}{% for reason in job.reasons %}<span class="sub">{{ reason }}</span>{% endfor %}{% endif %}
           {% if job.becomes_full_day %}<span class="sub warn">The new service hours make this a full day.</span>{% endif %}
-          {% include "control/_affected_job_time.html" %}
+          {% include "control/_affected_job_time.html" with can_edit=True %}
           {% if job.price_choice %}
           <div class="field">
             <label for="choice-{{ job.appointment.pk }}">Price</label>

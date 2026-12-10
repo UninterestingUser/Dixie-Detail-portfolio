@@ -73,6 +73,7 @@ from messaging import outbox, status
 from messaging.models import Message
 from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
 from scheduling.models import SchedulingSettings
+from staff.authorization import user_is_manager
 
 # The groups, most urgent first: (key, heading).
 GROUPS = [
@@ -291,7 +292,7 @@ def sees_texts(user):
 def items(user=None):
     """[Item], each group's in its order: the list as user sees it
     (everything when None)."""
-    found = each_item()
+    found = each_item(user)
     if not sees_texts(user):
         found = [item for item in found if item.kind not in TEXT_KINDS]
     if user is not None:
@@ -317,7 +318,7 @@ def confirm_item(job, kind, title, detail):
     )
 
 
-def each_item():
+def each_item(user=None):
     """[Item], one for each thing, in group order, before the items about
     one job are folded."""
     found = []
@@ -410,7 +411,7 @@ def each_item():
     for flag in CalendarFlag.objects.filter(outcome=CalendarFlag.Outcome.OPEN, kind=CalendarFlag.Kind.CLASH).select_related("appointment__customer"):
         job = flag.appointment
         found.append(Item(
-            "clash", flag.created_at, "Time Off over a booked job", flag.summary,
+            "clash", flag.created_at, "Time Off over a booked job", flag.summary if user is None or user_is_manager(user) else "Time off",
             reverse("schedule") + "#calendar-flags-heading", job.is_test if job else False,
             who=first_name(job.customer) if job else "", appointment_id=job.pk if job else None,
             key=f"clash:{flag.pk}", first_name=first_name(job.customer if job else None),

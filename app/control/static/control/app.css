@@ -337,6 +337,22 @@ dialog.popup:not([open]) { display: none; }
   .view-week .timegrid-job { font-size: 0.68rem; padding: 2px 3px; }
 }
 
+/* Blocked time: Time Off and closed dates, gray in every view (decision 0167). */
+.row.blocked, .timegrid-job.blocked, .month-job.blocked, .allday-bar { background: #dfe2e8; border-color: #b4bac6; color: var(--ink); }
+.timegrid-allday { display: grid; grid-template-columns: 3rem repeat(var(--days), minmax(0, 1fr)); border-bottom: 1px solid var(--line); }
+.timegrid-allday > div { border-left: 1px solid var(--line); padding: 2px; display: grid; gap: 2px; align-content: start; }
+.allday-bar { display: flex; align-items: center; min-height: 44px; padding: 2px 4px; box-sizing: border-box; border: 1px solid #b4bac6; border-radius: 6px;
+  font-size: 0.78rem; font-weight: 600; line-height: 1.2; text-decoration: none; overflow: hidden; overflow-wrap: anywhere; }
+.month-job.blocked { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.clash { background: #fdecec; color: #a61b1b; font-weight: 700; border-radius: 3px; padding: 0 3px; }
+.clash.kept { background: #eceef2; color: var(--muted); }
+.clash .clash-words { display: inline; }
+/* Where a phone has no room for the words, "!" stands for them; a screen reader still reads them. */
+@media (max-width: 599px) {
+  .view-week .clash-words, .view-month .clash-words { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .view-week .allday-bar { font-size: 0.64rem; padding: 2px; }
+}
+
 /* The calendar flags on the home screen (decision 0098). */
 .warn-notice { border-color: var(--warn); color: var(--warn); font-weight: 600; }
 .calendar-flags h2 { margin-top: 8px; }

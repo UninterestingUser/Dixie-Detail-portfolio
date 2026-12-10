@@ -4,9 +4,9 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-09
 tags: [scheduling, availability, calendar, alerts, settings]
-related: [docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
+related: [docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/blocked_time.py, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
 
 # Scheduling, calendars and time-to-leave alerts
@@ -183,10 +183,24 @@ The database is the only record of appointments ([decision 0057](../decisions/00
 5. The app checks Time Off every 5 minutes and again when a booking is submitted.
 6. Time off added over a booked appointment never cancels or moves it. The control app flags the clash on its home screen, with **Keep**, **Reschedule** and **Cancel**; only a manager keeps or cancels. A kept clash stays kept. A clash that goes away, because the job or the time off moved, clears itself. A new clash also notifies everyone who has push notifications on (decision 0140).
 
+### Blocked time on the schedule
+
+Every view of the control app's Schedule screen (Schedule, Day, 3 Days, Week and Month) shows blocked time in gray ([decision 0167](../decisions/0167-blocked-time-on-the-schedule.md)). It is read from the same stored copy as the availability check, so opening a page never calls Google. Showing it changes no rule.
+
+- **A timed event** is a block at its Eastern times, labeled with its title. One that runs past midnight has its part on each day.
+- **An all-day event** is a "Time off" bar on every day it covers, and those days are marked closed.
+- **A repeating event** shows every occurrence, as far ahead as the copy reaches (400 days).
+- **A date closed in the control app** is a "Closed" bar with its reason. A weekday that is always closed, such as Sunday, is only shaded.
+- **An event added to the Jobs calendar by hand** shows like Time Off, because it blocks booking too.
+- **Titles are for managers.** Anyone else sees "Time off", here and everywhere else in the control app: a job's page, Alerts and the off-hours alert included. The Google calendars have their own sharing.
+- **Tapping a block** opens a read-only screen with the title, times, source ("Dixie Detail Time Off calendar") and **Open in Google Calendar**. The app never edits the Time Off calendar.
+- **A booked job under Time Off** shows beside it, marked "Time Off clash", or "Time Off clash, kept" once a manager keeps it.
+- **Past Time Off stays** as it was last copied. Each check asks Google only for events from yesterday on.
+
 ### When Google is unreachable
 
 - Booking keeps working, because the database is the source of truth. Jobs changes queue and catch up later; availability uses the last copy of Time Off.
-- If that copy is more than 60 minutes old, the control app shows a warning on the home screen and the booking form, with Google's last error. Until the calendars are connected, the same place says so.
+- If that copy is more than 60 minutes old, the control app shows a warning at the top of the Schedule screen, in every view, and on the booking form, with Google's last error. Until the calendars are connected, the same place says so.
 
 ## Time-to-leave alerts
 

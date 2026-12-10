@@ -5,6 +5,7 @@
       <strong>{{ appointment.scheduled_start|local_time }}{% if appointment.ends_at %} to {{ appointment.ends_at|local_time }}{% endif %}</strong>
       <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>{% if appointment.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed: {{ appointment.get_unconfirmed_reason_display|lower }}</span>{% endif %}{% if appointment.is_test %} <span class="badge">Test</span>{% endif %}
     </div>
+    {% if appointment.clash %}<span class="sub"><span class="badge {% if appointment.clash == 'Time Off clash' %}state-problem{% else %}state-off{% endif %}">{{ appointment.clash }}</span></span>{% endif %}
     <span class="sub"><strong>{{ appointment.customer }}</strong> · {{ appointment.vehicle|default:"No vehicle recorded" }}</span>
     <span class="sub">{% for line in appointment.lines.all %}{% if line.kind == 'service' or line.kind == 'add_on' or line.kind == 'custom' %}{{ line.description }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %} · {{ appointment.total_before_tax|money }}</span>
     {% if appointment.service_address %}<span class="sub">{{ appointment.service_address }}</span>{% endif %}

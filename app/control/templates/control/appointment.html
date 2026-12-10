@@ -62,7 +62,7 @@
   <ul class="list">
     {% for flag in calendar_flags %}
       <li class="card">
-        {% if flag.kind == 'clash' %}<strong>Time Off: {{ flag.summary }}</strong>
+        {% if flag.kind == 'clash' %}<strong>{% if is_manager %}Time Off: {{ flag.summary }}{% else %}Time off{% endif %}</strong>
           <span class="sub">{% if flag.outcome == 'kept' %}Kept by {{ flag.closed_by|default:"someone no longer here" }}, {{ flag.closed_at|date:"M j, Y" }}.{% elif flag.outcome == 'cleared' %}No longer covers the job.{% else %}Covers this booked job. Keep it, reschedule it or cancel it.{% endif %}</span>
         {% else %}<strong>Jobs calendar</strong>
           <span class="sub">{{ flag.detail }}</span>
@@ -81,7 +81,7 @@
     {% for override in overrides %}
       <li class="card">
         <strong>{{ override.get_action_display }}{% if override.start %} for {{ override.start|date:"D, M j, Y" }}, {{ override.start|local_time }}{% endif %}</strong>
-        <ul class="reasons">{% for rule in override.rules_broken %}<li>{{ rule }}</li>{% endfor %}</ul>
+        <ul class="reasons">{% for rule in override.rules_broken %}<li>{{ rule|rule_text:is_manager }}</li>{% endfor %}</ul>
         <span class="sub">Reason: {{ override.reason }}</span>
         <span class="sub">{{ override.made_by|default:"Someone no longer here" }}, {{ override.made_at|date:"M j, Y, g:i A" }}</span>
       </li>
