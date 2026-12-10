@@ -255,13 +255,16 @@ class TimeToLeaveTests(PushCase):
         [(_, payload)] = self.alerts(local(self.day, 7, 25))
         self.assertEqual(payload["title"], "Time to leave (test)")
 
-    def test_nobody_to_tell_is_logged(self):
+    def test_with_nobody_assigned_the_managers_are_told(self):
         from notifications.models import Log
 
         Assignment.objects.filter(appointment=self.job).delete()
-        self.assertEqual(self.alerts(local(self.day, 7, 25)), [])
-        entry = Log.objects.get(user=None)
-        self.assertEqual((entry.title, entry.reason), ("Time to leave", "Nobody is assigned to the job and there is no default staff member"))
+        [(_, payload)] = self.alerts(local(self.day, 7, 25))
+        self.assertEqual(payload["title"], "Time to leave")
+        self.assertTrue(payload["body"].startswith("Nobody assigned: Leave by "), payload["body"])
+        entry = Log.objects.get(title="Time to leave")
+        self.assertEqual((entry.user, entry.to_managers),
+                         (self.owner_user, "Nobody is assigned to the job and there is no default staff member"))
 
 
 class NotificationButtonTests(PushCase):

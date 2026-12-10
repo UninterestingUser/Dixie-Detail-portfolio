@@ -8,6 +8,7 @@
     <li><a class="row nav-row{% if not member.active %} faded{% endif %}" href="{% url 'staff-member' member.pk %}"><span>
       <strong>{{ member }}</strong>{% if member.is_manager %} <span class="badge">Manager</span>{% endif %}{% if not member.active %} <span class="badge state-off">Inactive</span>{% endif %}
       <span class="sub">{% if member.is_manager %}Every service{% else %}{{ count }} of {{ service_count }} services{% endif %}</span>
+      <span class="sub">{% include "control/_staff_account.html" %}</span>
     </span><svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a></li>
   {% empty %}
     <li class="empty">No staff yet. They're added in the Django admin, or by the import.</li>

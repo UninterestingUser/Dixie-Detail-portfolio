@@ -113,6 +113,9 @@ class Log(models.Model):
     outcome = models.CharField(max_length=10, choices=Outcome.choices)
     # Why it wasn't sent or delivered; empty otherwise.
     reason = models.CharField(max_length=200, blank=True)
+    # Why it went to managers in place of the job's own staff (decision
+    # 0166); empty otherwise.
+    to_managers = models.CharField(max_length=200, blank=True)
     devices = models.PositiveSmallIntegerField(default=0)
     at = models.DateTimeField()
     sent_at = models.DateTimeField(null=True, blank=True)

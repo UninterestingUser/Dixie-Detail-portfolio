@@ -25,7 +25,7 @@ from staff.models import StaffMember
 
 @require_safe
 def staff_list(request):
-    members = StaffMember.objects.order_by("-active", "name").prefetch_related("authorizations")
+    members = StaffMember.objects.order_by("-active", "name").select_related("user").prefetch_related("authorizations")
     rows = [(member, len(authorized_service_ids(member))) for member in members]
     services = list(authorizable_services())
     return render(request, "control/staff_list.html", {"rows": rows, "service_count": len(services), "services": services})

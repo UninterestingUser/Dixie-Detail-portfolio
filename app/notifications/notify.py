@@ -1,4 +1,4 @@
-"""What the control app notifies, and when (decisions 0140, 0141 and 0148).
+"""What the control app notifies, and when (decisions 0140, 0141, 0148 and 0166).
 
 Every notification goes through send(), whichever service or path triggers
 it: the control app (a booking, a change, a cancellation, assigning staff,
@@ -29,8 +29,10 @@ Who is told, each kind under its own setting (Preference):
   everyone who turned it on. Off by default.
 
 A job's people are its assigned staff with a login, or, with nobody
-assigned, the default staff member. Nobody is told of a job they booked or
-changed themselves (actor). Test records notify like real ones, with
+assigned, the default staff member. When none of them has a login, the job's
+notifications go to every manager, as their settings say, with the assigned
+person's name, and the log says why (decision 0166). Nobody is told of a job
+they booked or changed themselves (actor). Test records notify like real ones, with
 "(test)" after the title.
 
 Lock screens show notifications, so a push carries only a customer's first
@@ -175,23 +177,47 @@ def everyone():
     return list(get_user_model().objects.filter(is_active=True).order_by("pk"))
 
 
-def job_users(job):
-    """([user], why nobody) for a job's notifications: its assigned staff
-    with a login, or, with nobody assigned, the default staff member."""
+def managers():
+    """Everyone signed in who may act as a manager, superusers included: an
+    owner whose staff record lost its account is still told."""
+    from staff.authorization import user_is_manager
+
+    return [user for user in everyone() if user_is_manager(user)]
+
+
+@dataclass
+class People:
+    """Who a job's notifications go to. With to_managers, why they go to the
+    managers, and assigned, whose job it is, for the notification's text."""
+
+    users: list
+    to_managers: str = ""
+    assigned: str = ""
+
+
+def no_account(members):
+    names = " and ".join(member.name for member in members)
+    return f"{names} {'has' if len(members) == 1 else 'have'} no control app account"
+
+
+def job_people(job):
+    """A job's assigned staff with a login, or, with nobody assigned, the
+    default staff member; the managers when none of them has a login."""
     from staff.authorization import default_staff
 
-    assignments = list(job.assignments.select_related("staff_member__user"))
-    users = [a.staff_member.user for a in assignments if a.staff_member.user_id]
+    members = [a.staff_member for a in job.assignments.select_related("staff_member__user").order_by("pk")]
+    users = [member.user for member in members if member.user_id]
     if users:
-        return users, ""
-    if assignments:
-        return [], "Nobody assigned to the job has a control app account"
+        return People(users)
+    if members:
+        return People(managers(), no_account(members), f"Assigned to {' and '.join(member.name for member in members)}")
     member = default_staff()
     if member is None:
-        return [], "Nobody is assigned to the job and there is no default staff member"
+        return People(managers(), "Nobody is assigned to the job and there is no default staff member", "Nobody assigned")
     if member.user_id is None:
-        return [], "Nobody is assigned to the job and the default staff member has no control app account"
-    return [member.user], ""
+        return People(managers(), f"Nobody is assigned to the job, and {no_account([member])} (the default staff member)",
+                      f"Nobody assigned, default {member.name}")
+    return People([member.user])
 
 
 def why_not(user, category, actor, preference, has_device):
@@ -211,20 +237,22 @@ def why_not(user, category, actor, preference, has_device):
 # The one way in ---------------------------------------------------------------
 
 
-def send(category, *, title, url, users, body="", key="", actions=(), actor=None, is_test=False, nobody="", now=None):
+def send(category, *, title, url, users, body="", key="", actions=(), actor=None, is_test=False, nobody="", to_managers="",
+         now=None):
     """Queue one notification for each of users who should get it, and log
     the decision for each, sent or not, with the reason. Every notification
     comes through here. users is who it is meant for before their settings
-    are applied; nobody says why there is no one. Returns how many were
-    queued."""
+    are applied; nobody says why there is no one; to_managers, why it goes
+    to the managers. Returns how many were queued."""
     now = now or timezone.now()
     title = (f"{title} (test)" if is_test else title)[:100]
     body = body[:600]
     url = url[:300]
+    to_managers = to_managers[:200]
     users = list({user.pk: user for user in users}.values())
     if not users:
         Log.objects.create(category=category, title=title, body=body, url=url, outcome=Log.Outcome.NOT_SENT,
-                           reason=(nobody or "Nobody to notify")[:200], at=now)
+                           reason=(nobody or "Nobody to notify")[:200], to_managers=to_managers, at=now)
         return 0
     preferences = {preference.user_id: preference for preference in Preference.objects.filter(user__in=users)}
     with_device = set(Subscription.objects.filter(user__in=users).values_list("user_id", flat=True))
@@ -232,12 +260,22 @@ def send(category, *, title, url, users, body="", key="", actions=(), actor=None
     for user in users:
         reason = why_not(user, category, actor, preferences.get(user.pk) or Preference(user=user), user.pk in with_device)
         entry = Log.objects.create(user=user, category=category, title=title, body=body, url=url, at=now, reason=reason,
-                                   outcome=Log.Outcome.NOT_SENT if reason else Log.Outcome.QUEUED)
+                                   to_managers=to_managers, outcome=Log.Outcome.NOT_SENT if reason else Log.Outcome.QUEUED)
         if not reason:
             Pending.objects.create(user=user, category=category, key=key[:80], title=title, body=body, url=url,
                                    actions=[asdict(action) for action in actions], created_at=now, log=entry)
             queued += 1
     return queued
+
+
+def send_job(category, job, *, body, people=None, **options):
+    """send() to a job's people (job_people). Managers told in their place
+    see whose job it is first, so a grouped notification shows it too."""
+    people = people or job_people(job)
+    if people.to_managers:
+        body = f"{people.assigned}: {body}"
+    return send(category, body=body, users=people.users, to_managers=people.to_managers, is_test=job.is_test,
+                nobody="There is no manager to tell" if people.to_managers else "", **options)
 
 
 # New appointments and changes, from wherever they are made ---------------------
@@ -246,19 +284,29 @@ def send(category, *, title, url, users, body="", key="", actions=(), actor=None
 def appointment_booked(job, actor=None, now=None):
     """A job just booked, on the website, in the control app or from a
     request, after its staff were assigned."""
-    users, nobody = job_users(job)
-    return send(C.BOOKING, title="New appointment, unconfirmed" if job.is_unconfirmed else "New appointment",
-                body=job_line(job.customer.first_name, job), url=reverse("appointment", args=[job.pk]), users=users,
-                actor=actor, is_test=job.is_test, key=f"booking:{job.pk}", nobody=nobody, now=now)
+    return send_job(C.BOOKING, job, title="New appointment, unconfirmed" if job.is_unconfirmed else "New appointment",
+                    body=job_line(job.customer.first_name, job), url=reverse("appointment", args=[job.pk]),
+                    actor=actor, key=f"booking:{job.pk}", now=now)
 
 
-def assigned(job, users, actor=None, now=None):
-    """People just added to a job's crew."""
-    if not users:
-        return 0
-    return send(C.BOOKING, title="Assigned to you", body=job_line(job.customer.first_name, job),
-                url=reverse("appointment", args=[job.pk]), users=users, actor=actor, is_test=job.is_test,
-                key=f"assigned:{job.pk}", now=now)
+def assigned(job, members, actor=None, now=None):
+    """Staff members just added to a job's crew. One without a login is
+    told of through the managers when nobody on the job has one, and logged
+    as not sent when someone else on it does."""
+    told = {"body": job_line(job.customer.first_name, job), "url": reverse("appointment", args=[job.pk]),
+            "actor": actor, "key": f"assigned:{job.pk}", "now": now}
+    users = [member.user for member in members if member.user_id]
+    without = [member for member in members if not member.user_id]
+    queued = 0
+    if users:
+        queued += send(C.BOOKING, title="Assigned to you", users=users, is_test=job.is_test, **told)
+    if without:
+        people = job_people(job)
+        if people.to_managers:
+            queued += send_job(C.BOOKING, job, title="Staff assigned", people=people, **told)
+        else:
+            send(C.BOOKING, title="Staff assigned", users=[], nobody=no_account(without), is_test=job.is_test, **told)
+    return queued
 
 
 def services_text(job):
@@ -287,10 +335,9 @@ def appointment_changed(job, before, actor=None, now=None):
     from appointments.models import Appointment
 
     canceled = job.status == Appointment.Status.CANCELED
-    users, nobody = job_users(job)
-    return send(C.CHANGE, title="Appointment canceled" if canceled else "Appointment changed",
-                body="\n".join([job_line(job.customer.first_name, job), *changes]), url=reverse("appointment", args=[job.pk]),
-                users=users, actor=actor, is_test=job.is_test, key=f"change:{job.pk}", nobody=nobody, now=now)
+    return send_job(C.CHANGE, job, title="Appointment canceled" if canceled else "Appointment changed",
+                    body="\n".join([job_line(job.customer.first_name, job), *changes]),
+                    url=reverse("appointment", args=[job.pk]), actor=actor, key=f"change:{job.pk}", now=now)
 
 
 def text_received(message, now=None):
@@ -495,9 +542,8 @@ def job_alerts(now):
                 continue
             JobAlert.objects.create(appointment=job, kind=category, at=now)
             title, body, actions = job_alert(job, category, now)
-            users, nobody = job_users(job)
-            queued += send(category, title=title, body=body, url=reverse("appointment", args=[job.pk]) + "#day-of",
-                           actions=actions, users=users, is_test=job.is_test, nobody=nobody, now=now)
+            queued += send_job(category, job, title=title, body=body, url=reverse("appointment", args=[job.pk]) + "#day-of",
+                               actions=actions, now=now)
     return queued
 
 

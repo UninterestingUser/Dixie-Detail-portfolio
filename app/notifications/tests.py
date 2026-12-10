@@ -358,12 +358,76 @@ class WhoIsNotifiedTests(PushTestCase):
         self.deliver(self.after_window())
         self.assertEqual(self.payloads()[0]["title"], "New appointment")
 
-    def test_with_nobody_to_tell_the_reason_is_logged(self):
+    def test_with_no_account_on_the_job_the_managers_are_told_whose_it_is(self):
+        """2026-12-09: the owner's staff record had no account, and every
+        alert for the day's job was logged as not sent."""
+        self.device(self.owner_user, "owner")
+        self.device(self.helper_user, "helper")
+        notify.appointment_booked(self.job(crew=[self.second_helper]), now=self.now)
+        self.deliver(self.after_window())
+        [(endpoint, payload, _)] = self.received()
+        self.assertEqual(endpoint, FCM + "owner", "managers only")
+        self.assertTrue(payload["body"].startswith("Assigned to Helper Two: Pat, Full Detail, "), payload["body"])
+        entry = Log.objects.get()
+        self.assertEqual((entry.user, entry.outcome, entry.to_managers),
+                         (self.owner_user, "sent", "Helper Two has no control app account"))
+        self.assertContains(self.client.get(reverse("notifications")),
+                            "sent to managers, 1 device: Helper Two has no control app account")
+
+    def test_a_superuser_whose_own_staff_record_lost_its_account_is_told(self):
+        self.owner.user = None
+        self.owner.save()
+        get_user_model().objects.filter(pk=self.owner_user.pk).update(is_superuser=True)
+        self.device(self.owner_user)
+        notify.appointment_booked(self.job(crew=[self.owner]), now=self.now)
+        self.deliver(self.after_window())
+        self.assertTrue(self.payloads()[0]["body"].startswith("Assigned to Owner Person: "))
+
+    def test_todays_job_alerts_go_to_the_managers_too(self):
+        self.device(self.owner_user)
+        job = self.job(crew=[self.second_helper])
+        notify.job_alerts(job.scheduled_start)
+        entry = Log.objects.get(category=Pending.Category.ARRIVED)
+        self.assertEqual((entry.user, entry.outcome, entry.to_managers),
+                         (self.owner_user, "queued", "Helper Two has no control app account"))
+        self.assertTrue(entry.body.startswith("Assigned to Helper Two: Pat's Full Detail at "), entry.body)
+
+    def test_a_manager_with_that_kind_off_isnt_told(self):
+        self.device(self.owner_user)
+        Preference.objects.create(user=self.owner_user, bookings=False)
+        notify.appointment_booked(self.job(crew=[self.second_helper]), now=self.now)
+        self.assertEqual(self.logged(self.owner_user), [("New appointment", "not_sent", "New appointments is off")])
+
+    def test_with_nobody_assigned_and_no_default_account_the_managers_are_told(self):
+        from scheduling.models import SchedulingSettings
+
+        self.device(self.owner_user)
         notify.appointment_booked(self.job(), now=self.now)
-        self.assertEqual(self.logged(None), [("New appointment", "not_sent", "Nobody is assigned to the job and there is no default staff member")])
-        job = self.job(days=11, crew=[self.second_helper])
-        notify.appointment_booked(job, now=self.now)
-        self.assertEqual(self.logged(None)[-1][2], "Nobody assigned to the job has a control app account")
+        SchedulingSettings.get()
+        SchedulingSettings.objects.filter(pk=1).update(default_staff=self.second_helper)
+        notify.appointment_booked(self.job(days=12), now=self.now)
+        self.assertEqual(list(Log.objects.order_by("pk").values_list("outcome", "to_managers")), [
+            ("queued", "Nobody is assigned to the job and there is no default staff member"),
+            ("queued", "Nobody is assigned to the job, and Helper Two has no control app account (the default staff member)"),
+        ])
+
+    def test_with_no_manager_either_the_reason_is_logged(self):
+        get_user_model().objects.filter(pk=self.owner_user.pk).update(is_active=False)
+        notify.appointment_booked(self.job(crew=[self.second_helper]), now=self.now)
+        entry = Log.objects.get()
+        self.assertEqual((entry.user, entry.outcome, entry.reason, entry.to_managers),
+                         (None, "not_sent", "There is no manager to tell", "Helper Two has no control app account"))
+
+    def test_someone_assigned_without_an_account(self):
+        self.device(self.owner_user)
+        job = self.job(crew=[self.second_helper])
+        notify.assigned(job, [self.second_helper], now=self.now)
+        entry = Log.objects.get()
+        self.assertEqual((entry.title, entry.user, entry.outcome), ("Staff assigned", self.owner_user, "queued"))
+        # Someone else on the job has an account: logged, not sent.
+        job.assignments.create(staff_member=self.helper)
+        notify.assigned(job, [self.second_helper], now=self.now)
+        self.assertEqual(self.logged(None), [("Staff assigned", "not_sent", "Helper Two has no control app account")])
 
 
 class ControlAppTests(PushTestCase):

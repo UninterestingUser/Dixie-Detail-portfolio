@@ -4,9 +4,9 @@ summary: How to get a control app account, connect to Tailscale, sign in, instal
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-09
 tags: [guides, control-app, install, tailscale, sign-in, notifications]
-related: [docs/decisions/0149-call-and-text-buttons-open-quo.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
+related: [docs/decisions/0166-the-staff-account-link.md, docs/decisions/0149-call-and-text-buttons-open-quo.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
 ---
 
 # Installing the control app on a phone or computer
@@ -22,7 +22,9 @@ cd /srv/dixie-detail
 sudo docker compose exec app python manage.py createsuperuser
 ```
 
-It asks for a username, an email address (can be left blank) and a password of at least 12 characters. For anyone else, create an ordinary account in the Django admin under **Users**, without the superuser box ticked. To reset a password: `sudo docker compose exec app python manage.py changepassword USERNAME`.
+It asks which staff member the account is for (a number from the list, or 0 for none), then a username, an email address (can be left blank) and a password of at least 12 characters. For anyone else, create an ordinary account in the Django admin under **Users**, without the superuser box ticked. **Staff member** asks whose account it is, or none. Job notifications reach a person only through the account on their staff record, so check it on **Admin → Staff** ([decision 0166](../decisions/0166-the-staff-account-link.md)). To reset a password: `sudo docker compose exec app python manage.py changepassword USERNAME`.
+
+When someone leaves, untick **Active** on their account instead of deleting it. An account linked to a staff record can't be deleted.
 
 ## Step 2: Connect the device to Tailscale
 
@@ -62,7 +64,7 @@ The control app can notify you of new appointments and changes to your jobs, new
 | **Today's job alerts** | Time to leave, Arrived and Departed for your jobs ([running-a-job-day.md](running-a-job-day.md)), and a Tap to Pay payment you're waiting for | On |
 | **SMS text notifications** | Each ordinary text from a customer, separate from the phone's own text notifications. Off, customers' texts aren't on your **Alerts** tab either; they are still saved on the customer's record | Off |
 
-You're never notified of a job you booked or changed yourself. A job with nobody assigned notifies the default staff member. Test bookings notify like real ones, with "(test)" after the title.
+You're never notified of a job you booked or changed yourself. A job with nobody assigned notifies the default staff member. When nobody on the job has an account, the managers are notified, with the assigned person's name. Test bookings notify like real ones, with "(test)" after the title.
 
 5. At the bottom of the screen, **Your last notifications** lists the last 20 sent to you, and **Not sent** the last 20 that didn't go, with why, such as "You booked it yourself", "Appointment changes is off" or "No device turned on".
 

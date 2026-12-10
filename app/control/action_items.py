@@ -42,6 +42,9 @@ anywhere else is gone the next time the screen or the badge is read.
     no Stripe event has arrived since (billing.payments.stripe_problem);
   - notifications failing: the worker's keys can't send, or a person's
     device refused its last push (shown to that person only);
+  - the default staff member, or anyone assigned to a job booked for today
+    or later, with no control app account: their job notifications go to
+    the managers (decision 0166);
   - sales tax rates waiting for approval (sales-tax.md).
 
 A new booking is not an item, and neither is staffing: every new booking
@@ -433,6 +436,7 @@ def each_item():
     if problem is not None:
         found.append(Item("stripe_quiet", problem.when, problem.title, problem.detail, reverse("payment-settings"), key="stripe_quiet"))
     found += notification_items()
+    found += account_items()
     for rate in TaxRate.objects.filter(approved_at__isnull=True, rejected_at__isnull=True).select_related("jurisdiction"):
         found.append(Item("tax_rate", rate.found_at, "New sales tax rate",
                           f"{rate.jurisdiction}: {rate.combined_rate}% from {formats.short_date(rate.effective_from)}",
@@ -456,6 +460,25 @@ def notification_items():
             f"{device.device or 'A device'}: {device.last_error}. Send a test from Notifications, or turn it off and on again there.",
             reverse("notifications"), who=device.user.first_name or device.user.get_username(),
             key=f"push_device:{device.pk}", user_id=device.user_id,
+        ))
+    return found
+
+
+def account_items():
+    """One for each person whose job notifications can't reach them, because
+    their staff record has no control app account (decision 0166)."""
+    from staff import accounts
+
+    found = []
+    for member, is_default, job in accounts.missing():
+        why = ["the default staff member"] if is_default else []
+        why += [f"assigned to a job {when_text(job.scheduled_start)}"] if job else []
+        changed = member.history.first()
+        found.append(Item(
+            "no_account", changed.history_date if changed else timezone.now(), "No control app account",
+            f"{member} is {' and '.join(why)}. Job notifications can't reach them.",
+            reverse("staff-member", args=[member.pk]), who=member.name,
+            is_test=bool(job and job.is_test and not is_default), key=f"no_account:{member.pk}", first_name=member.name,
         ))
     return found
 

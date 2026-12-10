@@ -4,9 +4,9 @@ summary: How to set which services each staff member is authorized for, the defa
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-09
 tags: [guides, staff, authorization, assignment, control-app]
-related: [docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/guides/booking-a-job.md, data/booking-rules.yaml]
+related: [docs/decisions/0166-the-staff-account-link.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/guides/booking-a-job.md, data/booking-rules.yaml]
 ---
 
 # Assigning staff and the services they may do
@@ -22,7 +22,7 @@ There are two ways to the same setting; use whichever is handier.
 
 A manager is authorized for every service, including a service added later, so their switches are on and cannot be turned off. A new service starts with only managers authorized. Past services no longer on the price list do not appear. Each change records who made it and when.
 
-Staff members are added in the Django admin, under **Staff members**, until a staff screen for that is built.
+Staff members are added in the Django admin, under **Staff members**, until a staff screen for that is built. Set **Control app account** there for anyone who signs in: their job notifications go to it. **Admin → Staff** shows each person's account, or "No control app account", and **Alerts** lists the default staff member and anyone assigned to an upcoming job without one ([decision 0166](../decisions/0166-the-staff-account-link.md)).
 
 ## Assign staff to a job
 
