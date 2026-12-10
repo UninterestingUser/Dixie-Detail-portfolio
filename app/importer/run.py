@@ -48,6 +48,8 @@ from . import parsing
 from .parsing import Link, squash
 
 ZERO = Decimal("0.00")
+# What a staff record's history says made the change.
+CHANGE_REASON = "Baserow import"
 
 # The ExportBatch that holds every imported payment and payout. They are
 # already in the owner's GnuCash books, so the Phase 6 export, which sends
@@ -909,6 +911,7 @@ class Importer:
             member = StaffMember.objects.filter(name__iexact=name).first()
             if member is not None and member.role != StaffMember.Role.OWNER and name.lower() == self.owner_name:
                 member.role, member.pay_type, member.default_job_pay = StaffMember.Role.OWNER, "", None
+                member._change_reason = CHANGE_REASON
                 member.save(update_fields=["role", "pay_type", "default_job_pay"])
                 self.report.correction(f"staff {name!r}", "the owner, never a helper: changed from helper to owner")
             if member is None:
@@ -916,9 +919,11 @@ class Importer:
                     self.report.cannot_place(f"staff {name!r}", "not a staff member yet; run with --owner \"<the owner's name as in Baserow>\"")
                     continue
                 if name.lower() == self.owner_name:
-                    member = StaffMember.objects.create(name=name, role=StaffMember.Role.OWNER)
+                    member = StaffMember(name=name, role=StaffMember.Role.OWNER)
                 else:
-                    member = StaffMember.objects.create(name=name, role=StaffMember.Role.HELPER, pay_type=PayType.FAMILY_HELPER)
+                    member = StaffMember(name=name, role=StaffMember.Role.HELPER, pay_type=PayType.FAMILY_HELPER)
+                member._change_reason = CHANGE_REASON
+                member.save()
                 self.report.count("staff members created")
             found[name.lower()] = member
         return found

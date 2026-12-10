@@ -3,6 +3,9 @@
 No helper names, ages or pay totals belong in code, tests or docs (decision 0053).
 """
 
+import sys
+from pathlib import Path
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -24,6 +27,18 @@ class PayType(models.TextChoices):
     EMPLOYEE = "employee", "Employee"
 
 
+class StaffHistory(HistoricalRecords):
+    """Change history that always says who or what made a change: the
+    signed-in user, or, outside a web request, the reason the code gave or
+    the command that was running, such as "manage.py shell"."""
+
+    def get_change_reason_for_object(self, instance, history_type, using):
+        reason = super().get_change_reason_for_object(instance, history_type, using)
+        if reason or getattr(self.context, "request", None) is not None:
+            return reason
+        return " ".join([Path(sys.argv[0]).name, *sys.argv[1:2]])[:100]
+
+
 class StaffMember(models.Model):
     class Role(models.TextChoices):
         OWNER = "owner", "Owner"
@@ -34,9 +49,12 @@ class StaffMember(models.Model):
     # Every helper has one; the owner has none.
     pay_type = models.CharField(max_length=20, choices=PayType.choices, blank=True)
     phone = PhoneField(blank=True)
-    # A helper without a login, such as a family member, has no user.
+    # The control app account. A helper without a login, such as a family
+    # member, has none. An account can't be deleted while it is linked here:
+    # SET_NULL emptied the link with no history (decision 0166).
     user = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="staff_member"
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="staff_member",
+        verbose_name="control app account",
     )
     default_job_pay = MoneyField(
         null=True, blank=True, help_text="Flat pay per job. Empty for the owner."
@@ -49,6 +67,9 @@ class StaffMember(models.Model):
     start_latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     start_longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     active = models.BooleanField(default=True)
+
+    # Every change, the account link's above all, with who or what made it.
+    history = StaffHistory()
 
     class Meta:
         ordering = ["name"]

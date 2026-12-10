@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-08
+updated: 2026-12-09
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -158,7 +158,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0145](0145-matching-tap-to-pay-payments.md) | 2026-11-27 | payments | Matching Tap to Pay payments, and payments before the launch | accepted |
 | [0146](0146-selling-and-redeeming-gift-cards.md) | 2026-11-29 | payments | Selling, redeeming and voiding gift cards | accepted |
 | [0147](0147-stripe-api-version-2025-08-27-basil.md) | 2026-12-01 | payments | Stripe API version 2025-08-27.basil, to match the live webhook | accepted |
-| [0148](0148-notification-settings-and-one-way-to-notify.md) | 2026-12-02 | control-app | Notification settings per person, and every notification through one function | superseded in part by [0162](0162-the-carriers-keywords.md) |
+| [0148](0148-notification-settings-and-one-way-to-notify.md) | 2026-12-02 | control-app | Notification settings per person, and every notification through one function | superseded in part by [0162](0162-the-carriers-keywords.md) and [0166](0166-the-staff-account-link.md) |
 | [0149](0149-call-and-text-buttons-open-quo.md) | 2026-12-02 | control-app | Call and text buttons open Quo on Android | accepted |
 | [0150](0150-test-records-cleanup-covers-phase-4.md) | 2026-12-02 | control-app | The test records cleanup covers Phase 4's records | accepted |
 | [0151](0151-business-number-ported-before-the-re-registration.md) | 2026-12-03 | texting | The business number is ported to Quo before the re-registration | accepted |
@@ -176,4 +176,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0163](0163-request-google-review-per-customer.md) | 2026-12-08 | texting | A customer-level "Request Google review" switch, and the job's box becomes "Request Google review" | superseded in part by [0164](0164-the-review-box-follows-the-jobs-timeline.md) |
 | [0164](0164-the-review-box-follows-the-jobs-timeline.md) | 2026-12-08 | texting | The job's "Request Google review" box counts the 90 days from the job's date and says what happened after completion | accepted |
 | [0165](0165-how-each-customer-agreed-to-texts.md) | 2026-12-08 | texting | Text consent records how the customer agreed: in person or on the phone, or by a yes to the question texted by hand | accepted |
+| [0166](0166-the-staff-account-link.md) | 2026-12-09 | control-app | A staff record keeps its control app account until someone changes it, and managers are told when there is none | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

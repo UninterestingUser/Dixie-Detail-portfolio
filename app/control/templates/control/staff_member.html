@@ -3,6 +3,10 @@
 {% block content %}
 {% url 'staff' as back %}{% include "control/_head.html" with title=member.name back=back back_label="Staff" %}
 <p class="muted">{{ member.get_role_display }}{% if member.is_manager %}, manager{% endif %}{% if not member.active %}, inactive{% endif %}</p>
+<h2>Control app account</h2>
+<p>{% include "control/_staff_account.html" %}</p>
+{% if not member.user %}<p class="help">Notifications about {{ member }}'s jobs go to managers when nobody else on the job has an account.</p>{% endif %}
+{% if request.user.is_superuser %}<p><a href="{% url 'admin:staff_staffmember_change' member.pk %}">Change the account</a> · <a href="{% url 'admin:staff_staffmember_history' member.pk %}">History</a></p>{% endif %}
 <h2>Where drives start</h2>
 <p>{% if member.start_latitude is not None %}{{ member.starting_address }}{% else %}The home base{% endif %}</p>
 <p class="help">Each morning, {{ member }}'s first drive is measured from here, and each later one from the job before.</p>

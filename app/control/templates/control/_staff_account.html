@@ -1,0 +1,1 @@
+{# A staff member's control app account, or that there is none (decision 0166). #}{% if member.user %}Control app account: {{ member.user.get_username }}{% if not member.user.is_active %} <span class="warn">(turned off)</span>{% endif %}{% else %}<span class="warn">No control app account</span>{% endif %}

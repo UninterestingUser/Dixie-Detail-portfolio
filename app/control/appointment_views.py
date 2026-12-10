@@ -573,7 +573,7 @@ def appointment_staff(request, pk):
         messages.error(request, str(error))
         return redirect("appointment", pk=pk)
     if appointment.status == Appointment.Status.BOOKED:
-        notify.assigned(appointment, [member.user for member in members if member.pk not in had and member.user_id], actor=request.user)
+        notify.assigned(appointment, [member for member in members if member.pk not in had], actor=request.user)
     if members and len(members) != appointment.crew_size:
         booking.change_crew_size(appointment, len(members))
         stay = time_on_site(appointment.service_minutes, appointment.crew_size) if appointment.service_minutes is not None else None

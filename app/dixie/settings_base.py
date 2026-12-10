@@ -166,6 +166,8 @@ OFFLINE_REQUESTS_SIGNING_KEY = ""
 CLOUDFLARE_PAGES_DEPLOY_HOOK = ""
 
 INSTALLED_APPS = [
+    # Before django.contrib.auth, for its own createsuperuser (decision 0166).
+    "core",
     # The Django admin, for superusers only (decision 0046).
     "dixie.apps.SuperuserAdminConfig",
     "django.contrib.auth",
@@ -174,7 +176,6 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "simple_history",
-    "core",
     "control",
     "customers",
     "vehicles",

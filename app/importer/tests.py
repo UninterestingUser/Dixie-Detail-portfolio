@@ -12,6 +12,7 @@ import tempfile
 from decimal import Decimal
 from pathlib import Path
 
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
@@ -303,6 +304,21 @@ class HelperPayTests(ImportTestCase):
         payout = StaffPayout.objects.get()
         self.assertEqual((payout.staff_member.name, payout.amount), ("Helper Person", Decimal("75.00")))
         self.assertIsNone(Assignment.objects.get(appointment__baserow_id=21, staff_member=owner).pay_override)
+
+    def test_the_import_keeps_each_persons_control_app_account(self):
+        User = get_user_model()
+        owner = StaffMember.objects.create(name="Owner Person", role=StaffMember.Role.HELPER, pay_type="family_helper",
+                                           user=User.objects.create_user("owner"))
+        helper = StaffMember.objects.create(name="Helper Person", role=StaffMember.Role.HELPER, pay_type="family_helper",
+                                            user=User.objects.create_user("helper"))
+        for _ in range(2):
+            self.run_import("--apply")
+            owner.refresh_from_db()
+            self.assertEqual((owner.role, owner.user.username), (StaffMember.Role.OWNER, "owner"))
+            helper.refresh_from_db()
+            self.assertEqual(helper.user.username, "helper")
+        changed = owner.history.first()
+        self.assertEqual((changed.role, changed.user, changed.history_change_reason), ("owner", owner.user, "Baserow import"))
 
     def test_a_wage_override_with_only_the_owner_on_the_job_is_not_pay(self):
         self.fix_job_21({}, staff="Owner Person")

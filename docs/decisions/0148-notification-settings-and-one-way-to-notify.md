@@ -7,15 +7,15 @@ area: control-app
 status: superseded
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-08
+updated: 2026-12-09
 supersedes: []
-superseded_by: [docs/decisions/0162-the-carriers-keywords.md]
+superseded_by: [docs/decisions/0162-the-carriers-keywords.md, docs/decisions/0166-the-staff-account-link.md]
 related: [app/notifications/notify.py, app/notifications/models.py, app/control/notification_views.py, app/control/action_items.py, app/messaging/webhooks.py, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md]
 ---
 
 # 0148: Notification settings per person, and every notification through one function
 
-**Status:** superseded in part by [0162](0162-the-carriers-keywords.md): a HELP gets the system's reply only with its switch on, off by default; the rest stands · **Date:** 2026-12-02 · **Area:** control-app
+**Status:** superseded in part by [0162](0162-the-carriers-keywords.md): a HELP gets the system's reply only with its switch on, off by default; and by [0166](0166-the-staff-account-link.md): a job whose staff have no control app account notifies the managers; the rest stands · **Date:** 2026-12-02 · **Area:** control-app
 
 ## Context
 
