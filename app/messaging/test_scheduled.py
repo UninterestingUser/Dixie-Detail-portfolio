@@ -404,6 +404,8 @@ class ReviewRequestTests(ScheduledTestCase):
 
     def box_on(self, job, moment):
         with at(moment):
+            # Signed in at that moment: a session lasts two weeks, and moment can be later.
+            self.client.force_login(self.owner_user)
             return self.client.get(reverse("appointment", args=[job.pk]))
 
     def test_the_90_days_count_from_the_jobs_date_not_today(self):
