@@ -32,6 +32,7 @@ from publicapi.models import QuotePhoto, QuoteRequest, SecondVehicleRequest, Tim
 from publicapi.photos import path_of
 from staff.authorization import user_is_manager
 
+from .blocked_time import rule_text
 from .request_forms import BookTimeForm, DeclineForm, HandPriceForm, OfflineBookForm
 
 
@@ -113,7 +114,7 @@ def run_booking(request, form, book):
     try:
         appointment, member = book(form.start(), is_manager, reason)
     except booking.RulesBroken as error:
-        alert = {"broken": [(start, [r.text for r in reasons]) for start, reasons in error.broken], "is_manager": is_manager}
+        alert = {"broken": [(start, [rule_text(r.text, is_manager) for r in reasons]) for start, reasons in error.broken], "is_manager": is_manager}
         if is_manager and not reason.strip():
             form.add_error("override_reason", "Give the reason for booking off hours, or pick another time.")
         return None, alert

@@ -86,7 +86,8 @@ class FakeCalendar:
                     continue
                 if parse(visit["end"]) <= time_min or (time_max is not None and parse(visit["start"]) >= time_max):
                     continue
-                found.append(copy.deepcopy(visit))
+                link = f"https://www.google.com/calendar/event?eid={visit['id']}"
+                found.append({"htmlLink": link, **copy.deepcopy(visit)})
         return found
 
     def get_event(self, calendar_id, event_id):

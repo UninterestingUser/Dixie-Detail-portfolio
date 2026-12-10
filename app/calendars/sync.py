@@ -25,6 +25,7 @@ from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 
 from django.db import connection, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from appointments.models import Appointment
@@ -208,11 +209,18 @@ def push_link(api, link, report=None):
 # The Jobs check ---------------------------------------------------------------
 
 
+def link_to(event):
+    """The event's page in Google Calendar, or "" for anything but a whole
+    https address."""
+    link = event.get("htmlLink") or ""
+    return link if link.startswith("https://") and len(link) <= 1000 else ""
+
+
 def busy_copy(event, calendar):
     """A TimeOffEvent's fields for a Google event, or None for an event with
     no start (Google leaves those out, but be safe)."""
     start, end = event.get("start") or {}, event.get("end") or {}
-    fields = {"summary": (event.get("summary") or "")[:300], "copied_at": timezone.now(), "calendar": calendar}
+    fields = {"summary": (event.get("summary") or "")[:300], "link": link_to(event), "copied_at": timezone.now(), "calendar": calendar}
     if "date" in start:
         first = datetime.date.fromisoformat(start["date"])
         last = datetime.date.fromisoformat(end["date"]) - datetime.timedelta(days=1) if "date" in end else first
@@ -225,10 +233,14 @@ def busy_copy(event, calendar):
     return None
 
 
-def replace_copy(calendar, found):
-    """Make TimeOffEvent hold exactly found ({event ID: fields}) for calendar."""
+def replace_copy(calendar, found, keep_before=None):
+    """Make TimeOffEvent hold exactly found ({event ID: fields}) for calendar.
+    With keep_before, a date, events over before it stay as last copied."""
+    gone = TimeOffEvent.objects.filter(calendar=calendar).exclude(event_id__in=list(found))
+    if keep_before is not None:
+        gone = gone.exclude(Q(all_day=True, last_date__lt=keep_before) | Q(all_day=False, ends_at__lte=local_midnight(keep_before)))
     with transaction.atomic():
-        TimeOffEvent.objects.filter(calendar=calendar).exclude(event_id__in=list(found)).delete()
+        gone.delete()
         for event_id, fields in found.items():
             TimeOffEvent.objects.update_or_create(calendar=calendar, event_id=event_id, defaults=fields)
 
@@ -322,7 +334,9 @@ def flag_by_hand(by_hand):
 
 def copy_time_off(api, now=None):
     """Copy every Time Off event, repeating ones visit by visit, into
-    TimeOffEvent. Free/Busy is ignored: every event blocks time."""
+    TimeOffEvent. Free/Busy is ignored: every event blocks time. Google is
+    asked from yesterday on; events over before that stay in the copy, so
+    the schedule still shows them (decision 0167)."""
     now = now or timezone.now()
     first = today() - datetime.timedelta(days=1)
     found = {}
@@ -333,7 +347,7 @@ def copy_time_off(api, now=None):
         copy = busy_copy(event, TimeOffEvent.Calendar.TIME_OFF)
         if copy is not None:
             found[event["id"]] = copy
-    replace_copy(TimeOffEvent.Calendar.TIME_OFF, found)
+    replace_copy(TimeOffEvent.Calendar.TIME_OFF, found, keep_before=first)
     SyncState.objects.filter(pk=SyncState.get().pk).update(time_off_copied_at=now, time_off_error="", time_off_error_at=None)
     return len(found)
 

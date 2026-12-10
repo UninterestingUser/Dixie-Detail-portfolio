@@ -4,7 +4,7 @@ from django import template
 
 from core import formats
 from core.fields import format_phone
-from control import phone_links
+from control import blocked_time, phone_links
 from core.scheduling import format_minutes
 
 register = template.Library()
@@ -46,6 +46,12 @@ register.filter("short_date", formats.short_date)
 register.filter("clock", formats.clock)
 register.filter("short_clock", formats.short_clock)
 register.filter("short_when", formats.short_when)
+
+
+@register.filter
+def rule_text(text, is_manager):
+    """A broken rule's words, with a Time Off event's title only for managers (decision 0167)."""
+    return blocked_time.rule_text(text, is_manager)
 
 
 @register.filter

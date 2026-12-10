@@ -177,4 +177,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0164](0164-the-review-box-follows-the-jobs-timeline.md) | 2026-12-08 | texting | The job's "Request Google review" box counts the 90 days from the job's date and says what happened after completion | accepted |
 | [0165](0165-how-each-customer-agreed-to-texts.md) | 2026-12-08 | texting | Text consent records how the customer agreed: in person or on the phone, or by a yes to the question texted by hand | accepted |
 | [0166](0166-the-staff-account-link.md) | 2026-12-09 | control-app | A staff record keeps its control app account until someone changes it, and managers are told when there is none | accepted |
+| [0167](0167-blocked-time-on-the-schedule.md) | 2026-12-09 | control-app | Time Off and closed dates show on every schedule view, from the stored copy | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

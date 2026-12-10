@@ -28,6 +28,7 @@ from scheduling.models import DateException, OpenWeekday, RuleOverride, Scheduli
 from staff.authorization import CrewError, assign_crew, auto_assign, default_staff, staff_choices, uncovered_services, job_services, user_is_manager
 from staff.models import StaffMember
 
+from .blocked_time import rule_text
 from .forms import AppointmentForm, FinalPriceForm
 from .request_views import contact_links
 
@@ -199,7 +200,7 @@ def rules_alert(request, form, broken, submitted=False):
     if submitted and is_manager and not reason:
         form.add_error("override_reason", "Give the reason for booking off hours.")
     return {
-        "broken": [(start, [r.text for r in reasons]) for start, reasons in broken],
+        "broken": [(start, [rule_text(r.text, is_manager) for r in reasons]) for start, reasons in broken],
         "dated": len(broken) > 1 or bool(form.cleaned_data.get("repeat")),
         "is_manager": is_manager,
         "go_ahead": is_manager and bool(reason),

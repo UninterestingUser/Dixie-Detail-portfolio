@@ -1,0 +1,25 @@
+{% extends "control/base.html" %}
+{# Blocked time on the schedule, read-only (decision 0167). #}
+{% load control %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+{% url 'schedule' as schedule_url %}{% with back_day=back_date|date:'Y-m-d' %}{% include "control/_head.html" with title=title back=schedule_url|add:"?date="|add:back_day back_label="Schedule" %}{% endwith %}
+<dl class="details">
+  {% if closed %}
+  <dt>When</dt><dd>{{ closed.date|long_date }}, all day</dd>
+  {% elif event.all_day %}
+  <dt>When</dt><dd>{{ event.first_date|long_date }}{% if last_day != event.first_date %} to {{ last_day|long_date }}{% endif %}, all day</dd>
+  {% else %}
+  <dt>Starts</dt><dd>{{ event.starts_at|long_date }}, {{ event.starts_at|clock }}</dd>
+  <dt>Ends</dt><dd>{{ event.ends_at|long_date }}, {{ event.ends_at|clock }}</dd>
+  {% endif %}
+  <dt>Source</dt><dd>{{ source }}</dd>
+</dl>
+{% if closed %}
+<p class="help">Closed dates are changed on Scheduling settings.</p>
+<p><a class="button" href="{% url 'scheduling-settings' %}">Scheduling settings</a></p>
+{% else %}
+<p class="help">This is changed in Google Calendar, not here. A change there shows here after the next check.</p>
+{% if event.link %}<p><a class="button" href="{{ event.link }}" target="_blank" rel="noopener">Open in Google Calendar</a></p>{% endif %}
+{% endif %}
+{% endblock %}
