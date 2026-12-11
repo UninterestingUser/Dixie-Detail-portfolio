@@ -12,8 +12,9 @@ stops it as the text's reason:
    to the customer's own HELP or START needs none.
 4. The text is still wanted: a confirmation request only while its job is
    unconfirmed, a booking text only while its job is booked and ahead; a
-   reminder only on the evening before, for the job's time as queued; a
-   review request only for a completed job, with its switch and the
+   reminder only on the evening before, for the job's time as queued; an
+   advance reminder only for the job's start as queued, while the job
+   still qualifies (decision 0169); a review request only for a completed job, with its switch and the
    customer's 90 days (decision 0136); a payment link only while the job
    is owed something (decision 0144).
 5. No duplicate: the same kind for the same job with the same details
@@ -234,6 +235,10 @@ def still_wanted_reason(message, now):
         from . import scheduled
 
         return scheduled.reminder_unwanted(message, job, now)
+    if kind == Message.Kind.ADVANCE_REMINDER:
+        from . import scheduled
+
+        return scheduled.advance_unwanted(message, job, now)
     if kind == Message.Kind.REVIEW_REQUEST:
         from . import scheduled
 

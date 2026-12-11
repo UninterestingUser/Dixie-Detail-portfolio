@@ -278,9 +278,9 @@ def measured(checked, shown, what):
 
 
 def sample_for(key, preparation=None):
-    """The long sample details; the reminder's preparation is the longest
-    note, or the one given."""
-    if key != "reminder":
+    """The long sample details; for a text that may use {prep} (the
+    reminders), the preparation is the longest note, or the one given."""
+    if "prep" not in rules_for(key).placeholders:
         return sample()
     if preparation is None:
         preparation = max((note_text(note) for note in all_notes()), key=len, default="")
@@ -360,7 +360,8 @@ def notes_for(appointment):
 def review_note(key, text):
     """What saving this note would do, as review does for wording: plain
     punctuation, no braces, and the whole reminder, for an unconfirmed job
-    with long details and this note, within MOST_PARTS."""
+    with long details and this note, within MOST_PARTS; the advance
+    reminder too where its wording has {prep} (decision 0169)."""
     text, changes = sms.plain(" ".join((text or "").split()))
     problems, warnings = [], []
     if "{" in text or "}" in text:
@@ -371,7 +372,17 @@ def review_note(key, text):
     except TemplateError:
         return Review(text, changes, problems, warnings)
     shown = reminder.render(unconfirmed=True, **sample_for("reminder", text))
-    return measured(Review(text, changes, problems, warnings), shown, "With this note and long details, the reminder")
+    checked = measured(Review(text, changes, problems, warnings), shown, "With this note and long details, the reminder")
+    try:
+        advance = get("advance_reminder")
+    except TemplateError:
+        return checked
+    if "prep" in advance.placeholders():
+        counted = sms.parts(advance.render(unconfirmed=True, **sample_for("advance_reminder", text)))
+        if counted.count > MOST_PARTS:
+            checked.problems.append(
+                f"With this note and long details, the advance reminder is {counted.describe()}; keep it to {MOST_PARTS} parts.")
+    return checked
 
 
 @lru_cache

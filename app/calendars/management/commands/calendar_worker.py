@@ -12,8 +12,8 @@ whether or not the calendars are connected. The texts' queue is in
 PostgreSQL too. At its start and every 15 minutes it checks that the Quo key
 works and records the result for the control app's Texts screen, which holds
 no Quo key itself (messaging.status, decision 0135). Every 5 minutes it
-queues the scheduled texts that are due, the reminders and review requests
-(messaging.scheduled, decision 0136).
+queues the scheduled texts that are due, the reminders, advance reminders
+and review requests (messaging.scheduled, decisions 0136 and 0169).
 
 It sends the control app's push notifications too (notifications.notify,
 decisions 0140 and 0148), with the VAPID private key only it holds: at its
@@ -88,7 +88,7 @@ class Command(BaseCommand):
                 if last_schedule is None or timezone.now() - last_schedule >= scheduled.RUN_EVERY:
                     last_schedule = timezone.now()
                     queued = scheduled.run(last_schedule)
-                    if queued.reminders or queued.review_requests:
+                    if queued.reminders or queued.advance_reminders or queued.review_requests:
                         self.stdout.write(f"Texts: {queued.line()}")
             except Exception:  # noqa: BLE001 - keep running; the next run tries again
                 log.exception("Scheduling texts failed")

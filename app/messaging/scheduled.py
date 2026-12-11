@@ -16,6 +16,16 @@ once, never queues a text twice.
   for the old time isn't sent. Not queued in quiet hours: a reminder held
   until morning would say "tomorrow" on the day itself. An unconfirmed
   job's reminder asks for a YES before the STOP line.
+- Advance reminder (decision 0169): at the reminder time, TextSchedule.
+  advance_days_before days before the job (Eastern), for every booked job
+  that day whose lead time, from when it got its current date to that
+  date, is at least advance_min_lead_days. Booking the job or moving it to
+  another day sets its date; a new time on the same day doesn't. Its key
+  is "advance:" and the job's start, so a job moved to another day gets its
+  own check. Not queued in quiet hours. At send time it goes only if the
+  job is still booked, at the same start, and still qualifies. An
+  unconfirmed job's asks for a YES before the STOP line. The day-before
+  reminder is sent as well.
 - Review request: once per job, queued when the job is marked completed,
   due TextSchedule.review_delay_minutes later; when that falls in quiet
   hours it waits until review_quiet_hours_time. Only for a job completed
@@ -53,9 +63,11 @@ CATCH_UP = datetime.timedelta(days=2)
 class Report:
     reminders: int = 0
     review_requests: int = 0
+    advance_reminders: int = 0
 
     def line(self):
-        return f"{self.reminders} reminder(s), {self.review_requests} review request(s) queued"
+        return (f"{self.reminders} reminder(s), {self.advance_reminders} advance reminder(s), "
+                f"{self.review_requests} review request(s) queued")
 
 
 def run(now=None):
@@ -65,6 +77,8 @@ def run(now=None):
     report = Report()
     if schedule.reminder_on:
         report.reminders = queue_reminders(now, schedule)
+    if schedule.advance_on:
+        report.advance_reminders = queue_advance_reminders(now, schedule)
     if schedule.review_on:
         report.review_requests = queue_review_requests(now, schedule)
     return report
@@ -154,6 +168,86 @@ def reminder_unwanted(message, job, now):
     if timezone.localtime(now).date() != evening:
         return "The evening before the job has passed."
     return None
+
+
+# Advance reminders (decision 0169) -----------------------------------------
+
+
+def advance_key(job):
+    return "advance:" + reminder_key(job).removeprefix("start:")
+
+
+def date_set_at(job):
+    """When the job got its current date: booked, or last moved to another
+    day. Like time_set_at, but by the Eastern date, so a new time on the
+    same day doesn't count."""
+    day = timezone.localtime(job.scheduled_start).date()
+    since = job.created_at
+    for record in job.history.order_by("-history_date", "-history_id").only("scheduled_start", "history_date"):
+        if record.scheduled_start is None or timezone.localtime(record.scheduled_start).date() != day:
+            break
+        since = record.history_date
+    return since
+
+
+def lead_days(job):
+    """Days from when the job got its current date to that date, Eastern."""
+    return (timezone.localtime(job.scheduled_start).date() - timezone.localtime(date_set_at(job)).date()).days
+
+
+def too_short(job, schedule):
+    """Why the job's lead time is too short for an advance reminder, or None."""
+    lead = lead_days(job)
+    if lead >= schedule.advance_min_lead_days:
+        return None
+    return (f"The job got its date {lead} day{'s' if lead != 1 else ''} ahead; the advance reminder is only for "
+            f"jobs booked at least {schedule.advance_min_lead_days} days ahead.")
+
+
+def queue_advance_reminders(now, schedule):
+    from appointments.models import Appointment
+
+    local = timezone.localtime(now)
+    moment = local_moment(local.date(), schedule.reminder_time)
+    if now < moment or outbox.in_quiet_hours(now):
+        return 0
+    day = local.date() + datetime.timedelta(days=schedule.advance_days_before)
+    jobs = Appointment.objects.filter(
+        status=Appointment.Status.BOOKED,
+        scheduled_start__gte=local_moment(day, datetime.time.min),
+        scheduled_start__lt=local_moment(day + datetime.timedelta(days=1), datetime.time.min),
+    ).exclude(customer__mobile="").select_related("customer", "service_address", "quote__service")
+    queued = 0
+    for job in jobs:
+        key = advance_key(job)
+        if job.messages.filter(kind=Message.Kind.ADVANCE_REMINDER, schedule_key=key).exists():
+            continue
+        if too_short(job, schedule):
+            continue
+        if queue_once(
+            kind=Message.Kind.ADVANCE_REMINDER, customer=job.customer, appointment=job, details=reminder_details(job),
+            schedule_key=key, unconfirmed=job.is_unconfirmed,
+        ):
+            queued += 1
+    return queued
+
+
+def advance_unwanted(message, job, now):
+    """Why a queued advance reminder shouldn't go now, or None."""
+    from appointments.models import Appointment
+
+    schedule = TextSchedule.get()
+    if not schedule.advance_on:
+        return "Advance reminders are switched off (Admin, Texts)."
+    if job.status != Appointment.Status.BOOKED:
+        return f"The job is {job.get_status_display().lower()}."
+    if job.scheduled_start <= now:
+        return "The job's time has passed."
+    if message.schedule_key and message.schedule_key != advance_key(job):
+        return "The job was moved after this advance reminder was queued."
+    if timezone.localtime(job.scheduled_start).date() <= timezone.localtime(now).date() + datetime.timedelta(days=1):
+        return "The job is tomorrow or sooner: the day-before reminder covers it."
+    return too_short(job, schedule)
 
 
 # Review requests -----------------------------------------------------------
