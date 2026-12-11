@@ -17,7 +17,7 @@ from . import outbox, placeholders, templates
 from .models import Message, MessageTemplate
 from .testing import FakeQuo
 
-WITH_STOP_LINE = {"confirmation_request", "booking_confirmation", "reminder"}
+WITH_STOP_LINE = {"confirmation_request", "booking_confirmation", "reminder", "advance_reminder"}
 # The replies to the customer's own HELP and START, tied to no job (decision 0162).
 KEYWORD_REPLIES = {"help_reply", "opt_in_reply"}
 
@@ -33,7 +33,8 @@ class RulesTests(TestCase):
         self.assertEqual({key for key, rules in templates.all_rules().items() if rules.stop_line}, WITH_STOP_LINE)
 
     def test_the_booking_texts_need_consent_and_wait_out_quiet_hours(self):
-        for key in ("change_notice", "cancellation_notice", "cancellation_notice_series", "reminder", "review_request"):
+        for key in ("change_notice", "cancellation_notice", "cancellation_notice_series", "reminder", "advance_reminder",
+                    "review_request"):
             with self.subTest(key=key):
                 rules = templates.rules_for(key)
                 self.assertEqual(rules.quiet_hours, "wait")

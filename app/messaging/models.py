@@ -10,7 +10,8 @@ import datetime
 import uuid
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from simple_history.models import HistoricalRecords
@@ -71,6 +72,8 @@ class Message(models.Model):
         OPT_IN_REPLY = "opt_in_reply", "Reply to START"
         # Queued by the scheduler (messaging.scheduled, decision 0136).
         REMINDER = "reminder", "Reminder"
+        # Days ahead, for a job booked well ahead (decision 0169).
+        ADVANCE_REMINDER = "advance_reminder", "Advance reminder"
         REVIEW_REQUEST = "review_request", "Review request"
         # Tapped by staff on the day (decision 0141).
         ON_MY_WAY = "on_my_way", "On my way"
@@ -238,6 +241,19 @@ class TextSchedule(models.Model):
     reminder_time = models.TimeField(
         default=datetime.time(17, 0), help_text="The evening before the job, Eastern. Outside quiet hours."
     )
+    # The advance reminder (decision 0169): days before a job booked well
+    # ahead, at reminder_time.
+    advance_on = models.BooleanField("Send advance reminders", default=True)
+    advance_days_before = models.PositiveSmallIntegerField(
+        "Days before the job", default=5,
+        validators=[MinValueValidator(2, "Pick 2 days or more: the day-before reminder covers the evening before."),
+                    MaxValueValidator(60)],
+        help_text="Sent at the reminder time, Eastern, this many days before the job.",
+    )
+    advance_min_lead_days = models.PositiveSmallIntegerField(
+        "Only for jobs booked at least", default=14, validators=[MaxValueValidator(365)],
+        help_text="Days between booking the job, or moving it to its day, and the job's day.",
+    )
     review_on = models.BooleanField("Send review requests", default=True)
     review_delay_minutes = models.PositiveSmallIntegerField(
         default=120, validators=[MaxValueValidator(24 * 60)],
@@ -277,6 +293,12 @@ class TextSchedule(models.Model):
 
     def __str__(self):
         return "Text schedule"
+
+    def clean(self):
+        super().clean()
+        days, lead = self.advance_days_before, self.advance_min_lead_days
+        if days is not None and lead is not None and lead <= days:
+            raise ValidationError({"advance_min_lead_days": f"Make this more than the days before the job ({days})."})
 
     @classmethod
     def get(cls):

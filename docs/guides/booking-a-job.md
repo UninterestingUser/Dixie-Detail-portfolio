@@ -4,9 +4,9 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-08
+updated: 2026-12-11
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
@@ -54,6 +54,8 @@ It shows only what the availability check answers; it changes no rule.
 A job you book is confirmed, and the customer is texted a booking confirmation if they agreed to texts: one for a whole maintenance series. The job's **Texts** section shows whether it went, or why not ([../reference/text-messages.md](../reference/text-messages.md)).
 
 At 5 PM the evening before the job, the customer is texted a reminder with the arrival time, the street and the preparation notes for the job's services, unless the job was booked or moved after 5 PM that evening. It appears under the job's **Texts** like the others. To change what the notes say, see [Preparation notes and scheduled texts](#preparation-notes-and-scheduled-texts).
+
+A job booked at least 14 days ahead also gets an advance reminder at 5 PM, 5 days before it, so the customer has time to change it. Moving the job to another day counts as booking it then; changing only its time doesn't. If it doesn't go, because the job was canceled or moved, or no longer qualifies, the job's **Texts** says why.
 
 ## Book off hours
 
@@ -106,7 +108,7 @@ Two hours after you mark it completed, the customer is texted a request for a Go
 
 On **Admin, Texts**, under **Text wording**, under **Preparation notes**, a manager writes what the reminder tells the customer to do before the visit: one note each for Full Detail (Monthly and Quarterly Maintenance use it too), Interior Only, Exterior Only and Paint Correction, and a general note for every other service. Tap a note, change it, tap **Preview** to see the whole reminder, then **Save**. Keep each note short: the screen refuses one that would make the reminder longer than two text parts. The starting notes are placeholders, marked until you replace them; replace them all before texts go live.
 
-On **Admin, Texts**, under **Scheduled texts**, a manager can turn the reminder or the review request off, or change the reminder time, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
+On **Admin, Texts**, under **Scheduled texts**, a manager can turn the reminder, the advance reminder or the review request off, or change the reminder time, the advance reminder's days before the job and the lead time a job needs for one, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
 
 ## Cancel a job
 

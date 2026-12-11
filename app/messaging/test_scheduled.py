@@ -25,6 +25,8 @@ from .test_outbox import LIVE, OutboxTestCase
 from .testing import post_webhook, received
 
 REVIEW_URL = "https://g.page/r/CZe2__zuD68oEBM/review"
+# The advance reminder's settings as the Texts screen posts them, at their defaults.
+ADVANCE_FIELDS = {"advance_on": "on", "advance_days_before": "5", "advance_min_lead_days": "14"}
 
 
 def at(moment):
@@ -555,7 +557,7 @@ class SettingsScreenTests(ScheduledTestCase):
         self.assertContains(page, REVIEW_URL)
 
     def post(self, client=None, **changes):
-        data = {"reminder_on": "on", "reminder_time": "17:00", "review_on": "on", "review_delay_minutes": "120",
+        data = {"reminder_on": "on", "reminder_time": "17:00", **ADVANCE_FIELDS, "review_on": "on", "review_delay_minutes": "120",
                 "review_quiet_hours_time": "10:00", "review_once_in_days": "90", **changes}
         return (client or self.client).post(reverse("texts-settings"), data)
 
@@ -606,7 +608,7 @@ class KeywordReplySwitchTests(ScheduledTestCase):
     def test_saving_the_scheduled_texts_leaves_the_switches_alone(self):
         TextSchedule.objects.update_or_create(pk=1, defaults={"opt_in_reply_on": True})
         self.client.post(reverse("texts-settings"), {
-            "form": "schedule", "reminder_on": "on", "reminder_time": "17:00", "review_on": "on",
+            "form": "schedule", "reminder_on": "on", "reminder_time": "17:00", **ADVANCE_FIELDS, "review_on": "on",
             "review_delay_minutes": "120", "review_quiet_hours_time": "10:00", "review_once_in_days": "90",
         })
         self.assertTrue(TextSchedule.get().opt_in_reply_on)

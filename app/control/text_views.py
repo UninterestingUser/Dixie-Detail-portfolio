@@ -45,7 +45,7 @@ class TextScheduleForm(forms.ModelForm):
 
     class Meta:
         model = TextSchedule
-        fields = ["reminder_on", "reminder_time", "review_on", "review_delay_minutes", "review_quiet_hours_time", "review_once_in_days",
+        fields = ["reminder_on", "reminder_time", "advance_on", "advance_days_before", "advance_min_lead_days", "review_on", "review_delay_minutes", "review_quiet_hours_time", "review_once_in_days",
                   "on_my_way_names_staff"]
         labels = {
             "reminder_time": "Reminder time", "review_delay_minutes": "Review request after",
@@ -200,6 +200,7 @@ LABELS = {
     "help_reply": "Reply to HELP",
     "opt_in_reply": "Reply to START",
     "reminder": "Reminder",
+    "advance_reminder": "Advance reminder",
     "on_my_way": "On my way",
     "on_my_way_no_name": "On my way, without a name",
     "payment_link": "Payment link",

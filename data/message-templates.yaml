@@ -1,7 +1,7 @@
 meta:
   title: Text message templates
   summary: The starting wording of each automated text, the rules the owner's edits can't change, and the carrier's keywords (HELP, STOP and START), which the carrier answers by itself.
-  updated: 2026-12-08
+  updated: 2026-12-11
   status: current
   explained_in: docs/reference/text-messages.md
   note: >-
@@ -74,6 +74,14 @@ templates:
     quiet_hours: wait
     sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Admin, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {prep} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
     text: "Dixie Detail: Reminder: your {service} is tomorrow, {date}, arriving at {time}, at {street}. {prep} Reply STOP to stop texts."
+  - key: advance_reminder
+    stop_line: true
+    confirm_line: true
+    placeholders: [service, date, time, street, prep, phone, make, model, vehicle, customer_name]
+    consent: appointment
+    quiet_hours: wait
+    sent: "5 days before each booked job that got its date at least 14 days ahead, at the reminder time, by the scheduler (decision 0169). Booking the job or moving it to another day sets its date; a new time on the same day doesn't. The days, the lead time and the switch are settings on Admin, Texts. The day-before reminder is sent as well. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
+    text: "Dixie Detail: Just a heads-up, your {service} is coming up on {date}, arriving at {time}, at {street}. Need to change it? Call or text {phone}. Reply STOP to stop texts."
   - key: on_my_way
     placeholders: [staff_name, eta, phone, make, model, vehicle, customer_name]
     consent: appointment
