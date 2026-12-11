@@ -1,0 +1,6 @@
+{# A Current switch, built like the Open/Closed switch on Business hours (decision 0168). #}
+{# name, id (after id_prefix, if given), checked, on and off (the words for each side). url: saves on change (htmx) and draws target again; without it the switch is part of its form. #}
+<label class="day-switch record-switch" for="{{ id_prefix }}{{ id }}">
+  <span data-switch-state data-on="{{ on }}" data-off="{{ off }}">{% if checked %}{{ on }}{% else %}{{ off }}{% endif %}</span>
+  <input type="checkbox" role="switch" name="{{ name }}" id="{{ id_prefix }}{{ id }}"{% if checked %} checked{% endif %} data-switch{% if url %} hx-post="{{ url }}" hx-target="{{ target }}" hx-swap="outerHTML"{% endif %}>
+</label>

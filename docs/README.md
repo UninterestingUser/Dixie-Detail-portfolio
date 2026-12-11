@@ -106,7 +106,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | Document | Summary | Status |
 | --- | --- | --- |
 | [Guides for day-to-day use](guides/README.md) | The index of task-based guides for using the Dixie Detail system day to day, by role: the guides written so far and those planned for each phase. | current |
-| [Finding a customer and their history](guides/finding-a-customer.md) | How to find a customer in the control app by name or by phone number in any format, what the customer page shows, and how to add or edit a customer or a vehicle. | current |
+| [Finding a customer and their history](guides/finding-a-customer.md) | How to find a customer by name or phone, what the customer page shows, how to mark an address Previous or a vehicle Retired, and how to add or edit a customer, an address or a vehicle. | current |
 | [Booking a job](guides/booking-a-job.md) | How to book a job or a repeating maintenance series in the control app with the price worked out as you go, change or cancel it, mark it completed, and record the final price with an on-site adjustment. | current |
 | [Assigning staff and the services they may do](guides/assigning-staff.md) | How to set which services each staff member is authorized for, the default staff assigned to every new booking, and how to change a job's crew to one or two people, including someone in training. | current |
 | [Editing and publishing the pricebook](guides/editing-the-pricebook.md) | How to read the prices in the control app, change them in a draft, publish the draft with an effective date, and decide what happens to each booked job the change touches. | current |

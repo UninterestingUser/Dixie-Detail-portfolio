@@ -100,14 +100,27 @@ def parts_from_place(answer):
     }
 
 
+# The parts of an address a Google place gives it.
+PLACE_FIELDS = ("line1", "line2", "city", "state", "zip_code", "county", "latitude", "longitude")
+
+
 def address_from_place(customer, place_id, session_token="", address=None, public=False):
     """A verified, unsaved Address for customer from a Google place ID.
     Raises VerificationError, google.GoogleUnavailable or ValueError. public
-    is a website lookup, counted against the public share (decision 0115)."""
+    is a website lookup, counted against the public share (decision 0115);
+    a suggestion picked in the control app is not."""
     parts = parts_from_place(google.place_details(place_id, session_token, public=public))
-    address = address or Address(customer=customer)
-    for name in ("line1", "line2", "city", "state", "zip_code", "county", "latitude", "longitude"):
-        setattr(address, name, parts[name])
+    return apply_place(address or Address(customer=customer), parts, place_id)
+
+
+def apply_place(address, parts, place_id):
+    """Give address (not saved) the parts of a Google place already looked
+    up, from parts_from_place or kept from an earlier address_from_place,
+    and verify it as that place. Coordinates come only from the server's
+    own lookup, never from a browser."""
+    for name in PLACE_FIELDS:
+        value = parts[name]
+        setattr(address, name, _coordinate(value) if name in ("latitude", "longitude") else value)
     address.google_place_id = place_id
     return _finish(address, Address.Verification.GOOGLE_PLACE)
 

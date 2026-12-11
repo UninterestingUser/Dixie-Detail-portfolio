@@ -4,9 +4,9 @@ summary: The rules every control app screen follows - the five tabs, labels, one
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-09
+updated: 2026-12-10
 tags: [guides, control-app, ui, design]
-related: [docs/decisions/0167-blocked-time-on-the-schedule.md, docs/reference/control-app.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, app/control/vehicle_picker.py, app/control/templates/control/_vehicle_picker.html, app/control/tabs.py, app/core/formats.py, app/control/templates/control/_head.html, app/control/templates/control/_nav_row.html, app/control/static/control/app.css, docs/guides/installing-the-control-app.md]
+related: [docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/templates/control/_record_switch.html, app/control/static/control/places.js, docs/reference/control-app.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, app/control/vehicle_picker.py, app/control/templates/control/_vehicle_picker.html, app/control/tabs.py, app/core/formats.py, app/control/templates/control/_head.html, app/control/templates/control/_nav_row.html, app/control/static/control/app.css, docs/guides/installing-the-control-app.md]
 ---
 
 # The control app's UI guide
@@ -54,7 +54,9 @@ The same field works the same way on every screen (decision 0157):
 - **Condition**, for the services that take one, on Check availability, the quick price check and the booking and job screens: preselected to 1, with no empty choice. The choices read "1: regular price", "2: 10% surcharge" and "3: price manually", the percentage from the pricebook.
 - **Crew:** "1 person", "2 people", with the service's default crew preselected. There's no "default" choice. Picking another service on the booking screen preselects that service's default.
 - **Phone numbers** format as you type, to (423) 555-0142, through `PhoneInput` in `app/control/forms.py` and the script in `app/control/static/control/app.js` (the same formatting as the website's booking form). A pasted number in any format is formatted too. The 10 digits are stored.
-- **Year, make and model:** three dropdowns, year then make then model, each holding only what the one before allows, from the catalog the website uses. They're one partial, `control/_vehicle_picker.html`, used by the quick price check, Check availability, the Vehicle Catalog search and a customer's vehicle. A customer's vehicle the catalog doesn't have, such as one older than the catalog, is typed instead: **Not listed? Type the year, make and model**.
+- **Year, make and model:** three dropdowns, year then make then model, each holding only what the one before allows, from the catalog the website uses. They're one partial, `control/_vehicle_picker.html`, used by the quick price check, Check availability, the Vehicle Catalog search and a customer's vehicle. A customer's vehicle the catalog doesn't have, such as one older than the catalog, is typed instead: **Not in the list? Type the year, make and model**. On a customer's vehicle the catalog then fills in the class and size, asking the website's size question when it needs one; only a manager can give the vehicle another class, with a note (decision 0168).
+- **On and off switches:** a switch with its word beside it, built like the Open and Closed switch on Business hours, in `control/_record_switch.html`. A customer's address reads **Current** or **Previous**, a vehicle **Current** or **Retired**. On the customer page the switch saves the moment it is flipped and the section is drawn again, current records first and the others grayed out; on an edit screen it is part of the form. Never a checkbox for these (decision 0168).
+- **Addresses** offer Google's suggestions under the street as it is typed (`control/places.js`, the website's code ported), when the control app's browser key is set. Otherwise one line says "Address suggestions are unavailable. Type the address." and the address is typed as before (decision 0168).
 - **Picking a customer** for a booking looks like the Customers tab: the title, the label "Name or phone number" above a full-width search box, and **Add a customer** at the bottom.
 
 ## Colors

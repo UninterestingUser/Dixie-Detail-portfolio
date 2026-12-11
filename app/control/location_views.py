@@ -9,9 +9,11 @@ home, so only managers see them.
 import datetime
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db.models import Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
@@ -22,9 +24,9 @@ from billing.models import TaxJurisdiction, TaxRate
 from billing.tax import rate_on
 from customers.models import Address, Customer
 from geo import census, http, service_area
-from geo.google import quota_day
+from geo.google import GoogleUnavailable, quota_day
 from geo.models import ApiUsage, LocationSettings
-from geo.verification import verify_by_hand, verify_typed
+from geo.verification import PLACE_FIELDS, VerificationError, address_from_place, apply_place, verify_by_hand, verify_typed
 from staff.authorization import user_is_manager
 
 from .forms import AddressForm, ApproveRateForm, LocationSettingsForm, StateRateForm
@@ -57,6 +59,70 @@ def address_summary(address):
     return ", ".join(parts)
 
 
+# Address suggestions (decision 0168): the browser asks Google's Places
+# Autocomplete (New) with the control app's own browser key, and a picked
+# suggestion's place ID and session token come here. The server looks the
+# place up with its own key, counted against the control app's share of the
+# Place Details cap, and keeps the answer in the session so saving the
+# address needs no second lookup.
+PICKED = "picked_places"
+KEEP_PICKED = 5
+SUGGESTIONS_DOWN = "Address suggestions are unavailable right now. Type the address."
+
+
+def suggestions_ready():
+    """Whether the address screens can offer Google's suggestions: the
+    browser key and the server key are set and today's Place Details cap is
+    not reached."""
+    if not settings.GOOGLE_MAPS_CONTROL_KEY or not settings.GOOGLE_MAPS_SERVER_KEY:
+        return False
+    usage = ApiUsage.objects.filter(api=ApiUsage.Api.PLACE_DETAILS, day=quota_day()).first()
+    return usage is None or usage.calls < LocationSettings.get().place_details_daily_cap
+
+
+@require_POST
+def address_place(request, customer_pk):
+    """Look up the suggestion picked on an address screen: its parts for the
+    form, and how it verifies."""
+    customer = get_object_or_404(Customer, pk=customer_pk)
+    place_id = request.POST.get("place_id", "")
+    try:
+        picked = address_from_place(customer, place_id, request.POST.get("session_token", ""), public=False)
+    except GoogleUnavailable:
+        return JsonResponse({"error": SUGGESTIONS_DOWN, "down": True}, status=503)
+    except VerificationError as error:
+        return JsonResponse({"error": str(error)}, status=422)
+    except ValueError:
+        return JsonResponse({"error": "That suggestion could not be read. Type the address."}, status=400)
+    kept = request.session.get(PICKED, {})
+    kept.pop(place_id, None)
+    kept[place_id] = {name: str(getattr(picked, name)) for name in PLACE_FIELDS}
+    request.session[PICKED] = dict(list(kept.items())[-KEEP_PICKED:])
+    return JsonResponse({
+        **{name: getattr(picked, name) for name in ("line1", "line2", "city", "state", "zip_code")},
+        "place_id": place_id,
+        "summary": f"{address_summary(picked)}.",
+    })
+
+
+def picked_place(request, data):
+    """The kept lookup of the suggestion picked on this form, if the street,
+    city, state and ZIP code are still as it gave them. A unit or apartment
+    may be added; any other change makes it a typed address again."""
+    parts = request.session.get(PICKED, {}).get(data.get("place_id") or "")
+    if parts is None:
+        return None
+    same = all((data.get(name) or "").strip().casefold() == parts[name].strip().casefold() for name in ("line1", "city", "state", "zip_code"))
+    return {**parts, "line2": (data.get("line2") or "").strip()} if same else None
+
+
+def has_past_jobs(address):
+    """Whether any job, not canceled, was done or due at the address before now."""
+    return address.pk is not None and Appointment.objects.filter(service_address=address, scheduled_start__lt=timezone.now()).exclude(
+        status=Appointment.Status.CANCELED
+    ).exists()
+
+
 def address_form(request, customer_pk=None, pk=None):
     if pk:
         address = get_object_or_404(Address.objects.select_related("customer"), pk=pk)
@@ -70,9 +136,13 @@ def address_form(request, customer_pk=None, pk=None):
         address = form.save(commit=False)
         data = form.cleaned_data
         reason = "Saved in the control app"
+        picked = None if data["by_hand"] else picked_place(request, data)
         if data["by_hand"]:
             verify_by_hand(address, *data["point"], user=request.user, county=data["hand_county"].strip())
             reason = "Location set by hand in the control app"
+        elif picked is not None:
+            apply_place(address, picked, data["place_id"])
+            reason = "Picked from Google's address suggestions in the control app"
         elif form.parts_changed() or not address.verified or address.verification == Address.Verification.BY_HAND:
             try:
                 outcome = verify_typed(address)
@@ -89,7 +159,11 @@ def address_form(request, customer_pk=None, pk=None):
             if address.tax_needs_check:
                 messages.warning(request, f"Check the sales tax: {address.tax_note}")
             return redirect("customer", pk=customer.pk)
-    context = {"form": form, "customer": customer, "address": address if address.pk else None}
+    context = {
+        "form": form, "customer": customer, "address": address if address.pk else None,
+        "suggestions": suggestions_ready(), "places_key": settings.GOOGLE_MAPS_CONTROL_KEY,
+        "past_jobs": has_past_jobs(address),
+    }
     return render(request, "control/address_form.html", context)
 
 

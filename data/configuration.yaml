@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-04
+  updated: 2026-12-10
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -191,6 +191,11 @@ settings:
     format: base64url, 87 characters, starting with B; empty means no device can turn notifications on
     used_by: app and calendar-worker containers
     phase: 4
+  - name: GOOGLE_MAPS_CONTROL_KEY
+    purpose: The control app's Google Maps browser key, for address suggestions (Places Autocomplete (New)) on its address screens (decision 0168). Not secret, since the browser sends it to Google. Restricted in Google Cloud to the control app's address and to Places API (New). A picked suggestion is looked up with GOOGLE_MAPS_SERVER_KEY, counted against the control app's share of the Place Details cap
+    format: a Google API key; empty means no suggestions, and addresses are typed as before
+    used_by: app container
+    phase: 5
   - name: PAYMENTS_LIVE
     example: "off"
     purpose: Off until the launch (decision 0145). While off, Stripe payments still arrive and are listed, but an unmatched one never goes on Alerts or sends a push, and none is matched or suggested to an imported job. Turning it on at the launch starts the normal rules for payments from then on; one received before stays off Alerts

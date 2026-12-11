@@ -27,7 +27,7 @@ SCREENS = {
         "schedule", "appointment", "payment-", "calendar-flag", "open-times", "check-availability", "availability-",
         "notification-act",
     ],
-    "customers": ["customer", "vehicle-new", "vehicle-edit", "address-", "vehicle-override"],
+    "customers": ["customer", "vehicle-new", "vehicle-edit", "vehicle-active", "address-"],
     "price": [
         "price", "pricebook", "catalog", "model-override", "third-row", "override-clear", "decision-clear",
         "rule", "vehicle-class", "review-queue", "review-act", "differences", "difference-act", "retired-act",

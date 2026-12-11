@@ -3,7 +3,8 @@
 // (###) ###-####, the cursor staying after the same digit, and picking a
 // service preselects its default crew (on the booking screen) or leaves the
 // crew out so the server picks it (on Check availability), and a business
-// hours day switches between Open and Closed (Scheduling settings). Needs node; no
+// hours day switches between Open and Closed (Scheduling settings), and a
+// record's Current switch reads Current or Previous (customer page). Needs node; no
 // browser, no network.
 // Run by tools/run-tests.sh, or on its own:  node tools/test-app-js.mjs
 import assert from "node:assert/strict";
@@ -164,4 +165,20 @@ test("a business hours day switches between Open and Closed, graying out its tim
   assert.equal(state.textContent, "Open");
   assert.ok(!classes.has("is-closed"));
   assert.ok(selects.every((select) => !select.disabled));
+});
+
+test("a record's Current switch reads its own words, such as Current or Previous", () => {
+  const { fire } = load();
+  const state = { textContent: "Current", dataset: { on: "Current", off: "Previous" } };
+  const label = { querySelector: (selector) => (selector === "[data-switch-state]" ? state : null) };
+  const toggle = {
+    checked: false, form: null,
+    matches: (selector) => selector === "[data-switch]",
+    closest: (selector) => (selector === "label" ? label : null),
+  };
+  fire("change", { target: toggle });
+  assert.equal(state.textContent, "Previous");
+  toggle.checked = true;
+  fire("change", { target: toggle });
+  assert.equal(state.textContent, "Current");
 });

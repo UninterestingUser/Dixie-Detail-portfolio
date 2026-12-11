@@ -86,30 +86,19 @@ class CustomerForm(forms.ModelForm):
 
 
 class VehicleForm(forms.ModelForm):
+    """A customer's vehicle. Year, make and model are the shared pick lists,
+    and the class and size come from the catalog or are picked by hand
+    (vehicle_class_part.py, decision 0168); active is the Current switch."""
+
     class Meta:
         model = Vehicle
-        fields = ["year", "make", "model", "color", "vehicle_class", "size_variant", "notes", "active"]
-        # Year, make and model are the shared dropdowns (vehicle_picker.py),
-        # drawn by the template; a vehicle not in the catalog is typed.
+        fields = ["year", "make", "model", "color", "notes", "active"]
         widgets = {
             "notes": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
             "color": "Tells a customer's identical vehicles apart, such as silver or dark blue.",
-            "active": "Untick for a vehicle the customer no longer has. Its jobs are kept; it is left out of matching and the booking form.",
         }
-        labels = {"active": "Still the customer's"}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Retired classes and size variants are not offered, except the one the
-        # vehicle already has.
-        self.fields["vehicle_class"].queryset = VehicleClass.objects.filter(
-            Q(active=True, pending=False) | Q(pk=self.instance.vehicle_class_id)
-        )
-        self.fields["size_variant"].queryset = SizeVariant.objects.select_related("vehicle_class").filter(
-            Q(active=True, vehicle_class__active=True, vehicle_class__pending=False) | Q(pk=self.instance.size_variant_id)
-        )
 
     def clean_year(self):
         year = self.cleaned_data["year"]
@@ -117,13 +106,6 @@ class VehicleForm(forms.ModelForm):
         if year is not None and not 1900 <= year <= latest:
             raise ValidationError(f"Enter a year from 1900 to {latest}.")
         return year
-
-    def clean(self):
-        cleaned = super().clean()
-        size_variant, vehicle_class = cleaned.get("size_variant"), cleaned.get("vehicle_class")
-        if size_variant and size_variant.vehicle_class_id != getattr(vehicle_class, "pk", None):
-            self.add_error("size_variant", "Pick a size variant of the vehicle class above, or leave it blank.")
-        return cleaned
 
 
 class AppointmentForm(forms.Form):
@@ -449,24 +431,6 @@ class VehicleClassSettingsForm(forms.ModelForm):
         labels = {"size_variant_measures": "The size variant measures", "photo_card": "Photo card caption", "photo": "Photo card picture"}
 
 
-class VehicleOverrideForm(forms.Form):
-    vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.offered(), label="Vehicle class")
-    size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
-    note = forms.CharField(required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 2}), help_text="Such as lifted, or a long-bed conversion.")
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["size_variant"].queryset = SizeVariant.objects.filter(active=True, vehicle_class__active=True, vehicle_class__pending=False).select_related("vehicle_class")
-        self.fields["size_variant"].label_from_instance = lambda size: f"{size.vehicle_class}: {size.label}"
-
-    def clean(self):
-        cleaned = super().clean()
-        size, vehicle_class = cleaned.get("size_variant"), cleaned.get("vehicle_class")
-        if size and vehicle_class and size.vehicle_class_id != vehicle_class.pk:
-            self.add_error("size_variant", "Pick a size of the vehicle class above, or leave it blank.")
-        return cleaned
-
-
 class TestPriceForm(forms.Form):
     service = forms.ModelChoiceField(queryset=Service.objects.none())
     vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.offered(), label="Vehicle class")
@@ -503,6 +467,9 @@ class AddressForm(forms.ModelForm):
         required=False, max_length=100, label="County",
         help_text="Optional. In Tennessee the location gives the county; give it for an address in another state, such as Whitfield.",
     )
+    # The Google place of a suggestion picked from the street's list
+    # (decision 0168). The server looked it up when it was picked.
+    place_id = forms.CharField(required=False, max_length=300, widget=forms.HiddenInput)
 
     class Meta:
         model = Address

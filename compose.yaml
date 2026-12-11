@@ -116,6 +116,9 @@ services:
       # Push notifications (decision 0140): the public key only, for the
       # browsers that turn them on. The worker sends them.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      # The control app's address suggestions (decision 0168): the browser
+      # key, not secret, restricted in Google Cloud.
+      GOOGLE_MAPS_CONTROL_KEY: ${GOOGLE_MAPS_CONTROL_KEY:-}
     secrets:
       - source: app_django_secret_key
         target: django_secret_key

@@ -518,3 +518,20 @@ form.actions { grid-template-columns: 1fr; }
 .latest-start .error { grid-column: 1 / -1; }
 /* A number and its unit on one line, such as Lead time: 2 Days. */
 .amount-unit-row { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(7rem, 1fr); gap: 8px; }
+
+/* A customer's addresses and vehicles (decision 0168): the Current switch
+   at the foot of each card, a Previous or Retired one grayed out, and the
+   note listing booked jobs still on it. */
+.switch-line { display: flex; justify-content: flex-end; margin-top: 4px; }
+.record-switch { font-weight: 600; }
+.card.is-off { background: #eceef2; color: var(--muted, #5b6270); }
+.switch-note ul { margin: 4px 0 0; padding-left: 1.2rem; }
+
+/* Address suggestions on the address screens (decision 0168), as on the
+   website's booking form: the list opens under the street box. */
+.combo { position: relative; }
+.suggestions { position: absolute; left: 0; right: 0; top: 100%; margin-top: 4px; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.15); z-index: 10; overflow: hidden; }
+.suggestions ul { list-style: none; margin: 0; padding: 4px; }
+.suggestions li { padding: 10px 12px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; min-height: 44px; }
+.suggestions li[aria-selected="true"], .suggestions li:hover { background: var(--paper); }
+.suggestions .by { margin: 0; padding: 6px 12px 8px; font-size: 0.8rem; color: var(--muted); text-align: right; }

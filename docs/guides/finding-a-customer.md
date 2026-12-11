@@ -1,12 +1,12 @@
 ---
 title: Finding a customer and their history
-summary: How the Customers screen lists every customer, most completed jobs first, how to filter it by name or by phone number in any format, what the customer page shows, and how to add or edit a customer or a vehicle.
+summary: How to find a customer by name or phone, what the customer page shows, how to mark an address Previous or a vehicle Retired, and how to add or edit a customer, an address or a vehicle.
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-08
+updated: 2026-12-10
 tags: [guides, customers, vehicles, search, control-app]
-related: [docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
+related: [docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
 
 # Finding a customer and their history
@@ -38,8 +38,8 @@ From the top:
 - **Contact:** the mobile number (tap it to call, or tap **Text**), email, where the customer came from, and when they became a customer. Imported customers say "imported from Baserow".
 - **Notes** about the customer.
 - **Second contacts,** such as a spouse, with their own numbers.
-- **Addresses,** marked "No longer used", "Out of area, approved" or "Not verified" where that applies.
-- **Vehicles,** each shown as year, make, model and color, such as "2019 Honda Accord, silver", with its vehicle class and size. The color tells a customer's identical vehicles apart. Missing details are listed as "To fill in"; fill them in at the next visit.
+- **Addresses,** current ones first, marked "Out of area, approved" or "Not verified" where that applies. Each has a **Current** switch: see [Current and Previous](#current-and-previous).
+- **Vehicles,** current ones first, each shown as year, make, model and color, such as "2019 Honda Accord, silver", with its vehicle class and size. The color tells a customer's identical vehicles apart. Missing details are listed as "To fill in"; fill them in at the next visit. Each has a **Current** switch too.
 - **Appointments,** newest first: the date and time in Eastern time, the status, the vehicle and address, every priced line and the total before tax, and each payment with its method, tip and date. A completed job says "Paid in full", "Balance" with the amount still owed, or "Not paid". A no-charge job shows its no-charge line and a total of $0.00.
 - **Canceled jobs,** below the appointments, when there are any: each job's date and time, vehicle, services and quoted total, who canceled ("Customer canceled" or "Dixie Detail canceled") and how much notice was given. Jobs canceled before November 7, 2026, and canceled jobs from Baserow, say only "Canceled". See [booking-a-job.md](booking-a-job.md#cancel-a-job).
 - **Texts:** whether the customer agreed to appointment texts, every answer recorded with its date and source, and the latest texts. **Record text consent** shows the question to ask in person, on the phone or by text (**Copy wording** copies it), and records their yes or no with how and when they answered and an optional note ([text-messages.md](../reference/text-messages.md)). A manager can mark an answer entered wrongly **Recorded by mistake** with a reason.
@@ -51,11 +51,38 @@ From the top:
 
 Every change records who made it and when.
 
+## Current and Previous
+
+Each address and vehicle on the customer page has a switch, like the Open and Closed switch on Business hours. Flipping it saves at once, with the change in the record's history.
+
+- An address is **Current** or **Previous.** Mark one Previous when the customer no longer has jobs there, such as after they move. It is kept for the jobs done there, grayed out below the current ones, and left out of booking and customer matching.
+- A vehicle is **Current** or **Retired.** Mark one Retired when the customer no longer has it. It is kept for its jobs, grayed out below the current ones, and left out of matching and the booking form.
+
+If booked jobs are still at an address you mark Previous, or on a vehicle you mark Retired, the switch still saves, and a note under the card lists those jobs with their dates and services. The jobs are not changed: open each one to change its address or vehicle, or leave it as booked.
+
+The edit screens have the same switch. Every other field can still be changed whichever way it is set.
+
+## Add or edit an address
+
+1. On the customer page, tap **Add address**, or **Edit** on an address.
+2. Start typing the street. Google's suggestions appear under it; pick one and the street, city, state and ZIP code fill in, already verified as that Google place. You can still add a unit or apartment. Changing the street, city, state or ZIP code after picking makes it a typed address again.
+3. Or type the whole address. Saving checks it with the Census geocoder, then Google, as before. For an address neither finds, tick **Set the location by hand**.
+4. Tap **Save**.
+
+When suggestions can't be offered, the screen says "Address suggestions are unavailable" and the address is typed. That happens until the control app's Google key is set, when Google can't be reached, and once the day's Google limit is reached.
+
+Editing an address where jobs were already done shows: "Jobs at this address show whatever you save here. If the customer moved, mark this address Previous and add a new one." Fix a typo here; for a move, add a new address instead, so the old jobs keep the place they were done.
+
 ## Add or edit a vehicle
 
 1. On the customer page, tap **Add a vehicle**, or **Edit** on a vehicle.
-2. Pick the year, then the make, then the model, each list narrowed by the one before. A vehicle the lists don't have, such as one older than the catalog, is typed instead: tap **Not listed? Type the year, make and model**. Add the color, and always add it when a customer has two vehicles of the same make, model and year.
-3. Pick the vehicle class and, if the class has sizes, the size variant. A size variant must belong to the class you picked; leave both blank if you are not sure.
-4. Tap **Save**.
+2. Pick the year, then the make, then the model, each list narrowed by the one before. These are the lists the website uses. A vehicle the lists don't have, such as one older than the catalog, is typed instead: tap **Not in the list? Type the year, make and model**. Add the color, and always add it when a customer has two vehicles of the same make, model and year.
+3. Once all three are picked, the catalog fills in the vehicle class and size. When the size depends on the vehicle, the screen asks the website's question, such as "Does it have a third row of seats?" or "Regular cab, or extended or crew cab?", and the answer sets the size. Leave it unanswered if you don't know; the size is then listed as "To fill in".
+4. When the catalog has no class, the screen says why (the model year waits in the review queue, it goes to the photo cards, the year is before the catalog starts, or the vehicle was typed) and you pick the class and size yourself. Leave them blank if you are not sure.
+5. Tap **Save**.
+
+The class the catalog fills in can't be changed, except by a manager: tick **Give it its own class**, pick the class and size, and say why, such as "lifted". The vehicle keeps that class over the catalog's. Untick it to go back to the catalog's class.
+
+Changing the year, make or model classifies the vehicle again, and before you save the screen shows the class it has now beside the new one. A vehicle whose year, make and model don't change keeps its class; a catalog change reaches it through the Differences screen. Entering the year of a vehicle marked "confirm the year" clears that mark.
 
 Changing a vehicle never changes the price of a job already booked; booked jobs keep the prices they were quoted.

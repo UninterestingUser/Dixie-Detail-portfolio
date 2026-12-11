@@ -1,0 +1,7 @@
+{# The booked jobs still on a Previous address or a Retired vehicle (decision 0168). jobs, what: "address" or "vehicle". #}
+{% load control %}{% if jobs %}
+<div class="sub warn switch-note" role="note">
+  {% if jobs|length == 1 %}A booked job is still {% if what == "address" %}at this address{% else %}on this vehicle{% endif %}. It is not changed:{% else %}{{ jobs|length }} booked jobs are still {% if what == "address" %}at this address{% else %}on this vehicle{% endif %}. They are not changed:{% endif %}
+  <ul>{% for job in jobs %}<li><a href="{% url 'appointment' job.pk %}">{{ job.scheduled_start|short_when }}, {{ job.service_text }}</a></li>{% endfor %}</ul>
+</div>
+{% endif %}
