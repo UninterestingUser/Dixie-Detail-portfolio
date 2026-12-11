@@ -328,6 +328,29 @@ class Payment(models.Model):
         return bool(self.stripe_charge_id)
 
 
+class SplitChange(models.Model):
+    """A payment's split worked out again after its job's total changed
+    (billing.payments.resplit, decision 0170): the split before and after,
+    and what caused it, shown on the payment screen."""
+
+    payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="split_changes")
+    old_amount = MoneyField()
+    old_tip = MoneyField()
+    new_amount = MoneyField()
+    new_tip = MoneyField()
+    cause = models.CharField(max_length=300)
+    changed_at = models.DateTimeField(default=timezone.now)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["changed_at", "id"]
+
+    def __str__(self):
+        return f"{self.payment}: {self.old_amount} + {self.old_tip} tip to {self.new_amount} + {self.new_tip} tip"
+
+
 class Refund(models.Model):
     """Money given back on a payment. A card refund is made in Stripe and
     arrives by webhook; any other is recorded by a manager with a reason.

@@ -415,7 +415,15 @@ def reprice(appointment, inputs, reason, version=None):
     appointment.breakdown_minutes = quote.breakdown_minutes
     appointment._change_reason = reason.strip()
     appointment.save()
+    resplit_payments(appointment, f"Re-priced: {reason.strip()}")
     return appointment
+
+
+def resplit_payments(appointment, cause):
+    """Its payments' splits worked out again for its new total (decision 0170)."""
+    from billing import payments
+
+    payments.resplit(appointment, cause)
 
 
 def one_person_service_hours(appointment):
@@ -536,6 +544,7 @@ def set_final_price(appointment, final_price, reason):
             amount=difference,
             reason=reason.strip(),
         )
+    resplit_payments(appointment, f"On-site adjustment: {reason.strip()}" if difference else "On-site adjustment removed")
     return appointment
 
 

@@ -5,6 +5,12 @@
   toward it so far; tips are recorded apart, never taxed, and never count
   toward the balance. A refund doesn't reopen the balance: it is money
   given back on a paid job, booked to Discounts & Refunds.
+- A payment is recorded as the method and the amount received; split()
+  puts up to the balance toward the job and the rest as the tip (decision
+  0170). Stripe payments split the same way when matched. Payments fill
+  the balance in the order they were made: when the job's total changes,
+  resplit() works their splits out again and records each change, except
+  for imported, exported and gift-card payments, which never change.
 - A payment is by one method; a job paid two ways (a split), or in parts
   over time (partial), has a payment for each. Paying the balance in full
   marks the job paid (Appointment.paid_at) and texts the receipt.
@@ -32,7 +38,7 @@ from django.utils import timezone
 from core import formats
 
 from .methods import OWNER_ONLY_METHODS, PaymentMethod
-from .models import CardWait, PayLink, Payment, PaymentSettings, Refund, StripeCharge
+from .models import CardWait, PayLink, Payment, PaymentSettings, Refund, SplitChange, StripeCharge
 
 ZERO = Decimal("0.00")
 CENT = Decimal("0.01")
@@ -88,6 +94,10 @@ class Bill:
     tips: Decimal
     refunded: Decimal
     balance: Decimal
+    # Paid toward the job past its total: only by payments that never
+    # change (imported, exported or gift card) when the total fell below
+    # what they paid. A manager refunds it (decision 0170).
+    overpaid: Decimal = ZERO
 
     @property
     def is_paid(self):
@@ -103,7 +113,7 @@ def bill(job):
     refunded = Refund.objects.filter(payment__appointment=job).aggregate(total=Sum("amount"))["total"] or ZERO
     total = before_tax + tax
     paid = totals["paid"] or ZERO
-    return Bill(before_tax, tax, total, paid, totals["tips"] or ZERO, refunded, max(total - paid, ZERO))
+    return Bill(before_tax, tax, total, paid, totals["tips"] or ZERO, refunded, max(total - paid, ZERO), max(paid - total, ZERO))
 
 
 def balance(job):
@@ -124,13 +134,25 @@ def job_reference(job):
 # Recording ------------------------------------------------------------------
 
 
-def record(job, method, amount, *, tip=ZERO, user=None, paid_at=None, reference="", goods="", notes="",
+def split(received, owed):
+    """What was received, split: up to what is owed toward the job, and the
+    rest the tip (decision 0170). Returns (toward, tip)."""
+    received = money(received)
+    toward = min(received, max(money(owed), ZERO))
+    return toward, received - toward
+
+
+def record(job, method, amount=None, *, tip=ZERO, received=None, user=None, paid_at=None, reference="", goods="", notes="",
            trigger=None, **stripe_fields):
     """Record one payment on the job and mark it paid when the balance is
-    met. amount is toward the job, never more than the balance; anything
-    over it is the tip, entered apart. Returns the Payment."""
+    met. Given received, it is split when the job is locked: up to the
+    balance toward the job, the rest the tip. Given amount, it is toward
+    the job, never more than the balance, and tip is apart. Returns the
+    Payment."""
     from messaging.models import Message
 
+    if received is not None:
+        amount, tip = money(received), ZERO
     amount, tip = money(amount or 0), money(tip or 0)
     if amount < 0 or tip < 0:
         raise PaymentError("An amount can't be negative.")
@@ -147,7 +169,9 @@ def record(job, method, amount, *, tip=ZERO, user=None, paid_at=None, reference=
         if job.status == Appointment.Status.CANCELED:
             raise PaymentError("The job is canceled.")
         owed = balance(job)
-        if amount > owed:
+        if received is not None:
+            amount, tip = split(received, owed)
+        elif amount > owed:
             raise PaymentError(f"That's more than the balance of {dollars(owed)}. Enter the rest as the tip.")
         payment = Payment.objects.create(
             appointment=job, method=method, amount=amount, tip=tip, paid_at=paid_at or timezone.now(),
@@ -172,6 +196,138 @@ def settle(job, trigger):
         job.paid_at = None
         job._change_reason = "A balance is owed again"
         job.save(update_fields=["paid_at"])
+
+
+def never_changes(payment):
+    """An imported payment, one in an export batch, or a gift-card payment
+    keeps its split whatever happens to the job's total."""
+    return bool(payment.import_key or payment.export_batch_id or payment.gift_card_id
+                or payment.method == PaymentMethod.GIFT_CARD)
+
+
+def resplit(job, cause, user=None):
+    """Work out the split of the job's payments again, in the order they
+    were made, after its total changed: each puts up to what is still owed
+    toward the job, and the rest is its tip. A payment that never changes
+    still counts toward the total. Each change is recorded with its cause.
+    Returns the SplitChanges."""
+    from appointments.models import Appointment
+    from messaging.models import Message
+
+    with transaction.atomic():
+        Appointment.objects.select_for_update().filter(pk=job.pk).first()
+        rows = list(job.payments.select_for_update().order_by("paid_at", "pk"))
+        if not rows:
+            return []
+        left = bill(job).total
+        changes = []
+        for payment in rows:
+            if never_changes(payment):
+                left -= payment.amount
+                continue
+            amount, tip = split(payment.received, left)
+            left -= amount
+            if (amount, tip) == (payment.amount, payment.tip):
+                continue
+            changes.append(SplitChange(payment=payment, old_amount=payment.amount, old_tip=payment.tip,
+                                       new_amount=amount, new_tip=tip, cause=cause.strip()[:300], changed_by=user))
+            payment.amount, payment.tip = amount, tip
+            payment.save(update_fields=["amount", "tip"])
+        SplitChange.objects.bulk_create(changes)
+        # Only with a payment that can change: a job paid only by payments
+        # that never change, such as an imported one, is never marked paid
+        # or texted a receipt by a change to its total.
+        if not all(never_changes(payment) for payment in rows):
+            settle(job, Message.Trigger.STAFF)
+    return changes
+
+
+def split_words(toward, tip, still_owed, before_tax=None, tax=None):
+    """"$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip" or
+    "$200.00 toward the job, $80.30 still owed"."""
+    words = f"{dollars(toward)} toward the job"
+    if tax and before_tax is not None:
+        words += f" ({dollars(before_tax)} + {dollars(tax)} tax)"
+    if tip > 0:
+        words += f", {dollars(tip)} tip"
+    if still_owed > 0:
+        words += f", {dollars(still_owed)} still owed"
+    return words
+
+
+def preview(job, received):
+    """What recording received now would do, in words, for the payment
+    screen to show under the amount before saving."""
+    owed = bill(job)
+    toward, tip = split(received, owed.balance)
+    before_tax = tax = None
+    if toward > 0 and toward == owed.balance and owed.tax > 0 and owed.total > 0:
+        # Toward the whole balance: its share of the services and the tax.
+        tax = money(toward * owed.tax / owed.total)
+        before_tax = toward - tax
+    return split_words(toward, tip, owed.balance - toward, before_tax, tax)
+
+
+# Taking the rest off the price (decision 0170) ----------------------------------
+
+
+def total_at(job, before_tax):
+    """The job's total with tax if its price before tax were before_tax."""
+    from .tax import tax_line
+
+    if job.service_address is None:
+        return money(before_tax)
+    line = tax_line(job.service_address, before_tax, timezone.localtime(job.scheduled_start).date())
+    return money(before_tax) + money(line.sales_tax)
+
+
+def price_for_paid(job, paid):
+    """The price before tax whose total with tax is exactly paid, or, when
+    rounding leaves no exact price, the highest one under it (the cent left
+    over becomes the tip)."""
+    paid = money(paid)
+    tax_now = total_at(job, paid) - paid
+    guess = money(paid * paid / (paid + tax_now)) if paid > 0 else ZERO
+    best = ZERO
+    for step in range(-10, 11):
+        price = guess + step * CENT
+        if price < 0:
+            continue
+        total = total_at(job, price)
+        if total == paid:
+            return price
+        if total < paid and price > best:
+            best = price
+    return best
+
+
+def take_off_offer(job):
+    """What "Take ... off the price" would take, and its reason, or None
+    when nothing is owed or nothing was paid."""
+    from appointments.models import Appointment
+
+    owed = bill(job)
+    if job.status == Appointment.Status.CANCELED or owed.balance <= 0 or owed.paid <= 0:
+        return None
+    return {"amount": owed.balance, "reason": f"Customer paid {dollars(owed.paid)}; rest taken off"}
+
+
+def take_off(job, reason):
+    """Set an on-site adjustment so what was paid toward the job meets its
+    total with tax: the balance comes to $0.00. Returns what came off."""
+    from appointments import booking
+
+    offer = take_off_offer(job)
+    if offer is None:
+        raise PaymentError("Nothing is owed on this job, or nothing was paid toward it.")
+    if not (reason or "").strip():
+        raise PaymentError("Give the reason for taking it off.")
+    price = price_for_paid(job, bill(job).paid)
+    try:
+        booking.set_final_price(job, price, reason.strip())
+    except booking.BookingError as error:
+        raise PaymentError(str(error)) from None
+    return offer["amount"]
 
 
 def remove(payment, user):
@@ -284,12 +440,11 @@ def record_charge_on(job, charge, user=None, trigger=None):
             raise PaymentError("That payment paid for a gift card.")
         if charge.dismissed_at:
             raise PaymentError("That payment was marked as not for a job here.")
-        owed = balance(job)
-        toward = min(charge.amount, owed)
-        notes = "" if charge.amount <= owed or charge.kind == StripeCharge.Kind.CARD_PRESENT else (
-            "Paid by pay link for more than the balance when it arrived: the rest is recorded as the tip.")
-        payment = record(job, charge.method, toward, tip=charge.amount - toward, user=user, paid_at=charge.paid_at,
-                         notes=notes, trigger=trigger or Message.Trigger.STAFF, **stripe_fields(charge))
+        payment = record(job, charge.method, received=charge.amount, user=user, paid_at=charge.paid_at,
+                         trigger=trigger or Message.Trigger.STAFF, **stripe_fields(charge))
+        if payment.tip and charge.kind != StripeCharge.Kind.CARD_PRESENT:
+            payment.notes = "Paid by pay link for more than the balance when it arrived: the rest is recorded as the tip."
+            payment.save(update_fields=["notes"])
         charge.payment = payment
         charge.save(update_fields=["payment"])
         CardWait.objects.filter(appointment=job, ended_at__isnull=True).update(ended_at=timezone.now())

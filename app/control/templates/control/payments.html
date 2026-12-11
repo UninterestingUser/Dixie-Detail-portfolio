@@ -6,6 +6,18 @@
 <p><a href="{% url 'appointment' appointment.pk %}">← {{ appointment.customer }}, {{ appointment.scheduled_start|date:"M j" }}</a></p>
 <h1>Payment</h1>
 
+{% if take_off %}
+<section id="take-off" class="card" aria-labelledby="take-off-heading">
+  <h2 id="take-off-heading">Take {{ take_off.amount|money }} off the price?</h2>
+  <p class="help">If the customer won't pay the rest, this sets an on-site adjustment so the balance is $0.00 with tax.</p>
+  <form method="post" action="{% url 'payment-take-off' appointment.pk %}" class="stack">
+    {% csrf_token %}
+    {% include "control/_field.html" with field=take_off_form.reason %}
+    <button type="submit">Take {{ take_off.amount|money }} off the price</button>
+  </form>
+</section>
+{% endif %}
+
 <div class="card">
   <table class="lines">
     <tr><td>Total before tax</td><td class="amount">{{ bill.before_tax|money }}</td></tr>
@@ -15,6 +27,7 @@
     <tr class="total"><td>Balance</td><td class="amount">{{ bill.balance|money }}</td></tr>
   </table>
   {% if bill.tips %}<span class="sub">Tips {{ bill.tips|money }}, recorded apart and never taxed.</span>{% endif %}
+  {% if bill.overpaid %}<span class="sub warn">Overpaid {{ bill.overpaid|money }}: the total is now less than imported, exported or gift-card payments put toward it, and those never change. {% if is_manager %}Refund it from one of them below.{% else %}A manager refunds it.{% endif %}</span>{% endif %}
   {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}, {{ appointment.paid_at|local_time }}</span>{% endif %}
 </div>
 
@@ -29,6 +42,7 @@
       {% if payment.goods_description %}<span class="sub">Received: {{ payment.goods_description }}</span>{% endif %}
       {% if payment.processor_fee is not None %}<span class="sub">Stripe fee {{ payment.processor_fee|money }}, net {{ payment.net_amount|money }}</span>{% elif payment.is_stripe %}<span class="sub">Stripe fee not settled yet</span>{% endif %}
       {% if payment.notes %}<span class="sub warn">{{ payment.notes }}</span>{% endif %}
+      {% for change in row.changes %}<span class="sub">Split changed {{ change.changed_at|date:"M j" }}, {{ change.changed_at|local_time }}: was {{ change.old_amount|money }} toward the job, {{ change.old_tip|money }} tip; now {{ change.new_amount|money }}, {{ change.new_tip|money }} tip. {{ change.cause }}</span>{% endfor %}
       {% for refund in row.refunds %}<span class="sub warn">Refunded {{ refund.amount|money }} on {{ refund.refunded_at|date:"M j, Y" }}{% if refund.tax_refunded %} (sales tax {{ refund.tax_refunded|money }}){% endif %}: {{ refund.reason }}</span>{% endfor %}
       {% if is_manager and not payment.is_stripe and row.refundable > 0 and not payment.gift_card.is_voided %}
       <details>
@@ -109,7 +123,7 @@
     {% for error in record_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
     {% include "control/_field.html" with field=record_form.method %}
     {% include "control/_field.html" with field=record_form.amount %}
-    {% include "control/_field.html" with field=record_form.tip %}
+    <p class="help" id="payment-split" aria-live="polite">{{ split_words }}</p>
     {% include "control/_field.html" with field=record_form.reference %}
     {% include "control/_field.html" with field=record_form.goods %}
     <p class="help">Part of the balance is fine: record each method as its own payment. Bitcoin is recorded by hand.{% if not owner %} Check and Trade are the owner's only.{% endif %}</p>

@@ -4,9 +4,9 @@ summary: "How to get paid at the job in the control app: the payment screen, Tap
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-11
 tags: [guides, payments, stripe, tap-to-pay, control-app]
-related: [docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
+related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Taking payments
@@ -31,7 +31,9 @@ The customer pays by card, Apple Pay, Google Pay or Cash App Pay. The payment re
 
 ## Cash, Venmo, PayPal, Cash App, Bitcoin, check or trade
 
-Under **Record a payment**, pick the method, check the amount toward the job (it starts at the balance), enter any tip apart, add a reference if there is one (a check number, or the Venmo or PayPal note), and tap **Record payment**.
+Under **Record a payment**, pick the method and type the **Amount received**: everything the customer handed over, tip included. It starts at the balance. Under it, the screen shows how it splits, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip". Add a reference if there is one (a check number, or the Venmo or PayPal note), and tap **Record payment**.
+
+**Paid less than the balance?** The rest stays owed, and the screen offers **Take $80.30 off the price**. Use it when the customer won't pay the rest: it sets the on-site adjustment so the balance is $0.00 with tax. Keep or change the reason ("Customer paid $200.00; rest taken off") and tap the button.
 
 - **Cash App** here is a payment straight to the $cashtag. Cash App Pay through the pay link records itself.
 - **Bitcoin** is recorded by hand.
@@ -45,7 +47,11 @@ Under **Gift card**, type the card's code, tap **Check balance**, then **Apply g
 
 Record each method as its own payment: $100.00 cash, then the rest by Tap to Pay, for example. A payment for part of the balance leaves the rest owed. The job is marked **Paid in full** when the balance reaches $0.00, and the receipt text goes once, with every method and the tip: "Dixie Detail: Thank you! We received $265.00 by cash and card on Thursday, Dec 3 for your Full Detail, including a $15.00 tip."
 
-Tips never count toward the balance and are never taxed. The amount toward the job can't be more than the balance; put anything over it in **Tip**.
+Tips never count toward the balance and are never taxed. Anything received over the balance is the tip.
+
+## When the price changes after payment
+
+If the job's price changes after it was paid (an on-site adjustment, a changed job, a pricebook re-price, or a new address that changes the tax), the app works the payments' splits out again in the order they were made. A higher price takes from the tip first, then leaves a balance; a lower price adds to the tip. Each change shows under its payment as "Split changed", with the old and new amounts and why. Imported payments, payments already sent to the books, and gift-card payments never change; if the price falls below what they paid, the payment screen shows **Overpaid**, and a manager refunds it.
 
 ## A payment recorded by mistake
 

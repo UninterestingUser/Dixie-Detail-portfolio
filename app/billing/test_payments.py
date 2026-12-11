@@ -129,8 +129,10 @@ class BillTests(PaymentsTestCase):
 
     def test_the_payment_screen_records_by_hand(self):
         response = self.client.post(reverse("payment-record", args=[self.job.pk]),
-                                    {"method": "bitcoin", "amount": "40.00", "tip": "", "reference": "A made-up note"})
-        self.assertRedirects(response, reverse("appointment-payments", args=[self.job.pk]))
+                                    {"method": "bitcoin", "amount": "40.00", "reference": "A made-up note"})
+        # Part of the balance: the screen offers to take the rest off (decision 0170).
+        self.assertRedirects(response, reverse("appointment-payments", args=[self.job.pk]) + "?take_off=1#take-off",
+                             fetch_redirect_response=False)
         payment = Payment.objects.get()
         self.assertEqual((payment.method, payment.amount, payment.tip, payment.recorded_by), ("bitcoin", Decimal("40.00"), 0, self.owner_user))
 

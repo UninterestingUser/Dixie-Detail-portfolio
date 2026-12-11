@@ -311,6 +311,8 @@ def appointment_edit(request, pk):
             appointment.drive_estimated = drive.estimated if drive else False
             appointment._change_reason = data["reason"] or "Details changed"
             appointment.save()
+            # A new address or day can change the sales tax, and so the total.
+            booking.resplit_payments(appointment, f"Job changed: {data['reason']}" if data["reason"] else "Job changed")
             texted = False
             if (moved or changed_services) and appointment.status == Appointment.Status.BOOKED and not data.get("no_text"):
                 texted = booking_texts.change_notice(appointment) is not None

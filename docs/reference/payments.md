@@ -4,9 +4,9 @@ summary: How each payment method is taken and recorded, the payment screen, Stri
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-11
 tags: [payments, stripe, billing]
-related: [docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
+related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
 
 # Payments
@@ -35,7 +35,10 @@ Recording payments is built (Phase 4, Step 5, [decision 0144](../decisions/0144-
 Departed opens it, and every job has a **Payment** button ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
 
 - **The balance** is the job's quoted total with tax (its lines, and the sales tax at its address on its day) less what its payments put toward it so far.
-- **Tips** are entered apart from the amount toward the job, are never taxed and never count toward the balance. The amount toward the job is never more than the balance; anything over it is the tip.
+- **Recording a payment** takes the method and the amount received, prefilled with the balance ([decision 0170](../decisions/0170-payments-recorded-by-amount-received.md)). Up to the balance goes toward the job, services and sales tax; anything past it is the tip. Under the balance, all of it goes toward the job and the rest stays owed. The split shows under the amount as it is typed, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip" or "$200.00 toward the job, $80.30 still owed". Stripe payments split the same way when matched.
+- **Tips** are never taxed and never count toward the balance.
+- **Take the rest off the price:** after a payment that leaves a balance, the screen offers "Take $80.30 off the price". It sets the on-site adjustment so the balance is exactly $0.00 with tax, with a required reason, prefilled as "Customer paid $200.00; rest taken off". Where rounding leaves no exact price, the price is a cent under and that cent is the tip. Anyone who can make an on-site adjustment can use it.
+- **When the total changes** after payments (an on-site adjustment, a changed job, a pricebook re-price, or a new address or day that changes the tax), the payments' splits are worked out again in the order they were made, and each change is shown under its payment with the old split, the new one and the cause. A higher price takes from the tip first, then leaves a balance; a lower one adds to the tip. Imported payments, payments already in an export batch, and gift-card payments never change. If the total falls below what they paid, the screen shows the overpayment, for a manager to refund.
 - **A split or a partial payment** is simply one payment per method or per time. A partial payment leaves the rest owed.
 - **Paid in full:** paying the balance in full marks the job paid and texts the receipt.
 - **Card:** **Card by Tap to Pay**, **Text payment link** and **Show QR code**.

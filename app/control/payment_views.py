@@ -10,6 +10,9 @@
   payment settings on Account, Payments.
 - Refunds: a card refund is made in Stripe and arrives by webhook; any
   other is recorded here by a manager, with a reason.
+- Recording by hand takes the method and the amount received; the split
+  between the job and the tip shows as it is typed, and a payment that
+  leaves a balance offers to take the rest off the price (decision 0170).
 """
 
 import datetime
@@ -45,18 +48,28 @@ def job_of(pk):
 
 class RecordForm(forms.Form):
     method = forms.ChoiceField(label="Method")
-    amount = forms.DecimalField(label="Toward the job", **MONEY)
-    tip = forms.DecimalField(label="Tip", required=False, help_text="Entered apart, never taxed.", **MONEY)
+    amount = forms.DecimalField(label="Amount received", help_text="Anything over the balance is the tip, never taxed.",
+                                widget=forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}), **MONEY)
     reference = forms.CharField(label="Reference", required=False, max_length=200,
                                 help_text="The check number, or the Venmo, PayPal or Cash App note.")
     goods = forms.CharField(label="What was received", required=False, widget=forms.Textarea(attrs={"rows": 2}),
                             help_text="For a trade: the goods and their value.")
 
-    def __init__(self, *args, owner=False, **kwargs):
+    def __init__(self, *args, owner=False, job=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if job is not None:
+            # The split shows under the amount as it is typed.
+            self.fields["amount"].widget.attrs.update({
+                "hx-get": reverse("payment-split", args=[job.pk]), "hx-trigger": "input changed delay:300ms",
+                "hx-target": "#payment-split", "aria-describedby": "id_amount_helptext payment-split",
+            })
         self.fields["method"].choices = [
             (method.value, method.label) for method in payments.BY_HAND if owner or method not in OWNER_ONLY_METHODS
         ]
+
+
+class TakeOffForm(forms.Form):
+    reason = forms.CharField(label="Reason for the on-site adjustment", max_length=500)
 
 
 class RefundForm(forms.Form):
@@ -72,13 +85,17 @@ def context_for(request, job, record_form=None):
     rows = []
     for payment in job.payments.select_related("recorded_by", "gift_card").prefetch_related("refunds").order_by("paid_at"):
         rows.append({"payment": payment, "refunds": list(payment.refunds.order_by("refunded_at")),
-                     "refundable": payments.refundable(payment)})
+                     "refundable": payments.refundable(payment), "changes": list(payment.split_changes.all())})
     # Unmatched Stripe payments from the last two days, to match by hand.
     recent = timezone.now() - datetime.timedelta(days=2)
     today_open = [charge for charge in payments.open_charges().filter(paid_at__gte=recent) if payments.may_match(job, charge)]
+    # Offered right after a payment that left a balance.
+    take_off = payments.take_off_offer(job) if request.GET.get("take_off") else None
+    form = record_form or RecordForm(owner=owner, job=job, initial={"amount": bill.balance})
     return {
         "appointment": job, "bill": bill, "rows": rows, "owner": owner, "is_manager": owner,
-        "record_form": record_form or RecordForm(owner=owner, initial={"amount": bill.balance, "tip": Decimal("0.00")}),
+        "record_form": form, "split_words": payments.preview(job, typed_amount(form["amount"].value())) if bill.balance > 0 else "",
+        "take_off": take_off, "take_off_form": TakeOffForm(initial={"reason": take_off["reason"]}) if take_off else None,
         "wait": wait, "offer": payments.offer(wait), "offer_text": offer_text(wait, job), "pay_link": link, "pay_url": payments.pay_url(link) if link else "",
         "refund_form": RefundForm(), "open_charges": today_open, "payments_live": settings.PAYMENTS_LIVE,
     }
@@ -99,22 +116,61 @@ def appointment_payments(request, pk):
 def payment_record(request, pk):
     job = job_of(pk)
     owner = user_is_manager(request.user)
-    form = RecordForm(request.POST, owner=owner)
+    form = RecordForm(request.POST, owner=owner, job=job)
     if form.is_valid():
         data = form.cleaned_data
         if data["method"] in OWNER_ONLY_METHODS and not owner:
             raise PermissionDenied
         try:
-            payment = payments.record(job, data["method"], data["amount"], tip=data["tip"] or 0, user=request.user,
+            payment = payments.record(job, data["method"], received=data["amount"], user=request.user,
                                       reference=data["reference"], goods=data["goods"])
         except payments.PaymentError as error:
             form.add_error(None, str(error))
         else:
             job.refresh_from_db()
-            messages.success(request, f"Recorded {payments.dollars(payment.amount + payment.tip)} by {payment.get_method_display()}."
-                             + (" The job is paid in full." if job.paid_at else f" {payments.dollars(payments.balance(job))} still owed."))
+            owed = payments.balance(job)
+            words = payments.split_words(payment.amount, payment.tip, owed)
+            messages.success(request, f"Recorded {payments.dollars(payment.received)} by {payment.get_method_display()}: {words}."
+                             + (" The job is paid in full." if job.paid_at else ""))
+            if owed > 0:
+                return redirect(screen(job) + "?take_off=1#take-off")
             return redirect(screen(job))
     return render(request, "control/payments.html", context_for(request, job, form), status=400)
+
+
+@require_safe
+def payment_split(request, pk):
+    """The split of the amount typed, for the record form to show under it."""
+    job = job_of(pk)
+    return HttpResponse(payments.preview(job, typed_amount(request.GET.get("amount"))), content_type="text/plain; charset=utf-8")
+
+
+def typed_amount(text):
+    """The amount as typed, or $0.00 when it isn't one."""
+    try:
+        amount = Decimal(str(text or "0").strip() or "0")
+    except ArithmeticError:
+        return Decimal("0.00")
+    return amount if amount.is_finite() and Decimal("0") <= amount < Decimal("100000000") else Decimal("0.00")
+
+
+@require_POST
+def payment_take_off(request, pk):
+    """Take the rest off the price: an on-site adjustment so the balance is
+    $0.00 with tax, for anyone who can make one."""
+    job = job_of(pk)
+    form = TakeOffForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Give the reason for taking it off.")
+        return redirect(screen(job) + "?take_off=1#take-off")
+    try:
+        amount = payments.take_off(job, form.cleaned_data["reason"])
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+        return redirect(screen(job))
+    job.refresh_from_db()
+    messages.success(request, f"Took {payments.dollars(amount)} off the price." + (" The job is paid in full." if job.paid_at else ""))
+    return redirect(screen(job))
 
 
 @require_POST
