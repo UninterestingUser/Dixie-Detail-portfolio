@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_views, pricebook_views, record_switches, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_rule_views, price_views, pricebook_views, record_switches, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
 )
 
@@ -48,6 +48,11 @@ urlpatterns = [
     path("settings/texts/notes/<slug:key>/", text_views.preparation_note, name="preparation-note"),
     path("texts/<int:pk>/resend/", text_views.message_resend, name="message-resend"),
     path("appointments/<int:pk>/review-request/", text_views.appointment_review_switch, name="appointment-review-switch"),
+    path("customers/<int:customer_pk>/pricing/new/", price_rule_views.rule_form, name="price-rule-new"),
+    path("customers/<int:customer_pk>/pricing/<int:pk>/", price_rule_views.rule_form, name="price-rule-edit"),
+    path("customers/<int:customer_pk>/pricing/jobs/", price_rule_views.rule_jobs, name="price-rule-jobs"),
+    path("pricing-rules/<int:pk>/end/", price_rule_views.rule_end, name="price-rule-end"),
+    path("pricing-rules/<int:pk>/delete/", price_rule_views.rule_delete, name="price-rule-delete"),
     path("customers/<int:pk>/review-request/", text_views.customer_review_switch, name="customer-review-switch"),
     path("texts/<int:pk>/done/", text_views.message_handled, name="message-handled"),
     path("sales-tax/", location_views.sales_tax, name="sales-tax"),
@@ -126,6 +131,7 @@ urlpatterns = [
     path("customer-matches/", review_views.match_reviews, name="customer-matches"),
     path("customer-matches/<int:pk>/", review_views.match_review, name="customer-match"),
     path("customer-matches/flags/<int:pk>/", review_views.match_resolve, name="customer-match-resolve"),
+    path("customer-matches/<int:pk>/pricing/", review_views.match_pricing, name="customer-match-pricing"),
     path("review/", RedirectView.as_view(pattern_name="customer-matches", query_string=True), name="customer-matches-old"),
     path("review/<int:pk>/", RedirectView.as_view(pattern_name="customer-match"), name="customer-match-old"),
     path("appointments/<int:pk>/final-price/", appointment_views.appointment_final_price, name="appointment-final-price"),

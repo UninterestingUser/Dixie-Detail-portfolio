@@ -8,6 +8,7 @@ code. A version is edited as a draft and, once published, never changes
 prices themselves are worked out by pricebook.pricing.
 """
 
+from django.conf import settings
 from django.db import models, transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -358,6 +359,8 @@ class PricedLine(models.Model):
         CONDITION = "condition", "Condition adjustment"
         CUSTOM = "custom", "Custom line"
         PROMOTION = "promotion", "Promotion"
+        # A discount from one of the customer's own pricing rules (decision 0171).
+        CUSTOMER_PRICE = "customer_price", "Customer pricing"
         ADJUSTMENT = "adjustment", "On-site adjustment"
         NO_CHARGE = "no_charge", "No charge (gift)"
 
@@ -377,6 +380,9 @@ class PricedLine(models.Model):
     condition_level = models.PositiveSmallIntegerField(null=True, blank=True)
     service = models.ForeignKey(Service, on_delete=models.PROTECT, null=True, blank=True)
     promotion = models.ForeignKey("promotions.Promotion", on_delete=models.PROTECT, null=True, blank=True)
+    # The customer pricing rule a customer_price line comes from. PROTECT: a
+    # rule used on a job is never deleted, only ended (decision 0171).
+    customer_price_rule = models.ForeignKey("pricebook.CustomerPriceRule", on_delete=models.PROTECT, null=True, blank=True)
     pricebook_version = models.ForeignKey(PricebookVersion, on_delete=models.PROTECT, null=True, blank=True)
     vehicle_class = models.ForeignKey("vehicles.VehicleClass", on_delete=models.PROTECT, null=True, blank=True)
     size_variant = models.ForeignKey("vehicles.SizeVariant", on_delete=models.PROTECT, null=True, blank=True)
@@ -394,6 +400,7 @@ class PricedLine(models.Model):
         "condition_level",
         "service",
         "promotion",
+        "customer_price_rule",
         "pricebook_version",
         "vehicle_class",
         "size_variant",
@@ -486,7 +493,7 @@ class QuoteLine(PricedLine):
         constraints = [
             models.CheckConstraint(
                 condition=Q(kind__in=["service", "add_on", "condition"], amount__gte=0)
-                | Q(kind="promotion", amount__lte=0),
+                | Q(kind__in=["promotion", "customer_price"], amount__lte=0),
                 name="quote_line_amount_sign_matches_kind",
             ),
         ]
@@ -495,3 +502,71 @@ class QuoteLine(PricedLine):
         if self.pk and QuoteLine.objects.filter(pk=self.pk).exists():
             raise QuoteChangeError("A quote never changes once issued.")
         super().save(*args, **kwargs)
+
+
+class CustomerPriceRule(models.Model):
+    """One customer's own price for some services, such as a grandfathered
+    price or a friends-and-family discount (decision 0171). The pricing
+    engine applies it, in effect on the job's date for the job's vehicle,
+    as a customer_price line, one discount to a service at most.
+
+    A rule used on a job is never deleted: ending it sets ends_on. An
+    unused one can be deleted."""
+
+    class Kind(models.TextChoices):
+        PERCENT_OFF = "percent_off", "Percentage off"
+        AMOUNT_OFF = "amount_off", "Dollar amount off"
+        SET_PRICE = "set_price", "Set price"
+
+    customer = models.ForeignKey("customers.Customer", on_delete=models.CASCADE, related_name="price_rules")
+    # Shown on the job line, such as "Grandfathered price".
+    name = models.CharField(max_length=100)
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    # A percentage for percent_off; dollars for amount_off and set_price.
+    value = models.DecimalField(max_digits=10, decimal_places=2)
+    # Priced services: main services, maintenance plans or add-ons. A set
+    # price is for exactly one.
+    services = models.ManyToManyField(Service, related_name="+")
+    # Every one of the customer's vehicles, those added later included, or
+    # only the ones chosen.
+    all_vehicles = models.BooleanField(default=True)
+    vehicles = models.ManyToManyField("vehicles.Vehicle", blank=True, related_name="+")
+    starts_on = models.DateField(null=True, blank=True)
+    ends_on = models.DateField(null=True, blank=True)
+    note = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    history = HistoricalRecords(m2m_fields=[services, vehicles])
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(value__gte=0), name="customer_price_value_not_negative"),
+            models.CheckConstraint(
+                condition=~Q(kind="percent_off") | Q(value__lte=100), name="customer_price_percent_at_most_100",
+            ),
+            models.CheckConstraint(
+                condition=Q(starts_on__isnull=True) | Q(ends_on__isnull=True) | Q(ends_on__gte=models.F("starts_on")),
+                name="customer_price_ends_after_start",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    def in_effect_on(self, day):
+        return not (self.starts_on and day < self.starts_on) and not (self.ends_on and day > self.ends_on)
+
+    def covers_vehicle(self, vehicle):
+        if vehicle is None or not vehicle.active or vehicle.customer_id != self.customer_id:
+            return False
+        return self.all_vehicles or any(chosen.pk == vehicle.pk for chosen in self.vehicles.all())
+
+    @property
+    def is_used(self):
+        from appointments.models import AppointmentLine
+
+        return AppointmentLine.objects.filter(customer_price_rule=self).exists() or QuoteLine.objects.filter(customer_price_rule=self).exists()

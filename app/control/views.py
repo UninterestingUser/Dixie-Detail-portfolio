@@ -25,7 +25,7 @@ from staff.authorization import user_is_manager
 from vehicles.classification import owner
 from vehicles.models import Vehicle
 
-from . import consent_views, record_switches
+from . import consent_views, price_rule_views, record_switches
 from .availability_views import booking_query
 from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm
@@ -97,6 +97,8 @@ def customer(request, pk):
         "is_manager": user_is_manager(request.user),
         # Cards bought or received (decision 0146).
         "gift_cards": list(gift_cards.for_customer(customer)),
+        # The customer's own pricing (decision 0171).
+        "price_rules": price_rule_views.rule_rows(customer),
     }
     # The latest appointment-text answer, shown beside the status, and
     # whether a manager may mark it recorded by mistake (decision 0165).

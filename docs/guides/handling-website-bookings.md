@@ -4,9 +4,9 @@ summary: How to work through the Alerts tab - jobs to confirm, requests, custome
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-11
 tags: [guides, booking, website, matching, requests, control-app]
-related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
+related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
 ---
 
 # Handling website bookings
@@ -40,6 +40,8 @@ A returning customer's booking goes on their record even when the name, address 
 - **Move the booking to a new customer.** Use this when someone else shares the phone number, such as a family member. The job, with the address, vehicle and text consent answers the booking gave, goes to a new customer with the name it gave.
 
 **Which vehicle?** means the customer has two vehicles with the same make, model and year, and the color they typed didn't pick one. Pick the vehicle it was. **It was this vehicle; record the color** also saves the color they gave on that vehicle, so it picks itself next time. If it was really a third vehicle, tap **Add it as another vehicle**.
+
+**Customer pricing.** When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)) and the booking had a difference, the job keeps the website price for now. Once every difference is settled, the match screen and **Alerts** offer **Apply customer pricing**, which re-prices the job with the customer's rules, or **Keep the website price.** Neither texts the customer. A booking with no difference gets the customer's price at once, and its confirmation text carries it; the job page shows "Website price $165.00; customer pricing applied." ([returning-customers.md](../reference/returning-customers.md#customer-pricing-on-a-website-booking)).
 
 Every choice is logged with your name and the time. **Alerts → Customer matches**, under **Lists**, lists every booking with a difference still open. It was the review queue; its old address still opens it.
 
