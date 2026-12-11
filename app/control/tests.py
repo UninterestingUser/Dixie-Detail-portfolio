@@ -207,7 +207,7 @@ class EditTests(ControlTestCase):
         response = self.client.post(reverse("vehicle-new", args=[self.lee.pk]), {
             "make": "Toyota", "model": "Camry", "vehicle_class": self.other_class.pk, "size_variant": self.four_doors.pk,
         })
-        self.assertContains(response, "Pick a size variant of the vehicle class above")
+        self.assertContains(response, "Pick a size of the vehicle class above")
         self.assertFalse(self.lee.vehicles.exists())
 
 

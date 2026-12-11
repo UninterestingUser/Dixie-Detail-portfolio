@@ -105,7 +105,6 @@ class PermissionTests(CatalogTestCase):
             (reverse("rule-action", args=[self.small.pk]), {"action": "toggle"}),
             (reverse("vehicle-class", args=[self.crossover.pk]), {"size_variant_measures": "none", "booking": "online", "photo_card": "x"}),
             (reverse("review-act"), {"do": f"photo:{queued.pk}"}),
-            (reverse("vehicle-override", args=[self.vehicle.pk]), {"override-vehicle_class": self.midsize.pk}),
         ]
         for url, data in posts:
             with self.subTest(url=url):
@@ -352,18 +351,22 @@ class OverrideScreenTests(CatalogTestCase):
         self.assertContains(self.client.get(self.url()), "Set the third-row flag to always")
 
     def test_a_vehicle_override_on_the_customers_vehicle_screen(self):
+        """A manager gives a customer's vehicle its own class on its edit
+        screen (decision 0168), and unticks it to go back to the catalog's."""
         self.vehicle.vehicle_model = self.rav4
         self.vehicle.save()
-        page = self.client.get(reverse("vehicle-edit", args=[self.vehicle.pk]))
-        self.assertContains(page, "The catalog gives the 2019 Toyota RAV4")
-        self.client.post(reverse("vehicle-override", args=[self.vehicle.pk]), {
-            "override-vehicle_class": self.midsize.pk, "override-size_variant": self.midsize.size_variants.get(value=3).pk, "override-note": "Lifted",
-        })
+        url = reverse("vehicle-edit", args=[self.vehicle.pk])
+        page = self.client.get(url)
+        self.assertContains(page, "Vehicle class: Medium, two rows")
+        self.assertContains(page, "Give it its own class")
+        data = {"year": 2019, "make": "Toyota", "model": "RAV4", "color": "blue", "active": "on"}
+        three_rows = self.midsize.size_variants.get(value=3)
+        self.client.post(url, {**data, "own_class": "on", "vehicle_class": self.midsize.pk, "size_variant": three_rows.pk, "override_note": "Lifted"})
         self.vehicle.refresh_from_db()
         self.assertTrue(self.vehicle.class_overridden)
         self.assertEqual((self.vehicle.vehicle_class, self.vehicle.class_override_by, self.vehicle.class_override_note), (self.midsize, self.owner_user, "Lifted"))
         self.assertContains(self.client.get(self.url()), "Customers' vehicles with their own class")
-        self.client.post(reverse("vehicle-override", args=[self.vehicle.pk]), {"clear": "1"})
+        self.client.post(url, data)
         self.vehicle.refresh_from_db()
         self.assertFalse(self.vehicle.class_overridden)
         self.assertEqual(ClassificationChange.objects.filter(kind=ClassificationChange.Kind.VEHICLE_OVERRIDE, vehicle_model=self.rav4).count(), 2)

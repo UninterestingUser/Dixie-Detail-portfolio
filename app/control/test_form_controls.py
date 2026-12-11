@@ -196,7 +196,7 @@ class VehiclePickerTests(AvailabilityTestCase):
         typed = self.client.get(reverse("vehicle-picker"), {"can_type": 1, "typed": 1, "year": 2019, "make": "Toyota"})
         self.assertContains(typed, '<input id="id_make" name="make" value="Toyota"')
         listed = self.client.get(reverse("vehicle-new", args=[self.customer.pk]))
-        self.assertContains(listed, "Not listed? Type the year, make and model")
+        self.assertContains(listed, "Not in the list? Type the year, make and model")
 
 
 class SchedulingWordingTests(AvailabilityTestCase):

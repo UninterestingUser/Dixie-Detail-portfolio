@@ -1,7 +1,7 @@
 meta:
   title: Outside services
   summary: Every outside service the system uses or will use, with its purpose, phase and status.
-  updated: 2026-12-03
+  updated: 2026-12-10
   status: current
   explained_in: docs/architecture/integrations.md
 
@@ -65,9 +65,9 @@ services:
     status: Working (Phase 3, Step 3, connected 2026-11-08) through the service account, its key the Bitwarden secret GOOGLE_SERVICE_ACCOUNT_JSON - a queue in PostgreSQL, the calendar-worker container pushing changes within seconds and copying Time Off every 5 minutes, and dixie-calendar-check.timer running the full check nightly at 3:35 AM (docs/operations/connecting-the-google-calendars.md)
     plan: Free with Google Workspace; the Calendar API has no charge
   - name: Google Maps Platform
-    purpose: Address suggestions (Places API (New) Autocomplete, in the browser), the server's lookup of the picked address (Place Details, Essentials fields only), Text Search (place IDs only) for typed addresses the Census geocoder cannot find, traffic-aware drive times (Routes), and the homepage's service area map (Maps Embed API, view mode, in the browser)
+    purpose: Address suggestions (Places API (New) Autocomplete, in the browser, on the website's booking form and the control app's address screens), the server's lookup of the picked address (Place Details, Essentials fields only), Text Search (place IDs only) for typed addresses the Census geocoder cannot find, traffic-aware drive times (Routes), and the homepage's service area map (Maps Embed API, view mode, in the browser)
     phase: 3
-    status: Working (Phase 3) - the server key GOOGLE_MAPS_SERVER_KEY for Place Details, Text Search and Routes, and the browser key in the site's build settings for autocomplete and the Maps Embed API. The app's caps sit below the Google limits and every call is counted (decisions 0091 and 0092). The account is on Google's free trial, which locks the quotas, so the daily limits (322 for each Places method, 161 for Routes) are set the day it is upgraded, by 2027-01-15
+    status: Working (Phase 3) - the server key GOOGLE_MAPS_SERVER_KEY for Place Details, Text Search and Routes, the browser key in the site's build settings for autocomplete and the Maps Embed API, and the control app's own browser key GOOGLE_MAPS_CONTROL_KEY in .env for its address suggestions (decision 0168). The app's caps sit below the Google limits and every call is counted (decisions 0091 and 0092). The account is on Google's free trial, which locks the quotas, so the daily limits (322 for each Places method, 161 for Routes) are set the day it is upgraded, by 2027-01-15
     plan: Free trial until about 2027-02-03; then pay as you go within the free monthly amounts; the Maps Embed API has no charge
   - name: US Census Bureau geocoder
     purpose: Coordinates and county for addresses the owner types, and for the home base; verify_addresses checks existing addresses with it

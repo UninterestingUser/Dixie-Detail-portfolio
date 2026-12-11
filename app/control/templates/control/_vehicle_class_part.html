@@ -1,0 +1,36 @@
+{# Year, make and model, then the class and size from the catalog or picked by hand (control/vehicle_class_part.py, decision 0168). #}
+{# Drawn again (htmx, without saving) when a list, the size question or "Give it its own class" changes. part: a ClassPart. #}
+{% load control %}
+<div class="stack" data-vehicle-part hx-post="{{ request.get_full_path }}" hx-vals='{"part": "1"}' hx-include="closest form" hx-trigger="change[target.matches('select, [type=checkbox]:not([data-switch])')]" hx-target="this" hx-swap="outerHTML">
+  <input type="hidden" name="shown_for" value="{{ part.key }}">
+  {% if part.picker.typed %}<input type="hidden" name="typed" value="1">{% endif %}
+  {% include "control/_vehicle_picker.html" with picker=part.picker refresh=False form=form part_mode=True %}
+  {% with class_form=part.form %}
+  {% if part.stale %}<p class="error" role="alert">The year, make or model changed. Check the vehicle class, then save again.</p>{% endif %}
+  {% if part.manual %}
+    <p class="help">{{ part.reason }}</p>
+    {% if vehicle.class_overridden %}<p class="help">It has its own class, set by {{ vehicle.class_override_by|default:"someone" }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}.</p>{% endif %}
+    {% include "control/_field.html" with field=class_form.vehicle_class %}
+    {% include "control/_field.html" with field=class_form.size_variant %}
+  {% else %}
+    {% if part.question %}{% include "control/_field.html" with field=class_form.size_answer %}{% endif %}
+    <div class="card">
+      <p><strong>Vehicle class: {{ part.shown }}</strong>{% if part.keeps_override %} (its own class){% elif part.fills %} (from the catalog){% endif %}</p>
+      {% if part.was %}<p class="warn">Saved now as {{ part.was }}. Saving changes it to {{ part.shown }}. Booked jobs keep their quoted prices.</p>{% endif %}
+      {% if part.differs_from_catalog %}<p class="help">The catalog now gives {{ part.catalog_class }}. The vehicle keeps its class until the change is accepted on the Differences screen.</p>{% endif %}
+      {% if vehicle.class_overridden %}<p class="help">Its own class was set by {{ vehicle.class_override_by|default:"someone" }} on {{ vehicle.class_override_at|long_date }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}. It beats the catalog's {{ part.catalog_class }}.</p>{% endif %}
+      {% if not part.is_manager %}<p class="help">Only a manager can give a vehicle another class than the catalog's.</p>{% endif %}
+    </div>
+    {% if part.is_manager %}
+      <div class="field">
+        <label class="choice"><input type="checkbox" name="own_class" id="id_own_class"{% if part.own_class %} checked{% endif %}> <span>Give it its own class <span class="sub">For a lifted or modified vehicle. It beats the catalog's class.</span></span></label>
+      </div>
+      {% if part.own_class %}
+        {% include "control/_field.html" with field=class_form.vehicle_class %}
+        {% include "control/_field.html" with field=class_form.size_variant %}
+        {% include "control/_field.html" with field=class_form.override_note %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+  {% endwith %}
+</div>

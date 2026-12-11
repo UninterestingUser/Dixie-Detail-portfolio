@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_views, pricebook_views, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_views, pricebook_views, record_switches, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
 )
 
@@ -36,7 +36,11 @@ urlpatterns = [
     path("vehicles/<int:pk>/edit/", views.vehicle_form, name="vehicle-edit"),
     # Addresses, location settings and sales tax.
     path("customers/<int:customer_pk>/addresses/new/", location_views.address_form, name="address-new"),
+    path("customers/<int:customer_pk>/addresses/place/", location_views.address_place, name="address-place"),
     path("addresses/<int:pk>/edit/", location_views.address_form, name="address-edit"),
+    # The Current switches on the customer page (decision 0168).
+    path("addresses/<int:pk>/active/", record_switches.address_active, name="address-active"),
+    path("vehicles/<int:pk>/active/", record_switches.vehicle_active, name="vehicle-active"),
     path("settings/location/", location_views.location_settings, name="location-settings"),
     path("settings/texts/", text_views.texts_settings, name="texts-settings"),
     path("settings/texts/templates/", text_views.text_templates, name="text-templates"),
@@ -155,7 +159,6 @@ urlpatterns = [
     path("catalog/classes/<int:pk>/", catalog_views.vehicle_class_form, name="vehicle-class"),
     path("catalog/queue/", catalog_views.review_queue, name="review-queue"),
     path("catalog/queue/act/", catalog_views.review_act, name="review-act"),
-    path("vehicles/<int:pk>/class/", catalog_views.vehicle_override, name="vehicle-override"),
     # Customers' vehicles against the catalog, and the approval list (decision 0077).
     path("catalog/differences/", approval_views.differences, name="differences"),
     path("catalog/differences/<int:pk>/", approval_views.difference_act, name="difference-act"),

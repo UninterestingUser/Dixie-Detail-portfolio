@@ -358,3 +358,13 @@ document.addEventListener("change", (event) => {
   box.querySelector("[data-day-state]").textContent = toggle.checked ? "Open" : "Closed";
   box.querySelectorAll("select").forEach((select) => { select.disabled = !toggle.checked; });
 });
+
+// A record's Current switch (decision 0168): its words follow it, such as
+// Current or Previous for an address. On the customer page it also saves
+// at once (htmx) and the section is drawn again.
+document.addEventListener("change", (event) => {
+  const toggle = event.target;
+  if (!toggle.matches || !toggle.matches("[data-switch]")) return;
+  const state = toggle.closest("label").querySelector("[data-switch-state]");
+  state.textContent = toggle.checked ? state.dataset.on : state.dataset.off;
+});

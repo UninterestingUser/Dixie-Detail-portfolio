@@ -88,48 +88,9 @@
   {% endif %}
 </section>
 
-<section aria-labelledby="addresses">
-  <h2 id="addresses">Addresses</h2>
-  <p><a class="button" href="{% url 'address-new' customer.pk %}">Add address</a></p>
-  {% if addresses %}
-    <ul class="list">
-      {% for address in addresses %}
-        <li class="card">
-          {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}<br>{{ address.city }}, {{ address.state }} {{ address.zip_code }}
-          {% if not address.active %}<span class="badge">No longer used</span>{% endif %}
-          {% if address.approved_out_of_area %}<span class="badge">Out of area, approved</span>{% endif %}
-          {% if not address.verified %}<span class="badge">Not verified</span>{% endif %}
-          {% if address.tax_needs_check %}<span class="badge">Check the tax</span>{% endif %}
-          <span class="sub">{{ address.summary }}</span>
-          {% if address.notes %}<span class="sub">{{ address.notes }}</span>{% endif %}
-          <a class="card-action" href="{% url 'address-edit' address.pk %}" aria-label="Edit this address">Edit</a>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">None.</p>
-  {% endif %}
-</section>
+{% include "control/_addresses.html" %}
 
-<section aria-labelledby="vehicles">
-  <h2 id="vehicles">Vehicles</h2>
-  {% if vehicles %}
-    <ul class="list">
-      {% for vehicle in vehicles %}
-        <li class="card{% if not vehicle.active %} faded{% endif %}">
-          <strong>{{ vehicle }}</strong>{% if not vehicle.active %} <span class="badge">No longer on the record</span>{% endif %}
-          <span class="sub">{% if vehicle.vehicle_class %}{{ vehicle.vehicle_class }}{% if vehicle.size_variant %}, {{ vehicle.size_variant.label }}{% endif %}{% else %}No vehicle class{% endif %}{% if vehicle.class_overridden %} <span class="badge">Own class</span>{% endif %}</span>
-          {% if vehicle.missing_details %}<span class="sub warn">To fill in: {{ vehicle.missing_details|join:", " }}</span>{% endif %}
-          {% if vehicle.notes %}<span class="sub">{{ vehicle.notes }}</span>{% endif %}
-          <a class="card-action" href="{% url 'vehicle-edit' vehicle.pk %}">Edit</a>
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">None.</p>
-  {% endif %}
-  <p><a class="button" href="{% url 'vehicle-new' customer.pk %}">Add a vehicle</a></p>
-</section>
+{% include "control/_vehicles.html" %}
 
 <section aria-labelledby="appointments">
   <h2 id="appointments">Appointments</h2>

@@ -125,6 +125,11 @@ QUO_WEBHOOK_SECRET = ""
 # notifications on, and nothing is sent.
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
 VAPID_PRIVATE_KEY = ""
+# The control app's Google Maps browser key (decision 0168), for the address
+# suggestions on its address screens. Not secret: browsers see it, and
+# Google Cloud restricts it to the control app's address and Places API
+# (New). Empty: the screens take typed addresses only.
+GOOGLE_MAPS_CONTROL_KEY = os.environ.get("GOOGLE_MAPS_CONTROL_KEY", "").strip()
 # Payments (decisions 0144 and 0145). PAYMENTS_LIVE stays off until the
 # launch: Stripe payments still arrive and are listed, but an unmatched one
 # never goes on Alerts or sends a push, and none is matched or

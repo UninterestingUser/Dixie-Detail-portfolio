@@ -1,0 +1,23 @@
+{# The customer's vehicles, current first, each with its Current switch (decision 0168). Drawn again after a switch is flipped. #}
+<section aria-labelledby="vehicles" id="vehicles-section">
+  <h2 id="vehicles">Vehicles</h2>
+  {% if vehicles %}
+    <ul class="list">
+      {% for vehicle in vehicles %}
+        <li class="card{% if not vehicle.active %} is-off{% endif %}">
+          <strong>{{ vehicle }}</strong>
+          <span class="sub">{% if vehicle.vehicle_class %}{{ vehicle.vehicle_class }}{% if vehicle.size_variant %}, {{ vehicle.size_variant.label }}{% endif %}{% else %}No vehicle class{% endif %}{% if vehicle.class_overridden %} <span class="badge">Own class</span>{% endif %}</span>
+          {% if vehicle.missing_details %}<span class="sub warn">To fill in: {{ vehicle.missing_details|join:", " }}</span>{% endif %}
+          {% if vehicle.notes %}<span class="sub">{{ vehicle.notes }}</span>{% endif %}
+          {% url 'vehicle-active' vehicle.pk as switch_url %}
+          <div class="switch-line">{% include "control/_record_switch.html" with name="active" id_prefix="vehicle-active-" id=vehicle.pk checked=vehicle.active on="Current" off="Retired" url=switch_url target="#vehicles-section" %}</div>
+          {% include "control/_booked_jobs_note.html" with jobs=vehicle.booked_jobs what="vehicle" %}
+          <a class="card-action" href="{% url 'vehicle-edit' vehicle.pk %}">Edit</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">None.</p>
+  {% endif %}
+  <p><a class="button" href="{% url 'vehicle-new' customer.pk %}">Add a vehicle</a></p>
+</section>

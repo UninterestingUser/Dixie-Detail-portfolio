@@ -1,14 +1,31 @@
 {% extends "control/base.html" %}
+{% load static %}
 {% block title %}{% if address %}Edit address{% else %}New address{% endif %} · {{ customer }}{% endblock %}
 {% block content %}
 {% url 'customer' customer.pk as back %}{% if address %}{% include "control/_head.html" with title="Edit address" back=back back_label="the customer" %}{% else %}{% include "control/_head.html" with title="New address" back=back back_label="the customer" %}{% endif %}
-<p class="help">For {{ customer }}. Saving looks the address up to find its map location, county and sales tax rate, first with the Census Bureau, then with Google. A Google match is used only when its house number, street and ZIP code agree with what you typed.</p>
-<form method="post" class="stack" novalidate>
+<p class="help">For {{ customer }}. Pick the address from Google's suggestions as you type the street, or type it in full. Saving looks a typed address up to find its map location, county and sales tax rate, first with the Census Bureau, then with Google. A Google match is used only when its house number, street and ZIP code agree with what you typed.</p>
+{% if past_jobs %}<p class="notice warn-notice">Jobs at this address show whatever you save here. If the customer moved, mark this address Previous and add a new one.</p>{% endif %}
+<form method="post" class="stack" novalidate{% if suggestions %} data-places data-places-key="{{ places_key }}" data-places-pick="{% url 'address-place' customer.pk %}"{% endif %}>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-  {% for field in form %}{% include "control/_field.html" %}{% endfor %}
+  {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+  {% for field in form.visible_fields %}
+    {% if field.name == "active" %}
+      <div class="field">
+        {% include "control/_record_switch.html" with name=field.html_name id=field.id_for_label checked=field.value on="Current" off="Previous" %}
+        <p class="help">A Previous address is kept for the jobs done there and left out of booking and matching. Every other field can still be changed.</p>
+      </div>
+    {% else %}
+      {% include "control/_field.html" %}
+      {% if field.name == "line1" %}
+        {% if suggestions %}<p class="help" data-places-status aria-live="polite"></p>
+        {% else %}<p class="help">Address suggestions are unavailable. Type the address.</p>{% endif %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
   <div class="actions">
     <button type="submit" class="primary">Save</button>
   </div>
 </form>
+{% if suggestions %}<script src="{% static 'control/places.js' %}" defer></script>{% endif %}
 {% endblock %}

@@ -58,7 +58,6 @@ from .forms import (
     TestPriceForm,
     ThirdRowForm,
     VehicleClassSettingsForm,
-    VehicleOverrideForm,
     size_choices,
 )
 from .vehicle_picker import Picker
@@ -320,30 +319,6 @@ def decision_clear(request, pk):
     found = owner.clear_decision(decision, request.user)
     messages.success(request, f"Review queue decision cleared. {changed_message(found)}")
     return redirect(model_url(vehicle_model, parse_int(request.POST.get("year"))))
-
-
-# A customer's vehicle.
-
-
-@require_POST
-def vehicle_override(request, pk):
-    """Set or clear one customer's vehicle's own class, from its edit screen."""
-    require_manager(request)
-    vehicle = get_object_or_404(Vehicle.objects.select_related("customer", "vehicle_model"), pk=pk)
-    if "clear" in request.POST:
-        owner.override_vehicle(vehicle, request.user, clear=True)
-        messages.success(request, f"{vehicle} goes by the catalog's class again.")
-        return redirect("vehicle-edit", pk=pk)
-    form = VehicleOverrideForm(request.POST, prefix="override")
-    if not form.is_valid():
-        for errors in form.errors.values():
-            for error in errors:
-                messages.error(request, f"Class override not saved: {error}")
-        return redirect("vehicle-edit", pk=pk)
-    data = form.cleaned_data
-    owner.override_vehicle(vehicle, request.user, data["vehicle_class"], data["size_variant"], data["note"].strip())
-    messages.success(request, f"{vehicle} now has its own class: {class_label(data['vehicle_class'], data['size_variant'].label if data['size_variant'] else '')}.")
-    return redirect("vehicle-edit", pk=pk)
 
 
 # Previews.

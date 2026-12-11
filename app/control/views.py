@@ -22,16 +22,15 @@ from customers.models import Consent, Customer
 from messaging.models import OptOut
 from pricebook.models import PricedLine
 from staff.authorization import user_is_manager
-from vehicles.classification.lookup import classify
+from vehicles.classification import owner
 from vehicles.models import Vehicle
 
-from . import consent_views
+from . import consent_views, record_switches
 from .availability_views import booking_query
 from .context_processors import brand_colors
-from .forms import CustomerForm, VehicleForm, VehicleOverrideForm
-from .location_views import address_summary
+from .forms import CustomerForm, VehicleForm
 from .search import find_customers
-from .vehicle_picker import Picker
+from .vehicle_class_part import ClassPart, class_text
 
 
 @require_safe
@@ -80,22 +79,15 @@ def appointment_rows(customer):
     return rows
 
 
-def with_summaries(addresses):
-    """Each address with how it was verified, its tax and its area."""
-    addresses = list(addresses)
-    for address in addresses:
-        address.summary = address_summary(address)
-    return addresses
-
-
 @require_safe
 def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     context = {
         "customer": customer,
         "second_contacts": customer.second_contacts.all(),
-        "addresses": with_summaries(customer.addresses.select_related("tax_jurisdiction", "verified_by").order_by("-active", "line1")),
-        "vehicles": customer.vehicles.select_related("vehicle_class", "size_variant").order_by("-active", "make", "model", "year", "color"),
+        # Current first, each with its switch (decision 0168).
+        "addresses": record_switches.address_rows(customer),
+        "vehicles": record_switches.vehicle_rows(customer),
         # Text consent and its history, and the latest texts (decision 0133).
         "text_consent": customer.has_consent(Consent.Kind.APPOINTMENT),
         "consent_history": list(customer.consents.select_related("recorded_by").order_by("-recorded_at", "-id")),
@@ -133,34 +125,38 @@ def customer_form(request, pk=None):
 
 def vehicle_form(request, customer_pk=None, pk=None):
     if pk:
-        vehicle = get_object_or_404(Vehicle.objects.select_related("customer"), pk=pk)
+        vehicle = get_object_or_404(Vehicle.objects.select_related("customer", "vehicle_class", "size_variant", "class_override_by"), pk=pk)
         customer = vehicle.customer
     else:
         customer = get_object_or_404(Customer, pk=customer_pk)
         vehicle = Vehicle(customer=customer)
     # From the booking screen of Check availability: the vehicle as checked.
     checked = {key: request.GET[key] for key in ("year", "make", "model") if request.GET.get(key)} if not pk else {}
-    form = VehicleForm(request.POST or None, instance=vehicle, initial=checked)
-    if request.method == "POST" and form.is_valid():
-        saved = form.save()
-        messages.success(request, f"Saved {saved}.")
+    data = request.POST if request.method == "POST" else None
+    # The year, make and model lists, the class and the size, drawn again
+    # after each change (htmx) without saving (decision 0168).
+    refresh = data is not None and data.get("part") == "1"
+    part = ClassPart(vehicle, request.user, data, initial=checked, refresh=refresh)
+    if refresh:
+        return render(request, "control/_vehicle_class_part.html", {"part": part, "vehicle": vehicle})
+    saved_class = (vehicle.vehicle_class, vehicle.size_variant)
+    form = VehicleForm(data, instance=vehicle, initial=checked)
+    if data is not None and form.is_valid() & part.is_valid():
+        saved = form.save(commit=False)
+        part.apply(saved)
+        saved.save()
+        if part.override == "set":
+            owner.override_vehicle(saved, request.user, part.vehicle_class, part.size_variant, part.note)
+        elif part.override == "clear":
+            owner.override_vehicle(saved, request.user, clear=True)
+        message = f"Saved {saved}."
+        if pk and saved_class != (saved.vehicle_class, saved.size_variant):
+            message += f" Its class is now {class_text(saved.vehicle_class, saved.size_variant)}; booked jobs keep their quoted prices."
+        messages.success(request, message)
         if checked and request.GET.get("service"):
             return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{booking_query(request.GET)}&vehicle={saved.pk}")
         return redirect("customer", pk=customer.pk)
-    # The year, make and model dropdowns, or the typed boxes for a vehicle
-    # the catalog doesn't have (vehicle_picker.py).
-    picker = Picker.for_vehicle(form["year"].value(), form["make"].value(), form["model"].value())
-    context = {"form": form, "customer": customer, "vehicle": vehicle, "picker": picker}
-    if vehicle.pk:
-        # The vehicle's own class override, beside what the catalog gives it (decision 0076).
-        context.update(
-            catalog=classify(vehicle.year, vehicle.make, vehicle.model) if vehicle.year and vehicle.make and vehicle.model else None,
-            override_form=VehicleOverrideForm(
-                prefix="override",
-                initial={"vehicle_class": vehicle.vehicle_class, "size_variant": vehicle.size_variant, "note": vehicle.class_override_note},
-            ),
-            can_override=user_is_manager(request.user),
-        )
+    context = {"form": form, "customer": customer, "vehicle": vehicle, "part": part}
     return render(request, "control/vehicle_form.html", context)
 
 
