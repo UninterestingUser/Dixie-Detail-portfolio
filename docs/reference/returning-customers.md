@@ -4,9 +4,9 @@ summary: How a website booking or request is matched to a customer by mobile num
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-11
 tags: [customers, booking, matching, privacy]
-related: [docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/reference/control-app.md, docs/reference/public-api.md, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/reference/booking-flow.md, docs/architecture/data-model.md]
+related: [docs/decisions/0171-customer-pricing-rules.md, docs/reference/pricing.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/reference/control-app.md, docs/reference/public-api.md, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/reference/booking-flow.md, docs/architecture/data-model.md]
 ---
 
 # Returning customers and quiet matching
@@ -21,6 +21,14 @@ Returning customers are matched quietly by phone number when a booking is submit
 4. When the name, address or vehicle differs from the record, the appointment still books, and the control app flags it with both versions side by side. Capitals, punctuation and extra spaces never count as a difference, nor does a missing last name; "100 Example Street Northwest" and "100 Example St NW" are the same address. A customer with no address or vehicle on file gets the booked one added without a flag.
 5. A vehicle with the same make and model, and the same year when both have one, counts as the same vehicle ("F-150" and "F150" are the same model). Anything else is added to the customer's vehicles and flagged; a vehicle picked from the photo cards with no make or model typed is always flagged. Vehicles marked as no longer the customer's are left out. When the customer has more than one such vehicle, the color picks between them (see below).
 6. The job always uses the address and vehicle on the booking, so drive time, sales tax and price are right whatever the owner decides later. A record address that matched but was never verified takes the booking's verified location and tax; its street and city are left as they were.
+
+## Customer pricing on a website booking
+
+A returning customer can have their own pricing rules, such as a grandfathered price ([pricing.md](pricing.md#customer-pricing-rules), [decision 0171](../decisions/0171-customer-pricing-rules.md)). The website never knows about them: it quotes and books at the regular price, and its answer and pages show only that.
+
+- When matching puts the booking on a customer, the booked vehicle is one of their current vehicles and nothing is flagged, the job is quoted again with the customer's rules, and that quote is the price of record. The website's quote is kept on the job for its history, and the job page shows both, such as "Website price $165.00; customer pricing applied." The booking confirmation text carries the new price. Nothing goes back to the website.
+- When anything is flagged, the job keeps the website price. Once every difference is settled on the customer match screen, the customer match item in Alerts offers "Apply customer pricing" or "Keep the website price". Applying it texts nothing.
+- A vehicle new to the record keeps the website price, as does a booking from a customer with no rules.
 
 ## Requests are matched too
 

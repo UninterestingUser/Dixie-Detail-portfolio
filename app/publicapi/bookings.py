@@ -293,6 +293,7 @@ def write_booking(web, form, start, typed, known):
         **state,
     )
     matching.raise_flags(appointment, appointment.intake)
+    use_customer_pricing(appointment, intake)
     auto_assign(appointment)
     notify.appointment_booked(appointment)
     if known:
@@ -301,6 +302,26 @@ def write_booking(web, form, start, typed, known):
     elif text_consent:
         confirmation.queue_request(appointment)
     return appointment
+
+
+def use_customer_pricing(appointment, intake):
+    """A booking matched to a customer with pricing rules (decision 0171):
+    with nothing flagged and one of their current vehicles, it is re-quoted
+    with their rules, and that is the price of record and the booking
+    confirmation's; the website quote is kept. Anything flagged keeps the
+    website price until the match is settled. Nothing goes back to the
+    website: its answer is built from the website quote alone."""
+    from pricebook import customer_pricing
+
+    if not intake.matched or not customer_pricing.has_rules(intake.customer):
+        return
+    vehicle = intake.vehicle
+    if intake.flags or vehicle is None or intake.new_vehicle or not vehicle.active:
+        if intake.flags:
+            appointment.customer_pricing_pending = True
+            appointment.save(update_fields=["customer_pricing_pending"])
+        return
+    customer_pricing.apply_to_website_booking(appointment)
 
 
 def write_request(web, form, start, typed, reason, other=None):

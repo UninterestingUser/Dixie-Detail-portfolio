@@ -42,7 +42,41 @@ def match_review(request, pk):
         "appointment": appointment,
         "rows": flag_rows(appointment),
         "intake": appointment.intake or {},
+        "pricing": pricing_offer(appointment),
     })
+
+
+def pricing_offer(appointment):
+    """Once the match is settled, a pending customer pricing to apply
+    (decision 0171): {old, new} totals before tax, or None."""
+    from pricebook import customer_pricing
+
+    if not appointment.customer_pricing_pending or appointment.match_flags.filter(resolution="").exists():
+        return None
+    prices = customer_pricing.new_price(appointment)
+    if prices is None:
+        return None
+    return {"old": prices[0], "new": prices[1], "same": prices[0] == prices[1]}
+
+
+@require_POST
+def match_pricing(request, pk):
+    """Apply the customer's pricing to a settled website booking, or keep
+    the website price."""
+    from pricebook import customer_pricing
+
+    appointment = get_object_or_404(Appointment, pk=pk)
+    if appointment.match_flags.filter(resolution="").exists():
+        messages.error(request, "Settle the customer match first.")
+    elif request.POST.get("choice") == "apply":
+        changed = customer_pricing.apply_to_website_booking(appointment, "Customer pricing applied after the customer match")
+        messages.success(request, "Customer pricing applied. Nothing was texted to the customer." if changed
+                         else "The customer's pricing doesn't change this job's price.")
+    else:
+        appointment.customer_pricing_pending = False
+        appointment.save(update_fields=["customer_pricing_pending"])
+        messages.success(request, "Kept the website price.")
+    return redirect("customer-match", pk=pk)
 
 
 @require_POST

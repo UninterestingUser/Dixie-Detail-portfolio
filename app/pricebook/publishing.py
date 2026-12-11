@@ -41,10 +41,12 @@ from django.utils import timezone
 
 from core.scheduling import round_to_nearest, time_on_site
 
+from .customer_pricing import rules_for
 from .models import PricedLine
 from .pricing import PricingError, add_on_rule_text, price_job, unfit_add_ons
 
-PRICED_KINDS = [PricedLine.Kind.SERVICE, PricedLine.Kind.ADD_ON, PricedLine.Kind.CONDITION, PricedLine.Kind.PROMOTION]
+PRICED_KINDS = [PricedLine.Kind.SERVICE, PricedLine.Kind.ADD_ON, PricedLine.Kind.CONDITION, PricedLine.Kind.PROMOTION,
+                PricedLine.Kind.CUSTOMER_PRICE]
 
 
 @dataclass
@@ -208,10 +210,13 @@ def _reprice(appointment, version):
             condition_level=main.condition_level,
             add_ons=add_ons,
             allow_any_add_on=True,
-            promotions=[line.promotion for line in lines if line.kind == PricedLine.Kind.PROMOTION],
+            promotions=booked_promotions(appointment, lines),
             crew_size=appointment.crew_size,
             version=version,
             check_promotion_dates=False,
+            # The customer's pricing rules keep applying (decision 0171).
+            customer_rules=[] if appointment.no_customer_pricing else rules_for(
+                appointment.customer, appointment.vehicle, timezone.localtime(appointment.scheduled_start).date()),
         )
     except PricingError as error:
         result.reasons.append(f"Can no longer be priced: {error}")
@@ -231,6 +236,15 @@ def _reprice(appointment, version):
         result.new_service_minutes = job.service_minutes
         result.new_time_on_site_minutes = appointment.time_on_site_minutes - appointment.service_minutes + job.service_minutes
     return result if (result.reasons or result.time_changes) else None
+
+
+def booked_promotions(appointment, lines):
+    """The promotions the job was priced with: its quote's, so one a
+    customer pricing rule beat on the job still counts (decision 0171), or
+    for a job without a quote, those on its lines."""
+    if appointment.quote_id is not None:
+        return list(appointment.quote.promotions.all())
+    return [line.promotion for line in lines if line.kind == PricedLine.Kind.PROMOTION]
 
 
 def has_add_on_override(appointment):

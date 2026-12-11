@@ -131,6 +131,25 @@
   {% endif %}
 </section>
 
+<section aria-labelledby="pricing">
+  <h2 id="pricing">Pricing</h2>
+  {% if price_rules %}
+  <ul class="list">
+    {% for row in price_rules %}
+    <li class="card{% if row.ended or row.retired %} is-off{% endif %}">
+      <a href="{% url 'price-rule-edit' customer.pk row.rule.pk %}">{{ row.text }}</a>
+      {% if row.dates %}<span class="sub">{{ row.dates }}</span>{% endif %}
+      {% if row.ended %}<span class="sub">Ended.</span>{% elif row.retired %}<span class="sub warn">Its vehicle is retired, so it doesn't apply.</span>{% endif %}
+      {% if row.rule.note %}<span class="sub">{{ row.rule.note }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">Regular prices.</p>
+  {% endif %}
+  {% if is_manager %}<p><a class="button" href="{% url 'price-rule-new' customer.pk %}">Add a pricing rule</a></p>{% endif %}
+</section>
+
 <section aria-labelledby="gift-cards">
   <h2 id="gift-cards">Gift cards</h2>
   {% if gift_cards %}

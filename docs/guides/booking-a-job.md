@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-11
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
@@ -78,6 +78,12 @@ The job page lists each time the job was booked or moved off hours under **Booke
 Each add-on goes only with some services ([pricing.md](../reference/pricing.md#which-add-ons-go-with-which-service)): Carpet and Seat Extraction with Full Detail or Interior Only, and Headlight Restoration with Full Detail, Exterior Only or a paint correction. Tick one with another service and the Price box says so, such as "Seat Extraction doesn't go with Exterior Only".
 
 A manager can book it anyway: type why in **Reason for an add-on outside the rules**, such as "Customer's dog got into the back seat", and tap **Book**. Without a reason, **Book** brings the form back with "give the reason for adding it." The reason is logged with the job and listed under **Booked outside the rules** on the job page. Anyone else sees "Pick another, or ask a manager to add it with a reason." Changing such a job later keeps its add-ons without asking again, unless you change its service or add-ons.
+
+## Customer pricing on a job
+
+When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)), it is used on its own: the Price box shows the rule's line under the regular price, such as a "Grandfathered price" line taking $65.00 off, and the sales tax is on the lower price. It counts the job's date, so each visit of a series, and a job moved into or out of a rule's dates, gets the right price. A job priced by hand never changes.
+
+A manager can tick **Don't use customer pricing for this job** and give the reason, such as "Price for a new vehicle". The reason is logged in the job's **Changes** list and shown on the job page. The box shows only when the customer has pricing rules.
 
 ## Book a maintenance plan
 

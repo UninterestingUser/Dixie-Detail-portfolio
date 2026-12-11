@@ -160,6 +160,10 @@ class AppointmentForm(forms.Form):
         required=False, max_length=500, label="Reason for an add-on outside the rules", widget=forms.Textarea(attrs={"rows": 2}),
         help_text="Only for an add-on that doesn't go with the service, such as Seat Extraction with Exterior Only.",
     )
+    # A manager can price the job without the customer's own pricing rules,
+    # with a reason logged on the job (decision 0171).
+    no_customer_pricing = forms.BooleanField(required=False, label="Don't use customer pricing for this job")
+    no_customer_pricing_reason = forms.CharField(required=False, max_length=300, label="Reason for not using customer pricing")
 
     def __init__(self, *args, customer, editing=False, is_manager=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -169,6 +173,7 @@ class AppointmentForm(forms.Form):
         self.add_on_breaks, self.add_on_override = [], False
         if not is_manager:
             del self.fields["add_on_reason"]
+            del self.fields["no_customer_pricing"], self.fields["no_customer_pricing_reason"]
         # Vehicles no longer on the record are left out, except the job's own.
         current = self.initial.get("vehicle")
         current = getattr(current, "pk", current)
@@ -218,6 +223,8 @@ class AppointmentForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("no_customer_pricing") and not cleaned.get("no_customer_pricing_reason", "").strip():
+            self.add_error("no_customer_pricing_reason", "Give the reason for not using the customer's pricing.")
         service, vehicle_class, size = cleaned.get("service"), cleaned.get("vehicle_class"), cleaned.get("size_variant")
         if size and vehicle_class and size.vehicle_class_id != vehicle_class.pk:
             self.add_error("size_variant", "Pick a size of the vehicle class above, or leave it blank.")
@@ -311,7 +318,17 @@ class AppointmentForm(forms.Form):
             hand_amount=data.get("hand_price") if self.by_quote else None,
             hand_minutes=data.get("hand_minutes") if self.by_quote else None,
             add_on_override=self.add_on_override,
+            customer=self.customer,
+            vehicle=data.get("vehicle"),
+            customer_pricing=not self.pricing_off(),
         )
+
+    def pricing_off(self):
+        """Whether the customer's pricing rules are off for this job: as
+        ticked by a manager, or as the job already was for anyone else."""
+        if "no_customer_pricing" in self.fields:
+            return bool(self.cleaned_data.get("no_customer_pricing"))
+        return bool(self.initial.get("no_customer_pricing"))
 
     def start(self):
         data = self.cleaned_data

@@ -1,0 +1,21 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Update booked jobs · {{ customer }}{% endblock %}
+{% block content %}
+{# The booked jobs a customer pricing change would re-price (decision 0171). #}
+<p><a href="{% url 'customer' customer.pk %}#pricing">← {{ customer }}</a></p>
+<h1>Update booked jobs</h1>
+<p class="help">These booked jobs, not paid in full, would get a new price with the customer's pricing now. Untick any to keep as booked. Nothing is texted to the customer.</p>
+<form method="post" class="stack">
+  {% csrf_token %}
+  <input type="hidden" name="name" value="{{ name }}">
+  <ul class="list choice-list">
+    {% for row in affected %}
+    <li class="card"><label class="choice"><input type="checkbox" name="job" value="{{ row.appointment.pk }}" checked>
+      <span><strong>{{ row.appointment.scheduled_start|date:"D M j, Y" }}</strong>{% if row.appointment.vehicle %}, {{ row.appointment.vehicle }}{% endif %}
+        <span class="sub">{{ row.old_total|money }} now, {{ row.new_total|money }} with customer pricing, before tax</span></span></label></li>
+    {% endfor %}
+  </ul>
+  {% if is_manager %}<div class="actions"><button type="submit" class="primary">Update selected</button></div>{% endif %}
+</form>
+{% endblock %}

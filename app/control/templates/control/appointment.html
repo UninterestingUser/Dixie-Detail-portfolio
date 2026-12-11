@@ -99,6 +99,9 @@
       {% if tax %}{% include "control/_tax_rows.html" %}{% endif %}
     </table>
     {% if tax %}<span class="sub">Sales tax at the rate in effect on the day of service.</span>{% else %}<span class="sub">No service address, so no sales tax yet.</span>{% endif %}
+    {% if appointment.website_quote %}<span class="sub">Website price {{ appointment.website_quote.total|money }}; customer pricing applied.</span>{% endif %}
+    {% if appointment.no_customer_pricing %}<span class="sub">Customer pricing not used for this job: {{ appointment.no_customer_pricing_reason }}</span>{% endif %}
+    {% if appointment.customer_pricing_pending %}<span class="sub warn">The customer has their own pricing. It can be applied once the customer match is settled.</span>{% endif %}
     {% for payment in payments %}<span class="sub">Paid {{ payment.amount|money }} by {{ payment.get_method_display }}{% if payment.tip %}, tip {{ payment.tip|money }}{% endif %}, {{ payment.paid_at|date:"M j, Y" }}</span>{% endfor %}
     {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}</span>{% elif appointment.status != 'canceled' %}<span class="sub">Balance {{ balance|money }}</span>{% endif %}
   </div>
