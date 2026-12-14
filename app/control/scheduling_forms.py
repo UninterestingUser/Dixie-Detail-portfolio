@@ -6,7 +6,11 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from scheduling.models import DateException, SchedulingSettings
+from scheduling.models import CONTROL_APP, WEBSITE, DateException, SchedulingSettings, window_spans, window_text
+
+# The two scheduling windows (decision 0172): (amount field, unit field, channel).
+WINDOWS = [("website_window", "website_window_unit", WEBSITE), ("control_app_window", "control_app_window_unit", CONTROL_APP)]
+POLICY_FIELDS = ["lead_time", "lead_time_unit", "website_window", "website_window_unit", "control_app_window", "control_app_window_unit"]
 
 
 def time_input():
@@ -54,11 +58,15 @@ def check_hours(form, cleaned, needed):
         form.add_error("latest_start", "The latest start is from the Open time to before Close.")
 
 
+def reach(window):
+    return "reaches" if window[0] == 1 else "reach"
+
+
 class SchedulingSettingsForm(forms.ModelForm):
     class Meta:
         model = SchedulingSettings
         fields = [
-            "lead_time", "lead_time_unit", "scheduling_window", "scheduling_window_unit",
+            *POLICY_FIELDS,
             "setup_minutes_one_person", "breakdown_minutes_one_person", "time_on_site_rounding_minutes",
             "minimum_gap_minutes", "round_start_up_to_minutes",
             "time_off_buffer_minutes", "time_off_check_minutes", "stale_copy_warning_minutes",
@@ -70,14 +78,17 @@ class SchedulingSettingsForm(forms.ModelForm):
         widgets = {
             "drive_refresh_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
             "lead_time": forms.TextInput(attrs=digits),
-            "scheduling_window": forms.TextInput(attrs=digits),
+            "website_window": forms.TextInput(attrs=digits),
+            "control_app_window": forms.TextInput(attrs=digits),
         }
         # Short labels in sentence case (docs/guides/control-app-ui.md); the help text says more.
         labels = {
             "lead_time": "Lead time",
             "lead_time_unit": "Lead time in",
-            "scheduling_window": "Scheduling window",
-            "scheduling_window_unit": "Scheduling window in",
+            "website_window": "Website scheduling window",
+            "website_window_unit": "Website scheduling window in",
+            "control_app_window": "Control app scheduling window",
+            "control_app_window_unit": "Control app scheduling window in",
             "setup_minutes_one_person": "Total setup time",
             "breakdown_minutes_one_person": "Total breakdown time",
             "time_on_site_rounding_minutes": "Round time on site to",
@@ -95,7 +106,11 @@ class SchedulingSettingsForm(forms.ModelForm):
             "unconfirmed_banner_hours": "Show unconfirmed jobs starting within, hours",
         }
         help_texts = {
-            "scheduling_window": "How far ahead can an appointment be booked? A month is the same date that many months ahead.",
+            "website_window": "How far ahead can a customer book on dixiedetail.com? A month is the same date that many months ahead.",
+            "control_app_window": (
+                "How far ahead can a job be booked in the control app? At least as far as the website. "
+                "A manager can still book past it, with a reason."
+            ),
         }
 
     def __init__(self, *args, **kwargs):
@@ -104,23 +119,44 @@ class SchedulingSettingsForm(forms.ModelForm):
 
         self.fields["default_staff"].queryset = StaffMember.objects.filter(active=True).order_by("name")
         self.fields["default_staff"].empty_label = "Nobody: assign the only qualified person, or leave it to you"
-        for name in ("lead_time", "scheduling_window"):
+        for name in ("lead_time", "website_window", "control_app_window"):
             self.fields[name].error_messages["invalid"] = "Enter digits only, such as 2."
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("time_on_site_rounding_minutes") == 0:
             self.add_error("time_on_site_rounding_minutes", "Pick a step.")
-        if cleaned.get("scheduling_window") == 0:
-            self.add_error("scheduling_window", "The window is at least 1.")
+        for amount, _, _ in WINDOWS:
+            if cleaned.get(amount) == 0:
+                self.add_error(amount, "The window is at least 1.")
         if self.errors:
             return cleaned
-        # The window must reach past the lead time.
-        policies = SchedulingSettings(**{name: cleaned[name] for name in ("lead_time", "lead_time_unit", "scheduling_window", "scheduling_window_unit")})
+        # Each window must reach past the lead time.
+        policies = SchedulingSettings(**{name: cleaned[name] for name in POLICY_FIELDS})
         now = timezone.now()
-        if policies.last_bookable_date(timezone.localdate(now)) < policies.first_bookable_date(now):
-            self.add_error("scheduling_window", "The scheduling window ends before the lead time allows a booking.")
+        for amount, _, channel in WINDOWS:
+            if policies.last_bookable_date(timezone.localdate(now), channel) < policies.first_bookable_date(now):
+                self.add_error(amount, "The window ends before the lead time allows a booking.")
+        if not self.errors:
+            self.check_control_app_reaches_the_website(cleaned)
         return cleaned
+
+    def check_control_app_reaches_the_website(self, cleaned):
+        """The control app's window reaches at least as far as the website's,
+        from every date: in the same unit, at least the same number; in days
+        against months, a month count's shortest reach against the longest."""
+        website = (cleaned["website_window"], cleaned["website_window_unit"])
+        control = (cleaned["control_app_window"], cleaned["control_app_window_unit"])
+        fewest, most = window_spans(*control)[0], window_spans(*website)[1]
+        mixed = website[1] != control[1]
+        if (fewest < most) if mixed else (control[0] < website[0]):
+            message = f"The control app window can't be shorter than the website window, {window_text(*website)}."
+            months = SchedulingSettings.WindowUnit.MONTHS
+            if mixed and control[1] == months:
+                message += f" From some dates {window_text(*control)} {reach(control)} only {fewest} days ahead."
+            elif mixed and website[1] == months:
+                message += f" From some dates the website's {window_text(*website)} {reach(website)} {most} days ahead."
+            self.add_error("control_app_window", message)
 
 
 class WeekdayForm(forms.Form):

@@ -164,7 +164,12 @@ def price_table():
 
 def booking_options():
     """The fixed parts of the booking form: payment methods, the consent
-    wording, how long a quote lasts and the photo limits."""
+    wording, how long a quote lasts, the photo limits and the website's
+    scheduling window, which the site build bakes into the request form's
+    date picker (decision 0172). The control app's window is never shown."""
+    from scheduling.models import WEBSITE, SchedulingSettings
+
+    amount, unit = SchedulingSettings.get().window(WEBSITE)
     return {
         "payment_methods": [{"value": method.value, "label": method.label} for method in website_methods()],
         "consent": consent.current(),
@@ -174,6 +179,7 @@ def booking_options():
             "max_megabytes": settings.QUOTE_REQUEST_PHOTO_MAX_MB,
             "types": ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
         },
+        "scheduling_window": {"amount": amount, "unit": unit},
     }
 
 

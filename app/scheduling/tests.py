@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from appointments import booking
 from appointments.models import Appointment
-from control.fixtures import JobsTestCase
+from control.fixtures import JobsTestCase, open_day
 from customers.models import Address
 from geo.drive import Drive
 from pricebook.models import Service
@@ -22,7 +22,9 @@ from vehicles.models import Vehicle, VehicleClass
 
 from . import availability
 from .availability import Job, check, open_times
-from .models import AffectedJob, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, add_months, launch_rules
+from .models import (
+    CONTROL_APP, AffectedJob, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, add_months, launch_rules, window_spans,
+)
 
 UTC = datetime.timezone.utc
 
@@ -94,11 +96,13 @@ class SettingsSeedTests(SchedulingTestCase):
         rules = launch_rules()
         row = SchedulingSettings.get()
         self.assertEqual(
-            (row.lead_time, row.lead_time_unit, row.scheduling_window, row.scheduling_window_unit, row.setup_minutes_one_person,
-             row.breakdown_minutes_one_person, row.minimum_gap_minutes, row.round_start_up_to_minutes, row.time_off_buffer_minutes),
-            (rules["lead_time"]["amount"], "days", rules["scheduling_window"]["amount"], "days", 30, 30, 60, 15, 0),
+            (row.lead_time, row.lead_time_unit, row.website_window, row.website_window_unit, row.control_app_window,
+             row.control_app_window_unit, row.setup_minutes_one_person, row.breakdown_minutes_one_person, row.minimum_gap_minutes,
+             row.round_start_up_to_minutes, row.time_off_buffer_minutes),
+            (rules["lead_time"]["amount"], "days", rules["website_scheduling_window"]["amount"], "days",
+             rules["control_app_scheduling_window"]["amount"], "days", 30, 30, 60, 15, 0),
         )
-        self.assertEqual((row.lead_time, row.scheduling_window), (2, 90))
+        self.assertEqual((row.lead_time, row.website_window, row.control_app_window), (2, 90, 90))
         self.assertEqual(row.round_start_up_to_minutes, 15)  # confirmed by the owner on 2026-11-04 (decision 0093)
         days = list(OpenWeekday.objects.order_by("weekday"))
         self.assertEqual([day.is_open for day in days], [True] * 6 + [False])
@@ -144,7 +148,8 @@ class OpenDayTests(SchedulingTestCase):
         self.assertEqual(open_dates[0], today + datetime.timedelta(days=2))  # no same-day or next-day booking
         self.assertEqual(open_dates[-1], today + datetime.timedelta(days=90))
         self.assertTrue(rules_text(days[1].reasons)[0].startswith("Open day: Too soon: bookings need 2 days' notice"))
-        self.assertTrue(rules_text(days[91].reasons)[0].startswith("Open day: Too far ahead: bookings go up to 90 days ahead"))
+        self.assertTrue(rules_text(days[91].reasons)[0].startswith(
+            "Open day: Past the website scheduling window: bookings go up to 90 days ahead"))
 
     def test_the_lead_time_turns_over_at_midnight_eastern(self):
         # 11:59 PM Eastern on Monday is already Tuesday in UTC. The lead time
@@ -174,13 +179,13 @@ class OpenDayTests(SchedulingTestCase):
         self.assertEqual(check(self.job(), eastern(TUESDAY, 9), now=eastern(TUESDAY, 7)), [])
 
     def test_a_scheduling_window_in_months_is_the_same_date_months_ahead(self):
-        self.settings(scheduling_window=3, scheduling_window_unit="months")
+        self.settings(website_window=3, website_window_unit="months")
         today = timezone.localdate(NOW)  # Tue Dec 1, 2026
         last = datetime.date(2027, 3, 1)
         self.assertEqual(add_months(today, 3), last)
         self.assertEqual(check(self.job(), eastern(last, 8), now=NOW), [])
         self.assertEqual(rules_text(check(self.job(), eastern(last + datetime.timedelta(days=1), 8), now=NOW)),
-                         ["Open day: Too far ahead: bookings go up to 3 months ahead, to Mon Mar 1"])
+                         ["Open day: Past the website scheduling window: bookings go up to 3 months ahead, to Mon Mar 1"])
         self.assertEqual(add_months(datetime.date(2027, 1, 31), 1), datetime.date(2027, 2, 28))
         self.assertEqual(add_months(datetime.date(2027, 11, 30), 3), datetime.date(2028, 2, 29))
 
@@ -465,11 +470,64 @@ class WebsiteBookingTests(SchedulingTestCase):
         self.assertFalse(Appointment.objects.exists())
 
 
+class TwoWindowsTests(SchedulingTestCase):
+    """The website's scheduling window and the control app's (decision 0172)."""
+
+    def setUp(self):
+        super().setUp()
+        self.settings(website_window=30, website_window_unit="days", control_app_window=13, control_app_window_unit="months")
+
+    def test_each_channel_opens_days_to_the_end_of_its_own_window(self):
+        today = timezone.localdate(NOW)  # Tue Dec 1, 2026
+        last = today + datetime.timedelta(days=60)
+        website = open_times(self.job(), today, last, now=NOW, channel=availability.WEBSITE)
+        control_app = open_times(self.job(), today, last, now=NOW, channel=CONTROL_APP)
+        self.assertEqual(max(day.date for day in website if day.open_slots), today + datetime.timedelta(days=30))
+        self.assertEqual(max(day.date for day in control_app if day.open_slots), last)
+        self.assertEqual(rules_text(website[31].reasons),
+                         ["Open day: Past the website scheduling window: bookings go up to 30 days ahead, to Thu Dec 31"])
+
+    def test_the_control_app_window_names_itself_and_its_last_date(self):
+        past = datetime.date(2028, 1, 3)  # a Monday past Sat Jan 1, 2028
+        self.assertEqual(rules_text(check(self.job(), eastern(past, 8), now=NOW, channel=CONTROL_APP)),
+                         ["Open day: Past the control app scheduling window: bookings go up to 13 months ahead, to Sat Jan 1"])
+        self.assertEqual(check(self.job(), eastern(datetime.date(2027, 12, 31), 8), now=NOW, channel=CONTROL_APP), [])
+
+    def test_a_check_that_doesnt_say_whose_uses_the_website_window(self):
+        day = datetime.date(2027, 1, 5)  # a Tuesday, 35 days ahead
+        self.assertTrue(rules_text(check(self.job(), eastern(day, 8), now=NOW))[0].startswith("Open day: Past the website"))
+
+    def test_a_website_booking_past_its_window_is_refused(self):
+        day = open_day(40)
+        inputs = booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 1)
+        with self.assertRaises(booking.RulesBroken) as raised:
+            booking.book_online(self.customer, self.vehicle, eastern(day, 8), inputs, address=self.address)
+        self.assertIn("Past the website scheduling window: bookings go up to 30 days ahead", str(raised.exception))
+        self.assertFalse(Appointment.objects.exists())
+        # The same time is open in the control app.
+        self.assertEqual(booking.rules_broken(inputs, [eastern(day, 8)], self.address), [])
+
+    def test_a_window_in_months_reaches_a_different_number_of_days_from_each_date(self):
+        self.assertEqual(window_spans(3, "months"), (89, 92))  # Jan 31 to Apr 30; Jul 31 to Oct 31
+        self.assertEqual(window_spans(90, "days"), (90, 90))
+
+    def test_changing_a_window_leaves_booked_jobs_alone(self):
+        from . import changes
+
+        appointment = self.book(self.full_detail, eastern(open_day(40), 8))
+        before = changes.snapshot()
+        self.settings(website_window=10, control_app_window=20, control_app_window_unit="days")
+        self.assertIsNone(changes.record(before, "Shorter windows", self.owner_user))
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.BOOKED)
+
+
 class SettingsScreenTests(SchedulingTestCase):
     def form_data(self, **changes):
         settings = SchedulingSettings.get()
         data = {name: getattr(settings, name) for name in (
-            "lead_time", "lead_time_unit", "scheduling_window", "scheduling_window_unit", "setup_minutes_one_person",
+            "lead_time", "lead_time_unit", "website_window", "website_window_unit", "control_app_window",
+            "control_app_window_unit", "setup_minutes_one_person",
             "breakdown_minutes_one_person", "time_on_site_rounding_minutes", "minimum_gap_minutes", "round_start_up_to_minutes",
             "time_off_buffer_minutes", "time_off_check_minutes", "stale_copy_warning_minutes", "leave_buffer_minutes",
             "drive_change_note_minutes", "unconfirmed_per_number", "unconfirmed_new_customers", "unconfirmed_banner_hours")}
@@ -495,10 +553,12 @@ class SettingsScreenTests(SchedulingTestCase):
         self.assertEqual(settings.history.first().history_user, self.owner_user)
         self.assertEqual(OpenWeekday.objects.get(weekday=5).history.count(), 2)
 
-    def test_the_scheduling_window_in_months(self):
-        self.client.post(reverse("scheduling-settings"), self.form_data(scheduling_window=3, scheduling_window_unit="months"))
+    def test_the_scheduling_windows_in_months(self):
+        self.client.post(reverse("scheduling-settings"), self.form_data(
+            website_window=3, website_window_unit="months", control_app_window=13, control_app_window_unit="months"))
         settings = SchedulingSettings.get()
-        self.assertEqual((settings.scheduling_window, settings.scheduling_window_unit), (3, "months"))
+        self.assertEqual((settings.website_window, settings.website_window_unit), (3, "months"))
+        self.assertEqual((settings.control_app_window, settings.control_app_window_unit), (13, "months"))
 
     def test_lead_time_and_window_take_digits_only(self):
         response = self.client.post(reverse("scheduling-settings"), self.form_data(lead_time="2.5"))

@@ -27,7 +27,7 @@ from geo.verification import VerificationError, address_from_place, split_line1
 from pricebook.models import PricebookVersion, Service
 from pricebook.pricing import BookedByQuote, NotPriced, PricingError, issue_quote
 from scheduling import availability
-from scheduling.models import SchedulingSettings
+from scheduling.models import WEBSITE, SchedulingSettings
 
 from . import catalog, validate
 from .http import ApiError, bad_request
@@ -355,7 +355,8 @@ def open_times_json(web, first=None, days=14):
     row = SchedulingSettings.get()
     now = timezone.now()
     earliest = row.first_bookable_date(now)
-    latest = row.last_bookable_date(timezone.localdate(now))
+    # The website's scheduling window (decision 0172).
+    latest = row.last_bookable_date(timezone.localdate(now), WEBSITE)
     first = max(first or earliest, earliest)
     last = min(first + datetime.timedelta(days=min(days, MAX_DAYS) - 1), latest)
     result = {"quote": web.number, "expired": web.expired, "from": first.isoformat(), "to": last.isoformat(), "days": []}
@@ -366,7 +367,7 @@ def open_times_json(web, first=None, days=14):
     rules = availability.load_rules(first, last)
     rules.ask_google = False
     job = job_from_quote(web.quote, web.place.as_address())
-    for day in availability.open_times(job, first, last, rules=rules):
+    for day in availability.open_times(job, first, last, rules=rules, channel=WEBSITE):
         # Only open times, never why a time is closed: the reasons name
         # other customers' jobs and the owner's Time Off.
         result["days"].append(

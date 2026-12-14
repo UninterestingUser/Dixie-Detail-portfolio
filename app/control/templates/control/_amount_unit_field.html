@@ -1,0 +1,12 @@
+<div class="field amount-unit{% if field.errors or unit.errors %} has-error{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  <div class="amount-unit-row">
+    {{ field }}
+    <select name="{{ unit.html_name }}" id="{{ unit.id_for_label }}" aria-label="{{ unit.label }}">
+      {% for value, text in unit.field.choices %}<option value="{{ value }}"{% if value == unit.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+  </div>
+  <p class="help" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</p>
+  {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% for error in unit.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>

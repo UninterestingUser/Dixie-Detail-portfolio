@@ -1,7 +1,7 @@
 meta:
   title: Booking and scheduling rules
   summary: The launch values of the scheduling settings (business hours, booking policies, setup and breakdown, two jobs a day and the buffer between them, confirmation caps), calendar sync timing and alert timing.
-  updated: 2026-12-03
+  updated: 2026-12-13
   status: current
   explained_in: docs/reference/scheduling-and-calendars.md
   note: >-
@@ -31,7 +31,11 @@ date_exceptions:
 
 # Booking policies (decision 0158)
 lead_time: {amount: 2, unit: days}             # days or hours; 2 days means no same-day or next-day booking. Days count whole calendar days; hours count from the moment of booking
-scheduling_window: {amount: 90, unit: days}    # days or months; a month is the same date that many months ahead
+# Two scheduling windows (decision 0172), each in days or months; a month is
+# the same date that many months ahead. The control app's is never shorter
+# than the website's. Past it, a manager can still book with a reason.
+website_scheduling_window: {amount: 90, unit: days}       # customers on the website: open times, the booking re-check, the website's date pickers
+control_app_scheduling_window: {amount: 90, unit: days}   # anyone booking in the control app: new, moved and repeating jobs, requests booked, Check availability
 
 # Time on site = setup + service time + breakdown (decision 0056)
 setup_minutes_one_person: 30         # divided by the number of people on the job

@@ -7,15 +7,15 @@ area: scheduling
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-13
 supersedes: [docs/decisions/0022-second-monthly-job-timing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0072-motorcycles-class.md]
-superseded_by: []
+superseded_by: [docs/decisions/0172-website-and-control-app-scheduling-windows.md]
 related: [docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/architecture/data-model.md, data/booking-rules.yaml, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0157-shared-form-controls.md, app/scheduling/availability.py, app/scheduling/models.py, app/scheduling/migrations/0009_business_hours.py, app/control/scheduling_forms.py]
 ---
 
 # 0158: Business hours, booking policies and two jobs a day
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** scheduling
+**Status:** accepted; its one Scheduling window is split by [0172](0172-website-and-control-app-scheduling-windows.md) into a website window and a control app window, each still in days or months · **Date:** 2026-12-03 · **Area:** scheduling
 
 ## Context
 

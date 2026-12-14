@@ -343,6 +343,7 @@ export function createFakeApi() {
     if (path === "booking-options") return send(res, 200, {
       payment_methods: [["cash", "Cash"], ["card", "Card"], ["venmo", "Venmo"], ["paypal", "PayPal"], ["cash_app", "Cash App"], ["bitcoin", "Bitcoin"]].map(([value, label]) => ({ value, label })),
       consent: CONSENT, quote_lifetime_minutes: 120, photos: { max_per_request: 6, max_megabytes: 15, types: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"] },
+      scheduling_window: { amount: 90, unit: "days" },
     });
     if (path === "vehicles/years") return send(res, 200, { years: [2026, 2025, 2024, 2021, 2020, 2019, 2018, 2015], first_year: 1984 });
     if (path === "vehicles/makes") return send(res, 200, { year: Number(p.get("year")), makes: Object.keys(MODELS).sort() });

@@ -7,15 +7,15 @@ area: scheduling
 status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-12-04
+updated: 2026-12-13
 supersedes: [docs/decisions/0021-one-job-per-day.md, docs/decisions/0022-second-monthly-job-timing.md]
-superseded_by: [docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md]
+superseded_by: [docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0172-website-and-control-app-scheduling-windows.md]
 related: [docs/reference/scheduling-and-calendars.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0021-one-job-per-day.md, docs/decisions/0022-second-monthly-job-timing.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md]
 ---
 
 # 0056: Scheduling rules are settings, checked by one availability check
 
-**Status:** superseded in part by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md): start-time lists, notice and the furthest date in whole days, jobs per day and services sharing a day; and by [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md): two people take 75% of the service time, not 0.60; the rest stands · **Date:** 2026-10-17 · **Area:** scheduling
+**Status:** superseded in part by [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md): start-time lists, notice and the furthest date in whole days, jobs per day and services sharing a day; and by [0161](0161-monthly-maintenance-hours-and-two-person-crew-factor.md): two people take 75% of the service time, not 0.60; and by [0172](0172-website-and-control-app-scheduling-windows.md): one furthest date for every booking, now a website window and a control app window; the rest stands · **Date:** 2026-10-17 · **Area:** scheduling
 
 ## Context
 

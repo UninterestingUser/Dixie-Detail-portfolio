@@ -4,7 +4,9 @@ Every price comes from the pricing engine through a quote (decision 0059):
 booking issues a quote and copies its lines, and changing a job's services
 issues a new quote, with the owner's reason kept in the change history.
 
-Every booking is checked against the scheduling rules (scheduling.availability).
+Every booking is checked against the scheduling rules (scheduling.availability),
+with the website's scheduling window for a booking from the website and the
+control app's for every booking made in the control app (decision 0172).
 The website can only book an open time. The owner can book outside a rule in
 the control app after a warning naming it, with a reason that is logged
 (RuleOverride).
@@ -24,7 +26,7 @@ from geo.drive import drive_from_home
 from pricebook.models import PricebookVersion, PricedLine, PricingRules, Quote, Service
 from pricebook.pricing import PricingError, crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job
 from scheduling import availability
-from scheduling.models import RuleOverride
+from scheduling.models import CONTROL_APP, WEBSITE, RuleOverride
 
 from .models import Appointment, AppointmentLine, MatchFlag, RecurringSeries
 
@@ -183,14 +185,15 @@ def job_to_place(inputs, day, address=None, appointment=None):
     return availability.Job(job.time_on_site.total_minutes, inputs.service.pk, inputs.service.name, point)
 
 
-def rules_broken(inputs, starts, address=None, appointment=None):
+def rules_broken(inputs, starts, address=None, appointment=None, channel=CONTROL_APP):
     """[(start, [Reason])] for each start that breaks a scheduling rule.
-    appointment is the job being changed, left out of its own day."""
+    appointment is the job being changed, left out of its own day. channel
+    picks the scheduling window: the control app's unless the website books."""
     exclude = appointment.pk if appointment is not None else None
     found = []
     for start in starts:
         job = job_to_place(inputs, local_date(start), address, appointment)
-        reasons = availability.check(job, start, exclude=exclude)
+        reasons = availability.check(job, start, exclude=exclude, channel=channel)
         if reasons:
             found.append((start, reasons))
     return found
@@ -206,7 +209,8 @@ def rules_broken_without_services(start, address=None, appointment=None):
     only the rules in RULES_WITHOUT_SERVICES."""
     job = availability.Job(0, None, "a job with no services chosen yet", address.point if address is not None else None)
     exclude = appointment.pk if appointment is not None else None
-    reasons = [reason for reason in availability.check(job, start, exclude=exclude) if reason.rule in RULES_WITHOUT_SERVICES]
+    reasons = [reason for reason in availability.check(job, start, exclude=exclude, channel=CONTROL_APP)
+               if reason.rule in RULES_WITHOUT_SERVICES]
     return [(start, reasons)] if reasons else []
 
 
@@ -245,13 +249,13 @@ def job_from_quote(quote, address=None):
 def check_online(inputs, start, address=None, quote=None):
     """Raise RulesBroken unless start is open for the job, after taking the
     day's lock. Run inside the booking's transaction. With quote, the job
-    takes the quote's time on site."""
+    takes the quote's time on site. The website's scheduling window applies."""
     lock_day(local_date(start))
     if quote is not None:
-        reasons = availability.check(job_from_quote(quote, address), start)
+        reasons = availability.check(job_from_quote(quote, address), start, channel=WEBSITE)
         broken = [(start, reasons)] if reasons else []
     else:
-        broken = rules_broken(inputs, [start], address)
+        broken = rules_broken(inputs, [start], address, channel=WEBSITE)
     if broken:
         raise RulesBroken(broken)
 
@@ -294,8 +298,9 @@ def book_request(quote, customer, vehicle, start, *, address=None, user=None, ma
     control-app.md): a quote request's hand price, an offline request priced
     for its day, or an approved second vehicle. The quote is booked as
     issued, through the same availability check as the website, with the
-    day locked. A manager can book outside a rule with a reason, which is
-    logged, as on the booking form. Booked in the control app, so it is
+    day locked, but with the control app's scheduling window. A manager can
+    book outside a rule with a reason, which is logged, as on the booking
+    form. Booked in the control app, so it is
     confirmed (decision 0112)."""
     from calendars.sync import refresh_time_off_for_booking
 
@@ -305,7 +310,7 @@ def book_request(quote, customer, vehicle, start, *, address=None, user=None, ma
         raise BookingError("That quote has already been booked.")
     refresh_time_off_for_booking()
     lock_day(local_date(start))
-    reasons = availability.check(job_from_quote(quote, address), start)
+    reasons = availability.check(job_from_quote(quote, address), start, channel=CONTROL_APP)
     if reasons and not (may_override and override_reason.strip()):
         raise RulesBroken([(start, reasons)])
     drive = drive_from_home(address, start)
