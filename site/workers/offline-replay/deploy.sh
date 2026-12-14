@@ -6,7 +6,7 @@
 # copy of wrangler.toml with the real id beside it (git ignores it), deploys
 # with that copy and removes it, so no account value is ever left as a local
 # change or committed. Run it from anywhere on the workstation, after
-# `npx wrangler@4.48.0 login`:
+# `npx wrangler@4.173.1 login`:
 #
 #   site/workers/offline-replay/deploy.sh          # deploy the Worker
 #   site/workers/offline-replay/deploy.sh --id     # print the namespace id only,
@@ -17,7 +17,7 @@
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
-read -r -a wrangler <<<"${WRANGLER:-npx --yes wrangler@4.48.0}"
+read -r -a wrangler <<<"${WRANGLER:-npx --yes wrangler@4.173.1}"
 title=OFFLINE_REQUESTS
 placeholder=SET_TO_THE_OFFLINE_REQUESTS_NAMESPACE_ID
 config="$here/wrangler.toml"
@@ -29,7 +29,7 @@ grep -q "id = \"$placeholder\"" "$config" || {
 
 # The namespace list is JSON on stdout: [{"id": ..., "title": ...}, ...].
 list=$(cd "$here" && "${wrangler[@]}" kv namespace list --config "$config") || {
-	echo "deploy: couldn't list the account's KV namespaces; run npx wrangler@4.48.0 login first" >&2
+	echo "deploy: couldn't list the account's KV namespaces; run npx wrangler@4.173.1 login first" >&2
 	exit 1
 }
 id=$(TITLE=$title node -e '
@@ -41,7 +41,7 @@ id=$(TITLE=$title node -e '
 	console.log(found[0].id);
 ' <<<"$list") || {
 	case $? in
-		2) echo "deploy: no KV namespace titled $title in this Cloudflare account; create it with npx wrangler@4.48.0 kv namespace create $title" >&2 ;;
+		2) echo "deploy: no KV namespace titled $title in this Cloudflare account; create it with npx wrangler@4.173.1 kv namespace create $title" >&2 ;;
 		4) echo "deploy: more than one KV namespace is titled $title; rename or delete the extra one in the dashboard" >&2 ;;
 		*) echo "deploy: couldn't read wrangler's list of KV namespaces" >&2 ;;
 	esac

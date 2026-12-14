@@ -146,12 +146,12 @@ components:
     test: npm run test:unit in site/, deploy.sh --dry-run, then a staging offline request (the website guide).
 
   - name: Wrangler
-    pinned: "4.48.0"
+    pinned: "4.173.1"
     pinned_in: site/workers/offline-replay/deploy.sh and the commands in the website guide and wrangler.toml
     end_of_life: none published
     watched_by: grok-bot
-    update: Change every wrangler@ version in one pull request (grep -rn "wrangler@" site docs).
-    test: tools/test-worker-deploy.sh, then deploy.sh --dry-run.
+    update: Pinned exactly like every other component (decision 0118), with no reason tied to this version. It runs through npx on the workstation, not from a package file, so Dependabot can't see it. Change every wrangler@ version in one pull request (grep -rn "wrangler@" site docs).
+    test: tools/test-worker-deploy.sh, then deploy.sh --id and deploy.sh --dry-run on the workstation.
 
   - name: cloudflared
     pinned: "the release in compose.yaml (2026.12.0 on 2026-12-14)"
