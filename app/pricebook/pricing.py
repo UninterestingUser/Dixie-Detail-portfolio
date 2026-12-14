@@ -16,7 +16,11 @@ before tax and the service time, as docs/reference/pricing.md describes:
    them. An add-on goes only with the services the version lists for it
    (AddOnFit, decision 0106): price_job refuses any other with
    AddOnNotOffered, unless a manager's override allows it.
-4. Promotions, each on the lines it applies to, never below zero.
+4. Discounts: the promotions given and the customer's pricing rules in
+   effect (decision 0171). Each service, with its condition line, gets at
+   most one discount; when several could apply, the combination with the
+   lowest total is used (best_discounts). A discount is its own line, never
+   below zero, and never changes the time.
 
 issue_hand_quote() stores a price and time on site the owner typed as a
 quote record too (decision 0059), for a quote request or a job at a
@@ -32,6 +36,7 @@ PRICE_BASES and a new VehicleClass.PriceBasis choice, with nothing else changed
 (decision 0060).
 """
 
+import itertools
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -171,6 +176,7 @@ class LineDraft:
     condition_level: int = None
     service: object = None
     promotion: object = None
+    customer_price_rule: object = None
     pricebook_version: object = None
     vehicle_class: object = None
     size_variant: object = None
@@ -186,6 +192,7 @@ class PricedJob:
     add_ons: list
     promotions: list
     crew_size: int
+    customer_rules: list = field(default_factory=list)
     lines: list = field(default_factory=list)
     total_before_tax: Decimal = ZERO
     one_person_service_hours: Decimal = Decimal("0")
@@ -250,12 +257,15 @@ def price_job(
     on=None,
     check_promotion_dates=True,
     allow_any_add_on=False,
+    customer_rules=(),
 ):
     """Price one job. version defaults to the published version in effect on
     the date `on` (today by default). Raises PricingError, NotPriced for a
     combination missing from the pricebook, or AddOnNotOffered for an add-on
     that doesn't go with the service, unless allow_any_add_on (a manager's
-    override in the control app, decision 0106)."""
+    override in the control app, decision 0106). customer_rules are the
+    customer's pricing rules for the job's vehicle (pricebook.customer_pricing);
+    those not in effect on `on` are left out."""
     on = on or timezone.localdate()
     version = version or PricebookVersion.current(on)
     if version is None:
@@ -299,6 +309,7 @@ def price_job(
         add_ons=add_ons,
         promotions=promotions,
         crew_size=crew_size,
+        customer_rules=[rule for rule in customer_rules if rule.in_effect_on(on)],
         full_day_time_on_site_hours=rules.full_day_time_on_site_hours,
     )
 
@@ -354,32 +365,33 @@ def price_job(
             )
         )
 
-    # 4. Promotions, each on the lines for the services it applies to, after
-    # any earlier promotion, so the total never goes below zero.
-    total = sum((line.amount for line in job.lines), ZERO)
+    # 4. Discounts: promotions and the customer's pricing rules, at most one
+    # to each service with its condition line, for the lowest total.
     for promotion in promotions:
         if not promotion.active:
             raise PricingError(f"{promotion} is not active.")
         if check_promotion_dates and not promotion_valid_on(promotion, on):
             raise PricingError(f"{promotion} is not valid on {on}.")
-        eligible_ids = set(promotion.services.values_list("pk", flat=True))
-        eligible = sum(
-            (line.amount for line in job.lines if line.amount > 0 and (not eligible_ids or line.service.pk in eligible_ids)),
-            ZERO,
-        )
-        if not eligible:
-            raise PricingError(f"{promotion} does not apply to these services.")
-        discount = to_cents(promotion.discount_on(min(eligible, total)))
+    units = priced_units(job.lines, level.adjustment_percent if level is not None else None)
+    discounts = [Discount(promotion=promotion) for promotion in promotions] + [
+        Discount(rule=rule) for rule in job.customer_rules
+    ]
+    for discount in discounts:
+        if discount.promotion is not None and not any(discount.covers(unit) for unit in units):
+            raise PricingError(f"{discount.promotion} does not apply to these services.")
+    total = sum((line.amount for line in job.lines), ZERO)
+    for discount, amount in best_discounts(units, discounts):
         job.lines.append(
             LineDraft(
-                kind=PricedLine.Kind.PROMOTION,
-                description=promotion.name,
-                amount=-discount,
-                promotion=promotion,
+                kind=PricedLine.Kind.CUSTOMER_PRICE if discount.rule is not None else PricedLine.Kind.PROMOTION,
+                description=discount.name,
+                amount=-amount,
+                promotion=discount.promotion,
+                customer_price_rule=discount.rule,
                 pricebook_version=version,
             )
         )
-        total -= discount
+        total -= amount
 
     job.total_before_tax = total
     job.one_person_service_hours = sum(
@@ -388,6 +400,127 @@ def price_job(
     )
     job.service_minutes = crew_service_minutes(job.one_person_service_hours, crew_size, rules)
     return job
+
+
+@dataclass
+class Unit:
+    """A service on the job with what it is charged: a main service with
+    its condition line, or one add-on. A discount covers whole units."""
+
+    service: Service
+    amount: Decimal
+    # The service line's own amount, before its condition line.
+    base: Decimal
+    condition_percent: Decimal = None
+
+
+def priced_units(lines, condition_percent=None):
+    """The job's units, in line order; condition_percent is the condition
+    level's, for the main service's set price."""
+    units = {}
+    for line in lines:
+        if line.service is None or line.amount <= 0:
+            continue
+        unit = units.get(line.service.pk)
+        if unit is None:
+            unit = units[line.service.pk] = Unit(line.service, ZERO, ZERO)
+        unit.amount += line.amount
+        if line.kind == PricedLine.Kind.CONDITION:
+            unit.condition_percent = condition_percent
+        else:
+            unit.base += line.amount
+    return list(units.values())
+
+
+@dataclass(eq=False)
+class Discount:
+    """A promotion, or a customer pricing rule, that could take money off."""
+
+    promotion: object = None
+    rule: object = None
+
+    @property
+    def name(self):
+        return (self.promotion or self.rule).name
+
+    def covers(self, unit):
+        if self.promotion is not None:
+            eligible = {service.pk for service in self.promotion.services.all()}
+            return not eligible or unit.service.pk in eligible
+        return any(service.pk == unit.service.pk for service in self.rule.services.all())
+
+    def amount_on(self, units):
+        """What it takes off these units together, or None when it can't
+        apply to them: never more than they cost."""
+        charged = sum((unit.amount for unit in units), ZERO)
+        if self.promotion is not None:
+            return to_cents(self.promotion.discount_on(charged))
+        rule, value = self.rule, self.rule.value
+        if rule.kind == rule.Kind.PERCENT_OFF:
+            return to_cents(charged * value / 100)
+        if rule.kind == rule.Kind.AMOUNT_OFF:
+            return min(value, charged)
+        # A set price is for one service: its price before the condition
+        # level, with the level's percentage figured on it, to the dollar.
+        if len(units) != 1:
+            return None
+        unit = units[0]
+        priced = value
+        if unit.condition_percent:
+            priced += to_cents((value * unit.condition_percent / 100).quantize(DOLLAR, rounding=ROUND_HALF_UP))
+        off = unit.amount - priced
+        return off if off >= 0 else None
+
+
+# Past this many combinations, each service takes its best single discount.
+MOST_COMBINATIONS = 50_000
+
+
+def best_discounts(units, discounts):
+    """[(discount, amount)]: at most one discount for each unit, the
+    combination with the lowest total. A tie keeps the fewest discounts,
+    then the earliest in the list."""
+    choices = [[None] + [discount for discount in discounts if discount.covers(unit)] for unit in units]
+    count = 1
+    for options in choices:
+        count *= len(options)
+    if count > MOST_COMBINATIONS:
+        picks = [best_single(unit, options) for unit, options in zip(units, choices)]
+        return applied(units, picks, discounts) or []
+    best, best_key = [], (ZERO, 0)
+    for picks in itertools.product(*choices):
+        result = applied(units, picks, discounts)
+        if result is None:
+            continue
+        key = (-sum((amount for _, amount in result), ZERO), len(result))
+        if key < best_key:
+            best, best_key = result, key
+    return best
+
+
+def best_single(unit, options):
+    found, most = None, ZERO
+    for discount in options[1:]:
+        amount = discount.amount_on([unit])
+        if amount is not None and amount > most:
+            found, most = discount, amount
+    return found
+
+
+def applied(units, picks, discounts):
+    """[(discount, amount)] for one choice per unit, in the discounts'
+    order, or None when a discount can't apply to what it was given."""
+    result = []
+    for discount in discounts:
+        mine = [unit for unit, pick in zip(units, picks) if pick is discount]
+        if not mine:
+            continue
+        amount = discount.amount_on(mine)
+        if amount is None:
+            return None
+        if amount > 0:
+            result.append((discount, amount))
+    return result
 
 
 @transaction.atomic

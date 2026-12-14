@@ -4,9 +4,9 @@ summary: How to find a customer by name or phone, what the customer page shows, 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-10
+updated: 2026-12-11
 tags: [guides, customers, vehicles, search, control-app]
-related: [docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
+related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
 
 # Finding a customer and their history
@@ -41,8 +41,26 @@ From the top:
 - **Addresses,** current ones first, marked "Out of area, approved" or "Not verified" where that applies. Each has a **Current** switch: see [Current and Previous](#current-and-previous).
 - **Vehicles,** current ones first, each shown as year, make, model and color, such as "2019 Honda Accord, silver", with its vehicle class and size. The color tells a customer's identical vehicles apart. Missing details are listed as "To fill in"; fill them in at the next visit. Each has a **Current** switch too.
 - **Appointments,** newest first: the date and time in Eastern time, the status, the vehicle and address, every priced line and the total before tax, and each payment with its method, tip and date. A completed job says "Paid in full", "Balance" with the amount still owed, or "Not paid". A no-charge job shows its no-charge line and a total of $0.00.
+- **Pricing,** the customer's own prices, such as a grandfathered price, one rule a line: "Grandfathered price: Monthly Maintenance, 2019 Chevrolet Tahoe, set price $100.00 (regular $165.00 today)". "Regular prices" when there are none. Ended rules are grayed out, and a rule for a retired vehicle says it doesn't apply. See [Customer pricing](#customer-pricing).
 - **Canceled jobs,** below the appointments, when there are any: each job's date and time, vehicle, services and quoted total, who canceled ("Customer canceled" or "Dixie Detail canceled") and how much notice was given. Jobs canceled before November 7, 2026, and canceled jobs from Baserow, say only "Canceled". See [booking-a-job.md](booking-a-job.md#cancel-a-job).
 - **Texts:** whether the customer agreed to appointment texts, every answer recorded with its date and source, and the latest texts. **Record text consent** shows the question to ask in person, on the phone or by text (**Copy wording** copies it), and records their yes or no with how and when they answered and an optional note ([text-messages.md](../reference/text-messages.md)). A manager can mark an answer entered wrongly **Recorded by mistake** with a reason.
+
+## Customer pricing
+
+Everyone sees a customer's pricing rules; only a manager adds, changes or ends one ([pricing.md](../reference/pricing.md#customer-pricing-rules), [decision 0171](../decisions/0171-customer-pricing-rules.md)).
+
+1. On the customer page, under **Pricing,** tap **Add a pricing rule,** or tap a rule to change it.
+2. Give it a **Name,** shown on the job's line, such as "Grandfathered price" or "Friends & Family".
+3. Pick the **Kind** and its **Value:** a percentage off, an amount off in dollars, or a set price. A set price is for exactly one service.
+4. Tick the **services** it covers: main services, maintenance plans or add-ons.
+5. Leave **All of the customer's vehicles** ticked, which covers vehicles added later too, or untick it and tick the vehicles.
+6. Add a **Starts on** or **Ends on** date if it has one, and a note if you like, then tap **Save.**
+
+When the rule covers the same service and vehicle as another of the customer's rules on overlapping dates, a warning says so, such as "Overlaps 'Friends & Family' on Monthly Maintenance for the 2019 Chevrolet Tahoe. The lower price is used." The rule is saved anyway.
+
+Saving, changing or ending a rule then lists the customer's booked jobs, not paid in full, whose price would change, each with its price now and with customer pricing, all ticked. Untick any to keep as booked and tap **Update selected.** Each ticked job is re-quoted, with "Customer pricing: <name>" in its **Changes** list, and any payments on it are split again. Nothing is texted to the customer.
+
+**End rule** keeps the rule on the record, applying to jobs up to today. A rule used on a job can't be deleted; one never used can.
 
 ## Add or edit a customer
 

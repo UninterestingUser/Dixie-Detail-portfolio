@@ -1,0 +1,36 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}{% if rule %}{{ rule.name }}{% else %}Add a pricing rule{% endif %} · {{ customer }}{% endblock %}
+{% block content %}
+{# A customer pricing rule (decision 0171). #}
+<p><a href="{% url 'customer' customer.pk %}#pricing">← {{ customer }}</a></p>
+<h1>{% if rule %}{{ rule.name }}{% else %}Add a pricing rule{% endif %}</h1>
+{% if is_manager %}
+<form method="post" class="stack" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  {% include "control/_field.html" with field=form.name %}
+  {% include "control/_field.html" with field=form.kind %}
+  {% include "control/_field.html" with field=form.value %}
+  {% include "control/_field.html" with field=form.services %}
+  <div class="field"><label>{{ form.all_vehicles }} {{ form.all_vehicles.label }}</label></div>
+  {% include "control/_field.html" with field=form.vehicles %}
+  <div class="two">
+    {% include "control/_field.html" with field=form.starts_on %}
+    {% include "control/_field.html" with field=form.ends_on %}
+  </div>
+  {% include "control/_field.html" with field=form.note %}
+  <p class="help">Saving lists the customer's booked jobs whose price would change, to update the ones you pick. Nothing is texted to the customer.</p>
+  <div class="actions"><button type="submit" class="primary">Save</button></div>
+</form>
+{% if rule %}
+<div class="button-row">
+  <form method="post" action="{% url 'price-rule-end' rule.pk %}">{% csrf_token %}<button type="submit">End rule</button></form>
+  {% if not rule.is_used %}<form method="post" action="{% url 'price-rule-delete' rule.pk %}">{% csrf_token %}<button type="submit" class="danger">Delete</button></form>{% endif %}
+</div>
+<p class="help">End rule keeps it on the record, applying to jobs up to today. A rule used on a job can't be deleted.</p>
+{% endif %}
+{% else %}
+<p class="help">Only a manager can change a customer's pricing.</p>
+{% endif %}
+{% endblock %}

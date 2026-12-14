@@ -167,6 +167,16 @@ class Appointment(models.Model):
     # screen; the job sends no review request, and turning it on stops one
     # already queued.
     no_review_request = models.BooleanField("Don't ask for a review", default=False, db_default=False)
+    # Customer pricing (decision 0171): a manager turned the customer's
+    # pricing rules off for this job, with the reason.
+    no_customer_pricing = models.BooleanField("Don't use customer pricing for this job", default=False, db_default=False)
+    no_customer_pricing_reason = models.CharField(max_length=300, blank=True)
+    # A website booking re-quoted with the customer's rules: the quote the
+    # website showed, kept for history.
+    website_quote = models.ForeignKey("pricebook.Quote", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    # A website booking whose customer has pricing rules, waiting for its
+    # customer match to be settled before they can be applied.
+    customer_pricing_pending = models.BooleanField(default=False, db_default=False)
     # The morning drive refresh (appointments.day_of, decision 0141): where
     # drive_minutes was last measured from ("home base", "start point" or
     # "previous job"; empty for the drive at booking), when, and a note when
@@ -290,7 +300,7 @@ class AppointmentLine(PricedLine):
             ),
             models.CheckConstraint(
                 condition=Q(kind__in=["service", "add_on", "condition", "custom"], amount__gte=0)
-                | Q(kind__in=["promotion", "no_charge"], amount__lte=0)
+                | Q(kind__in=["promotion", "no_charge", "customer_price"], amount__lte=0)
                 | Q(kind="adjustment"),
                 name="line_amount_sign_matches_kind",
             ),

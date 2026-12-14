@@ -38,4 +38,21 @@
 {% empty %}
 <p class="muted">This booking matched the record exactly.</p>
 {% endfor %}
+
+{% if pricing %}
+<section class="card" aria-labelledby="pricing-heading">
+  <h2 id="pricing-heading">Customer pricing</h2>
+  {% if pricing.same %}
+  <p>The customer's pricing doesn't change this job's price ({{ pricing.old|money }} before tax).</p>
+  {% else %}
+  <p>The customer has their own pricing: {{ pricing.old|money }} as booked on the website, {{ pricing.new|money }} with it, before tax.</p>
+  {% endif %}
+  <form method="post" action="{% url 'customer-match-pricing' appointment.pk %}" class="button-row">
+    {% csrf_token %}
+    {% if not pricing.same %}<button type="submit" name="choice" value="apply" class="primary">Apply customer pricing</button>{% endif %}
+    <button type="submit" name="choice" value="keep">Keep the website price</button>
+  </form>
+  <p class="help">Nothing is texted to the customer.</p>
+</section>
+{% endif %}
 {% endblock %}

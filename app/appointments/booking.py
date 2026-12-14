@@ -32,7 +32,8 @@ from .models import Appointment, AppointmentLine, MatchFlag, RecurringSeries
 
 # The lines a quote gives a job. Custom, on-site adjustment and no-charge
 # lines are the owner's own and are kept when a job is re-priced.
-QUOTED_KINDS = [PricedLine.Kind.SERVICE, PricedLine.Kind.ADD_ON, PricedLine.Kind.CONDITION, PricedLine.Kind.PROMOTION]
+QUOTED_KINDS = [PricedLine.Kind.SERVICE, PricedLine.Kind.ADD_ON, PricedLine.Kind.CONDITION, PricedLine.Kind.PROMOTION,
+                PricedLine.Kind.CUSTOMER_PRICE]
 ZERO = Decimal("0.00")
 
 
@@ -65,6 +66,17 @@ class JobInputs:
     # A manager's override for an add-on that doesn't go with the service
     # (decision 0106), logged as a RuleOverride with the reason.
     add_on_override: bool = False
+    # Whose job it is, for the customer's pricing rules (decision 0171),
+    # unless a manager turned them off for the job.
+    customer: object = None
+    vehicle: object = None
+    customer_pricing: bool = True
+
+    def customer_rules(self, on):
+        """The customer's pricing rules in effect on the day for the vehicle."""
+        from pricebook.customer_pricing import rules_for
+
+        return rules_for(self.customer, self.vehicle, on) if self.customer_pricing else []
 
     @property
     def priced_by_hand(self):
@@ -99,6 +111,7 @@ class JobInputs:
             version=version or version_for(on),
             check_promotion_dates=False,
             allow_any_add_on=self.add_on_override,
+            customer_rules=self.customer_rules(on),
         )
 
 
@@ -126,6 +139,7 @@ def inputs_from_appointment(appointment):
             appointment.crew_size,
             hand_amount=quote.total_before_tax if by_hand else None,
             hand_minutes=quote.time_on_site_minutes if by_hand else None,
+            **whose(appointment),
         )
     lines = list(appointment.lines.select_related("service", "vehicle_class", "size_variant", "promotion"))
     main = next((line for line in lines if line.kind == PricedLine.Kind.SERVICE and line.service), None)
@@ -139,7 +153,14 @@ def inputs_from_appointment(appointment):
         [line.service for line in lines if line.kind == PricedLine.Kind.ADD_ON and line.service],
         [line.promotion for line in lines if line.kind == PricedLine.Kind.PROMOTION and line.promotion],
         appointment.crew_size,
+        **whose(appointment),
     )
+
+
+def whose(appointment):
+    """The job's customer and vehicle, for its customer pricing rules."""
+    return {"customer": appointment.customer, "vehicle": appointment.vehicle,
+            "customer_pricing": not appointment.no_customer_pricing}
 
 
 def local_date(moment):
@@ -404,14 +425,16 @@ def _replace_quoted_lines(appointment, quote):
 
 
 @transaction.atomic
-def reprice(appointment, inputs, reason, version=None):
+def reprice(appointment, inputs, reason, version=None, on=None):
     """Change a booked job's services: issue a new quote and replace the lines
-    it priced. The owner's reason is kept in the job's change history."""
+    it priced. The owner's reason is kept in the job's change history. on is
+    the job's new date when it is moving too, for the customer pricing rules
+    in effect then (decision 0171)."""
     if appointment.status != Appointment.Status.BOOKED:
         raise BookingError("Only a booked job can be re-priced; completed and canceled jobs keep their prices.")
     if not reason.strip():
         raise BookingError("Give a reason for changing the job's services.")
-    quote = inputs.quote(on=local_date(appointment.scheduled_start), version=version, address=appointment.service_address)
+    quote = inputs.quote(on=on or local_date(appointment.scheduled_start), version=version, address=appointment.service_address)
     _replace_quoted_lines(appointment, quote)
     appointment.quote = quote
     appointment.crew_size = quote.crew_size

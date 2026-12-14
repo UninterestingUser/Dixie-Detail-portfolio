@@ -4,9 +4,9 @@ summary: How every price is built from the price matrix, which add-ons go with w
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-11
 tags: [pricing, pricebook, crew, quote]
-related: [docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
+related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
 ---
 
 # Pricing rules
@@ -23,7 +23,7 @@ A price is looked up by three things together: service, vehicle class and size v
 
 1. **Base price,** looked up by service, vehicle class and size variant.
 2. **Condition adjustment,** for Full Detail and Interior Only only: nothing at Level 1 and 10% of the base price at Level 2, rounded to the whole dollar. The same percentage lengthens the main service's service time. Level 3 has no price: the job is quoted by hand ([decision 0103](../decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md)).
-3. **Add-ons,** each only with a service it goes with (below), then **promotions.** A percentage promotion is rounded to the nearest cent, an exact half cent up ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)).
+3. **Add-ons,** each only with a service it goes with (below), then **discounts:** promotions and the customer's own pricing rules, at most one on each service (below). A percentage is rounded to the nearest cent, an exact half cent up ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)).
 4. **Sales tax** at the rate for the service address, added on top. See [sales-tax.md](sales-tax.md).
 5. **On-site adjustment,** entered by the owner at the job, always with a reason, shown on the invoice.
 
@@ -62,7 +62,29 @@ Doors no longer set a price ([decision 0082](../decisions/0082-size-based-vehicl
 
 A promotion takes its discount off the lines for the services it applies to: the main service with its condition adjustment, and any add-ons. A promotion with no services listed applies to the whole job. A percentage is rounded to the nearest cent, an exact half cent up ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)). A dollar amount or a voucher never takes off more than those lines come to. A promotion that is inactive, outside its dates or for none of the job's services is refused.
 
-How two promotions on one job combine has not been set by the owner. Until it is, the pricing engine applies them in the order given, each on what is left after the ones before, so the total never goes below zero.
+## Customer pricing rules
+
+A customer can have their own price for some services, such as a grandfathered price or a friends-and-family discount ([decision 0171](../decisions/0171-customer-pricing-rules.md)). Managers set these rules on the customer page. Each rule has:
+
+- a **name,** shown on the job's line, such as "Grandfathered price";
+- a **kind** and its value: a **percentage off,** an **amount off** in dollars, or a **set price**;
+- the **services** it covers: main services, maintenance plans or add-ons. A set price covers exactly one service;
+- the **vehicles** it covers: all of the customer's vehicles, including ones added later, or chosen ones of theirs. A retired vehicle, or one that isn't the customer's, never gets a rule;
+- optional **start and end dates,** checked against the job's date.
+
+How each kind works on a service it covers:
+
+- **Percentage off:** that percentage of the service's line and its condition line, rounded to the cent ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)).
+- **Amount off:** that many dollars off the services it covers, never below zero.
+- **Set price:** the set price takes the place of the service's price before its condition level. The condition percentage is then figured on the set price and rounded to the whole dollar, as for any price. A Full Detail set at $200 at condition level 2 is $200 + $20 = $220. A set price above the regular price isn't used.
+
+The rule's discount is its own line on the job, of kind "Customer pricing," described by the rule's name and linked to the rule. The regular price stays on the service's line above it, and the sales tax is on the lower total. Rules never change the time a job takes.
+
+Rules apply on their own wherever a job is priced from the pricebook: booking and changing a job in the control app, each visit of a series on its own date, re-pricing booked jobs when a new pricebook version is published, and a website booking from a returning customer ([returning-customers.md](returning-customers.md)). A manager can turn them off for one job, with a reason logged on the job. A job priced by hand, such as condition level 3 or a quote request, never changes.
+
+## Combining discounts on a job
+
+Each service on a job, together with its condition line, gets at most one discount: one promotion or one customer pricing rule. When several could apply, the pricing engine picks the combination with the lowest job total, never two discounts on the same service. Two rules or promotions on different services both apply. Before decision 0171, promotions on one job were applied one after another on what was left; that stacking is gone.
 
 ## Condition adjustment
 

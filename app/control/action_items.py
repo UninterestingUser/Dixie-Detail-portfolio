@@ -390,6 +390,19 @@ def each_item(user=None):
             key=f"review:{job.pk}", first_name=first_name(job.customer),
         ))
 
+    # Settled customer matches whose customer has their own pricing to
+    # apply (decision 0171).
+    pending = Appointment.objects.filter(customer_pricing_pending=True).select_related("customer")
+    for job in pending:
+        if job.match_flags.filter(resolution="").exists():
+            continue
+        found.append(Item(
+            "customer_match", job.created_at, "Customer match",
+            "Settled. The customer has their own pricing: apply customer pricing?", reverse("customer-match", args=[job.pk]),
+            job.is_test, who=first_name(job.customer), appointment_id=job.pk, button="Apply customer pricing",
+            key=f"customer_pricing:{job.pk}", first_name=first_name(job.customer),
+        ))
+
     # Payments.
     from billing import payments
 
