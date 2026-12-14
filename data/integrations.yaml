@@ -1,7 +1,7 @@
 meta:
   title: Outside services
   summary: Every outside service the system uses or will use, with its purpose, phase and status.
-  updated: 2026-12-10
+  updated: 2026-12-14
   status: current
   explained_in: docs/architecture/integrations.md
 
@@ -38,7 +38,7 @@ services:
     status: In use from the move to the production host; a private bucket keeping prior versions 30 days, a key limited to that bucket (B2_KEY_ID, B2_APPLICATION_KEY), pruned weekly to 14 daily and 12 monthly by dixie-offsite-prune.timer, which also checks the bucket holds only repository files
     plan: Pay as you go
   - name: Healthchecks.io
-    purpose: Alerts when the hourly or nightly backup, the backup host's weekly prune and restore test, the public path, the monthly vehicle data refresh, the morning sales tax rate check or the nightly calendar check stops checking in or fails, and when a tax rate change waits for approval
+    purpose: Alerts when the hourly or nightly backup, the backup host's weekly prune and restore test, the public path, the monthly vehicle data refresh or the nightly calendar check stops checking in or fails, and when the weekly sales tax rate check has completed no comparison for about two weeks
     phase: 0
     status: In use; eight checks, one pinged by the offline replay Worker (docs/operations/monitoring.md)
     plan: Free
@@ -78,7 +78,7 @@ services:
   - name: Tennessee Department of Revenue
     purpose: Local sales tax rates and rate boundaries, from its map service, updated quarterly
     phase: 3
-    status: Working (Phase 3, Step 1); import_tax_rates loads them, and dixie-tax-rate-check.timer checks the rates every morning at 5:15 AM (decision 0090)
+    status: Working (Phase 3, Step 1); import_tax_rates loads them, and dixie-tax-rate-check.timer checks the rates every Monday at 5:15 AM (decision 0173). The service, layer and field names are the TAX_RATES_* settings; an unavailable service is logged, not an alert
     url: https://tnmap.tn.gov/arcgis/rest/services/COMMUNITY/REVENUE_TAX_RATE_BOUNDARIES/MapServer
     plan: Free, no key
   - name: Cloudflare Pages
