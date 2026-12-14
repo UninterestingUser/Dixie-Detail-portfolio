@@ -1,7 +1,7 @@
 meta:
   title: Maintenance list
   summary: Each component the system runs on, with its pinned version, where it is pinned, the upstream end-of-life date, who watches it, and how to update and test it.
-  updated: 2026-11-24
+  updated: 2026-12-14
   status: current
   explained_in: docs/architecture/keeping-components-current.md
   # end_of_life: a date is the upstream end of support for the pinned
@@ -25,10 +25,16 @@ meta:
   # every check has passed; a major update, a pull request that changes more
   # than dependency files, and every deploy stay with the owner (decision
   # 0122, docs/architecture/keeping-components-current.md).
+  # TODO: Phase 5 (launch) is still "next" in data/phases.yaml, so the
+  # launch rule above stands as written. On 2026-12-08 the owner told the
+  # maintenance assistant to start merging Dependabot minor, patch and
+  # security updates once every check has passed. Record that in decision
+  # 0122, then reword this paragraph.
   # status: only on an entry that is planned, not yet in use.
   # Hosts are named by role: the production host runs the stack, and the
-  # backup host keeps the backups (decision 0128). Until the move
-  # (docs/operations/moving-production.md), the current server is both.
+  # backup host keeps the backups (decision 0128). The move to the
+  # production host is done (docs/operations/moving-production.md,
+  # recorded 2026-11-25).
   # pinned: for a component Dependabot watches, the version line; the exact
   # version is in the file pinned_in names, which Dependabot keeps current.
   # Change this list when a line changes (a planned upgrade, or a major
@@ -140,9 +146,9 @@ components:
     test: tools/test-worker-deploy.sh, then deploy.sh --dry-run.
 
   - name: cloudflared
-    pinned: "the release in compose.yaml (2026.10.2 on 2026-11-21)"
+    pinned: "the release in compose.yaml (2026.12.0 on 2026-12-14)"
     pinned_in: compose.yaml (cloudflared)
-    end_of_life: one year after each release (about 2027-10 for 2026.10.2)
+    end_of_life: one year after each release (about 2027-12 for 2026.12.0)
     watched_by: [dependabot, grok-bot]
     update: Dependabot's compose pull request; a new year's version comes on its own, as its version is the year.
     test: After the deploy, docker compose ps and the public health check.
