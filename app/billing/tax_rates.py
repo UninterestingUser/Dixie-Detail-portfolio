@@ -11,10 +11,11 @@ part, each with the state's situs code and its local rate. The state rate
   county's rate. A jurisdiction's first rate is approved as it is loaded; a
   rate that differs from the approved one is stored waiting for the owner's
   approval. Boundaries are replaced when they changed.
-- import_tax_rates --check, run every morning by dixie-tax-rate-check.timer,
+- import_tax_rates --check, run every week by dixie-tax-rate-check.timer,
   only compares the rates and stores any change for approval. It never
   changes a boundary or adds a jurisdiction; it reports them so the owner
-  runs the import.
+  runs the import. When the state's service is missing, unreachable or not
+  shaped as expected, it says why and compares nothing (decision 0173).
 - The per-state rates for states outside Tennessee (Georgia 0%) are seeded
   from the data file when missing; after that the owner keeps them in the
   control app.
@@ -23,9 +24,11 @@ part, each with the state's situs code and its local rate. The state rate
 import datetime
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
@@ -35,13 +38,95 @@ from geo import http, service_area
 from .models import TaxBoundary, TaxJurisdiction, TaxRate
 from .tax import rate_on
 
-SERVICE_URL = "https://tnmap.tn.gov/arcgis/rest/services/COMMUNITY/REVENUE_TAX_RATE_BOUNDARIES/MapServer/0/query"
-FIELDS = "SITUS,COUNTY,COUNTYFIPS,CITY,TAXRATE"
-UNINCORPORATED = "(UNINCORPORATED)"
+UNINCORPORATED = "(Unincorporated)"
+FIELD_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+# The layer types that list rows, and the one with boundaries.
+LAYER_TYPES = ("Feature Layer", "Table")
+POLYGONS = "esriGeometryPolygon"
 
 
-class TaxDataError(Exception):
-    """The state's data could not be fetched or read."""
+class SourceUnavailable(Exception):
+    """The state's service is missing or unreachable, or its layer or fields
+    are not what the settings expect. Nothing was compared."""
+
+
+@dataclass(frozen=True)
+class Source:
+    """The state's service, from the TAX_RATES_* settings."""
+
+    url: str
+    layer: str
+    fields: dict  # {"code": ..., "county": ..., "city": ..., "rate": ...}
+
+    @property
+    def layer_url(self):
+        return f"{self.url}/{self.layer}"
+
+
+def configured_source():
+    return Source(
+        url=settings.TAX_RATES_SERVICE_URL.rstrip("/"),
+        layer=settings.TAX_RATES_LAYER,
+        fields={
+            "code": settings.TAX_RATES_FIELD_CODE,
+            "county": settings.TAX_RATES_FIELD_COUNTY,
+            "city": settings.TAX_RATES_FIELD_CITY,
+            "rate": settings.TAX_RATES_FIELD_RATE,
+        },
+    )
+
+
+def setting_problem(source):
+    """What is wrong with the settings themselves, or None."""
+    if not source.url.startswith("https://"):
+        return f"TAX_RATES_SERVICE_URL must start with https:// (it is {source.url!r})"
+    if not source.layer.isdigit():
+        return f"TAX_RATES_LAYER must be the layer or table's number (it is {source.layer!r})"
+    for role, name in source.fields.items():
+        if not FIELD_NAME.fullmatch(name):
+            return f"TAX_RATES_FIELD_{role.upper()} is not a field name: {name!r}"
+    return None
+
+
+def describe_layer(source):
+    """The service's description of the configured layer or table."""
+    problem = setting_problem(source)
+    if problem:
+        raise SourceUnavailable(problem)
+    try:
+        answer = http.request_json(source.layer_url, params={"f": "json"}, timeout=60)
+    except http.FetchError as error:
+        raise SourceUnavailable(f"The state's service could not be reached: {error}") from error
+    if not isinstance(answer, dict):
+        raise SourceUnavailable(f"{source.layer_url} did not answer with a layer description")
+    if "error" in answer:
+        message = (answer["error"] or {}).get("message") or answer["error"]
+        raise SourceUnavailable(f"{source.layer_url} is missing: the service answered \"{message}\"")
+    return answer
+
+
+def layer_problem(source, layer, *, geometry):
+    """What is wrong with the layer for this use, or None. geometry: the
+    import needs a polygon layer for the boundaries."""
+    kind = layer.get("type")
+    if kind not in LAYER_TYPES:
+        return f"Layer {source.layer} ({layer.get('name')}) is a {kind or 'thing of no type'}, not a feature layer or table"
+    if geometry and (kind != "Feature Layer" or layer.get("geometryType") != POLYGONS):
+        return f"Layer {source.layer} ({layer.get('name')}) has no polygon boundaries, which the import needs"
+    names = {field.get("name") for field in layer.get("fields") or []}
+    missing = [f"{name} ({role})" for role, name in source.fields.items() if name not in names]
+    if missing:
+        return f"Layer {source.layer} ({layer.get('name')}) has no field {', '.join(missing)}"
+    return None
+
+
+def check_source(source, *, geometry):
+    """Raise SourceUnavailable unless the layer is there with every field."""
+    layer = describe_layer(source)
+    problem = layer_problem(source, layer, geometry=geometry)
+    if problem:
+        raise SourceUnavailable(problem)
+    return layer
 
 
 @dataclass
@@ -67,35 +152,43 @@ def nice_name(text):
     return service_area.nice_county(text)
 
 
-def parse_feature(feature):
+def parse_feature(feature, source):
     props = feature.get("properties") or feature.get("attributes") or {}
+    fields = source.fields
+    missing = [name for name in fields.values() if name not in props]
+    if missing:
+        raise SourceUnavailable(f"An area in the state's data has no field {', '.join(missing)}: {props}")
     try:
-        code = (props["SITUS"] or "").strip()
-        county = nice_name(props["COUNTY"])
-        city = (props.get("CITY") or "").strip()
-        local_rate = Decimal(str(props["TAXRATE"]).strip())
-    except (KeyError, InvalidOperation, AttributeError) as error:
-        raise TaxDataError(f"An area in the state's data could not be read: {props}") from error
+        code = (props[fields["code"]] or "").strip()
+        county = nice_name(props[fields["county"]])
+        city = (props[fields["city"]] or "").strip()
+        local_rate = Decimal(str(props[fields["rate"]]).strip())
+    except (InvalidOperation, AttributeError, TypeError) as error:
+        raise SourceUnavailable(f"An area in the state's data could not be read: {props}") from error
     if not code or not county:
-        raise TaxDataError(f"An area in the state's data has no situs code or county: {props}")
-    city = "" if city.upper() == UNINCORPORATED or not city else nice_name(city)
+        raise SourceUnavailable(f"An area in the state's data has no code or county: {props}")
+    if not local_rate.is_finite() or not Decimal(0) <= local_rate <= Decimal(10):
+        raise SourceUnavailable(f"An area in the state's data has a local rate of {local_rate}, not a percent: {props}")
+    city = "" if city.upper() == UNINCORPORATED.upper() or not city else nice_name(city)
     return Row(code, county, city, local_rate, feature.get("geometry"))
 
 
-def query(where, geometry):
+def query(source, where, geometry):
     """Every feature matching where, page by page."""
     features, offset = [], 0
     while True:
         params = {
-            "where": where, "outFields": FIELDS, "returnGeometry": "true" if geometry else "false",
-            "outSR": "4326", "f": "geojson", "resultOffset": offset, "orderByFields": "SITUS",
+            "where": where, "outFields": ",".join(source.fields.values()),
+            "returnGeometry": "true" if geometry else "false",
+            "outSR": "4326", "f": "geojson", "resultOffset": offset, "orderByFields": source.fields["code"],
         }
         try:
-            answer = http.request_json(SERVICE_URL, params=params, timeout=120)
+            answer = http.request_json(f"{source.layer_url}/query", params=params, timeout=120)
         except http.FetchError as error:
-            raise TaxDataError(f"The state's rate boundaries could not be fetched: {error}") from error
-        if "error" in answer or "features" not in answer:
-            raise TaxDataError(f"The state's map service answered with an error: {answer.get('error')}")
+            raise SourceUnavailable(f"The state's rates could not be fetched: {error}") from error
+        if not isinstance(answer, dict) or "error" in answer or "features" not in answer:
+            error = answer.get("error") if isinstance(answer, dict) else answer
+            raise SourceUnavailable(f"The state's service answered with an error: {error}")
         page = answer["features"]
         features.extend(page)
         more = answer.get("exceededTransferLimit") or (answer.get("properties") or {}).get("exceededTransferLimit")
@@ -104,16 +197,27 @@ def query(where, geometry):
         offset += len(page)
 
 
-def fetch_rows(geometry=True):
+def fetch_rows(geometry=True, source=None):
     """The five counties' areas (with boundaries when geometry) and every
-    Tennessee county's unincorporated rate."""
+    Tennessee county's unincorporated rate. Raises SourceUnavailable when
+    the service, its layer or its fields are not what the settings expect,
+    or it lists no areas."""
+    source = source or configured_source()
+    check_source(source, geometry=geometry)
+    fields = source.fields
     names = ", ".join(f"'{county.upper()}'" for county in service_area.counties())
     rows = {}
-    for feature in query("CITY = '(Unincorporated)'", geometry=False):
-        row = parse_feature(feature)
+    counties = query(source, f"{fields['city']} = '{UNINCORPORATED}'", geometry=False)
+    if not counties:
+        raise SourceUnavailable("The state's service listed no county areas")
+    for feature in counties:
+        row = parse_feature(feature, source)
         rows[row.code] = row
-    for feature in query(f"COUNTY IN ({names})", geometry=geometry):
-        row = parse_feature(feature)
+    areas = query(source, f"{fields['county']} IN ({names})", geometry=geometry)
+    if not areas:
+        raise SourceUnavailable("The state's service listed no areas in the five counties")
+    for feature in areas:
+        row = parse_feature(feature, source)
         rows[row.code] = row
     return list(rows.values())
 

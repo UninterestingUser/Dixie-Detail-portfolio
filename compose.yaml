@@ -119,6 +119,14 @@ services:
       # The control app's address suggestions (decision 0168): the browser
       # key, not secret, restricted in Google Cloud.
       GOOGLE_MAPS_CONTROL_KEY: ${GOOGLE_MAPS_CONTROL_KEY:-}
+      # The state's sales tax rate service (decision 0173), each empty for
+      # today's service: read by import_tax_rates and tax_rate_source.
+      TAX_RATES_SERVICE_URL: ${TAX_RATES_SERVICE_URL:-}
+      TAX_RATES_LAYER: ${TAX_RATES_LAYER:-}
+      TAX_RATES_FIELD_CODE: ${TAX_RATES_FIELD_CODE:-}
+      TAX_RATES_FIELD_COUNTY: ${TAX_RATES_FIELD_COUNTY:-}
+      TAX_RATES_FIELD_CITY: ${TAX_RATES_FIELD_CITY:-}
+      TAX_RATES_FIELD_RATE: ${TAX_RATES_FIELD_RATE:-}
     secrets:
       - source: app_django_secret_key
         target: django_secret_key

@@ -102,11 +102,14 @@ class RateChangeTests(TestCase):
         report = self.check_with_rate("3.00", TODAY + datetime.timedelta(days=31))
         self.assertEqual((report.rate_changes, report.waiting), (0, 0))
 
-    def test_the_check_command_exits_2_while_a_change_waits(self):
+    def test_the_check_command_completes_while_a_change_waits(self):
+        # A completed comparison exits 0 whatever it found (decision 0173);
+        # the waiting rate shows on Alerts, not as a failed check.
         self.check_with_rate("3.00", TODAY + datetime.timedelta(days=30))
-        with FakeServices().patch(), self.assertRaises(SystemExit) as exit_:
-            call_command("import_tax_rates", "--check", stdout=io.StringIO())
-        self.assertEqual(exit_.exception.code, 2)
+        out = io.StringIO()
+        with FakeServices().patch():
+            call_command("import_tax_rates", "--check", stdout=out)
+        self.assertIn("1 waiting for approval in the control app", out.getvalue().splitlines()[-1])
 
     def test_georgia_is_a_setting_the_owner_changes(self):
         georgia = TaxJurisdiction.objects.get(code="GA")

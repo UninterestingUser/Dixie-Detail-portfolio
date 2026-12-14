@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-13
+updated: 2026-12-14
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -103,7 +103,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0087](0087-restic-never-writes-into-a-pipe.md) | 2026-11-04 | backups | restic never writes into a pipe, and the restore test downloads the snapshot into memory first | accepted |
 | [0088](0088-kernels-tested-before-default.md) | 2026-11-04 | infrastructure | A new kernel is booted once and must pass the gosu test before it becomes the GRUB default | accepted |
 | [0089](0089-backup-rides-out-a-slow-drive.md) | 2026-11-06 | backups | The nightly backup waits longer for Google Drive, retries each restic step twice, and calls Drive gently | superseded by [0127](0127-hourly-backups-to-the-backup-host-and-nightly-to-backblaze.md) |
-| [0090](0090-tax-rates-from-the-state-boundaries.md) | 2026-11-06 | tax | Addresses record how they were verified, and tax rates come from the state's boundaries, matched on the server and approved by the owner | accepted |
+| [0090](0090-tax-rates-from-the-state-boundaries.md) | 2026-11-06 | tax | Addresses record how they were verified, and tax rates come from the state's boundaries, matched on the server and approved by the owner | superseded in part by [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md) |
 | [0091](0091-google-calls-counted-capped-and-cached.md) | 2026-11-06 | maps | Google calls are counted and capped per day, drive times are cached by address pair and hour, and the home base lives in the database | accepted |
 | [0092](0092-google-fallback-and-locations-set-by-hand.md) | 2026-11-06 | maps | A typed address the Census geocoder cannot find is searched with Google and used only if it agrees, or its location is set by hand | accepted |
 | [0093](0093-quarter-hour-rounding-confirmed.md) | 2026-11-04 | scheduling | A later job's start is rounded up to the next quarter hour | accepted |
@@ -183,4 +183,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0170](0170-payments-recorded-by-amount-received.md) | 2026-12-11 | billing | Payments are recorded by the amount received, and the app works out the tip | accepted |
 | [0171](0171-customer-pricing-rules.md) | 2026-12-11 | pricing | Customers can have their own pricing rules, and each service gets at most one discount | accepted |
 | [0172](0172-website-and-control-app-scheduling-windows.md) | 2026-12-13 | scheduling | Separate scheduling windows for the website and the control app | accepted |
+| [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md) | 2026-12-14 | tax | A weekly tax rate check that tells an unavailable source from a rate change | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

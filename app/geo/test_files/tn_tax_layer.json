@@ -1,0 +1,15 @@
+{
+ "currentVersion": 11.5,
+ "id": 0,
+ "name": "Tax Rate Boundaries",
+ "type": "Feature Layer",
+ "geometryType": "esriGeometryPolygon",
+ "fields": [
+  {"name": "OBJECTID", "type": "esriFieldTypeOID", "alias": "OBJECTID"},
+  {"name": "SITUS", "type": "esriFieldTypeString", "alias": "SITUS"},
+  {"name": "COUNTY", "type": "esriFieldTypeString", "alias": "COUNTY"},
+  {"name": "COUNTYFIPS", "type": "esriFieldTypeString", "alias": "COUNTYFIPS"},
+  {"name": "CITY", "type": "esriFieldTypeString", "alias": "CITY"},
+  {"name": "TAXRATE", "type": "esriFieldTypeString", "alias": "TAXRATE"}
+ ]
+}

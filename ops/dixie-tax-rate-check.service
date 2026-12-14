@@ -1,4 +1,4 @@
-# Morning sales tax rate check; started by dixie-tax-rate-check.timer.
+# Weekly sales tax rate check; started by dixie-tax-rate-check.timer.
 # Installed to /etc/systemd/system by ops/deploy.sh. Run by hand with:
 #   sudo systemctl start dixie-tax-rate-check.service
 [Unit]

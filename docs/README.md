@@ -75,7 +75,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 
 | Document | Summary | Status |
 | --- | --- | --- |
-| [Setting up addresses, sales tax and drive times](operations/addresses-and-sales-tax.md) | How to load Tennessee's tax rates and boundaries, set the home base, verify the existing customer addresses, add the Google server key and the tax check's Healthchecks alert, and handle a rate change. | current |
+| [Setting up addresses, sales tax and drive times](operations/addresses-and-sales-tax.md) | How to load Tennessee's tax rates and boundaries, set the home base, verify the existing customer addresses, add the Google server key and the weekly tax check's Healthchecks alert, and handle a rate change. | current |
 | [Running and checking backups, and restoring](operations/backups-and-restore.md) | How to confirm the hourly and nightly backups ran, run one by hand, test a restore on either host, restore production, copy the Google Drive history and retire Drive. | current |
 | [Building the production host](operations/building-the-production-host.md) | From a blank machine to a running stack restored from the newest backup, using only Bitwarden, the backups and this repository. | current |
 | [Connecting the Google calendars](operations/connecting-the-google-calendars.md) | The one-time steps to connect the Jobs and Time Off calendars to the app through a Google service account, run the first sync, and check that it works. | current |

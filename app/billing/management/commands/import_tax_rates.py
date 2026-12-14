@@ -2,17 +2,25 @@
 
     python manage.py import_tax_rates --dry-run   # show what would change
     python manage.py import_tax_rates             # load (see billing/tax_rates.py)
-    python manage.py import_tax_rates --check     # the morning check: flag rate changes only
+    python manage.py import_tax_rates --check     # the weekly check: flag rate changes only
 
-The last line is the summary. With --check, the exit status is 2 when any
-rate change is waiting for the owner's approval, or the state lists an area
-the import has not loaded yet, so the check's Healthchecks
-ping reports it (ops/tax-rate-check.sh).
+The last line is the summary. With --check (decision 0173):
+
+- exit status 0: the comparison was completed. Any rate change is stored
+  to wait for the owner's approval, and shows on Alerts; an area the import
+  has not loaded is listed. ops/tax-rate-check.sh pings Healthchecks.
+- exit status 3: the source is unavailable. The state's service is missing
+  or unreachable, or its layer or fields are not what the TAX_RATES_*
+  settings expect. Nothing was compared; the summary line gives the reason.
+
+The import and the dry run stop with an error when the source is unavailable.
 """
 
 from django.core.management.base import BaseCommand, CommandError
 
 from billing import tax_rates
+
+SOURCE_UNAVAILABLE = 3
 
 
 class Command(BaseCommand):
@@ -27,8 +35,11 @@ class Command(BaseCommand):
         mode = "dry_run" if dry_run else "check" if check else "import"
         try:
             rows = tax_rates.fetch_rows(geometry=mode != "check")
-        except tax_rates.TaxDataError as error:
-            raise CommandError(str(error)) from error
+        except tax_rates.SourceUnavailable as error:
+            if check:
+                self.stdout.write(f"Tax rate check: source unavailable, nothing compared: {error}")
+                raise SystemExit(SOURCE_UNAVAILABLE) from error
+            raise CommandError(f"Source unavailable: {error}") from error
         report = tax_rates.apply(rows, mode=mode)
         for line in report.lines:
             self.stdout.write(line)
@@ -38,5 +49,3 @@ class Command(BaseCommand):
             f"{report.rate_changes} rate change(s) found, {report.new_jurisdictions} new, "
             f"{report.boundaries_changed} boundary change(s); {report.waiting} waiting for approval in the control app"
         )
-        if check and (report.waiting or report.new_jurisdictions):
-            raise SystemExit(2)

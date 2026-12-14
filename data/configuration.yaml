@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-10
+  updated: 2026-12-14
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -196,6 +196,42 @@ settings:
     format: a Google API key; empty means no suggestions, and addresses are typed as before
     used_by: app container
     phase: 5
+  - name: TAX_RATES_SERVICE_URL
+    example: https://tnmap.tn.gov/arcgis/rest/services/COMMUNITY/REVENUE_TAX_RATE_BOUNDARIES/MapServer
+    purpose: The state's ArcGIS map service the sales tax rates are read from, without the layer number (decision 0173). import_tax_rates and the weekly check read it; python manage.py tax_rate_source tests it
+    format: an https address; empty for the example, today's service. Checked when the rates are fetched, not when the app starts
+    used_by: app container
+    phase: 3
+  - name: TAX_RATES_LAYER
+    example: "0"
+    purpose: The number of the layer or table in TAX_RATES_SERVICE_URL that lists each area's rate (decision 0173). The import also needs its polygon boundaries; the weekly check needs only the rates
+    format: a whole number; empty for 0
+    used_by: app container
+    phase: 3
+  - name: TAX_RATES_FIELD_CODE
+    example: SITUS
+    purpose: The field holding each area's situs code, which identifies its jurisdiction (decision 0173)
+    format: a field name, exact case; empty for SITUS
+    used_by: app container
+    phase: 3
+  - name: TAX_RATES_FIELD_COUNTY
+    example: COUNTY
+    purpose: The field holding each area's county name (decision 0173)
+    format: a field name, exact case; empty for COUNTY
+    used_by: app container
+    phase: 3
+  - name: TAX_RATES_FIELD_CITY
+    example: CITY
+    purpose: The field holding each area's city, "(Unincorporated)" for a county's unincorporated area (decision 0173)
+    format: a field name, exact case; empty for CITY
+    used_by: app container
+    phase: 3
+  - name: TAX_RATES_FIELD_RATE
+    example: TAXRATE
+    purpose: The field holding each area's local rate, in percent, such as 2.75 (decision 0173)
+    format: a field name, exact case; empty for TAXRATE
+    used_by: app container
+    phase: 3
   - name: PAYMENTS_LIVE
     example: "off"
     purpose: Off until the launch (decision 0145). While off, Stripe payments still arrive and are listed, but an unmatched one never goes on Alerts or sends a push, and none is matched or suggested to an imported job. Turning it on at the launch starts the normal rules for payments from then on; one received before stays off Alerts
@@ -324,9 +360,9 @@ secrets:
     note: Optional; without it the monthly refresh runs with no pings
     phase: 2
   - name: HEALTHCHECKS_TAX_RATES_URL
-    purpose: Ping address for the morning sales tax rate check (docs/operations/addresses-and-sales-tax.md)
+    purpose: Ping address for the weekly sales tax rate check (docs/operations/addresses-and-sales-tax.md)
     used_by: ops/tax-rate-check.sh
-    note: Optional; without it the check runs with no pings. The check pings failure while a rate change waits for approval
+    note: Optional; without it the check runs with no pings. Pinged as a success only after a completed comparison; a source that is unavailable gets a log entry, never a failure (decision 0173)
     phase: 3
   - name: GOOGLE_SERVICE_ACCOUNT_JSON
     purpose: The calendar service account's JSON key, the whole file as the value; the app signs its Calendar API token requests with it (calendar.events scope only)

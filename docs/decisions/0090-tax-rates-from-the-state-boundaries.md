@@ -4,18 +4,18 @@ title: "Addresses record how they were verified, and tax rates come from the sta
 summary: "Each address stores its parts, coordinates, county and verification method; the server matches it to Tennessee's rate boundaries itself, and a changed rate waits for the owner's approval."
 date: 2026-11-06
 area: tax
-status: accepted
+status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-06
+updated: 2026-12-14
 supersedes: []
-superseded_by: []
+superseded_by: [docs/decisions/0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md]
 related: [docs/reference/sales-tax.md, docs/operations/addresses-and-sales-tax.md, docs/decisions/0025-sales-tax-by-service-address.md, docs/decisions/0032-address-validation-with-places.md, docs/decisions/0037-approved-out-of-area-addresses.md, app/billing/tax.py, app/billing/tax_rates.py, app/geo/verification.py]
 ---
 
 # 0090: Addresses record how they were verified, and tax rates come from the state's boundaries, matched on the server and approved by the owner
 
-**Status:** accepted · **Date:** 2026-11-06 · **Area:** tax
+**Status:** superseded in part by [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md): the rate check runs weekly, not every morning; an unavailable state service is logged, not a failure; Healthchecks is pinged only after a completed comparison, and a waiting rate no longer sends a failure ping; the rest stands · **Date:** 2026-11-06 · **Area:** tax
 
 ## Context
 

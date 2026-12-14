@@ -130,6 +130,19 @@ VAPID_PRIVATE_KEY = ""
 # Google Cloud restricts it to the control app's address and Places API
 # (New). Empty: the screens take typed addresses only.
 GOOGLE_MAPS_CONTROL_KEY = os.environ.get("GOOGLE_MAPS_CONTROL_KEY", "").strip()
+# The state's sales tax rate service (billing/tax_rates.py, decision 0173):
+# an ArcGIS map service, the layer or table in it that lists each area's
+# rate, and the names of the four fields read from it. Not secret. Each
+# empty for today's service. `python manage.py tax_rate_source` tests them.
+TAX_RATES_SERVICE_URL = (
+    os.environ.get("TAX_RATES_SERVICE_URL", "").strip()
+    or "https://tnmap.tn.gov/arcgis/rest/services/COMMUNITY/REVENUE_TAX_RATE_BOUNDARIES/MapServer"
+).rstrip("/")
+TAX_RATES_LAYER = os.environ.get("TAX_RATES_LAYER", "").strip() or "0"
+TAX_RATES_FIELD_CODE = os.environ.get("TAX_RATES_FIELD_CODE", "").strip() or "SITUS"
+TAX_RATES_FIELD_COUNTY = os.environ.get("TAX_RATES_FIELD_COUNTY", "").strip() or "COUNTY"
+TAX_RATES_FIELD_CITY = os.environ.get("TAX_RATES_FIELD_CITY", "").strip() or "CITY"
+TAX_RATES_FIELD_RATE = os.environ.get("TAX_RATES_FIELD_RATE", "").strip() or "TAXRATE"
 # Payments (decisions 0144 and 0145). PAYMENTS_LIVE stays off until the
 # launch: Stripe payments still arrive and are listed, but an unmatched one
 # never goes on Alerts or sends a push, and none is matched or

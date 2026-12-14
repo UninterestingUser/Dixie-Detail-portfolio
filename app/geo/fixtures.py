@@ -54,6 +54,8 @@ class FakeServices:
                 raise http.FetchError("routes could not be reached")
             return load(self.routes)
         if url.startswith("https://tnmap.tn.gov/"):
+            if not url.endswith("/query"):
+                return load("tn_tax_layer.json")  # the layer's description
             where = kwargs["params"]["where"]
             return load("tn_unincorporated.geojson" if "Unincorporated" in where else "tn_five_counties.geojson")
         raise AssertionError(f"unexpected call to {url}")
