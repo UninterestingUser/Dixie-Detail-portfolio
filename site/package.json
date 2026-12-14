@@ -25,5 +25,9 @@
   "devDependencies": {
     "@lhci/cli": "0.17.0",
     "@playwright/test": "1.66.0"
+  },
+  "//": "overrides: css-what 8.1.0 fixes Dependabot alerts #115-#117 (svgo 4.1.0, through Astro, still asks for css-what ^7). Remove it once svgo depends on css-what ^8.",
+  "overrides": {
+    "css-what": "8.1.0"
   }
 }

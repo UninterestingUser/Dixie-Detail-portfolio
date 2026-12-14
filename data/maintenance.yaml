@@ -123,6 +123,14 @@ components:
     update: Minor and patch releases in Dependabot's npm pull request; a major update comes on its own and follows Astro's upgrade guide.
     test: The Site workflow (build, price check, unit, browser and Lighthouse tests).
 
+  - name: css-what override (through Astro's svgo)
+    pinned: "8.1.0"
+    pinned_in: site/package.json (overrides) and site/package-lock.json
+    end_of_life: none; the override is temporary
+    watched_by: dependabot
+    update: Fixes Dependabot alerts #115 to #117 while svgo 4.1.0 still asks for css-what ^7. Remove the override and its "//" note once svgo depends on css-what ^8, then run npm install.
+    test: npm ls css-what, npm audit, then the Site workflow; the built dist/ should not change.
+
   - name: Offline replay Worker's compatibility date
     pinned: "2026-11-01"
     pinned_in: site/workers/offline-replay/wrangler.toml (compatibility_date)
