@@ -41,9 +41,12 @@ log = logging.getLogger(__name__)
 CLAIM = datetime.timedelta(minutes=2)
 # The wait before trying a failed push again: 30 seconds, doubling, at most 15 minutes.
 FIRST_WAIT, LONGEST_WAIT = 30, 15 * 60
-# How far ahead the Time Off copy reaches: past the furthest bookable date,
-# for jobs a manager booked further out.
+# How far ahead the Time Off copy reaches (time_off_days_ahead): the longer
+# scheduling window plus a month, so a job booked at its far end still sees
+# Time Off, and never less than 400 days, for a job a manager booked past
+# the window (decision 0172).
 TIME_OFF_DAYS_AHEAD = 400
+TIME_OFF_DAYS_PAST_WINDOW = 31
 # A Time Off copy younger than this is fresh enough for a booking being sent.
 FRESH_FOR_BOOKING = datetime.timedelta(minutes=1)
 # Seconds a booking being sent waits for Google's Time Off before using the last copy.
@@ -332,6 +335,15 @@ def flag_by_hand(by_hand):
 # The Time Off copy ------------------------------------------------------------
 
 
+def time_off_days_ahead(day=None):
+    """Days from day (today, Eastern) the Time Off copy reaches: the longer
+    scheduling window plus TIME_OFF_DAYS_PAST_WINDOW, at least
+    TIME_OFF_DAYS_AHEAD."""
+    day = day or today()
+    reach = (SchedulingSettings.get().furthest_bookable_date(day) - day).days
+    return max(TIME_OFF_DAYS_AHEAD, reach + TIME_OFF_DAYS_PAST_WINDOW)
+
+
 def copy_time_off(api, now=None):
     """Copy every Time Off event, repeating ones visit by visit, into
     TimeOffEvent. Free/Busy is ignored: every event blocks time. Google is
@@ -339,9 +351,9 @@ def copy_time_off(api, now=None):
     the schedule still shows them (decision 0167)."""
     now = now or timezone.now()
     first = today() - datetime.timedelta(days=1)
+    until = today() + datetime.timedelta(days=time_off_days_ahead())
     found = {}
-    for event in api.list_events(google.time_off_calendar(), local_midnight(first),
-                                 local_midnight(first + datetime.timedelta(days=TIME_OFF_DAYS_AHEAD))):
+    for event in api.list_events(google.time_off_calendar(), local_midnight(first), local_midnight(until)):
         if event.get("status") == "cancelled":
             continue
         copy = busy_copy(event, TimeOffEvent.Calendar.TIME_OFF)

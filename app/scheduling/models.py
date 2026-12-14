@@ -27,6 +27,10 @@ ROUNDING_CHOICES = [(1, "No rounding"), (5, "5 minutes"), (10, "10 minutes"), (1
 START_EVERY_MINUTES = 30
 # A day holds at most two jobs, of any services, when both fit (decision 0158).
 MOST_JOBS_A_DAY = 2
+# Who is booking, for the scheduling window (decision 0172): a customer on
+# the website, or anyone in the control app.
+WEBSITE, CONTROL_APP = "website", "control_app"
+WINDOW_NAMES = {WEBSITE: "website scheduling window", CONTROL_APP: "control app scheduling window"}
 
 
 def add_months(day, months):
@@ -44,6 +48,27 @@ def half_hours(first, last):
         times.append(datetime.time(minutes // 60, minutes % 60))
         minutes += START_EVERY_MINUTES
     return times
+
+
+WEBSITE_WINDOW_HELP = "How far ahead a customer can book on the website."
+CONTROL_APP_WINDOW_HELP = "How far ahead a job can be booked in the control app. A manager can still book past it, with a reason."
+
+
+def window_spans(amount, unit):
+    """(fewest, most) days a window reaches past today, over every date: a
+    window in months reaches a different number of days from each date."""
+    if unit != SchedulingSettings.WindowUnit.MONTHS:
+        return amount, amount
+    # Four years hold every pattern of month lengths, leap day included.
+    start = datetime.date(2024, 1, 1)
+    spans = [(add_months(day, amount) - day).days for day in (start + datetime.timedelta(days=n) for n in range(4 * 366))]
+    return min(spans), max(spans)
+
+
+def window_text(amount, unit):
+    """3 months, or 90 days."""
+    word = "month" if unit == SchedulingSettings.WindowUnit.MONTHS else "day"
+    return f"{amount} {word}{'' if amount == 1 else 's'}"
 
 
 def parse_time(text):
@@ -73,9 +98,13 @@ class SchedulingSettings(models.Model):
         help_text="How much notice is required before an appointment? Two days means no same-day or next-day appointments."
     )
     lead_time_unit = models.CharField(max_length=6, choices=LeadUnit.choices, default=LeadUnit.DAYS)
-    # A month is the same date that many months ahead.
-    scheduling_window = models.PositiveSmallIntegerField(help_text="How far ahead an appointment can be booked.")
-    scheduling_window_unit = models.CharField(max_length=6, choices=WindowUnit.choices, default=WindowUnit.DAYS)
+    # Two scheduling windows (decision 0172): customers on the website, and
+    # anyone booking in the control app. The control app's is never the
+    # shorter. A month is the same date that many months ahead.
+    website_window = models.PositiveSmallIntegerField(help_text=WEBSITE_WINDOW_HELP)
+    website_window_unit = models.CharField(max_length=6, choices=WindowUnit.choices, default=WindowUnit.DAYS)
+    control_app_window = models.PositiveSmallIntegerField(help_text=CONTROL_APP_WINDOW_HELP)
+    control_app_window_unit = models.CharField(max_length=6, choices=WindowUnit.choices, default=WindowUnit.DAYS)
     setup_minutes_one_person = models.PositiveSmallIntegerField(help_text="Minutes, divided by the number of people on the job.")
     breakdown_minutes_one_person = models.PositiveSmallIntegerField(help_text="Minutes, divided by the number of people on the job.")
     time_on_site_rounding_minutes = models.PositiveSmallIntegerField(
@@ -153,21 +182,33 @@ class SchedulingSettings(models.Model):
 
         return timezone.localdate(self.earliest_start(now))
 
-    def last_bookable_date(self, today):
-        """The furthest date bookable: that many days, or months, after today."""
-        if self.scheduling_window_unit == self.WindowUnit.MONTHS:
-            return add_months(today, self.scheduling_window)
-        return today + datetime.timedelta(days=self.scheduling_window)
+    def window(self, channel):
+        """(amount, unit) of the website's or the control app's window."""
+        if channel == WEBSITE:
+            return self.website_window, self.website_window_unit
+        if channel == CONTROL_APP:
+            return self.control_app_window, self.control_app_window_unit
+        raise ValueError(f"No scheduling window for {channel!r}")
+
+    def last_bookable_date(self, today, channel):
+        """The furthest date bookable on the website or in the control app:
+        that many days, or months, after today."""
+        amount, unit = self.window(channel)
+        if unit == self.WindowUnit.MONTHS:
+            return add_months(today, amount)
+        return today + datetime.timedelta(days=amount)
+
+    def furthest_bookable_date(self, today):
+        """The later of the two windows' last dates."""
+        return max(self.last_bookable_date(today, WEBSITE), self.last_bookable_date(today, CONTROL_APP))
 
     @property
     def lead_time_text(self):
         unit = "hour" if self.lead_time_unit == self.LeadUnit.HOURS else "day"
         return f"{self.lead_time} {unit}{'' if self.lead_time == 1 else 's'}"
 
-    @property
-    def window_text(self):
-        unit = "month" if self.scheduling_window_unit == self.WindowUnit.MONTHS else "day"
-        return f"{self.scheduling_window} {unit}{'' if self.scheduling_window == 1 else 's'}"
+    def window_text(self, channel):
+        return window_text(*self.window(channel))
 
     @classmethod
     def get(cls):
@@ -347,8 +388,10 @@ def seed_from_launch_values():
     row, _ = SchedulingSettings.objects.get_or_create(pk=1, defaults={
         "lead_time": rules["lead_time"]["amount"],
         "lead_time_unit": rules["lead_time"]["unit"],
-        "scheduling_window": rules["scheduling_window"]["amount"],
-        "scheduling_window_unit": rules["scheduling_window"]["unit"],
+        "website_window": rules["website_scheduling_window"]["amount"],
+        "website_window_unit": rules["website_scheduling_window"]["unit"],
+        "control_app_window": rules["control_app_scheduling_window"]["amount"],
+        "control_app_window_unit": rules["control_app_scheduling_window"]["unit"],
         "setup_minutes_one_person": rules["setup_minutes_one_person"],
         "breakdown_minutes_one_person": rules["breakdown_minutes_one_person"],
         "time_on_site_rounding_minutes": rules["time_on_site_rounding_minutes"],

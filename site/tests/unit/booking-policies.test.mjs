@@ -1,7 +1,8 @@
-// The offline "request a time" form's dates and times, from the launch
-// values in data/booking-rules.yaml (decision 0158): the first job's start
-// times every half hour from open to latest start, the lead time in hours
-// or days, and the scheduling window in days or months.
+// The offline "request a time" form's dates and times: the launch values in
+// data/booking-rules.yaml (decision 0158), the first job's start times every
+// half hour from open to latest start and the lead time in hours or days,
+// and the website scheduling window in days or months, which the build reads
+// from the API (decision 0172).
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";

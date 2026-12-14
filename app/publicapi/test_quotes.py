@@ -8,7 +8,7 @@ from django.utils import timezone
 from customers.models import Address, Customer
 from pricebook.models import Quote
 from publicapi.models import VerifiedPlace, WebQuote
-from scheduling.models import DateException
+from scheduling.models import DateException, SchedulingSettings
 
 from .testing import CLEVELAND, COHUTTA, KNOXVILLE, TOWN_ONLY, ApiTestCase, open_day
 
@@ -185,6 +185,22 @@ class OpenTimesTests(ApiTestCase):
         self.google.calls.clear()
         self.client.get_api("open-times", {"quote": quote["number"], "days": 31})
         self.assertEqual(self.google.urls("https://routes.googleapis.com/"), [])
+
+    def test_open_times_stop_at_the_website_window(self):
+        # The control app's longer window is never offered on the website (decision 0172).
+        SchedulingSettings.objects.filter(pk=1).update(website_window=20, control_app_window=13, control_app_window_unit="months")
+        quote = self.quote(place=self.place()["place"])
+        start = timezone.localdate() + datetime.timedelta(days=10)
+        data = self.client.get_api("open-times", {"quote": quote["number"], "from": start.isoformat(), "days": 31}).json()
+        last = timezone.localdate() + datetime.timedelta(days=20)
+        self.assertEqual(data["to"], last.isoformat())
+        self.assertEqual(data["days"][-1]["date"], last.isoformat())
+
+    def test_the_booking_options_give_only_the_website_window(self):
+        SchedulingSettings.objects.filter(pk=1).update(website_window=4, website_window_unit="months", control_app_window=13,
+                                                       control_app_window_unit="months")
+        options = self.client.get_api("booking-options").json()
+        self.assertEqual(options["scheduling_window"], {"amount": 4, "unit": "months"})
 
     def test_a_quote_without_an_address(self):
         quote = self.quote()

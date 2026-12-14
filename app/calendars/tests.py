@@ -449,6 +449,35 @@ class TimeOffTests(SyncTestCase):
         self.assertEqual(len(self.google.calls), calls)
 
 
+class TimeOffReachTests(SyncTestCase):
+    """The Time Off copy reaches the longer scheduling window plus 31 days,
+    never less than 400 days (decision 0172)."""
+
+    def windows(self, website, control_app):
+        settings = SchedulingSettings.get()
+        (settings.website_window, settings.website_window_unit), (settings.control_app_window, settings.control_app_window_unit) = website, control_app
+        settings.save()
+
+    def test_the_reach_follows_the_longer_window(self):
+        day = datetime.date(2026, 12, 13)
+        self.windows((90, "days"), (90, "days"))
+        self.assertEqual(sync.time_off_days_ahead(day), 400)
+        self.windows((90, "days"), (13, "months"))  # to Thu Jan 13, 2028: 396 days
+        self.assertEqual(sync.time_off_days_ahead(day), 396 + 31)
+        self.windows((500, "days"), (500, "days"))
+        self.assertEqual(sync.time_off_days_ahead(day), 531)
+
+    def test_a_job_booked_far_out_sees_time_off(self):
+        self.windows((90, "days"), (15, "months"))
+        far = open_day(440)
+        self.google.add_by_hand(TIME_OFF, all_day(far, summary="Far trip"))
+        sync.refresh_time_off()
+        self.assertTrue(TimeOffEvent.objects.filter(summary="Far trip").exists())
+        self.windows((90, "days"), (90, "days"))
+        sync.refresh_time_off()
+        self.assertFalse(TimeOffEvent.objects.filter(summary="Far trip").exists())
+
+
 class StaleWarningTests(SyncTestCase):
     def test_a_copy_older_than_the_setting_shows_a_warning(self):
         SyncState.get()

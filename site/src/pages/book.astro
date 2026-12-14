@@ -31,11 +31,14 @@ const builtIn = {
   options,
   priceTable: table,
   photoCards: cardsAnswer.photo_cards,
-  // The business hours and booking policies' launch values (decision 0158):
+  // The business hours and lead time's launch values (decision 0158):
   // the first job's start times every half hour from open to latest start.
   startTimes: Object.fromEntries(Object.entries(rules.business_hours).map(([day, hours]) => [day, halfHours(hours.open, hours.latest_start)])),
   leadTime: rules.lead_time,
-  schedulingWindow: rules.scheduling_window,
+  // The website scheduling window as set in the control app, from the API
+  // like prices; saving a new one rebuilds the site (decision 0172). A
+  // server deployed before the API sent it gives the launch value.
+  schedulingWindow: options.scheduling_window || rules.website_scheduling_window,
   text: {
     services: Object.fromEntries(content.services.map((service) => [service.name, { card: service.card, heading: service.heading, onlyFor: service.only_for || [] }])),
     levels: Object.fromEntries(content.condition_levels.map((level) => [level.level, { name: level.name, card: level.card, estimate: level.estimate || level.name, quoteNote: level.quote_note || "", requestIntro: level.request_intro || "" }])),

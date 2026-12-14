@@ -25,7 +25,7 @@ from pricebook.pricing import BookedByQuote, NotPriced, PricingError, price_job
 from publicapi import catalog
 from publicapi.http import ApiError
 from scheduling import availability
-from scheduling.models import SchedulingSettings
+from scheduling.models import CONTROL_APP, SchedulingSettings
 from staff.authorization import user_is_manager
 from vehicles.models import VehicleClass
 
@@ -67,7 +67,7 @@ def short_reason(day):
         return "Time off"
     if any(text.startswith("Too soon") for text in texts):
         return "Too soon"
-    if any(text.startswith("Too far") for text in texts):
+    if any(text.startswith("Past the") for text in texts):
         return "Too far ahead"
     if day.reasons or not day.slots:
         return "Closed"
@@ -253,8 +253,9 @@ class Search:
             except VerificationError as error:
                 self.errors.append(str(error))
         self.job = replace(job, point=self.point)
-        last = SchedulingSettings.get().last_bookable_date(today)
-        self.days = availability.open_times(self.job, today, last)
+        # Every day the control app can book (decision 0172).
+        last = SchedulingSettings.get().last_bookable_date(today, CONTROL_APP)
+        self.days = availability.open_times(self.job, today, last, channel=CONTROL_APP)
 
     def query(self, **extra):
         """The booking's query string for a start time or an override."""

@@ -4,9 +4,9 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-09
+updated: 2026-12-13
 tags: [scheduling, availability, calendar, alerts, settings]
-related: [docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/blocked_time.py, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
+related: [docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/blocked_time.py, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
 
 # Scheduling, calendars and time-to-leave alerts
@@ -24,7 +24,8 @@ Every scheduling rule is a setting, so a new working pattern needs only new sett
 | **Latest start**, per open weekday | 09:00: the first job of the day starts every half hour from Open to it, so 08:00, 08:30 and 09:00 |
 | Date exceptions | A date closed, or with its own Open, Close and Latest start, set in the control app or by a Time Off event |
 | **Lead time** (under **Booking policies**), in hours or days | 2 days (no same-day or next-day booking). Days count whole calendar days; hours count from the moment of booking |
-| **Scheduling window**, in days or months | 90 days ahead. A month is the same date that many months ahead, or the month's last day when it is shorter |
+| **Website scheduling window**, in days or months | 90 days ahead: how far ahead a customer can book on dixiedetail.com. A month is the same date that many months ahead, or the month's last day when it is shorter ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)) |
+| **Control app scheduling window**, in days or months | 90 days ahead: how far ahead anyone can book in the control app. Never shorter than the website's; past it, only a manager can book, with a reason |
 | Setup time before each job (**Total setup time** on the settings screen) | 30 minutes, divided by the number of people on the job |
 | Breakdown time after each job (**Total breakdown time**) | 30 minutes, divided by the number of people on the job |
 | Buffer before a second job the same day (**Minimum buffer between jobs**, under **Job buffer window**) | The longer of the drive time between the two addresses and 60 minutes |
@@ -80,7 +81,7 @@ Examples: one person with 5 hours of service is 6 hours on site, so an 8:00 arri
 
 One availability check covers every case (`scheduling.availability`). A start time is open only when all of these hold:
 
-1. The day is an open weekday, isn't closed by a date exception or an all-day Time Off event, and falls inside the booking policies: past the lead time and within the scheduling window. With a lead time in hours, the start itself must be that many hours from now.
+1. The day is an open weekday, isn't closed by a date exception or an all-day Time Off event, and falls inside the booking policies: past the lead time and within the scheduling window, the website's or the control app's ([below](#two-scheduling-windows)). With a lead time in hours, the start itself must be that many hours from now.
 2. The first job of a day starts every half hour from the Open time to the Latest start. A second job starts on the rounding step; the Latest start doesn't apply to it.
 3. The time on site doesn't overlap a timed Time Off event, plus its buffer (0 minutes at launch).
 4. The day holds at most two jobs, of any services, when both fit.
@@ -88,6 +89,16 @@ One availability check covers every case (`scheduling.availability`). A start ti
 6. When the day holds two jobs, the second ends by the Close time. A single job may run past closing time.
 
 If no second job fits, the day is unavailable for it ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). Check availability, the website and the booking override all use this one check.
+
+### Two scheduling windows
+
+The check uses one of two scheduling windows, by who is booking ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)). The lead time is one setting for both.
+
+- **The website scheduling window** is for customers on dixiedetail.com: the open times the public API lists, the re-check when a booking is submitted, and the website's date picker for a request sent while the server can't be reached. The site build reads it from the public API, and saving a new one asks Cloudflare to rebuild the site.
+- **The control app scheduling window** is for anyone booking in the control app: a new job, a moved job, every visit of a repeating series, a job booked from a quote request or an offline request, and the days Check availability shows. A day between the two windows books in the control app with no override.
+- **Past the control app window**, a manager can still book with a reason, logged like any other override; anyone else picks another day. The alert names the window and its last date, such as "Past the control app scheduling window: bookings go up to 13 months ahead, to Mon Jan 10." Check availability calls such a day "Too far ahead".
+- **The settings form** refuses a control app window shorter than the website's. In the same unit that means a smaller number. Between days and months, a month count reaches a different number of days from each date (3 months is 89 to 92 days), so the control app's shortest reach must still be at least the website's longest: 3 months goes with a website window of up to 89 days. Each window must also reach past the lead time.
+- **Changing either window never touches booked jobs**, which have already passed it, and lists none for review. The settings' change history records both.
 
 The availability check assumes one crew working one job at a time. Two crews on separate jobs at once would be a later design change.
 
@@ -112,7 +123,7 @@ Every scheduling rule is in Eastern time ([decision 0048](../decisions/0048-time
 
 ## Check availability in the control app
 
-The control app's **Check availability** screen, the Schedule screen's bottom button, shows every day from today to the end of the scheduling window for a job, from the same availability check ([decision 0153](../decisions/0153-check-availability.md)). The job is chosen as on the website, from the vehicle catalog and the pricing engine: year, make and model (or a vehicle class), the size question only when the catalog can't settle it, the service, its condition level and add-ons, the crew, and the street and ZIP code, found with the Census geocoder, to count the drive to or from a job already booked that day. The time on site comes from the pricing engine. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Too far ahead, Booked (two jobs already) or Doesn't fit (a second job doesn't fit after the first). A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. Its old address, `/open-times/`, opens it.
+The control app's **Check availability** screen, the Schedule screen's bottom button, shows every day from today to the end of the control app scheduling window for a job, from the same availability check ([decision 0153](../decisions/0153-check-availability.md)). The job is chosen as on the website, from the vehicle catalog and the pricing engine: year, make and model (or a vehicle class), the size question only when the catalog can't settle it, the service, its condition level and add-ons, the crew, and the street and ZIP code, found with the Census geocoder, to count the drive to or from a job already booked that day. The time on site comes from the pricing engine. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Too far ahead, Booked (two jobs already) or Doesn't fit (a second job doesn't fit after the first). A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. Its old address, `/open-times/`, opens it.
 
 ## Open times on the website
 
@@ -130,7 +141,7 @@ Monthly and Quarterly Maintenance never appear on the website. The owner books t
 
 - **A Monthly series** repeats on the same day of each month and **a Quarterly series** every three months, at the same arrival time. In a month too short for that day, the visit falls on the month's last day.
 - **Each visit is its own job,** priced from the pricebook in effect on its own date, with its own quote, so a series can span a price change. A series has 2 to 24 visits.
-- **Each visit is checked against the scheduling rules.** A visit outside them, such as one more than 90 days ahead, is listed by date in the alert, and a manager books the series with one reason, logged with each visit outside the rules. The control app also warns when a job overlaps another that day.
+- **Each visit is checked against the scheduling rules,** with the control app scheduling window. A visit outside them, such as one past that window, is listed by date in the alert, and a manager books the series with one reason, logged with each visit outside the rules. The control app also warns when a job overlaps another that day.
 
 ## The two Google Workspace calendars
 
@@ -189,7 +200,7 @@ Every view of the control app's Schedule screen (Schedule, Day, 3 Days, Week and
 
 - **A timed event** is a block at its Eastern times, labeled with its title. One that runs past midnight has its part on each day.
 - **An all-day event** is a "Time off" bar on every day it covers, and those days are marked closed.
-- **A repeating event** shows every occurrence, as far ahead as the copy reaches (400 days).
+- **A repeating event** shows every occurrence, as far ahead as the copy reaches: the longer scheduling window plus 31 days, never less than 400 days ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)), so a job booked at the far end of either window still sees Time Off.
 - **A date closed in the control app** is a "Closed" bar with its reason. A weekday that is always closed, such as Sunday, is only shaded.
 - **An event added to the Jobs calendar by hand** shows like Time Off, because it blocks booking too.
 - **Titles are for managers.** Anyone else sees "Time off", here and everywhere else in the control app: a job's page, Alerts and the off-hours alert included. The Google calendars have their own sharing.

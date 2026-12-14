@@ -3,6 +3,10 @@ leaves outside the rules, (decision 0056).
 
 Only a manager changes the scheduling settings. Every signed-in user can see
 them. Check availability (availability_views) shows what the rules allow.
+
+The website's date picker for a request takes the website scheduling window
+when the site is built, so saving a new website window asks for a rebuild
+(decision 0172), as a pricebook publish does.
 """
 
 import datetime
@@ -14,6 +18,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
 from geo.models import LocationSettings
+from pricebook.site_rebuild import request_rebuild
 from scheduling import changes
 from scheduling.models import WEEKDAYS, AffectedJob, DateException, OpenWeekday, SchedulingSettings, SettingsChange
 from staff.authorization import user_is_manager
@@ -51,6 +56,8 @@ def scheduling_settings(request):
     data = request.POST if request.method == "POST" else None
     if data is not None:
         require_manager(request, "change the scheduling settings")
+    # Read before the form, which writes the new values onto the row as it checks them.
+    website_window = (settings.website_window, settings.website_window_unit)
     form = SchedulingSettingsForm(data, instance=settings)
     days = weekday_forms(data)
     if data is not None and form.is_valid() and all(f.is_valid() for _, _, f in days):
@@ -69,6 +76,8 @@ def scheduling_settings(request):
                     row.is_open, row.opens_at, row.closes_at, row.latest_start = new
                     row._change_reason = "Changed in the control app"
                     row.save()
+            if (settings.website_window, settings.website_window_unit) != website_window:
+                transaction.on_commit(lambda: request_rebuild("website scheduling window changed"))
         return after_change(request, before, "Saved the scheduling settings")
     context = {
         "form": form,

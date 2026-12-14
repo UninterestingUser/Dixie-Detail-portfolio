@@ -39,28 +39,9 @@
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Booking policies</legend>
-    <div class="field amount-unit{% if form.lead_time.errors or form.lead_time_unit.errors %} has-error{% endif %}">
-      <label for="{{ form.lead_time.id_for_label }}">Lead time</label>
-      <div class="amount-unit-row">
-        {{ form.lead_time }}
-        <select name="{{ form.lead_time_unit.html_name }}" id="{{ form.lead_time_unit.id_for_label }}" aria-label="Lead time in">
-          {% for value, text in form.fields.lead_time_unit.choices %}<option value="{{ value }}"{% if value == form.lead_time_unit.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
-        </select>
-      </div>
-      <p class="help" id="{{ form.lead_time.id_for_label }}_helptext">{{ form.lead_time.help_text }}</p>
-      {% for error in form.lead_time.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    </div>
-    <div class="field amount-unit{% if form.scheduling_window.errors or form.scheduling_window_unit.errors %} has-error{% endif %}">
-      <label for="{{ form.scheduling_window.id_for_label }}">Scheduling window</label>
-      <div class="amount-unit-row">
-        {{ form.scheduling_window }}
-        <select name="{{ form.scheduling_window_unit.html_name }}" id="{{ form.scheduling_window_unit.id_for_label }}" aria-label="Scheduling window in">
-          {% for value, text in form.fields.scheduling_window_unit.choices %}<option value="{{ value }}"{% if value == form.scheduling_window_unit.value %} selected{% endif %}>{{ text }}</option>{% endfor %}
-        </select>
-      </div>
-      <p class="help" id="{{ form.scheduling_window.id_for_label }}_helptext">{{ form.scheduling_window.help_text }}</p>
-      {% for error in form.scheduling_window.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    </div>
+    {% include "control/_amount_unit_field.html" with field=form.lead_time unit=form.lead_time_unit %}
+    {% include "control/_amount_unit_field.html" with field=form.website_window unit=form.website_window_unit %}
+    {% include "control/_amount_unit_field.html" with field=form.control_app_window unit=form.control_app_window_unit %}
   </fieldset>
   <fieldset{% if not can_edit %} disabled{% endif %}>
     <legend>Time on site</legend>

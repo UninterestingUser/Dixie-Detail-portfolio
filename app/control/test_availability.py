@@ -13,7 +13,7 @@ from appointments import booking
 from appointments.models import Appointment
 from pricebook.pricing import price_job
 from publicapi.testing import add_model
-from scheduling.models import DateException, RuleOverride, SchedulingSettings, TimeOffEvent
+from scheduling.models import CONTROL_APP, DateException, RuleOverride, SchedulingSettings, TimeOffEvent
 from vehicles.models import VehicleClass
 
 from core import formats
@@ -90,7 +90,7 @@ class SearchTests(AvailabilityTestCase):
 
     def test_every_day_in_the_booking_window_date_first_with_the_engines_length(self):
         page = self.search()
-        last = SchedulingSettings.get().last_bookable_date(timezone.localdate())
+        last = SchedulingSettings.get().last_bookable_date(timezone.localdate(), CONTROL_APP)
         rows = self.rows(page)
         self.assertEqual(len(rows), (last - timezone.localdate()).days + 1)
         self.assertEqual(next(iter(rows)), formats.long_date(timezone.localdate()))

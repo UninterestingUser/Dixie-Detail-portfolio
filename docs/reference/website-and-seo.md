@@ -4,7 +4,7 @@ summary: The Astro website on Cloudflare Pages - its pages and addresses, where 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-07
+updated: 2026-12-13
 tags: [website, seo, design, astro, cloudflare, reviews, phase-3]
 related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
 ---
@@ -71,7 +71,7 @@ Content is up to 1280 px wide, for 1920-wide screens.
 
 ## How content stays current
 
-The site shows the pricebook and the reviews as they were when it was last built. Publishing a pricebook version, or saving any change on the Reviews screen, in the control app calls the Cloudflare Pages deploy hook once the publish is saved (Bitwarden secret `CLOUDFLARE_PAGES_DEPLOY_HOOK`), so the new prices or reviews are live within a few minutes. A version published for a later date is picked up by `rebuild_website --if-due`, which runs every night at 2:20 AM with the public API cleanup and asks for a rebuild on the day a version takes effect. `python manage.py rebuild_website` asks for one by hand. Without the deploy hook nothing is asked for, and a failed call is logged without stopping a publish. A change to a data file reaches the site with the next build, which every merge to `main` starts. The booking flow itself always reads live prices from the public API.
+The site shows the pricebook, the reviews and the website scheduling window as they were when it was last built. Publishing a pricebook version, saving any change on the Reviews screen, or saving a new website scheduling window on the scheduling settings screen ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)) in the control app calls the Cloudflare Pages deploy hook once the change is saved (Bitwarden secret `CLOUDFLARE_PAGES_DEPLOY_HOOK`), so the new prices, reviews or window are live within a few minutes. A version published for a later date is picked up by `rebuild_website --if-due`, which runs every night at 2:20 AM with the public API cleanup and asks for a rebuild on the day a version takes effect. `python manage.py rebuild_website` asks for one by hand. Without the deploy hook nothing is asked for, and a failed call is logged without stopping a publish. A change to a data file reaches the site with the next build, which every merge to `main` starts. The booking flow itself always reads live prices from the public API.
 
 ## Speed and accessibility targets
 

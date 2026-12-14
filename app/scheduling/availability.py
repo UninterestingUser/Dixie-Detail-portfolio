@@ -5,7 +5,10 @@ a manager's booking outside the rules all use it.
 A start time is open when all six conditions hold:
 
 1. Open day: an open weekday, not closed by a date exception or an all-day
-   Time Off event, after the lead time and within the scheduling window.
+   Time Off event, after the lead time and within the scheduling window:
+   the website's for a customer booking online, the control app's for
+   anyone booking there (decision 0172). A check that doesn't say whose
+   uses the website's, the shorter.
 2. Start times: the first job of a day starts every half hour from the Open
    time to the Latest start. A second job starts after the first, on the
    rounding step; the Latest start doesn't apply to it.
@@ -40,7 +43,9 @@ from appointments.models import Appointment, AppointmentLine
 from geo import drive
 from pricebook.models import PricedLine
 
-from .models import MOST_JOBS_A_DAY, WEEKDAYS, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, half_hours
+from .models import (
+    MOST_JOBS_A_DAY, WEBSITE, WEEKDAYS, WINDOW_NAMES, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, half_hours,
+)
 
 UTC = datetime.timezone.utc
 
@@ -293,29 +298,31 @@ def too_soon(rules, earliest):
     return Reason("day", f"Too soon: bookings need {settings.lead_time_text}' notice, so the first date is {first:%a %b %-d}")
 
 
-def window_reason(rules, day, now):
-    """The lead time and the scheduling window, for a whole day."""
+def window_reason(rules, day, now, channel=WEBSITE):
+    """The lead time and the website's or the control app's scheduling
+    window, for a whole day."""
     settings = rules.settings
     earliest = settings.earliest_start(now)
-    latest = settings.last_bookable_date(timezone.localdate(now))
+    latest = settings.last_bookable_date(timezone.localdate(now), channel)
     if day < timezone.localdate(earliest):
         return too_soon(rules, earliest)
     if day > latest:
-        return Reason("day", f"Too far ahead: bookings go up to {settings.window_text} ahead, to {latest:%a %b %-d}")
+        return Reason("day", f"Past the {WINDOW_NAMES[channel]}: bookings go up to {settings.window_text(channel)} ahead, "
+                             f"to {latest:%a %b %-d}")
     return None
 
 
-def day_reasons(rules, day, now, window=True):
+def day_reasons(rules, day, now, window=True, channel=WEBSITE):
     """Why the whole day is closed: the weekday, a date exception, an all-day
-    Time Off event, and, with window, the lead time and the scheduling
-    window. now is the moment of booking."""
+    Time Off event, and, with window, the lead time and the channel's
+    scheduling window. now is the moment of booking."""
     hours, closed = hours_on(rules, day)
     reasons = [closed] if closed else []
     for first, last, summary in rules.all_day_off:
         if first <= day <= last:
             reasons.append(Reason("day", f"Time Off all day: {summary}"))
     if window:
-        reason = window_reason(rules, day, now)
+        reason = window_reason(rules, day, now, channel)
         if reason:
             reasons.append(reason)
     return hours, reasons
@@ -402,17 +409,18 @@ def slot_reasons(rules, job, start, day, hours, others, check_start_time=True, e
     return reasons
 
 
-def check(job, start, *, rules=None, now=None, exclude=None, window=True):
+def check(job, start, *, rules=None, now=None, exclude=None, window=True, channel=WEBSITE):
     """Every rule a job starting at start (aware) would break, as Reasons;
     an empty list means the time is open. exclude is an appointment's pk to
     leave out, for checking a booked job against the rules. window=False
     skips the lead time and the scheduling window, which a booked job has
-    passed."""
+    passed. channel is who is booking, WEBSITE or CONTROL_APP, for the
+    scheduling window."""
     start = start.astimezone(UTC)
     day = timezone.localtime(start).date()
     rules = rules or load_rules(day, day)
     now = now or timezone.now()
-    hours, reasons = day_reasons(rules, day, now, window)
+    hours, reasons = day_reasons(rules, day, now, window, channel)
     earliest = hours_lead(rules, now) if window and not reasons else None
     return reasons + slot_reasons(rules, job, start, day, hours, rules.jobs_on(day, exclude),
                                   check_start_time=hours is not None, earliest=earliest)
@@ -426,18 +434,19 @@ def hours_lead(rules, now):
     return None
 
 
-def open_times(job, first, last, *, rules=None, now=None):
+def open_times(job, first, last, *, rules=None, now=None, channel=WEBSITE):
     """For each date from first to last, the start times with the reasons
     each closed one is closed (Day). A day with a job on it also offers the
     placed start after it, the earliest a second job can start; the day has
-    no open time when no second job fits."""
+    no open time when no second job fits. channel is who is looking,
+    WEBSITE or CONTROL_APP, for the scheduling window."""
     rules = rules or load_rules(first, last)
     now = now or timezone.now()
     earliest = hours_lead(rules, now)
     days = []
     for offset in range((last - first).days + 1):
         day = first + datetime.timedelta(days=offset)
-        hours, reasons = day_reasons(rules, day, now)
+        hours, reasons = day_reasons(rules, day, now, channel=channel)
         others = rules.jobs_on(day)
         slots = []
         if hours is not None:

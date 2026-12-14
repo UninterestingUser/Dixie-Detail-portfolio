@@ -9,6 +9,9 @@ built. A rebuild is asked for:
 - every night by `rebuild_website --if-due`, when a version published
   earlier takes effect that day.
 
+Reviews (control.site_review_views) and a new website scheduling window
+(control.scheduling_views, decision 0172) ask for one too.
+
 The deploy hook is a URL in the Bitwarden secret CLOUDFLARE_PAGES_DEPLOY_HOOK.
 Without it nothing is asked for. A failed call is logged and never stops a
 publish: the nightly check and the next publish ask again.

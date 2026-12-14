@@ -4,9 +4,9 @@ summary: Every endpoint under /api/public/v1/ and the short pay link, what each 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-08
+updated: 2026-12-13
 tags: [api, booking, website, quotes, photos, reviews, phase-3]
-related: [docs/decisions/0144-recording-payments-and-stripe-pay-links.md, app/billing/webhooks.py, app/publicapi/pay.py, docs/decisions/0133-texting-through-quo.md, app/messaging/webhooks.py, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/decisions/0100-public-api-quotes-and-bookings.md, docs/decisions/0099-quote-requests-with-photos.md, docs/reference/booking-flow.md, docs/architecture/network-and-access.md, docs/reference/configuration.md, docs/reference/pricing.md, docs/reference/returning-customers.md, docs/reference/text-messages.md, docs/decisions/0038-two-doors-access-model.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, data/consent-wording.yaml]
+related: [docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, app/billing/webhooks.py, app/publicapi/pay.py, docs/decisions/0133-texting-through-quo.md, app/messaging/webhooks.py, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/decisions/0100-public-api-quotes-and-bookings.md, docs/decisions/0099-quote-requests-with-photos.md, docs/reference/booking-flow.md, docs/architecture/network-and-access.md, docs/reference/configuration.md, docs/reference/pricing.md, docs/reference/returning-customers.md, docs/reference/text-messages.md, docs/decisions/0038-two-doors-access-model.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, data/consent-wording.yaml]
 ---
 
 # Public API
@@ -20,7 +20,7 @@ It does what the booking form and the site's build need and nothing more: list s
 | Method and path | What it does | Rate limit kind |
 | --- | --- | --- |
 | `GET services` | The published pricebook: services, classes, size variants, condition levels, "from" prices. Cacheable | read |
-| `GET booking-options` | Payment methods, the consent wording, how long a quote lasts, photo limits. Cacheable | read |
+| `GET booking-options` | Payment methods, the consent wording, how long a quote lasts, photo limits, the website scheduling window. Cacheable | read |
 | `GET reviews` | The customer reviews shown on the website, for its build. Cacheable | read |
 | `GET price-table` | The server's total and time on site for every job bookable online, for the website's build. Cacheable | read |
 | `GET vehicles/years` | Model years in the catalog, newest first | read |
@@ -117,7 +117,7 @@ A quote never changes. A changed input, such as another condition level or the a
 
 ## Open times: GET open-times
 
-The quote's number, an optional first date and a number of days (14 by default, 31 at most). The answer lists every day from the first date to the last, each with its open start times (none on a closed day: a closed weekday, a holiday or other date exception, Time Off, a full day, or a day the job can't fit), each as an Eastern ISO time and a label such as "8:00 AM", from the availability check with the quote's time on site and the place's location ([scheduling-and-calendars.md](scheduling-and-calendars.md)). Days run from the minimum notice to the furthest bookable date. The booking form lets a visitor pick only a day with at least one time ([booking-flow.md](booking-flow.md)).
+The quote's number, an optional first date and a number of days (14 by default, 31 at most). The answer lists every day from the first date to the last, each with its open start times (none on a closed day: a closed weekday, a holiday or other date exception, Time Off, a full day, or a day the job can't fit), each as an Eastern ISO time and a label such as "8:00 AM", from the availability check with the quote's time on site and the place's location ([scheduling-and-calendars.md](scheduling-and-calendars.md)). Days run from the lead time to the end of the **website scheduling window** ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)), never the control app's, even when it is longer: a later first date gives no days. A booking is checked against the same window again when it is submitted, and a time past it is refused like any other closed time. The booking form lets a visitor pick only a day with at least one time ([booking-flow.md](booking-flow.md)).
 
 - Only open times are shown, never why a time is closed: the reasons name other customers' jobs and the owner's Time Off.
 - Drives not already in the drive-time cache are estimated, never asked of Google, so visitors browsing times can't use up the day's Google Routes calls. The booking checks the time again with real drive times.
@@ -125,6 +125,10 @@ The quote's number, an optional first date and a number of days (14 by default, 
 ## Reviews: GET reviews
 
 The reviews a manager has shown on the control app's Reviews screen, in the screen's order, for the website's build ([decision 0109](../decisions/0109-reviews-kept-in-the-control-app.md)). Each is the `name` as shown (first name and last initial), the `text`, its `date`, `stars` (1 to 5, or null) and `link` to the Google review (or null). There is no combined rating. With none shown the list is empty, and the site keeps only its link to the Google reviews. Saving any change on the Reviews screen asks for a site rebuild through the deploy hook, as a pricebook publish does ([website-and-seo.md](website-and-seo.md)).
+
+## The website scheduling window
+
+`booking-options` also gives the website scheduling window, `"scheduling_window": {"amount": 90, "unit": "days"}`, with the unit `days` or `months` ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)). The site build bakes it into the request a time form's date picker ([booking-flow.md](booking-flow.md#when-the-server-cant-be-reached)), and saving a new one on the scheduling settings screen asks Cloudflare to rebuild the site, as a pricebook publish does. The control app's window is never sent.
 
 ## Payment methods
 

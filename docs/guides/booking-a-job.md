@@ -4,7 +4,7 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-13
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
 related: [docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
@@ -35,7 +35,7 @@ To answer "how much?" on a call, open **Price**. **Quick price check**, at the t
 2. **Service:** only the services priced for that vehicle. Then the **Condition**, for Full Detail and Interior Only, already at "1: regular price" (the others are "2: 10% surcharge" and "3: price manually"), and the add-ons that go with the service. **Crew** is already at the service's default, "1 person" or "2 people", and goes back to the new default when you pick another service; change it only if you know otherwise.
 3. **Address:** the street and ZIP code, so the drive to or from a job already booked that day is counted. Leave it empty to use the 60-minute minimum buffer.
 
-Each choice narrows the next, and the days appear once the job is chosen, with its time on site from the pricing engine. Every day from today to the end of the scheduling window has one row, such as "Dec 19 – Saturday":
+Each choice narrows the next, and the days appear once the job is chosen, with its time on site from the pricing engine. Every day from today to the end of the control app scheduling window has one row, such as "Dec 19 – Saturday":
 
 - **An open day** shows its start times as small green buttons, such as "8:00" and "8:30", without AM or PM. Tap one and **Select customer** opens, laid out like the Customers tab: type a name or phone number in the search box and tap the customer, or tap **Add a customer**. The booking opens with the vehicle, services, condition, crew, date and time filled in. If the customer doesn't have that vehicle on record yet, the booking says so, with a link to add it.
 - **A day with no open time** is gray, with the reason: **Closed** (a closed weekday or date), **Time off**, **Too soon** (inside the lead time), **Too far ahead**, **Booked** (the day already has two jobs) or **Doesn't fit** (the job won't fit after the day's first job and still end by Close).
@@ -84,7 +84,7 @@ A manager can book it anyway: type why in **Reason for an add-on outside the rul
 Monthly and Quarterly Maintenance are booked only here, never on the website.
 
 - **A single visit:** book it like any other job, with **Repeat** left at "A single visit".
-- **A repeating series:** set **Repeat** to Monthly or Quarterly and **Visits** to how many, the first included (2 to 24). Monthly visits fall on the same day of each month, Quarterly every three months, at the same time; in a shorter month the visit moves to the last day. Each visit is a job of its own, priced from the pricebook in effect on its date, and the job page shows it is part of a series. Visits more than 90 days ahead are past the scheduling window, so the alert lists them by date; give one reason to book the whole series.
+- **A repeating series:** set **Repeat** to Monthly or Quarterly and **Visits** to how many, the first included (2 to 24). Monthly visits fall on the same day of each month, Quarterly every three months, at the same time; in a shorter month the visit moves to the last day. Each visit is a job of its own, priced from the pricebook in effect on its date, and the job page shows it is part of a series. Visits past the control app scheduling window (90 days at launch; the website's window doesn't apply here) are listed by date in the alert; a manager gives one reason to book the whole series.
 - **A second job the same day:** any day can hold two jobs, of any services, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). **Check availability**, with the address, shows the second job's placed start: the first job's end plus the longer of the drive and 60 minutes, rounded up to the quarter hour. Book it at that time or later on the quarter hour, as long as it ends by Close. The Latest start applies only to the first job.
 
 ## Change a job

@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-09
+updated: 2026-12-13
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -181,4 +181,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0168](0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md) | 2026-12-10 | control-app | Current and Previous switches, address suggestions, and the catalog's class on a customer's vehicle | accepted |
 | [0169](0169-an-advance-reminder-for-jobs-booked-well-ahead.md) | 2026-12-11 | texting | An advance reminder days before a job booked well ahead | accepted |
 | [0170](0170-payments-recorded-by-amount-received.md) | 2026-12-11 | billing | Payments are recorded by the amount received, and the app works out the tip | accepted |
+| [0172](0172-website-and-control-app-scheduling-windows.md) | 2026-12-13 | scheduling | Separate scheduling windows for the website and the control app | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

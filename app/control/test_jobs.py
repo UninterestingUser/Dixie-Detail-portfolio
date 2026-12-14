@@ -117,9 +117,10 @@ class BookingTests(JobsTestCase):
 
     def test_a_maintenance_plan_as_a_repeating_series(self):
         first = datetime.date(timezone.localdate().year + 1, 1, 31)
-        # The visits are more than 90 days ahead, past the furthest bookable date.
+        # The visits are more than 90 days ahead, past the control app scheduling window.
         data = self.booking_data(first, service=self.monthly.pk, condition_level="", repeat="monthly", visits="3", time="09:00")
-        self.assertContains(self.client.post(reverse("appointment-new", args=[self.customer.pk]), data), "Too far ahead")
+        self.assertContains(self.client.post(reverse("appointment-new", args=[self.customer.pk]), data),
+                            "Past the control app scheduling window")
         response = self.client.post(reverse("appointment-new", args=[self.customer.pk]), {**data, "override_reason": "Booked for next year"})
         series = RecurringSeries.objects.get()
         self.assertEqual(RuleOverride.objects.filter(appointment__series=series).count(), 3)
