@@ -1,0 +1,32 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Contacts in Quo{% endblock %}
+{% block content %}
+{% url 'settings' as back %}{% include "control/_head.html" with title="Contacts in Quo" back=back back_label="Admin" %}
+<section aria-labelledby="sync-heading">
+  <h2 id="sync-heading">Sync</h2>
+  <dl class="details">
+    <dt>Setting</dt><dd><span class="badge {% if summary.on %}state-ok{% else %}state-off{% endif %}">{{ setting|capfirst }}</span> {% if summary.on %}Customers and second contacts are pushed to Quo's contacts.{% else %}Nothing is sent to Quo's contacts.{% endif %}</dd>
+    {% if summary.worker_problem %}<dt>Worker</dt><dd class="warn">{{ summary.worker_problem }}</dd>{% endif %}
+    <dt>Last push</dt><dd>{{ summary.state.last_push_at|short_when|default:"None yet" }}</dd>
+    <dt>Nightly check</dt><dd>{{ summary.state.nightly_at|short_when|default:"Not run yet" }}</dd>
+    <dt>Waiting</dt><dd>{{ summary.waiting }}</dd>
+    <dt>Failed</dt><dd>{% if summary.failed %}<span class="warn">{{ summary.failed }}</span>{% else %}0{% endif %}</dd>
+    <dt>Need your choice</dt><dd>{% if summary.needs_choice %}<span class="warn">{{ summary.needs_choice }}</span>{% else %}0{% endif %}</dd>
+    {% if summary.state.last_error %}<dt>Last error</dt><dd>{{ summary.state.last_error }} ({{ summary.state.last_error_at|short_when }})</dd>{% endif %}
+  </dl>
+  <p class="help">QUO_CONTACTS_SYNC is set on the server. The calendar worker sends waiting contacts within a minute and checks every customer each night. Nothing is ever read from Quo into a customer record.</p>
+</section>
+{% if failed %}
+<section aria-labelledby="failed-heading">
+  <h2 id="failed-heading">Failed</h2>
+  <ul class="list">{% for row in failed %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.last_error }} · try {{ row.attempts }}</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if open_matches %}
+<section aria-labelledby="matches-heading">
+  <h2 id="matches-heading">Need your choice</h2>
+  <ul class="list">{% for match in open_matches %}<li><a class="row" href="{% url 'quo-match' match.pk %}"><strong>Customer {{ match.customer_id }}</strong><span class="sub">{{ match.get_kind_display }}</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

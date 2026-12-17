@@ -1,7 +1,7 @@
 meta:
   title: Outside services
   summary: Every outside service the system uses or will use, with its purpose, phase and status.
-  updated: 2026-12-14
+  updated: 2026-12-17
   status: current
   explained_in: docs/architecture/integrations.md
 
@@ -94,7 +94,7 @@ services:
   - name: Quo
     purpose: Calls, owner texts and automated texts
     phase: 3-5
-    status: Working (Phase 4, decision 0133) in test mode until the launch. The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook, signed with QUO_WEBHOOK_SECRET; TEXTS_MODE stays test until the launch, when the registration is redone and texts go live once it is approved. Starter plan; the business number is ported to Quo (decision 0151). The Android app takes the control app's call and text buttons (decision 0149)
+    status: Working (Phase 4, decision 0133) in test mode until the launch. The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook, signed with QUO_WEBHOOK_SECRET; TEXTS_MODE stays test until the launch, when the registration is redone and texts go live once it is approved. Starter plan; the business number is ported to Quo (decision 0151). The Android app takes the control app's call and text buttons (decision 0149). With QUO_CONTACTS_SYNC on, the calendar worker also pushes customers and second contacts one way to Quo's contacts with the same key; any match with a contact already in Quo waits for the owner on Alerts (decision 0174). Off until the owner turns it on after the launch
   - name: Browser push services
     purpose: Deliver the control app's push notifications to staff devices (Web Push with VAPID; Chrome's Firebase Cloud Messaging, and Firefox's, Edge's and Apple's services)
     phase: 4

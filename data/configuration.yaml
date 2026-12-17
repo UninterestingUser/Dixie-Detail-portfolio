@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-14
+  updated: 2026-12-17
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -174,6 +174,13 @@ settings:
     format: HH:MM, 24-hour; empty for 20:00 and 08:00
     used_by: app, public and calendar-worker containers
     phase: 4
+  - name: QUO_CONTACTS_SYNC
+    example: "off"
+    default: "off"
+    purpose: Customer contacts in Quo (decision 0174). on lets the calendar worker push every customer and second contact one way to Quo's contacts, with QUO_API_KEY; off sends nothing to Quo's contacts. The control app shows it on Admin, Contacts in Quo, and on each customer page. Run sync_quo_contacts --probe and --dry-run before turning it on
+    format: off or on; empty for off. Anything else stops the app from starting
+    used_by: app and calendar-worker containers
+    phase: 5
   - name: QUO_FROM_NUMBER
     example: "4235550100"
     purpose: The business number in Quo, which every automated text is sent from. The worker looks up its Quo ID (PN…) once, as Quo's API sends from an ID, not a number

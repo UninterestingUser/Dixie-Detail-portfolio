@@ -35,13 +35,13 @@ SCREENS = {
     ],
     "alerts": [
         "alerts", "requests", "quote-request", "quote-photo", "time-request", "second-vehicle", "customer-match", "alert-",
-        "unmatched-payments", "unpaid-jobs", "charge-", "wait-pass",
+        "unmatched-payments", "unpaid-jobs", "charge-", "wait-pass", "quo-match",
     ],
     "admin": [
         "settings", "account", "sign-in-lockout", "notification", "location-settings", "texts-settings",
         "text-template", "preparation-note", "message-", "sales-tax", "rate-", "state-rate",
         "scheduling-", "date-exception", "staff", "services", "service", "authorization", "site-review",
-        "time-on-site", "payment-settings",
+        "time-on-site", "payment-settings", "quo-contacts",
     ],
 }
 

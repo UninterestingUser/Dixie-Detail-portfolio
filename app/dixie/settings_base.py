@@ -111,6 +111,12 @@ if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", QUO_ANDR
 GOOGLE_REVIEW_URL = os.environ.get("GOOGLE_REVIEW_URL", "").strip() or "https://g.page/r/CZe2__zuD68oEBM/review"
 if not GOOGLE_REVIEW_URL.startswith("https://"):
     raise ValueError("GOOGLE_REVIEW_URL must start with https://")
+# Customer contacts in Quo (customer-contacts-in-quo.md, decision 0174): off
+# sends nothing to Quo's contacts; on lets the calendar worker push them.
+# Off by default. Anything but off or on stops the app from starting.
+QUO_CONTACTS_SYNC = os.environ.get("QUO_CONTACTS_SYNC", "").strip().lower() or "off"
+if QUO_CONTACTS_SYNC not in ("off", "on"):
+    raise ValueError(f"QUO_CONTACTS_SYNC must be off or on, not {QUO_CONTACTS_SYNC!r}")
 # Quo's secrets: dixie.settings reads them from their files. The API key is
 # mounted only in the calendar worker, which sends; the webhook secret only
 # in the public service, which takes Quo's webhooks. Empty: nothing is sent,
@@ -211,6 +217,7 @@ INSTALLED_APPS = [
     "calendars.apps.CalendarsConfig",
     "publicapi",
     "notifications",
+    "contacts",
 ]
 
 MIDDLEWARE = [

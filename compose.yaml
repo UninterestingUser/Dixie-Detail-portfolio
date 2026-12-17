@@ -113,6 +113,9 @@ services:
       # Quo's Android app, which the call and text buttons open (decision 0149).
       QUO_ANDROID_PACKAGE: ${QUO_ANDROID_PACKAGE:-}
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
+      # Customer contacts in Quo (decision 0174): shown on Admin and the
+      # customer page; the calendar worker pushes them.
+      QUO_CONTACTS_SYNC: ${QUO_CONTACTS_SYNC:-}
       # Push notifications (decision 0140): the public key only, for the
       # browsers that turn them on. The worker sends them.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
@@ -323,6 +326,9 @@ services:
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
       TEST_PHONE_NUMBERS: ${TEST_PHONE_NUMBERS:-}
       QUO_API_KEY_FILE: /run/secrets/quo_api_key
+      # It pushes the customer contacts to Quo, with the same key, when this
+      # is on (decision 0174).
+      QUO_CONTACTS_SYNC: ${QUO_CONTACTS_SYNC:-}
       # It sends the push notifications too (decision 0140), with the
       # VAPID private key, which only this service has.
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}

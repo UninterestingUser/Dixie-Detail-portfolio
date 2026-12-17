@@ -4,7 +4,7 @@ summary: The starting point for all documentation about the Dixie Detail busines
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-17
 tags: [index, documentation]
 related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 ---
@@ -58,6 +58,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Bookkeeping with GnuCash](reference/bookkeeping-gnucash.md) | How paid jobs, fees, payouts and refunds become balanced GnuCash transactions, which accounts each event posts to, and the CSV layout the owner imports. | current |
 | [Settings and secrets reference](reference/configuration.md) | How the system's configuration is split between non-secret settings in .env and secrets in Bitwarden, with rules for adding or renaming either. | current |
 | [Control app](reference/control-app.md) | The private web app the owner and staff use to run the business, the screens built so far, the areas still to come, and the rules it follows. | current |
+| [Customer contacts in Quo](reference/customer-contacts-in-quo.md) | How customers and second contacts are pushed one way to Quo's contacts, what each contact holds, when it is sent, how a match with a contact already in Quo waits for the owner, and what Quo's API allows. | current |
 | [Moving existing records](reference/data-migration.md) | How customers, vehicles, appointments, payments and staff are imported from Baserow, with Setmore filling gaps, how each export format is converted, and how re-runs update. | current |
 | [Payments](reference/payments.md) | How each payment method is taken at the job and marked paid, and the payment rules that apply to every appointment. | current |
 | [When prices or services change](reference/pricebook-changes.md) | How pricebook edits are published as versions with an effective date, why completed jobs never change, and how the owner decides case by case for booked jobs. | current |

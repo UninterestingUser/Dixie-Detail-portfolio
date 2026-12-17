@@ -14,4 +14,13 @@
     <li class="empty">No customer match is waiting.</li>
   {% endfor %}
 </ul>
+{% if quo_matches %}
+<h2>Quo contacts</h2>
+<p class="help">Customers held back from Quo's contacts until you choose (decision 0174).</p>
+<ul class="list">
+  {% for match in quo_matches %}
+    <li><a class="row" href="{% url 'quo-match' match.pk %}"><strong>Customer {{ match.customer_id }}</strong><span class="sub">{{ match.get_kind_display }}</span></a></li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

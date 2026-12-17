@@ -38,6 +38,7 @@ No mobile information will be shared with third parties or affiliates for market
 We do not sell your personal information. We share it only with:
 
 - **Service providers** that help us run the business, such as our booking and scheduling tools, phone and text messaging provider, payment processors, website host, email and calendar provider, accounting tools, map and address services, the bot check on our website forms, and off-site backup storage. They may use your information only to provide their service to us.
+- **Our business phone:** we keep your name, phone number, email address, service address and vehicles as a contact in our business phone system, so we know who is calling or texting and can prepare for your service. The provider of our phone and text messaging service holds them for us and may use them only to provide that service.
 - **Address lookups:** to confirm a service address, find its sales tax rate and estimate drive time, we send the address to Google Maps and to the U.S. Census Bureau's address lookup service.
 - **Staff** who perform your service, who see your name, address, vehicle and appointment details, and any description and photos from your quote request.
 - **Authorities or other parties** when the law requires it, or to protect our rights, our customers or the public.

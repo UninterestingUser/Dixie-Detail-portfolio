@@ -20,7 +20,9 @@ def match_reviews(request):
         Appointment.objects.annotate(open_flags=Count("match_flags", filter=Q(match_flags__resolution="")), flagged_at=Max("match_flags__created_at"))
         .filter(open_flags__gt=0).select_related("customer", "vehicle").order_by("-flagged_at")
     )
-    return render(request, "control/match_reviews.html", {"jobs": jobs})
+    from contacts.models import QuoMatch
+
+    return render(request, "control/match_reviews.html", {"jobs": jobs, "quo_matches": QuoMatch.objects.filter(choice="")})
 
 
 def flag_rows(appointment):

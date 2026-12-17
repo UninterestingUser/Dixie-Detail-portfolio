@@ -13,6 +13,7 @@ from django.views.decorators.http import require_safe
 
 from appointments.models import Appointment
 from billing.models import TaxRate
+from contacts import status as contacts_status
 from customers.models import Address
 from geo.models import LocationSettings
 from marketing.models import Review
@@ -117,6 +118,7 @@ def admin_home(request):
     location, location_warn = location_summary()
     tax, tax_warn = sales_tax_summary()
     lockouts, lockouts_warn = lockouts_summary()
+    quo_contacts = contacts_status.summary()
     business = [
         row("Scheduling settings", "scheduling-settings", scheduling_summary()),
         *([row("Location settings", "location-settings", location, location_warn)] if manager else []),
@@ -126,6 +128,7 @@ def admin_home(request):
     messages = [
         row("Texts", "texts-settings", texts_summary(), settings.TEXTS_MODE == "off"),
         row("Notifications", "notifications", notifications_summary(request.user)),
+        row("Contacts in Quo", "quo-contacts", quo_contacts.line, quo_contacts.warn),
         *([row("Reviews", "site-reviews", reviews_summary())] if manager else []),
     ]
     money = [row("Payments", "payment-settings", f"Payments live: {'on' if settings.PAYMENTS_LIVE else 'off'}")]

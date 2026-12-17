@@ -28,7 +28,10 @@ anywhere else is gone the next time the screen or the badge is read.
     and its button opens Record text consent with "Replied yes by text"
     and the reply's time filled in (decision 0165).
 - Customer matches: a website booking from a returning customer whose
-  name, address or vehicle differs from the record (returning-customers.md).
+  name, address or vehicle differs from the record (returning-customers.md),
+  and a customer held back from Quo's contacts until the owner chooses: a
+  Quo contact the system didn't make has the same number or email, or two
+  records here share a number (customer-contacts-in-quo.md, decision 0174).
 - Payments: a Stripe payment still not on a job 24 hours after it arrived,
   and a completed job unpaid 3 days (a setting) after it was completed
   (decisions 0144 and 0145). Before the launch (PAYMENTS_LIVE off) no
@@ -89,7 +92,7 @@ GROUP_OF = {
     "quote_request": "requests", "time_request": "requests", "second_vehicle": "requests",
     "reply": "messages", "stop_reply": "messages", "start_reply": "messages", "help_reply": "messages",
     "consent_yes": "messages",
-    "customer_match": "matches",
+    "customer_match": "matches", "quo_match": "matches",
     "unmatched_payment": "payments", "unpaid": "payments",
 }
 # The screen listing a whole group, for "And 3 more".
@@ -403,6 +406,8 @@ def each_item(user=None):
             key=f"customer_pricing:{job.pk}", first_name=first_name(job.customer),
         ))
 
+    found += quo_match_items()
+
     # Payments.
     from billing import payments
 
@@ -455,6 +460,29 @@ def each_item(user=None):
         found.append(Item("tax_rate", rate.found_at, "New sales tax rate",
                           f"{rate.jurisdiction}: {rate.combined_rate}% from {formats.short_date(rate.effective_from)}",
                           reverse("sales-tax"), key=f"tax_rate:{rate.pk}"))
+    return found
+
+
+def quo_match_items():
+    """A contact held back from Quo until the owner chooses (decision 0174)."""
+    from contacts.models import QuoMatch
+    from customers.models import Customer
+
+    matches = list(QuoMatch.objects.filter(choice=""))
+    customers = Customer.objects.in_bulk([match.customer_id for match in matches])
+    found = []
+    for match in matches:
+        customer = customers.get(match.customer_id)
+        if match.kind == QuoMatch.Kind.SHARED:
+            title, detail = "Records share a number", f"{len(match.keys)} records here have the same number. Pick which one Quo shows."
+        else:
+            title = "Quo contact match"
+            detail = f"A contact already in Quo has the same {match.matched_on}. Link, keep separate, or keep out of Quo."
+        found.append(Item(
+            "quo_match", match.created_at, title, detail, reverse("quo-match", args=[match.pk]),
+            customer.is_test if customer else False, who=first_name(customer), button="Choose",
+            key=f"quo_match:{match.pk}", first_name=first_name(customer),
+        ))
     return found
 
 
