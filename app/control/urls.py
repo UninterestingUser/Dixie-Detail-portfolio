@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, price_rule_views, price_views, pricebook_views, record_switches, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, record_switches, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
 )
 
@@ -54,6 +54,10 @@ urlpatterns = [
     path("pricing-rules/<int:pk>/end/", price_rule_views.rule_end, name="price-rule-end"),
     path("pricing-rules/<int:pk>/delete/", price_rule_views.rule_delete, name="price-rule-delete"),
     path("customers/<int:pk>/review-request/", text_views.customer_review_switch, name="customer-review-switch"),
+    # Customer contacts in Quo (decision 0174).
+    path("customers/<int:pk>/keep-out-of-quo/", quo_views.keep_out_of_quo, name="customer-keep-out-of-quo"),
+    path("quo-matches/<int:pk>/", quo_views.quo_match, name="quo-match"),
+    path("settings/quo-contacts/", quo_views.quo_contacts, name="quo-contacts"),
     path("texts/<int:pk>/done/", text_views.message_handled, name="message-handled"),
     path("sales-tax/", location_views.sales_tax, name="sales-tax"),
     path("sales-tax/rates/<int:pk>/approve/", location_views.rate_approve, name="rate-approve"),

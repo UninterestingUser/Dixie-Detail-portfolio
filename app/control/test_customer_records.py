@@ -69,7 +69,7 @@ class AddressSwitchTests(RecordsTestCase):
         page = self.client.get(reverse("customer", args=[self.customer.pk]))
         self.assertContains(page, f'hx-post="{reverse("address-active", args=[self.address.pk])}" hx-target="#addresses-section"')
         self.assertContains(page, f'hx-post="{reverse("vehicle-active", args=[self.vehicle.pk])}" hx-target="#vehicles-section"')
-        self.assertContains(page, 'role="switch"', count=3)  # the two switches and Request Google review
+        self.assertContains(page, 'role="switch"', count=4)  # the two switches, Keep out of Quo and Request Google review
 
     def test_a_previous_address_with_booked_jobs_is_saved_with_a_note_listing_them(self):
         job = self.book()

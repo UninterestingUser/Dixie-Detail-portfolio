@@ -18,6 +18,7 @@ from django.views.decorators.http import require_safe
 from appointments.models import Appointment
 from billing import gift_cards
 from billing.models import Payment
+from contacts import status as contacts_status
 from customers.models import Consent, Customer
 from messaging.models import OptOut
 from pricebook.models import PricedLine
@@ -99,6 +100,8 @@ def customer(request, pk):
         "gift_cards": list(gift_cards.for_customer(customer)),
         # The customer's own pricing (decision 0171).
         "price_rules": price_rule_views.rule_rows(customer),
+        # Customer contacts in Quo (decision 0174).
+        "quo_line": contacts_status.for_customer(customer),
     }
     # The latest appointment-text answer, shown beside the status, and
     # whether a manager may mark it recorded by mistake (decision 0165).

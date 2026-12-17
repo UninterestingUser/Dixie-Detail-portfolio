@@ -24,6 +24,11 @@ staff on today's jobs the time-to-leave, Arrived and Departed alerts; every
 pass it sends what is due, whichever service queued it. From 6 AM it measures today's drives again
 with traffic, once (appointments.day_of, decision 0141), which moves each
 job's Drive to job block.
+
+With QUO_CONTACTS_SYNC on, every 30 seconds it pushes the customer contacts
+waiting for Quo, a few each pass, paced to leave room for the texts, and
+each night at 3 AM it looks at every customer again (contacts.sync,
+decision 0174). It logs only counts and customer IDs.
 """
 
 import logging
@@ -38,6 +43,7 @@ from django.utils import timezone
 from calendars import google, sync
 from calendars.models import SyncState
 from appointments import day_of
+from contacts import sync as contact_sync
 from messaging import outbox, scheduled, status
 from notifications import notify
 from scheduling.models import SchedulingSettings
@@ -56,10 +62,11 @@ class Command(BaseCommand):
         self.stopping = False
         signal.signal(signal.SIGTERM, self.stop)
         signal.signal(signal.SIGINT, self.stop)
-        last_round = last_quo_check = last_schedule = last_key_check = last_collect = None
+        last_round = last_quo_check = last_schedule = last_key_check = last_collect = last_contacts = None
         push_ready = False
         self.stdout.write("Calendar worker started" + ("" if google.connected() else "; the calendars are not connected, so it waits"))
         self.stdout.write(f"Texts: mode {settings.TEXTS_MODE}" + ("" if outbox.can_send() else "; no Quo key or business number, so queued texts wait"))
+        self.stdout.write(f"Quo contacts: sync {settings.QUO_CONTACTS_SYNC}" + ("" if contact_sync.can_send() or not contact_sync.enabled() else "; no Quo key, so nothing is sent"))
         while not self.stopping:
             now = timezone.now()
             try:
@@ -116,6 +123,14 @@ class Command(BaseCommand):
                         self.stdout.write(f"Notifications: {pushes.line()}")
             except Exception:  # noqa: BLE001 - keep running; the next pass tries again
                 log.exception("Notifications pass failed")
+            try:
+                if last_contacts is None or timezone.now() - last_contacts >= contact_sync.PASS_EVERY:
+                    last_contacts = timezone.now()
+                    report = contact_sync.run_pass(last_contacts)
+                    if report is not None and report.anything:
+                        self.stdout.write(f"Quo contacts: {report.line()}")
+            except Exception:  # noqa: BLE001 - keep running; the next pass tries again
+                log.exception("Quo contacts pass failed")
             try:
                 measured = day_of.refresh_drives(timezone.now())
                 if measured is not None:

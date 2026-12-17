@@ -30,6 +30,9 @@ class Customer(models.Model):
     # Off for a customer who already left a Google review: none of their
     # jobs gets an automated review request (decision 0163). Managers only.
     request_google_review = models.BooleanField("Request Google review", default=True, db_default=True)
+    # On: nothing about this customer or their second contacts is sent to
+    # Quo's contacts until a manager turns it off (decision 0174).
+    keep_out_of_quo = models.BooleanField("Keep out of Quo", default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     history = HistoricalRecords()

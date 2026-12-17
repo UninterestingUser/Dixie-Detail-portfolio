@@ -60,6 +60,7 @@ class TabTests(JobsTestCase):
             ("texts-settings", [], "admin"),
             ("staff", [], "admin"),
             ("payment-settings", [], "admin"),
+            ("quo-contacts", [], "admin"),
         ):
             with self.subTest(name=name):
                 bar = tab_bar(self.client.get(reverse(name, args=args)))
@@ -150,7 +151,7 @@ class AdminTests(JobsTestCase):
         self.assertEqual(headings, ["Business", "Customers and messages", "Money", "People and security"])
         names = re.findall(r'class="row nav-row" href="[^"]+"><span><strong>([^<]+)</strong>', page)
         self.assertEqual(names, ["Scheduling settings", "Location settings", "Sales tax", "Time on site", "Texts",
-                                 "Notifications", "Reviews", "Payments", "Staff", "Sign-in lockouts"])
+                                 "Notifications", "Contacts in Quo", "Reviews", "Payments", "Staff", "Sign-in lockouts"])
         self.assertNotIn("Open times", page)
         self.assertNotIn("Review queue", page)
 
