@@ -24,7 +24,11 @@ QUO_CONTACTS_SYNC is off.
    record whose content drifted from what was sent goes again.
 
 Nothing here uses Quo's contact list (GET /contacts), which answers 500:
-a contact is found by search, by externalId, number or email.
+a contact is found by search, by externalId, number or email. A Quo
+contact the system made is never a match, by its source or, once deleted,
+by RemovedQuoContact. A record with no number has no contact
+(contacts.content), and a second contact on its customer's own number is
+named on the customer's contact, not grouped with it.
 
 Only one process pushes at a time (a PostgreSQL advisory lock). Nothing
 here logs a name, number, email or address: only counts and record IDs.
@@ -45,7 +49,7 @@ from messaging import quo
 
 from . import content, quo_target
 from .content import digest
-from .models import ContactChange, QuoContact, QuoMatch, SyncState
+from .models import ContactChange, QuoContact, QuoMatch, RemovedQuoContact, SyncState
 
 log = logging.getLogger(__name__)
 
@@ -105,11 +109,13 @@ def customer_of_key(key):
 
 def number_group(phone):
     """The keys of every record here, not a test record and not kept out,
-    that has this number."""
+    that has this number. A second contact on its own customer's number is
+    left out: it is named on the customer's contact, not a collision."""
     keys = [content.customer_key(pk) for pk in Customer.objects.filter(
         mobile=phone, is_test=False, keep_out_of_quo=False).values_list("pk", flat=True)]
     keys += [content.second_contact_key(pk) for pk in SecondContact.objects.filter(
-        phone=phone, customer__is_test=False, customer__keep_out_of_quo=False).values_list("pk", flat=True)]
+        phone=phone, customer__is_test=False, customer__keep_out_of_quo=False).exclude(
+        customer__mobile=phone).values_list("pk", flat=True)]
     return sorted(keys)
 
 
@@ -342,6 +348,7 @@ def send(row, now):
                 raise
             # Deleted in Quo: made again, as the system's own, after a
             # fresh look for matches.
+            forget(row.quo_id)
             row.quo_id, row.properties, row.linked, row.linked_from, row.checked, row.adopt = "", {}, False, {}, {}, False
             row.save()
             return send(row, now)
@@ -384,6 +391,22 @@ def decided_ids(row):
     return set(QuoMatch.objects.filter(contact=row).exclude(choice="").values_list("quo_id", flat=True))
 
 
+def forget(quo_id):
+    """A Quo contact the system made is gone: never a match."""
+    if quo_id:
+        RemovedQuoContact.objects.get_or_create(quo_id=quo_id)
+
+
+def removed_ids(quo_ids):
+    return set(RemovedQuoContact.objects.filter(quo_id__in=list(quo_ids)).values_list("quo_id", flat=True))
+
+
+def not_a_match(other, removed):
+    """A Quo contact never taken for a match: one the system made, by its
+    source, or one it made and since deleted."""
+    return other.ours or other.quo_id in removed
+
+
 def find_matches(row, contact):
     """Search Quo before creating the contact, or adding a number or email
     to it. Returns the open matches, made now or before."""
@@ -397,9 +420,10 @@ def find_matches(row, contact):
     found = quo_target.search(phones=[checks["phone"]] if "phone" in checks else [],
                               emails=[checks["email"]] if "email" in checks else [])
     decided = decided_ids(row)
+    removed = removed_ids(other.quo_id for other in found)
     opened = []
     for other in found:
-        if other.ours or other.quo_id == row.quo_id or other.quo_id in decided:
+        if not_a_match(other, removed) or other.quo_id == row.quo_id or other.quo_id in decided:
             continue
         on = [name for name, value in (("number", checks.get("phone")), ("email", checks.get("email")))
               if value and (value in other.numbers or value.lower() in other.emails)]
@@ -530,6 +554,7 @@ def remove(row):
                     raise
         else:
             quo_target.delete(row.quo_id)
+            forget(row.quo_id)
     row.delete()
 
 

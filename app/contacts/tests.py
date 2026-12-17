@@ -97,11 +97,12 @@ class ContentTests(ContactsTestCase):
         self.assertEqual(quo_target.fields(lee)["role"], "Second contact for Pat Example")
         self.assertEqual(quo_target.values(lee)["email"], [])
 
-    def test_no_number_means_no_phone_property(self):
+    def test_no_number_means_no_contact(self):
         self.customer.mobile = ""
         self.customer.save()
-        contact = content.contacts_of(self.customer)[0]
-        self.assertEqual(quo_target.values(contact)["phone"], [])
+        SecondContact.objects.create(customer=self.customer, name="Sam Example", phone="")
+        self.assertEqual(content.contacts_of(self.customer), [])
+        self.assertEqual(len(content.sort(self.customer).no_number), 2)
 
     def test_the_source_url_is_the_customer_page_on_the_tailnet(self):
         with override_settings(ALLOWED_HOSTS=["api.example.com", TAILNET_HOST, "localhost"]):
@@ -486,12 +487,13 @@ class MatchTests(ContactsTestCase):
         self.customer.email = ""
         self.customer.save()
         self.run_sync()
-        self.assertEqual(self.row().status, QuoContact.Status.IN_QUO)
+        self.assertFalse(QuoContact.objects.exists())
         self.customer.mobile = "4235550101"
         self.customer.save()
         self.run_sync()
         self.assertEqual(self.row().status, QuoContact.Status.NEEDS_CHOICE)
-        self.assertEqual(self.fake.value(self.quo_contact(), "Mobile"), [])
+        # Held back before it was ever made.
+        self.assertEqual(list(self.fake.contacts), [self.theirs])
 
     def test_only_a_manager_decides(self):
         self.run_sync()
@@ -604,9 +606,10 @@ class CommandTests(ContactsTestCase):
         text = output.getvalue()
         no_number = Customer.objects.get(first_name="No").pk
         test = Customer.objects.get(first_name="Test").pk
-        self.assertIn(f"Contacts to create, for customers: 2 ({self.customer.pk}, {no_number})", text)
-        self.assertIn(f"Matches that will go to Alerts, for customers: 1 ({self.customer.pk})", text)
-        self.assertIn(f"Customers with no number (sent without one): 1 ({no_number})", text)
+        self.assertIn("Customers to create: 0\n", text)
+        self.assertIn("Matches that will go to Alerts: 1\n", text)
+        self.assertIn(f"  customer {self.customer.pk}: Quo contact {self.theirs} (Someone), on number\n", text)
+        self.assertIn(f"Customers left out, no number (not sent until one is entered): 1 ({no_number})", text)
         self.assertIn(f"Test records skipped: 1 ({test})", text)
         self.assertIn(f"Customers kept out of Quo: 1 ({self.kept.pk})", text)
         self.assertEqual(self.fake.made("POST") + self.fake.made("PATCH") + self.fake.made("DELETE"), [])
@@ -617,9 +620,10 @@ class CommandTests(ContactsTestCase):
     def test_the_first_push(self):
         output = io.StringIO()
         call_command("sync_quo_contacts", stdout=output)
-        self.assertIn("First push: 1 sent, 0 removed, 1 need a choice, 0 failed", output.getvalue())
+        # The customer with no number isn't sent; the one with a match waits.
+        self.assertIn("First push: 0 sent, 0 removed, 1 need a choice, 0 failed", output.getvalue())
         self.assertIn(f"On Alerts for your choice, customer IDs: {self.customer.pk}", output.getvalue())
-        self.assertEqual(len(self.fake.contacts), 2)
+        self.assertEqual(list(self.fake.contacts), [self.theirs])
 
     def test_the_probe_makes_reads_and_deletes_one_contact(self):
         output = io.StringIO()
@@ -853,3 +857,178 @@ class NoContactListTests(ContactsTestCase):
         self.assertEqual(self.fake.calls[-1][1:3], ("/contacts/search", {"externalId": key}))
         self.fake.existing("Someone", source="openphone", external_id="customer:999")
         self.assertEqual(quo_target.find_own("customer:999"), "")
+
+
+def dry_run():
+    output = io.StringIO()
+    call_command("sync_quo_contacts", "--dry-run", stdout=output)
+    return output.getvalue()
+
+
+@ON
+class DryRunTests(ContactsTestCase):
+    """The dry run reports customers and second contacts alike, and says
+    what each match is."""
+
+    def test_each_match_says_what_it_matched_and_on_what(self):
+        self.customer.email = "pat@example.com"
+        self.customer.save()
+        by_number = self.fake.existing("Patty", "Example", numbers=["4235550101"])
+        by_email = self.fake.existing("Pat", "Elsewhere", emails=["pat@example.com"])
+        other = Customer.objects.create(first_name="Jo", mobile="4235550120")
+        second = SecondContact.objects.create(customer=other, name="Kim Sample", phone="4235550130", relationship="Sister")
+        neighbor = Customer.objects.create(first_name="Lee", mobile="4235550130")
+        text = dry_run()
+        pk = self.customer.pk
+        self.assertIn("Matches that will go to Alerts: 3\n", text)
+        self.assertIn(f"  customer {pk}: Quo contact {by_number} (Patty Example), on number\n", text)
+        self.assertIn(f"  customer {pk}: Quo contact {by_email} (Pat Elsewhere), on email\n", text)
+        self.assertIn(f"  customer {neighbor.pk}: second contact {second.pk} here, on number\n", text)
+        self.assertIn(f"  second contact {second.pk}: customer {neighbor.pk} here, on number\n", text)
+        # Only the record with no match is to create.
+        self.assertIn(f"Customers to create: 1 ({other.pk})\n", text)
+        self.assertIn("Second contacts to create: 0\n", text)
+
+    def test_a_record_with_a_match_waiting_is_never_to_create_and_the_push_holds_it(self):
+        theirs = self.fake.existing("Patty", numbers=["4235550101"])
+        text = dry_run()
+        self.assertIn("Customers to create: 0\n", text)
+        self.assertIn(f"  customer {self.customer.pk}: Quo contact {theirs} (Patty), on number", text)
+        self.run_sync()
+        self.assertEqual(self.row().status, QuoContact.Status.NEEDS_CHOICE)
+        self.assertEqual(list(self.fake.contacts), [theirs])
+        # Still waiting on Alerts: the next dry run lists it there, not to create.
+        text = dry_run()
+        self.assertIn("Customers to create: 0\n", text)
+        self.assertIn(f"  customer {self.customer.pk}: Quo contact {theirs} (Patty), on number", text)
+
+    def test_second_contacts_are_reported_like_customers(self):
+        spouse = SecondContact.objects.create(customer=self.customer, name="Sam Example", phone="4235550111", relationship="Spouse")
+        silent = SecondContact.objects.create(customer=self.customer, name="Max Example", phone="")
+        text = dry_run()
+        self.assertIn(f"Customers to create: 1 ({self.customer.pk})\n", text)
+        self.assertIn(f"Second contacts to create: 1 ({spouse.pk})\n", text)
+        self.assertIn(f"Second contacts left out, no number (not sent until one is entered): 1 ({silent.pk})", text)
+        self.run_sync()
+        spouse.relationship = "Husband"
+        spouse.save()
+        text = dry_run()
+        self.assertIn(f"Second contacts to update: 1 ({spouse.pk})\n", text)
+        spouse_pk = spouse.pk
+        spouse.delete()
+        text = dry_run()
+        self.assertIn(f"Second contacts to remove from Quo: 1 ({spouse_pk})\n", text)
+
+    def test_a_quo_contact_the_sync_made_and_deleted_is_never_a_match(self):
+        self.run_sync()
+        made = self.row().quo_id
+        kept = self.fake.contacts[made]
+        self.vehicle.delete()
+        self.customer.delete()
+        self.run_sync()
+        self.assertEqual(self.fake.contacts, {})
+        # Quo's search still returns it, without the system's source.
+        kept["source"] = "openphone"
+        self.fake.contacts[made] = kept
+        again = Customer.objects.create(first_name="Pat", last_name="Example", mobile="4235550101")
+        text = dry_run()
+        self.assertIn("Matches that will go to Alerts: 0\n", text)
+        self.assertIn(f"Customers to create: 1 ({again.pk})\n", text)
+        self.run_sync()
+        self.assertFalse(QuoMatch.objects.exists())
+        self.assertEqual(self.row(content.customer_key(again.pk)).status, QuoContact.Status.IN_QUO)
+
+
+@ON
+class NoNumberTests(ContactsTestCase):
+    """A customer or second contact with no number isn't sent to Quo."""
+
+    def test_no_number_is_not_sent_until_one_is_entered(self):
+        self.customer.mobile = ""
+        self.customer.save()
+        silent = SecondContact.objects.create(customer=self.customer, name="Sam Example", phone="")
+        self.run_sync()
+        self.assertEqual(self.fake.calls, [])
+        page = self.client.get(reverse("customer", args=[self.customer.pk]))
+        self.assertContains(page, "No number — not in Quo.")
+        text = dry_run()
+        self.assertIn(f"Customers left out, no number (not sent until one is entered): 1 ({self.customer.pk})", text)
+        self.assertIn(f"Second contacts left out, no number (not sent until one is entered): 1 ({silent.pk})", text)
+        self.customer.mobile = "4235550101"
+        self.customer.save()
+        silent.phone = "4235550111"
+        silent.save()
+        self.run_sync()
+        self.assertEqual(self.fake.value(self.quo_contact(), "Mobile"), ["+14235550101"])
+        self.assertEqual(self.fake.value(self.quo_contact(f"second-contact:{silent.pk}"), "Mobile"), ["+14235550111"])
+        page = self.client.get(reverse("customer", args=[self.customer.pk]))
+        self.assertContains(page, "In Quo, updated")
+
+    def test_a_number_taken_away_takes_the_contact_out_of_quo(self):
+        self.run_sync()
+        self.customer.mobile = ""
+        self.customer.save()
+        self.run_sync()
+        self.assertEqual(self.fake.contacts, {})
+        self.assertContains(self.client.get(reverse("customer", args=[self.customer.pk])), "No number — not in Quo.")
+
+    def test_a_customer_with_no_number_and_a_second_contact_with_one(self):
+        self.customer.mobile = ""
+        self.customer.save()
+        spouse = SecondContact.objects.create(customer=self.customer, name="Sam Example", phone="4235550111")
+        self.run_sync()
+        self.assertEqual(list(contact["externalId"] for contact in self.fake.contacts.values()), [f"second-contact:{spouse.pk}"])
+        page = self.client.get(reverse("customer", args=[self.customer.pk]))
+        self.assertContains(page, "No number — not in Quo. Second contacts: In Quo, updated")
+
+
+@ON
+class SameNumberTests(ContactsTestCase):
+    """A second contact on the customer's own number is no collision."""
+
+    def test_a_second_contact_on_the_customers_own_number_is_named_on_the_customers_contact(self):
+        wife = SecondContact.objects.create(customer=self.customer, name="Jane Smith", phone="4235550101", relationship="Wife")
+        plain = SecondContact.objects.create(customer=self.customer, name="Lee Smith", phone="4235550101")
+        self.run_sync()
+        self.assertEqual(len(self.fake.contacts), 1)
+        self.assertEqual(self.fake.value(self.quo_contact(), "Also on this number"), ["Jane Smith (wife)", "Lee Smith (second contact)"])
+        self.assertFalse(QuoMatch.objects.exists())
+        self.assertEqual([item for item in action_items.items() if item.kind == "quo_match"], [])
+        self.assertFalse(QuoContact.objects.filter(key=f"second-contact:{wife.pk}").exists())
+        text = dry_run()
+        self.assertIn("Matches that will go to Alerts: 0\n", text)
+        self.assertIn(f"named on the customer's contact: 2 ({wife.pk}, {plain.pk})", text)
+        self.assertIn("Second contacts to create: 0\n", text)
+        # The name changes with the record, and goes when they leave.
+        wife.name = "Jane Example"
+        wife.save()
+        plain.delete()
+        self.run_sync()
+        self.assertEqual(self.fake.value(self.quo_contact(), "Also on this number"), ["Jane Example (wife)"])
+
+    def test_a_second_contact_with_a_different_number_gets_its_own_contact(self):
+        wife = SecondContact.objects.create(customer=self.customer, name="Jane Smith", phone="4235550111", relationship="Wife")
+        self.run_sync()
+        self.assertEqual(len(self.fake.contacts), 2)
+        self.assertEqual(self.fake.value(self.quo_contact(), "Also on this number"), [])
+        self.assertEqual(self.fake.value(self.quo_contact(f"second-contact:{wife.pk}"), "Mobile"), ["+14235550111"])
+        # Moved onto the customer's number: their own contact goes, and the
+        # customer's names them.
+        wife.phone = "4235550101"
+        wife.save()
+        self.run_sync()
+        self.assertEqual(len(self.fake.contacts), 1)
+        self.assertEqual(self.fake.value(self.quo_contact(), "Also on this number"), ["Jane Smith (wife)"])
+        self.assertFalse(QuoMatch.objects.exists())
+
+    def test_two_different_customers_sharing_a_number_still_go_to_alerts(self):
+        other = Customer.objects.create(first_name="Jo", last_name="Sample", mobile="4235550101")
+        SecondContact.objects.create(customer=self.customer, name="Jane Smith", phone="4235550101", relationship="Wife")
+        self.run_sync()
+        match = QuoMatch.objects.get(kind=QuoMatch.Kind.SHARED)
+        self.assertEqual(sorted(match.keys), sorted([f"customer:{self.customer.pk}", f"customer:{other.pk}"]))
+        self.assertEqual([item.title for item in action_items.items() if item.kind == "quo_match"], ["Records share a number"])
+        self.assertEqual(self.fake.contacts, {})
+        text = dry_run()
+        self.assertIn(f"  customer {self.customer.pk}: customer {other.pk} here, on number", text)
+        self.assertIn("Customers to create: 0\n", text)

@@ -44,10 +44,10 @@ READ_ONLY_SOURCES = ("google-people", "google", "device", "microsoft", "outlook"
 READ_ONLY_PREFIXES = ("openphone-",)
 SEARCH_LIMIT = 50
 
-PHONE, EMAIL, ADDRESS, VEHICLES = "phone", "email", "address", "vehicles"
+PHONE, EMAIL, ADDRESS, VEHICLES, ALSO = "phone", "email", "address", "vehicles", "also"
 WRITES = ("POST", "PATCH", "DELETE")
-SLOTS = (PHONE, EMAIL, ADDRESS, VEHICLES)
-LABELS = {PHONE: "Mobile", EMAIL: "Email", ADDRESS: "Address", VEHICLES: "Vehicles"}
+SLOTS = (PHONE, EMAIL, ADDRESS, VEHICLES, ALSO)
+LABELS = {PHONE: "Mobile", EMAIL: "Email", ADDRESS: "Address", VEHICLES: "Vehicles", ALSO: "Also on this number"}
 
 _last_call = [0.0]
 
@@ -115,6 +115,7 @@ def values(contact):
         EMAIL: [("email", LABELS[EMAIL], contact.email)] if contact.email else [],
         ADDRESS: [("address", LABELS[ADDRESS], line) for line in contact.addresses],
         VEHICLES: [("string", LABELS[VEHICLES], contact.vehicles_text)] if contact.vehicles else [],
+        ALSO: [("string", LABELS[ALSO], name) for name in contact.also],
     }
 
 

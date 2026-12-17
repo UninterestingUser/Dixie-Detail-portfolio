@@ -17,15 +17,21 @@ The push is one way, from the database to Quo. Nothing is ever read from Quo int
 
 ## What each Quo contact holds
 
-The system makes one Quo contact per customer and one per second contact. A contact's content is built once, from the customer record, by `app/contacts/content.py`, apart from the code that sends it to Quo (`app/contacts/quo_target.py`), so another address book, such as Google Contacts, could later take the same content.
+The system makes one Quo contact per customer and one per second contact, with two exceptions ([decision 0175](../decisions/0175-quo-contacts-after-the-probe.md)):
+
+- **No number, not sent.** A customer or second contact with no phone number has no Quo contact. The customer page's Quo line says "No number — not in Quo." Entering a number later sends them on the worker's next pass, and taking a number away removes the contact from Quo.
+- **A second contact on the customer's own number** has no Quo contact of its own and is not a collision: no item goes on **Alerts**. The customer's Quo contact names them instead (see below), so a call from that number shows one contact. A second contact with a different number still gets their own.
+
+A contact's content is built once, from the customer record, by `app/contacts/content.py`, apart from the code that sends it to Quo (`app/contacts/quo_target.py`), so another address book, such as Google Contacts, could later take the same content.
 
 A customer's Quo contact holds:
 
 - the first name, last name and company;
-- the mobile number, as a phone-number property labeled Mobile, or none when the customer has no number;
+- the mobile number, as a phone-number property labeled Mobile;
 - the email, when there is one;
 - each current address, on one line, such as "123 Main St, Calhoun, TN 37309", as an address property labeled Address;
-- the current vehicles, as one text property labeled Vehicles, named as the control app names them and joined with semicolons, such as "2019 Toyota RAV4, silver; 2015 Honda Accord".
+- the current vehicles, as one text property labeled Vehicles, named as the control app names them and joined with semicolons, such as "2019 Toyota RAV4, silver; 2015 Honda Accord";
+- each second contact on the customer's own number, as a text property labeled Also on this number, with their name and relationship, such as "Jane Smith (wife)", or "Jane Smith (second contact)" when no relationship is recorded.
 
 A second contact's Quo contact holds their name, split into first and last at the last space; the role "Spouse of Pat Example" (their relationship and the customer's name), or "Second contact for Pat Example" when no relationship is recorded; the customer's company; their own number; and the customer's current addresses and vehicles. It has no email.
 
@@ -65,7 +71,9 @@ The owner always decides. Before creating a contact, or adding a number or email
 
 A match that Quo keeps read-only, because it comes from Google Contacts, the phone's own contacts or another integration, offers only the last two. The system tells a read-only contact by its source: `google-people`, `google`, `device`, `microsoft`, `outlook`, or any source starting `openphone-`, such as `openphone-hubspot`.
 
-Two records here with the same number, such as a second contact whose number is another customer's mobile, also go to **Alerts**, as "Records share a number", and the owner picks which one Quo shows. The others still go to Quo, without the number. A new record that joins the group asks again.
+A Quo contact the system made is never a match: it is known by its source, and one the system made and has since deleted is remembered by its Quo ID, should Quo's search still return it.
+
+Two records here with the same number, such as two customers or a second contact whose number is another customer's mobile, also go to **Alerts**, as "Records share a number", and the owner picks which one Quo shows. The others still go to Quo, without the number. A new record that joins the group asks again. A second contact on their own customer's number is not one of these.
 
 A match the owner already decided never comes back as a new item. The other Quo contact's details are kept only while the match waits, and cleared once the owner decides. Only a manager decides.
 
@@ -79,11 +87,11 @@ A match the owner already decided never comes back as a new item. The other Quo 
 The owner runs these in the calendar worker's container, which has the Quo key, on the production host:
 
 1. `docker compose exec calendar-worker python manage.py sync_quo_contacts --probe --hold 120` makes one contact for the first number in `TEST_PHONE_NUMBERS`, with every kind of field above and invented details. It reads the contact back, prints what Quo stored, tries a second create with the same externalId, finds it by externalId, number and email, shows who it is shared with, and deletes it. It sends nothing Quo is known to refuse. With `--hold`, it waits that many seconds first, to look for the contact named Probe in the Quo app on the phone. The probe sends no customer's details, so it runs with the setting off.
-2. `docker compose exec calendar-worker python manage.py sync_quo_contacts --dry-run` reports, as counts and customer IDs, the contacts to create, the matches that will go to **Alerts**, the records with no number, the test records skipped and the customers kept out. It searches Quo, which only reads, and changes nothing.
+2. `docker compose exec calendar-worker python manage.py sync_quo_contacts --dry-run` reports customers and second contacts alike, each by ID, on separate lines: to create, to update, to remove from Quo, and left out for having no number. Under "Matches that will go to **Alerts**" each line names one record and what it matched, with what on: a Quo contact, by its ID and name ("customer 12: Quo contact CT123 (Pat Sample), on number"), or another record here ("customer 12: customer 34 here, on number"). A record with a match waiting is listed only there, never to create or update, and the push holds it back. The report also lists the second contacts on their customer's own number, the test records skipped and the customers kept out. It searches Quo, which only reads, and changes nothing.
 3. Set `QUO_CONTACTS_SYNC=on` in `.env` and restart the stack.
 4. `docker compose exec calendar-worker python manage.py sync_quo_contacts` runs the first push and reports the counts and the customer IDs waiting for a choice. The worker would do the same within minutes; the command does it in one go.
 
-Nothing the command or the worker prints or logs is a name, number, email or address: only counts, customer IDs and Quo's short reason for an error, with anything like a number or an email taken out.
+Nothing the command or the worker prints or logs is a customer's name, number, email or address: only counts, record IDs and Quo's short reason for an error, with anything like a number or an email taken out. The one name the dry run prints is a matching Quo contact's, as Quo has it, as the match's screen on **Alerts** shows it.
 
 ## What Quo's API allows
 

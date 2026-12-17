@@ -13,15 +13,19 @@ It sends no customer's details, so it runs with QUO_CONTACTS_SYNC off. It
 sends nothing Quo is known to refuse, and doesn't use Quo's contact list,
 which answers 500 (the probe of 2026-12-17).
 
---dry-run reports, as counts and customer IDs, the contacts to create, the
-matches that will go to Alerts, the records with no number, the test
-records skipped and the customers kept out. It searches Quo (reads only)
-unless --no-search is given, and changes nothing.
+--dry-run reports customers and second contacts alike, by ID: to create,
+to update, to remove, the matches that will go to Alerts, each saying what
+it matched (a Quo contact's ID and name, or another record here) and on
+what, and those left out for having no number. It also lists the second
+contacts on their customer's own number, the test records skipped and the
+customers kept out. A record with a match waiting is never to create. It
+searches Quo (reads only) unless --no-search is given, and changes nothing.
 
 With neither, it runs the first push: every customer is looked at and every
 waiting contact sent, paced. It needs QUO_CONTACTS_SYNC on.
 
-Nothing it prints is a customer's name, number, email or address.
+Nothing it prints is a customer's name, number, email or address. A match
+with a Quo contact shows that contact's name as Quo has it.
 """
 
 import json

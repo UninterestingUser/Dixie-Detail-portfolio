@@ -157,6 +157,18 @@ class QuoMatch(models.Model):
         return not self.choice
 
 
+class RemovedQuoContact(models.Model):
+    """A Quo contact the system made and has since deleted, or found
+    deleted in Quo: never taken for a match, should search still return
+    it."""
+
+    quo_id = models.CharField(max_length=80, unique=True)
+    removed_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.quo_id
+
+
 class SyncState(models.Model):
     """One row the calendar worker writes: the setting as it sees it, the
     last push and error, and the last nightly check. The control app reads
