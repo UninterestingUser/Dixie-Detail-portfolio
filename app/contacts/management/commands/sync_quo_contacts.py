@@ -7,9 +7,11 @@ the calendar worker's container, the only one with QUO_API_KEY:
 
 --probe makes one contact for the first number in TEST_PHONE_NUMBERS, with
 every kind of field the sync sends and invented details, reads it back,
-prints what Quo stored, checks the duplicate refusal, the externalId lookup
-and the search, and deletes it. It sends no customer's details, so it runs
-with QUO_CONTACTS_SYNC off.
+prints what Quo stored, checks the duplicate refusal and the search by
+externalId, number and email, shows who it is shared with, and deletes it.
+It sends no customer's details, so it runs with QUO_CONTACTS_SYNC off. It
+sends nothing Quo is known to refuse, and doesn't use Quo's contact list,
+which answers 500 (the probe of 2026-12-17).
 
 --dry-run reports, as counts and customer IDs, the contacts to create, the
 matches that will go to Alerts, the records with no number, the test
@@ -30,7 +32,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from contacts import content, plan, quo_target, sync
-from contacts.models import ContactChange, QuoContact, SyncState
+from contacts.models import ContactChange, QuoContact
 from customers.models import Customer
 from messaging import quo
 
@@ -117,6 +119,7 @@ class Command(BaseCommand):
             raise CommandError("TEST_PHONE_NUMBERS is empty: the probe uses its first number.")
         number = settings.TEST_PHONE_NUMBERS[0]
         external_id = f"probe:{int(time.time())}"
+        # Every value is within what Quo takes.
         body = {"firstName": "Probe", "lastName": "Dixie Detail", "company": "Dixie Detail probe", "role": "Probe of the contacts sync",
                 "source": quo_target.SOURCE, "externalId": external_id, "sourceUrl": (content.page_url(1) or None)}
         created = self.attempt("Create a contact", "POST", "/contacts", body=body)
@@ -138,10 +141,7 @@ class Command(BaseCommand):
         for label, kind, name, value in [
             ("Add a phone number labeled Mobile", "phone-number", "Mobile", quo.e164(number)),
             ("Add an email", "email", "Email", PROBE_EMAIL),
-            ("Add an address as type address, one line", "address", "Address", line),
-            ("Add an address as type address, in parts", "address", "Address",
-             {"street": "123 Sample St", "city": "Calhoun", "state": "TN", "postalCode": "37309", "country": "US"}),
-            ("Add an address as text labeled Address", "string", "Address", line),
+            ("Add an address labeled Address", "address", "Address", line),
             ("Add vehicles as text labeled Vehicles", "string", "Vehicles", "2019 Toyota RAV4, silver; 2015 Honda Accord"),
         ]:
             self.attempt(label, "POST", path, body={"type": kind, "name": name, "value": value})
@@ -156,30 +156,7 @@ class Command(BaseCommand):
         self.stdout.write(f"Find it by number: {'found' if any(item.quo_id == quo_id for item in found) else 'NOT found'}")
         found = quo_target.search(emails=[PROBE_EMAIL])
         self.stdout.write(f"Find it by email: {'found' if any(item.quo_id == quo_id for item in found) else 'NOT found'}")
-        self.attempt("A sourceUrl of 201 characters (refused expected)", "PATCH", f"/contacts/{quo_id}",
-                     body={"sourceUrl": "https://example.com/" + "a" * 181})
-        self.attempt("A 300-character role", "PATCH", f"/contacts/{quo_id}", body={"role": "r" * 300})
         self.show("Shared with", (self.attempt("Read who it is shared with", "GET", f"/contacts/{quo_id}/shares") or {}).get("data"))
-        self.stdout.write(f"Address type the sync uses now: {SyncState.get().address_type or 'not tried yet (address first, then text)'}")
-        self.sources()
         if self.hold:
             self.stdout.write(f"Waiting {self.hold} seconds before deleting it: look for the contact named Probe in the Quo app now.")
             time.sleep(self.hold)
-
-    def sources(self):
-        """How many contacts the workspace has from each source: counts only,
-        to see which sources it holds (a read-only one can't be linked)."""
-        counts, after = {}, None
-        for _ in range(40):
-            params = {"limit": 50, **({"after": after} if after else {})}
-            try:
-                answer = quo_target.paced("GET", "/contacts", params=params)
-            except quo.QuoError as error:
-                self.stdout.write(f"List contacts: {quo_target.reason(error)}")
-                return
-            for item in answer.get("data") or []:
-                counts[item.get("source") or "(none)"] = counts.get(item.get("source") or "(none)", 0) + 1
-            after = answer.get("nextCursor")
-            if not after:
-                break
-        self.show("Contacts in the workspace by source" + (" (first 2,000)" if after else ""), counts)

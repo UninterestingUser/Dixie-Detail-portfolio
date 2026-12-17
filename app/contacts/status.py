@@ -4,7 +4,8 @@ app holds no Quo key.
 
 - On a customer page, one line for the customer and their second
   contacts: In Quo, updated <date>; Waiting; Needs your choice (linking to
-  the Alerts item); Kept out of Quo; or Failed with the reason.
+  the Alerts item); Kept out of Quo; or Failed with the reason, and, once
+  the worker gave up, how it is tried again.
 - On Admin: the setting, the last push, and how many are waiting, failed
   or need a choice.
 """
@@ -52,7 +53,9 @@ def for_customer(customer):
         return Line("needs_choice", "Needs your choice", match_url(match), warn=True)
     failed = next((row for row in rows if row.status == Status.FAILED), None)
     if failed is not None:
-        return Line("failed", f"Failed: {failed.last_error or 'no reason given'}. It is tried again.", warn=True)
+        then = ("It is tried again when this customer changes, or from Admin, Contacts in Quo." if failed.gave_up_at
+                else "It is tried again.")
+        return Line("failed", f"Failed: {failed.last_error or 'no reason given'}. {then}", warn=True)
     if ContactChange.objects.filter(customer_id=customer.pk).exists() or any(
             row.status in (Status.WAITING, Status.REMOVING, Status.NEEDS_CHOICE) for row in rows):
         return Line("waiting", "Waiting to be sent.")

@@ -20,7 +20,15 @@
 {% if failed %}
 <section aria-labelledby="failed-heading">
   <h2 id="failed-heading">Failed</h2>
-  <ul class="list">{% for row in failed %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.last_error }} · try {{ row.attempts }}</span></a></li>{% endfor %}</ul>
+  <ul class="list">{% for row in failed %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.last_error }} · {% if row.gave_up_at %}not tried again{% else %}try {{ row.attempts }}{% endif %}</span></a></li>{% endfor %}</ul>
+  {% if given_up %}<p class="help">Quo answered a server error on each of 3 tries over a day for {{ given_up }} contact{{ given_up|pluralize }}, so the worker stopped trying. Quo answers this way to a value it won't take. A contact is tried again when its customer changes, or now with Try again.</p>
+  {% if is_manager %}<form method="post" action="{% url 'quo-contacts-try-again' %}">{% csrf_token %}<button type="submit">Try again</button></form>{% endif %}{% endif %}
+</section>
+{% endif %}
+{% if left_out %}
+<section aria-labelledby="left-out-heading">
+  <h2 id="left-out-heading">Sent without something</h2>
+  <ul class="list">{% for row in left_out %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.left_out }}</span></a></li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% if open_matches %}

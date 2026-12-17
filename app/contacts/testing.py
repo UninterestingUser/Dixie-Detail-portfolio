@@ -1,6 +1,10 @@
 """A fake Quo contacts API for the tests: it stands in for
-messaging.quo.transport, answers like Quo's API 2026-03-30 and records each
-call. Every name, number, email and address in the tests is made up."""
+messaging.quo.transport, answers like Quo's API 2026-03-30 did to the probe
+of 2026-12-17 and records each call: an address property in one line taken
+and one in parts refused with 400; 409 for a second create with the same
+source and externalId; search by externalId, number or email; 500 for the
+contact list and for a value too long. Every name, number, email and
+address in the tests is made up."""
 
 import itertools
 from unittest import mock
@@ -10,6 +14,9 @@ from messaging import quo
 from . import quo_target
 
 DUPLICATE = "Failed to create contact because a contact with the same source and external ID already exists"
+# The longest values the fake takes; Quo's own limits for the names are
+# unknown, but a 300-character role got 500.
+LIMITS = {"firstName": 100, "lastName": 100, "company": 100, "role": 100, "sourceUrl": 200}
 
 
 class FakeContacts:
@@ -18,9 +25,6 @@ class FakeContacts:
         self.calls = []
         self.failures = []
         self.ids = itertools.count(1)
-        # Quo refuses a property of type "address", as the 2026-03-30
-        # reference lists none; False makes it take one.
-        self.refuse_address = True
 
     # Set-up --------------------------------------------------------------
 
@@ -111,6 +115,8 @@ class FakeContacts:
 
     def answer(self, method, path, params, body):
         parts = path.strip("/").split("/")
+        if parts[0] == "contacts" and len(parts) <= 2 and method in ("POST", "PATCH") and too_long(body):
+            return 500, {"title": "Internal Server Error"}
         if parts == ["contacts"] and method == "POST":
             if body.get("source") and body.get("externalId") and any(
                     contact.get("source") == body["source"] and contact.get("externalId") == body["externalId"]
@@ -118,9 +124,8 @@ class FakeContacts:
                 return 409, {"message": DUPLICATE, "title": "Conflict"}
             return 201, {"data": self.shown(self.new_contact(dict(body)))}
         if parts == ["contacts"] and method == "GET":
-            found = [contact for contact in self.contacts.values()
-                     if all(contact.get(name) == params[name] for name in ("externalId", "source") if name in params)]
-            return 200, {"data": [self.shown(contact) for contact in found], "nextCursor": None}
+            # Quo's contact list answered 500 to the probe.
+            return 500, {"title": "Internal Server Error"}
         if parts == ["contacts", "search"]:
             return 200, {"data": self.search(params)[:50]}
         contact = self.contacts.get(parts[1]) if len(parts) > 1 else None
@@ -138,7 +143,7 @@ class FakeContacts:
         if parts[2] == "properties" and len(parts) == 3:
             if method == "GET":
                 return 200, {"data": list(contact["properties"].values()), "nextCursor": None}
-            if body["type"] == "address" and self.refuse_address:
+            if not isinstance(body["value"], str):
                 return 400, {"title": "Bad Request"}
             return 200, {"data": self.new_property(contact, body["type"], body.get("name"), body["value"])}
         if parts[2] == "properties":
@@ -156,6 +161,11 @@ class FakeContacts:
         return 404, {"title": "Not Found"}
 
     def search(self, params):
+        external_ids = params.get("externalId") or params.get("externalId[in]")
+        if external_ids:
+            wanted = set(external_ids.split(","))
+            return [self.shown(contact, properties=params.get("include") == "properties")
+                    for contact in self.contacts.values() if contact.get("externalId") in wanted]
         numbers = params.get("phoneNumber") or params.get("phoneNumber[in]")
         emails = params.get("email") or params.get("email[in]")
         wanted_numbers = set(numbers.split(",")) if numbers else set()
@@ -167,3 +177,7 @@ class FakeContacts:
             if values & wanted_numbers or mails & wanted_emails:
                 found.append(self.shown(contact, properties=params.get("include") == "properties"))
         return found
+
+
+def too_long(body):
+    return any(len(str(body.get(name) or "")) > limit for name, limit in LIMITS.items())

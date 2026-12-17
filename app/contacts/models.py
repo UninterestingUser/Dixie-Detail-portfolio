@@ -83,6 +83,14 @@ class QuoContact(models.Model):
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.WAITING)
     last_error = models.CharField(max_length=200, blank=True)
     attempts = models.PositiveIntegerField(default=0)
+    # Writes Quo answered with 5xx in a row. Quo answers 500 to a value it
+    # won't take, so after GIVE_UP_AFTER (contacts.sync) the contact waits,
+    # Failed, until it changes or the owner tries again.
+    server_errors = models.PositiveIntegerField(default=0)
+    gave_up_at = models.DateTimeField(null=True, blank=True)
+    # What was left out of the last send and why, such as a page link longer
+    # than Quo takes. No personal details.
+    left_out = models.CharField(max_length=200, blank=True)
     next_try_at = models.DateTimeField(null=True, blank=True)
     synced_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -151,8 +159,8 @@ class QuoMatch(models.Model):
 
 class SyncState(models.Model):
     """One row the calendar worker writes: the setting as it sees it, the
-    last push and error, the last nightly check, and the address type Quo
-    took. The control app reads it."""
+    last push and error, and the last nightly check. The control app reads
+    it."""
 
     worker_seen_at = models.DateTimeField(null=True, blank=True)
     sync_on = models.BooleanField(default=False)
@@ -161,9 +169,6 @@ class SyncState(models.Model):
     last_error = models.CharField(max_length=200, blank=True)
     last_error_at = models.DateTimeField(null=True, blank=True)
     nightly_at = models.DateTimeField(null=True, blank=True)
-    # "address" when Quo took an address property, "string" when it refused
-    # one and addresses go as text labeled Address; empty until tried.
-    address_type = models.CharField(max_length=20, blank=True)
 
     def save(self, *args, **kwargs):
         self.pk = 1

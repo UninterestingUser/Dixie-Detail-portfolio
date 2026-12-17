@@ -13,6 +13,11 @@ same Contact.
 - Both: the key, which is the externalId ("customer:12" or
   "second-contact:5"), and the customer's page in the control app.
 
+Nothing is longer than Quo takes (the probe of 2026-12-17): the names,
+company and role are cut at a word to 100 characters, ending with "…",
+and a page link over 200 characters is left out, with the reason kept in
+left_out. Quo answers 500, not 400, to a value too long.
+
 Test records have no contact. Nothing here logs anything.
 """
 
@@ -27,6 +32,9 @@ from customers.models import Customer
 
 # Quo refuses a longer sourceUrl.
 SOURCE_URL_MAX = 200
+# The most this system sends for a first or last name, company or role.
+TEXT_MAX = 100
+ELLIPSIS = "…"
 
 
 @dataclass
@@ -45,6 +53,9 @@ class Contact:
     addresses: list = field(default_factory=list)
     vehicles: list = field(default_factory=list)
     source_url: str = ""
+    # Why something was left out, such as the page link: shown on Admin,
+    # Contacts in Quo. No personal details.
+    left_out: list = field(default_factory=list)
 
     @property
     def vehicles_text(self):
@@ -77,10 +88,37 @@ def control_app_base():
     return ""
 
 
-def page_url(customer_id):
+def full_page_url(customer_id):
     base = control_app_base()
-    url = base + reverse("customer", args=[customer_id]) if base else ""
-    return url if len(url) < SOURCE_URL_MAX else ""
+    return base + reverse("customer", args=[customer_id]) if base else ""
+
+
+def page_url(customer_id):
+    """The customer's page, or "" when there is no tailnet name or the link
+    is longer than Quo takes."""
+    url = full_page_url(customer_id)
+    return url if len(url) <= SOURCE_URL_MAX else ""
+
+
+def page_url_left_out(customer_id):
+    """Why the page link is left out, or ""."""
+    url = full_page_url(customer_id)
+    if len(url) <= SOURCE_URL_MAX:
+        return ""
+    return f"The link to the control app page is {len(url)} characters; Quo takes at most {SOURCE_URL_MAX}, so it is left out."
+
+
+def fit(text, limit=TEXT_MAX):
+    """text, or when longer than limit, cut at the last word that fits and
+    ended with "…", at most limit characters in all."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    # One character more than fits beside the "…", so a word that ends just
+    # where the room does is kept whole.
+    cut = text[:limit - len(ELLIPSIS) + 1]
+    cut = cut[:cut.rfind(" ")] if " " in cut else cut[:-1]
+    return cut.rstrip(" ,;:-–—") + ELLIPSIS
 
 
 def one_line(address):
@@ -107,14 +145,19 @@ def shared_parts(customer):
     return addresses, vehicles
 
 
+def left_out(customer_id):
+    reason = page_url_left_out(customer_id)
+    return [reason] if reason else []
+
+
 def for_customer(customer, addresses=None, vehicles=None):
     if addresses is None:
         addresses, vehicles = shared_parts(customer)
     return Contact(
         key=customer_key(customer.pk), kind="customer", record_id=customer.pk, customer_id=customer.pk,
-        first_name=customer.first_name.strip(), last_name=customer.last_name.strip(), company=customer.company.strip(),
+        first_name=fit(customer.first_name), last_name=fit(customer.last_name), company=fit(customer.company),
         phone=customer.mobile or "", email=customer.email.strip(), addresses=addresses, vehicles=vehicles,
-        source_url=page_url(customer.pk),
+        source_url=page_url(customer.pk), left_out=left_out(customer.pk),
     )
 
 
@@ -127,8 +170,8 @@ def for_second_contact(contact, customer=None, addresses=None, vehicles=None):
     role = f"{relationship} of {customer}" if relationship else f"Second contact for {customer}"
     return Contact(
         key=second_contact_key(contact.pk), kind="second-contact", record_id=contact.pk, customer_id=customer.pk,
-        first_name=first, last_name=last, company=customer.company.strip(), role=role, phone=contact.phone or "",
-        addresses=addresses, vehicles=vehicles, source_url=page_url(customer.pk),
+        first_name=fit(first), last_name=fit(last), company=fit(customer.company), role=fit(role), phone=contact.phone or "",
+        addresses=addresses, vehicles=vehicles, source_url=page_url(customer.pk), left_out=left_out(customer.pk),
     )
 
 
