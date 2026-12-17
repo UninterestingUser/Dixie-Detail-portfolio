@@ -48,7 +48,10 @@ anywhere else is gone the next time the screen or the badge is read.
   - the default staff member, or anyone assigned to a job booked for today
     or later, with no control app account: their job notifications go to
     the managers (decision 0166);
-  - sales tax rates waiting for approval (sales-tax.md).
+  - sales tax rates waiting for approval (sales-tax.md);
+  - customer contacts the worker gave up pushing to Quo after Quo
+    answered a server error 3 times over a day (customer-contacts-in-quo.md),
+    as one item.
 
 A new booking is not an item, and neither is staffing: every new booking
 gets the default staff (decision 0107). Push notifications announce each
@@ -456,6 +459,7 @@ def each_item(user=None):
         found.append(Item("stripe_quiet", problem.when, problem.title, problem.detail, reverse("payment-settings"), key="stripe_quiet"))
     found += notification_items()
     found += account_items()
+    found += quo_given_up_items()
     for rate in TaxRate.objects.filter(approved_at__isnull=True, rejected_at__isnull=True).select_related("jurisdiction"):
         found.append(Item("tax_rate", rate.found_at, "New sales tax rate",
                           f"{rate.jurisdiction}: {rate.combined_rate}% from {formats.short_date(rate.effective_from)}",
@@ -484,6 +488,20 @@ def quo_match_items():
             key=f"quo_match:{match.pk}", first_name=first_name(customer),
         ))
     return found
+
+
+def quo_given_up_items():
+    """One item for every contact the worker gave up pushing to Quo."""
+    from contacts import sync
+
+    given_up = list(sync.given_up().order_by("gave_up_at").values_list("gave_up_at", flat=True))
+    if not given_up:
+        return []
+    count = len(given_up)
+    detail = (f"{count} contact{' was' if count == 1 else 's were'} not sent: Quo answered a server error on each of "
+              f"3 tries over a day. See Admin, Contacts in Quo.")
+    # Keyed by kind only, so a second contact given up announces nothing again.
+    return [Item("quo_given_up", given_up[-1], "Contacts not sent to Quo", detail, reverse("quo-contacts"), key="quo_given_up")]
 
 
 def notification_items():

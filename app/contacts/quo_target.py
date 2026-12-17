@@ -1,22 +1,26 @@
-"""Quo's contacts API (version 2026-03-30, read 2026-12-17), through
-messaging.quo.call with the same key, QUO_API_KEY. Only this module knows
-Quo's shapes; contacts.content builds what a contact holds.
+"""Quo's contacts API (version 2026-03-30, read 2026-12-17, and the probe
+of 2026-12-17), through messaging.quo.call with the same key, QUO_API_KEY.
+Only this module knows Quo's shapes; contacts.content builds what a contact
+holds.
 
 - POST /contacts creates a contact from firstName (required), lastName,
-  company, role, source, sourceUrl (at most 200 characters) and externalId;
-  201. A second contact with the same source and externalId is refused
-  with 409.
+  company, role, source, sourceUrl and externalId; 201. A second contact
+  with the same source and externalId is refused with 409, so a create is
+  safe to repeat.
 - PATCH /contacts/{id} changes those fields; DELETE /contacts/{id}, 204.
 - Phone numbers, emails and everything else are properties:
   POST /contacts/{id}/properties {type, name, value} answers with the
   property's ID; PATCH and DELETE /contacts/{id}/properties/{propertyId};
   GET /contacts/{id}/properties lists them, 50 a page, with nextCursor.
-- GET /contacts?externalId=…&source=… finds a contact by its externalId.
-- GET /contacts/search?phoneNumber=… or email=… (or [in], up to 50 values)
-  with include=properties: at most 50 contacts, no further pages.
-- The 2026-03-30 reference lists no address property type. An address is
-  tried once as type "address"; if Quo refuses it, every address goes as
-  text labeled Address, and SyncState remembers which.
+- An address is a property of type "address" with the one-line value.
+  Quo refuses one in parts (an object) with 400.
+- GET /contacts/search finds contacts by externalId, phoneNumber or email
+  (or [in], up to 50 values), with include=properties: at most 50
+  contacts, no further pages.
+- GET /contacts (the list) answers 500, so nothing here uses it.
+- A value too long (a sourceUrl over 200 characters, a 300-character role)
+  is answered with 500, not 400. fields() never sends one: sourceUrl at
+  most 200 characters, the names, company and role at most 100.
 - 10 requests a second per key, shared with the texts: every call here
   waits PACE after the one before, leaving room for texts.
 
@@ -29,6 +33,8 @@ from dataclasses import dataclass, field
 
 from messaging import quo
 
+from . import content
+
 SOURCE = "dixie-detail"
 # At most 4 calls a second, so the texts keep 6 of Quo's 10.
 PACE = 0.25
@@ -38,19 +44,25 @@ READ_ONLY_SOURCES = ("google-people", "google", "device", "microsoft", "outlook"
 READ_ONLY_PREFIXES = ("openphone-",)
 SEARCH_LIMIT = 50
 
-PHONE, EMAIL, ADDRESS, VEHICLES = "phone", "email", "address", "vehicles"
-SLOTS = (PHONE, EMAIL, ADDRESS, VEHICLES)
-LABELS = {PHONE: "Mobile", EMAIL: "Email", ADDRESS: "Address", VEHICLES: "Vehicles"}
+PHONE, EMAIL, ADDRESS, VEHICLES, ALSO = "phone", "email", "address", "vehicles", "also"
+WRITES = ("POST", "PATCH", "DELETE")
+SLOTS = (PHONE, EMAIL, ADDRESS, VEHICLES, ALSO)
+LABELS = {PHONE: "Mobile", EMAIL: "Email", ADDRESS: "Address", VEHICLES: "Vehicles", ALSO: "Also on this number"}
 
 _last_call = [0.0]
 
 
 def paced(method, path, **options):
+    """quo.call, paced. A QuoError from it says whether the call was a
+    write (error.write), which sync gives up on after a few 5xx answers."""
     wait = _last_call[0] + PACE - time.monotonic()
     if wait > 0:
         time.sleep(wait)
     try:
         return quo.call(method, path, **options)
+    except quo.QuoError as error:
+        error.write = method in WRITES
+        raise
     finally:
         _last_call[0] = time.monotonic()
 
@@ -80,27 +92,30 @@ def reason(error):
 
 def fields(contact):
     """The contact's own fields. A customer's role is not the system's, so
-    it is left out; empty values are sent as null, which clears them."""
+    it is left out; empty values are sent as null, which clears them.
+    Nothing is longer than Quo takes."""
+    url = contact.source_url if len(contact.source_url or "") <= content.SOURCE_URL_MAX else ""
     body = {
-        "firstName": contact.first_name or "(no name)",
-        "lastName": contact.last_name or None,
-        "company": contact.company or None,
+        "firstName": content.fit(contact.first_name) or "(no name)",
+        "lastName": content.fit(contact.last_name) or None,
+        "company": content.fit(contact.company) or None,
         "source": SOURCE,
         "externalId": contact.key,
-        "sourceUrl": contact.source_url or None,
+        "sourceUrl": url or None,
     }
     if contact.kind == "second-contact":
-        body["role"] = contact.role or None
+        body["role"] = content.fit(contact.role) or None
     return body
 
 
-def values(contact, address_type="string"):
+def values(contact):
     """{slot: [(type, name, value)]} for the properties the system manages."""
     return {
         PHONE: [("phone-number", LABELS[PHONE], quo.e164(contact.phone))] if contact.phone else [],
         EMAIL: [("email", LABELS[EMAIL], contact.email)] if contact.email else [],
-        ADDRESS: [(address_type or "string", LABELS[ADDRESS], line) for line in contact.addresses],
+        ADDRESS: [("address", LABELS[ADDRESS], line) for line in contact.addresses],
         VEHICLES: [("string", LABELS[VEHICLES], contact.vehicles_text)] if contact.vehicles else [],
+        ALSO: [("string", LABELS[ALSO], name) for name in contact.also],
     }
 
 
@@ -135,10 +150,11 @@ def get(quo_id):
 
 
 def find_own(key):
-    """The Quo ID of the contact with this externalId and our source, or ""."""
-    answer = paced("GET", "/contacts", params={"externalId": key, "source": SOURCE, "limit": 10})
+    """The Quo ID of the contact with this externalId and our source, or "".
+    By search: the list, GET /contacts, answers 500."""
+    answer = paced("GET", "/contacts/search", params={"externalId": key})
     for found in answer.get("data") or []:
-        if found.get("externalId") == key and found.get("id"):
+        if found.get("externalId") == key and found.get("source") == SOURCE and found.get("id"):
             return found["id"]
     return ""
 

@@ -14,8 +14,21 @@ QUO_CONTACTS_SYNC is off.
    for contacts the system didn't make with that number or email; any
    match the owner hasn't decided holds it back, on Alerts.
 3. A failure is tried again after 1 minute, doubling, at most 6 hours.
+   A write (a contact or property create, change or delete) that Quo
+   answers with 5xx is different: Quo answers 500 to a value it won't
+   take, so it is tried GIVE_UP_AFTER times, SERVER_ERROR_WAIT apart, and
+   then the contact is Failed with the reason and waits, with one System
+   item on Alerts, until it changes or the owner tries again. A create is
+   safe to repeat: Quo refuses a second one with the same externalId (409).
 4. Every night at NIGHTLY_AT every customer is looked at again, so a
    record whose content drifted from what was sent goes again.
+
+Nothing here uses Quo's contact list (GET /contacts), which answers 500:
+a contact is found by search, by externalId, number or email. A Quo
+contact the system made is never a match, by its source or, once deleted,
+by RemovedQuoContact. A record with no number has no contact
+(contacts.content), and a second contact on its customer's own number is
+named on the customer's contact, not grouped with it.
 
 Only one process pushes at a time (a PostgreSQL advisory lock). Nothing
 here logs a name, number, email or address: only counts and record IDs.
@@ -36,13 +49,16 @@ from messaging import quo
 
 from . import content, quo_target
 from .content import digest
-from .models import ContactChange, QuoContact, QuoMatch, SyncState
+from .models import ContactChange, QuoContact, QuoMatch, RemovedQuoContact, SyncState
 
 log = logging.getLogger(__name__)
 
 PASS_EVERY = datetime.timedelta(seconds=30)
 NIGHTLY_AT = datetime.time(3, 0)
 FIRST_WAIT, LONGEST_WAIT = 60, 6 * 3600
+# A write Quo answers with 5xx: three tries, 8 hours apart, over a day.
+GIVE_UP_AFTER = 3
+SERVER_ERROR_WAIT = datetime.timedelta(hours=8)
 # How many marked customers one pass looks at, and how many contacts it sends.
 REFRESH_BATCH = 200
 SEND_BATCH = 10
@@ -93,11 +109,13 @@ def customer_of_key(key):
 
 def number_group(phone):
     """The keys of every record here, not a test record and not kept out,
-    that has this number."""
+    that has this number. A second contact on its own customer's number is
+    left out: it is named on the customer's contact, not a collision."""
     keys = [content.customer_key(pk) for pk in Customer.objects.filter(
         mobile=phone, is_test=False, keep_out_of_quo=False).values_list("pk", flat=True)]
     keys += [content.second_contact_key(pk) for pk in SecondContact.objects.filter(
-        phone=phone, customer__is_test=False, customer__keep_out_of_quo=False).values_list("pk", flat=True)]
+        phone=phone, customer__is_test=False, customer__keep_out_of_quo=False).exclude(
+        customer__mobile=phone).values_list("pk", flat=True)]
     return sorted(keys)
 
 
@@ -196,6 +214,7 @@ def refresh_customer(customer_id, now=None):
         elif row.content_hash != row.sent_hash or not row.quo_id:
             if changed or row.status not in (Status.FAILED,):
                 row.status, row.attempts, row.next_try_at = Status.WAITING, 0, None
+                row.server_errors, row.gave_up_at = 0, None
         else:
             row.status = Status.IN_QUO
         row.save()
@@ -205,7 +224,9 @@ def refresh_customer(customer_id, now=None):
         if row.group_key:
             regroup(row.group_key, "", customer_id)
         if row.quo_id:
-            row.status, row.attempts, row.next_try_at, row.group_key = Status.REMOVING, 0, None, ""
+            if row.status != Status.REMOVING:
+                row.status, row.attempts, row.next_try_at, row.server_errors, row.gave_up_at = Status.REMOVING, 0, None, 0, None
+            row.group_key = ""
             row.save()
         else:
             row.delete()
@@ -234,8 +255,20 @@ class Report:
 
 
 def due(now):
-    return QuoContact.objects.filter(status__in=[Status.WAITING, Status.FAILED, Status.REMOVING]).filter(
+    return QuoContact.objects.filter(status__in=[Status.WAITING, Status.FAILED, Status.REMOVING], gave_up_at__isnull=True).filter(
         Q(next_try_at__isnull=True) | Q(next_try_at__lte=now)).order_by("next_try_at", "updated_at")
+
+
+def given_up():
+    """Contacts the worker stopped trying after Quo answered 5xx to a write
+    GIVE_UP_AFTER times."""
+    return QuoContact.objects.filter(gave_up_at__isnull=False, status__in=[Status.FAILED, Status.REMOVING])
+
+
+def try_again():
+    """The owner's Try again: every given-up contact goes on the next pass.
+    Returns how many."""
+    return given_up().update(gave_up_at=None, server_errors=0, attempts=0, next_try_at=None)
 
 
 def push(now=None, limit=SEND_BATCH, report=None):
@@ -262,11 +295,21 @@ def push(now=None, limit=SEND_BATCH, report=None):
 
 def fail(row, error, now):
     row.attempts += 1
-    wait = min(FIRST_WAIT * 2 ** (row.attempts - 1), LONGEST_WAIT)
-    row.next_try_at = now + datetime.timedelta(seconds=wait)
+    row.last_error = quo_target.reason(error)
+    if getattr(error, "write", False) and error.status is not None and error.status >= 500:
+        # Quo answers 500 to a value it won't take, so this is no passing
+        # hiccup: a few tries over a day, then wait for the owner.
+        row.server_errors += 1
+        if row.server_errors >= GIVE_UP_AFTER:
+            row.gave_up_at, row.next_try_at = now, None
+            row.last_error = f"{row.last_error[:150]}. Given up after {row.server_errors} tries"
+        else:
+            row.next_try_at = now + SERVER_ERROR_WAIT
+    else:
+        wait = min(FIRST_WAIT * 2 ** (row.attempts - 1), LONGEST_WAIT)
+        row.next_try_at = now + datetime.timedelta(seconds=wait)
     if row.status != Status.REMOVING:
         row.status = Status.FAILED
-    row.last_error = quo_target.reason(error)
     row.save()
     SyncState.record(last_error=row.last_error, last_error_at=now)
     log.warning("Quo contact for customer %s failed (try %s): %s", row.customer_id, row.attempts, row.last_error)
@@ -305,13 +348,18 @@ def send(row, now):
                 raise
             # Deleted in Quo: made again, as the system's own, after a
             # fresh look for matches.
+            forget(row.quo_id)
             row.quo_id, row.properties, row.linked, row.linked_from, row.checked, row.adopt = "", {}, False, {}, {}, False
             row.save()
             return send(row, now)
     reconcile(row, contact)
     row.sent_hash = row.content_hash = contact.fingerprint()
     row.status, row.attempts, row.next_try_at, row.last_error, row.synced_at = Status.IN_QUO, 0, None, "", now
-    row.adopt = False
+    row.adopt, row.server_errors, row.gave_up_at = False, 0, None
+    note = " ".join(contact.left_out)[:200]
+    if note and note != row.left_out:
+        log.warning("Quo contact for customer %s was sent without something: %s", row.customer_id, note)
+    row.left_out = note
     row.save()
     return True
 
@@ -343,6 +391,22 @@ def decided_ids(row):
     return set(QuoMatch.objects.filter(contact=row).exclude(choice="").values_list("quo_id", flat=True))
 
 
+def forget(quo_id):
+    """A Quo contact the system made is gone: never a match."""
+    if quo_id:
+        RemovedQuoContact.objects.get_or_create(quo_id=quo_id)
+
+
+def removed_ids(quo_ids):
+    return set(RemovedQuoContact.objects.filter(quo_id__in=list(quo_ids)).values_list("quo_id", flat=True))
+
+
+def not_a_match(other, removed):
+    """A Quo contact never taken for a match: one the system made, by its
+    source, or one it made and since deleted."""
+    return other.ours or other.quo_id in removed
+
+
 def find_matches(row, contact):
     """Search Quo before creating the contact, or adding a number or email
     to it. Returns the open matches, made now or before."""
@@ -356,9 +420,10 @@ def find_matches(row, contact):
     found = quo_target.search(phones=[checks["phone"]] if "phone" in checks else [],
                               emails=[checks["email"]] if "email" in checks else [])
     decided = decided_ids(row)
+    removed = removed_ids(other.quo_id for other in found)
     opened = []
     for other in found:
-        if other.ours or other.quo_id == row.quo_id or other.quo_id in decided:
+        if not_a_match(other, removed) or other.quo_id == row.quo_id or other.quo_id in decided:
             continue
         on = [name for name, value in (("number", checks.get("phone")), ("email", checks.get("email")))
               if value and (value in other.numbers or value.lower() in other.emails)]
@@ -412,8 +477,7 @@ def adoptable(row, existing, slot, name, value, used):
 def reconcile(row, contact):
     """Add, change or remove the properties the system manages, and nothing
     else. Progress is saved after each call."""
-    state = SyncState.get()
-    wanted = quo_target.values(contact, state.address_type or "address")
+    wanted = quo_target.values(contact)
     existing = quo_target.list_properties(row.quo_id) if row.adopt else None
     used = set()
     for slot in quo_target.SLOTS:
@@ -456,19 +520,12 @@ def reconcile(row, contact):
 
 def add(row, slot, kind, name, value):
     try:
-        property_id = quo_target.add_property(row.quo_id, kind, name, value)
+        return quo_target.add_property(row.quo_id, kind, name, value)
     except quo.QuoError as error:
-        if slot == quo_target.ADDRESS and kind == "address" and error.status in (400, 422):
-            # Quo has no address type: addresses go as text from now on.
-            SyncState.record(address_type="string")
-            return quo_target.add_property(row.quo_id, "string", name, value)
         if error.lost:
             row.adopt = True
             row.save()
         raise
-    if slot == quo_target.ADDRESS and kind == "address" and not SyncState.get().address_type:
-        SyncState.record(address_type="address")
-    return property_id
 
 
 def save_slot(row, slot, items):
@@ -497,6 +554,7 @@ def remove(row):
                     raise
         else:
             quo_target.delete(row.quo_id)
+            forget(row.quo_id)
     row.delete()
 
 
@@ -574,7 +632,8 @@ def nightly(now):
     """Look at every customer again, and try failed contacts at once."""
     mark(Customer.objects.filter(is_test=False).values_list("pk", flat=True), now)
     mark(QuoContact.objects.values_list("customer_id", flat=True), now)
-    QuoContact.objects.filter(status=Status.FAILED).update(next_try_at=None)
+    # Not one Quo answered 5xx: its tries stay spread over the day.
+    QuoContact.objects.filter(status=Status.FAILED, server_errors=0).update(next_try_at=None)
     SyncState.record(nightly_at=now)
 
 

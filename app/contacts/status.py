@@ -4,7 +4,8 @@ app holds no Quo key.
 
 - On a customer page, one line for the customer and their second
   contacts: In Quo, updated <date>; Waiting; Needs your choice (linking to
-  the Alerts item); Kept out of Quo; or Failed with the reason.
+  the Alerts item); Kept out of Quo; No number — not in Quo; or Failed
+  with the reason, and, once the worker gave up, how it is tried again.
 - On Admin: the setting, the last push, and how many are waiting, failed
   or need a choice.
 """
@@ -23,6 +24,7 @@ from .models import ContactChange, QuoContact, QuoMatch, SyncState
 Status = QuoContact.Status
 # The worker publishes every few seconds; this long without means it stopped.
 STALE = datetime.timedelta(minutes=10)
+NO_NUMBER = "No number — not in Quo."
 
 
 @dataclass
@@ -45,6 +47,18 @@ def for_customer(customer):
     if customer.keep_out_of_quo:
         return Line("kept_out", "Kept out of Quo. Nothing about this customer or their second contacts is sent.")
     rows = list(QuoContact.objects.filter(customer_id=customer.pk))
+    if not customer.mobile:
+        # The customer isn't sent; second contacts with their own number are.
+        rows = [row for row in rows if row.kind == QuoContact.Kind.SECOND_CONTACT and row.status != Status.REMOVING]
+        if not rows:
+            return Line("no_number", NO_NUMBER)
+        line = for_rows(customer, rows)
+        line.text = f"{NO_NUMBER} Second contacts: {line.text}"
+        return line
+    return for_rows(customer, rows)
+
+
+def for_rows(customer, rows):
     keys = [row.key for row in rows]
     match = QuoMatch.objects.filter(choice="", customer_id=customer.pk).first() or next(
         (found for found in QuoMatch.objects.filter(choice="", kind=QuoMatch.Kind.SHARED) if set(found.keys) & set(keys)), None)
@@ -52,7 +66,9 @@ def for_customer(customer):
         return Line("needs_choice", "Needs your choice", match_url(match), warn=True)
     failed = next((row for row in rows if row.status == Status.FAILED), None)
     if failed is not None:
-        return Line("failed", f"Failed: {failed.last_error or 'no reason given'}. It is tried again.", warn=True)
+        then = ("It is tried again when this customer changes, or from Admin, Contacts in Quo." if failed.gave_up_at
+                else "It is tried again.")
+        return Line("failed", f"Failed: {failed.last_error or 'no reason given'}. {then}", warn=True)
     if ContactChange.objects.filter(customer_id=customer.pk).exists() or any(
             row.status in (Status.WAITING, Status.REMOVING, Status.NEEDS_CHOICE) for row in rows):
         return Line("waiting", "Waiting to be sent.")

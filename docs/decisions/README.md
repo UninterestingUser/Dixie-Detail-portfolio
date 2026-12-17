@@ -185,4 +185,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0172](0172-website-and-control-app-scheduling-windows.md) | 2026-12-13 | scheduling | Separate scheduling windows for the website and the control app | accepted |
 | [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md) | 2026-12-14 | tax | A weekly tax rate check that tells an unavailable source from a rate change | accepted |
 | [0174](0174-customer-contacts-in-quo.md) | 2026-12-17 | integrations | Customer contacts pushed one way to Quo, with every match left to the owner | accepted |
+| [0175](0175-quo-contacts-after-the-probe.md) | 2026-12-17 | integrations | Quo contacts after the probe and the first dry run | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

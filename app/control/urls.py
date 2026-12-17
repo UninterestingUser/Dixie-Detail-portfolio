@@ -58,6 +58,7 @@ urlpatterns = [
     path("customers/<int:pk>/keep-out-of-quo/", quo_views.keep_out_of_quo, name="customer-keep-out-of-quo"),
     path("quo-matches/<int:pk>/", quo_views.quo_match, name="quo-match"),
     path("settings/quo-contacts/", quo_views.quo_contacts, name="quo-contacts"),
+    path("settings/quo-contacts/try-again/", quo_views.quo_contacts_try_again, name="quo-contacts-try-again"),
     path("texts/<int:pk>/done/", text_views.message_handled, name="message-handled"),
     path("sales-tax/", location_views.sales_tax, name="sales-tax"),
     path("sales-tax/rates/<int:pk>/approve/", location_views.rate_approve, name="rate-approve"),

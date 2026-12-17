@@ -78,10 +78,24 @@ def keep_out_of_quo(request, pk):
 
 @require_safe
 def quo_contacts(request):
-    """Admin, Contacts in Quo: the setting, the last push, and what waits."""
+    """Admin, Contacts in Quo: the setting, the last push, what waits, what
+    was given up on and what was sent without something."""
     summary = status.summary()
     failed = QuoContact.objects.filter(status=QuoContact.Status.FAILED).order_by("customer_id")[:50]
     open_matches = QuoMatch.objects.filter(choice="").order_by("created_at")[:50]
+    left_out = QuoContact.objects.exclude(left_out="").order_by("customer_id")[:50]
     return render(request, "control/quo_contacts.html", {
         "summary": summary, "setting": settings.QUO_CONTACTS_SYNC, "failed": failed, "open_matches": open_matches,
+        "left_out": left_out, "given_up": sync.given_up().count(), "is_manager": user_is_manager(request.user),
     })
+
+
+@require_POST
+def quo_contacts_try_again(request):
+    """Try again every contact the worker gave up on, managers only."""
+    if not user_is_manager(request.user):
+        messages.error(request, "Only a manager can try them again.")
+        return redirect("quo-contacts")
+    count = sync.try_again()
+    messages.success(request, f"{count} contact{'' if count == 1 else 's'} will be tried again within a minute.")
+    return redirect("quo-contacts")
