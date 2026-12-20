@@ -4,7 +4,7 @@ summary: How the system's components are kept up to date - Dependabot's weekly p
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-22
+updated: 2026-12-20
 tags: [maintenance, dependencies, dependabot, upgrades]
 related: [data/maintenance.yaml, .github/dependabot.yml, docs/decisions/0118-dependabot-and-a-maintenance-list.md, docs/decisions/0117-hardened-containers-and-the-database-without-gosu.md, docs/operations/deploying-changes.md, docs/operations/updating-the-kernel.md, docs/decisions/0121-ubuntu-26-04-gnu-timeout-and-node-24.md, docs/decisions/0122-dependabot-pull-requests-reviewed-and-merged-after-launch.md]
 ---
@@ -46,8 +46,7 @@ The list names the machines by role. The production host runs the stack; the bac
 
 The maintenance assistant reviews each Dependabot pull request as it opens: what changed upstream, whether it is a minor, patch, security or major update, and whether it touches anything beyond the dependency files (decision 0122).
 
-- **Until launch,** the owner merges every Dependabot pull request, after the assistant's review.
-- **After launch,** the assistant may merge a Dependabot **minor, patch or security update** once **every check has passed**.
+- **Since the launch** (2026-12-07; the owner confirmed it on 2026-12-08), the assistant may merge a Dependabot **minor, patch or security update** once **every check has passed**.
 - **Always the owner's:** a **major update**, a pull request that **changes more than dependency files** (`app/requirements*.txt`, `site/package.json` and `site/package-lock.json`, the image tags in `compose.yaml` and the Dockerfiles, the actions' versions in the workflows), and **every deploy**. A merged update that changes the server waits for the owner's deploy.
 
 **The GitHub setting.** GitHub can refuse a merge until the checks pass: a branch protection rule or ruleset on `main` with "Require status checks to pass" (the `test`, `ops-on-26-04`, `site` and `check` jobs). On a private repository that needs a paid GitHub plan (Pro, Team or Enterprise); this account's plan refuses it, so `main` has no such rule. The rule above stands without it: the assistant merges only after it has read every check's result as passed (`gh pr checks`), never with a check pending, failed or skipped for a reason it can't explain. If the plan changes, turn the setting on and the rule is enforced as well as followed.

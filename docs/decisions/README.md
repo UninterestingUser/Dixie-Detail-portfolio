@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -18,7 +18,6 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 ## Open points
 
 - **0037:** the Georgia tax treatment awaits the accountant's confirmation.
-- **0055:** how two promotions on one job combine is not yet set by the owner; the pricing engine applies them in order, each on what is left (see `docs/reference/pricing.md`).
 
 ## All decisions
 

@@ -4,7 +4,7 @@ summary: How to find a customer by name or phone, what the customer page shows, 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-20
 tags: [guides, customers, vehicles, search, control-app]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
@@ -27,7 +27,7 @@ What you can type:
 - **Part of a phone number,** at least three digits, such as the last four: "0142".
 - **A name and part of a number,** such as "Pat 0142".
 
-**Need text consent,** at the top of the screen, lists the customers with a booked job and no text consent on record, the soonest job first, each with a call button and **Record answer**. Call them before the launch, ask the question and record the answer.
+**Need text consent,** at the top of the screen, lists the customers with a booked job and no text consent on record, the soonest job first, each with a call button and **Record answer**. Call them, ask the question and record the answer.
 
 A second contact's number or name finds the customer they belong to. Each result shows the customer's number, their vehicles with each vehicle's color, and any second contacts, so you can pick the right person when two names are alike. When nothing matches, the screen says so; **Add a customer** is at the bottom. A search shows up to 50 customers; type more to narrow it down. From a customer's page, **Book a job** books a job for them; see [booking-a-job.md](booking-a-job.md), and tap an appointment's date to open the job.
 

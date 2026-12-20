@@ -4,7 +4,7 @@ summary: "How to get paid at the job in the control app: the payment screen, Tap
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-20
 tags: [guides, payments, stripe, tap-to-pay, control-app]
 related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -68,6 +68,6 @@ A refund doesn't put the job back on the unpaid list. A refund of a gift-card pa
 
 **Alerts, Unpaid jobs** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on **Alerts**; a manager changes the 3 days on **Admin, Payments**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
 
-## Before the launch
+## Payments from before the launch
 
-Until the launch (the setting `PAYMENTS_LIVE`), Tap to Pay payments taken for jobs still booked through Setmore arrive as unmatched Stripe payments. They never go on **Alerts** or send a push, and are never suggested for an imported job. On **Alerts, Unmatched Stripe payments**, open **Not for a job here** on each, enter "A job booked through Setmore" and tap **Set aside**.
+Tap to Pay payments taken before the launch on 2026-12-07, for jobs booked through Setmore, are unmatched Stripe payments. They never go on **Alerts** or send a push. On **Alerts, Unmatched Stripe payments**, open **Not for a job here** on any still listed, enter "A job booked through Setmore" and tap **Set aside**.

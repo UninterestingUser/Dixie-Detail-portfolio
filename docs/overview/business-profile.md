@@ -4,7 +4,7 @@ summary: Who Dixie Detail is, what it sells, where it works, how it is staffed a
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-10-13
+updated: 2026-12-20
 tags: [business, overview]
 related: [data/business.yaml, data/service-area.yaml, data/services.yaml, docs/overview/project-goals.md]
 ---
@@ -47,11 +47,11 @@ Red (#CC0000) is the main business color, with navy blue (#002D65) as the accent
 
 | Tool | Used for | Fate |
 | --- | --- | --- |
-| WordPress with Yoast SEO | Public website | Replaced by the new Astro site at launch (Phase 5) |
-| Setmore | Online booking and reminders; contacts only, it cannot export appointments | Retired at launch |
-| Baserow | The owner's full record of customers, vehicles and appointments | Imported once, then retired. See [../reference/data-migration.md](../reference/data-migration.md) |
+| WordPress with Yoast SEO | Public website | Replaced by the new Astro site on 2026-12-07; hosting kept until at least 2027-01-06 |
+| Setmore | Online booking and reminders; contacts only, it cannot export appointments | Retired on 2026-12-07; canceled after its last booked job |
+| Baserow | The owner's full record of customers, vehicles and appointments | Imported, then retired on 2026-12-07. See [../reference/data-migration.md](../reference/data-migration.md) |
 | Trustindex | Review widget on the website | Replaced by reviews on the new site |
 | GnuCash | Double-entry books | Kept, fed by an export |
-| VoIP phone line | The business number | Ported to Quo after carrier registration |
+| VoIP phone line | The business number | Ported to Quo |
 
 The domain's DNS already runs on the owner's free Cloudflare account.

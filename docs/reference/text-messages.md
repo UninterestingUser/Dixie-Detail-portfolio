@@ -4,22 +4,22 @@ summary: The automated texts and how they are sent (mode, consent, STOP, quiet h
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-20
 tags: [texting, sms, consent, compliance, quo]
 related: [docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0165-how-each-customer-agreed-to-texts.md, docs/decisions/0162-the-carriers-keywords.md, docs/decisions/0160-launch-readiness.md, app/control/consent_views.py, docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0143-one-formatter-per-placeholder.md, app/messaging/placeholders.py, docs/decisions/0142-quiet-hours-by-trigger.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md, docs/decisions/0138-the-owners-placeholder-names.md, docs/decisions/0137-vehicle-placeholders.md, docs/decisions/0136-the-reminder-and-the-review-request.md, app/messaging/scheduled.py, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, app/messaging/status.py, docs/decisions/0134-text-parts-counted-by-encoding.md, docs/decisions/0133-texting-through-quo.md, app/messaging/outbox.py, app/messaging/webhooks.py, docs/operations/texting-through-quo.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, app/appointments/confirmation.py, data/consent-wording.yaml, docs/reference/public-api.md, data/message-templates.yaml, docs/decisions/0026-carrier-registration-timing.md, docs/decisions/0108-one-text-consent.md, docs/decisions/0030-two-text-consents.md, docs/decisions/0007-quo-phone-and-texts.md]
 ---
 
 # Text messages and consent
 
-The business uses Quo (formerly OpenPhone) for one number that handles calls, the owner's own texts and the automated texts. The automated texts and the replies to them are built (Phase 4, Step 1, [decision 0133](../decisions/0133-texting-through-quo.md)); they stay in test mode, sending only to the test numbers, until the launch, when carrier registration is redone and approved. US carriers will not deliver automated texts until the business and its message types are registered, so consent and registration rules come first. This page is not legal advice; the consent wording deserves a quick professional check.
+The business uses Quo (formerly OpenPhone) for one number that handles calls, the owner's own texts and the automated texts. The automated texts and the replies to them are built (Phase 4, Step 1, [decision 0133](../decisions/0133-texting-through-quo.md)), and live since 2026-12-09, when the new carrier registration was approved. US carriers deliver automated texts only from a business registered with its message types, so consent and registration rules come first. This page is not legal advice; the consent wording deserves a quick professional check.
 
-## Registration status (2026-12-03)
+## Registration status (2026-12-19)
 
 - The Quo account is on the Starter plan, which includes the API and webhooks. It was opened on a new number, and the business number (423) 380-9120 is now ported to it ([decision 0151](../decisions/0151-business-number-ported-before-the-re-registration.md)).
-- The current registration is kept through to the launch, so the test texts go. Quo said on 2026-11-25 that an approved registration can't be edited: it has to be removed and a new one submitted ($19.50), and outbound texts to US numbers stop during the 2 to 5 business days of review.
-- **At the launch** (an owner action in [../overview/roadmap.md](../overview/roadmap.md#owner-actions-still-open)), the day the new site is live on dixiedetail.com, Quo removes the current registration and the new one is submitted with the [answers below](#quo-registration-answers), sample messages from the current wording on the Texts screen, and screenshots of the consent checkbox on the live booking form. `TEXTS_MODE` stays `off` during the review, so new bookings fall back to call to confirm, and goes to `live` once it is approved.
-- The plan until then was to port the business number only after registration was approved ([decision 0026](../decisions/0026-carrier-registration-timing.md)); the owner ported it before the launch instead.
-- Setmore keeps sending its own reminders until launch.
+- **The new registration is approved,** and `TEXTS_MODE` has been `live` since 2026-12-09. It used the [answers below](#quo-registration-answers), once the launch on 2026-12-07 had put the consent checkbox on the live site.
+- An approved registration can't be edited (Quo, 2026-11-25): a change means removing it and submitting a new one ($19.50), and outbound texts to US numbers stop during the 2 to 5 business days of review. Set `TEXTS_MODE` to `off` for that time, so new bookings fall back to call to confirm.
+- The first plan was to port the business number only after registration was approved ([decision 0026](../decisions/0026-carrier-registration-timing.md)); the owner ported it before the launch instead.
+- Setmore's own reminders are off.
 
 Quo's guide says most approvals take 24 to 48 hours and some 20 days or more. Fees: $19.50 once, $1.50 a month, $15 to resubmit after a rejection.
 
@@ -118,7 +118,7 @@ A manager edits each text's wording in the control app, on **Admin, Texts**, und
   `{vehicle}` uses whatever is known. An unknown make or model reads "vehicle", so a text never shows a blank. A job with more than one vehicle would read "vehicles". Saving warns when `{make}` and `{model}` are side by side and suggests `{vehicle}`, which reads better when a part is missing. The two-part check counts a long sample vehicle.
 - Every one needs appointment-text consent except the replies to HELP and START, which answer the customer's own text, and its quiet-hours rule is fixed (the table below and [Quiet hours by trigger](#quiet-hours-by-trigger)).
 
-Saving refuses wording that breaks any of these. The carrier registration quotes the texts as samples ([below](#quo-registration-answers)), so settle the wording before registering and keep later changes close in meaning.
+Saving refuses wording that breaks any of these. The carrier registration quotes the texts as samples ([below](#quo-registration-answers)), so keep changes close in meaning.
 
 | Text | When | Quiet hours |
 | --- | --- | --- |
@@ -152,7 +152,7 @@ A scheduler in the calendar worker queues these, and the advance reminder, every
 - **Booked or moved late:** a job booked, or moved to its time, after that day's reminder time gets none; its booking confirmation or change notice has just gone.
 - **Moved to another day:** the job gets its reminder the evening before the new day, and one queued for the old time isn't sent.
 - **Quiet hours:** none is queued in quiet hours, and one held past midnight isn't sent, so a reminder never says "tomorrow" on the day itself.
-- **Unconfirmed jobs:** an unconfirmed job's reminder has "Reply YES to confirm." before the STOP line, and a YES confirms the job as for the confirmation request ([below](#the-confirmation-request)).
+- **Unconfirmed jobs:** only a job that isn't confirmed yet has "Reply YES to confirm." in its reminder, before the STOP line; a confirmed job's reminder never has it. A YES confirms the job as for the confirmation request ([below](#the-confirmation-request)).
 
 **The advance reminder.** A job booked well ahead also gets a text a few days before, so the customer has time to change it ([decision 0169](../decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md)). The day-before reminder still goes.
 - **When:** at the reminder time (5 PM Eastern), 5 days before the job, for every booked job that day whose lead time is at least 14 days. A manager changes the days, the lead time and the switch on **Admin, Texts**, with change history. The days must be 2 or more, and the lead time more than the days.
@@ -290,7 +290,7 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 The consent checkbox wording does not change for it: "confirmations" already covers a request to confirm (decision 0112).
 
-**HELP reply** for the re-registration at the launch: the carrier's standard help reply, which it sends by itself and which can't be changed (Quo support, 2026-12-08, [decision 0162](../decisions/0162-the-carriers-keywords.md)). The system's own **Reply to HELP** is off by default; if the owner turns it on, it follows the carrier's reply:
+**HELP reply:** the carrier's standard help reply, which it sends by itself and which can't be changed (Quo support, 2026-12-08, [decision 0162](../decisions/0162-the-carriers-keywords.md)). The system's own **Reply to HELP** is off by default; if the owner turns it on, it follows the carrier's reply:
 
 > Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out.
 
@@ -301,4 +301,4 @@ The consent checkbox wording does not change for it: "confirmations" already cov
 - Privacy Policy: https://dixiedetail.com/privacy-policy/
 - Text Message Terms: https://dixiedetail.com/sms-terms/
 
-Both are linked in the footer and open to search engines. The new website must carry both pages at the same addresses, copied from the live text.
+Both are linked in the footer and open to search engines. The new website carries both pages at the same addresses as the old one, in effect since the launch on 2026-12-07.

@@ -4,7 +4,7 @@ summary: How customers and second contacts are pushed one way to Quo's contacts,
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-17
+updated: 2026-12-20
 tags: [quo, contacts, phone, integrations]
 related: [docs/decisions/0174-customer-contacts-in-quo.md, docs/decisions/0175-quo-contacts-after-the-probe.md, docs/reference/text-messages.md, docs/reference/control-app.md, docs/reference/configuration.md, docs/architecture/integrations.md, data/integrations.yaml, data/configuration.yaml, app/contacts/content.py, app/contacts/quo_target.py, app/contacts/sync.py]
 ---
@@ -13,7 +13,7 @@ related: [docs/decisions/0174-customer-contacts-in-quo.md, docs/decisions/0175-q
 
 Quo is the business phone. A customer who calls or texts shows there as a bare number unless the owner added them as a contact by hand. With the setting `QUO_CONTACTS_SYNC` on, the system keeps every customer and second contact as a contact in Quo, so a call or text shows who it is, their addresses and their vehicles ([decision 0174](../decisions/0174-customer-contacts-in-quo.md)).
 
-The push is one way, from the database to Quo. Nothing is ever read from Quo into a customer record. The setting is off by default, and nothing is sent to Quo's contacts until the owner turns it on.
+The push is one way, from the database to Quo. Nothing is ever read from Quo into a customer record. The setting is off by default. In production it is on, and the first push is done.
 
 ## What each Quo contact holds
 
@@ -84,7 +84,7 @@ A match the owner already decided never comes back as a new item. The other Quo 
 
 ## Turning it on
 
-The owner runs these in the calendar worker's container, which has the Quo key, on the production host:
+The owner has done these steps in production. They run in the calendar worker's container, which has the Quo key, on the production host:
 
 1. `docker compose exec calendar-worker python manage.py sync_quo_contacts --probe --hold 120` makes one contact for the first number in `TEST_PHONE_NUMBERS`, with every kind of field above and invented details. It reads the contact back, prints what Quo stored, tries a second create with the same externalId, finds it by externalId, number and email, shows who it is shared with, and deletes it. It sends nothing Quo is known to refuse. With `--hold`, it waits that many seconds first, to look for the contact named Probe in the Quo app on the phone. The probe sends no customer's details, so it runs with the setting off.
 2. `docker compose exec calendar-worker python manage.py sync_quo_contacts --dry-run` reports customers and second contacts alike, each by ID, on separate lines: to create, to update, to remove from Quo, and left out for having no number. Under "Matches that will go to **Alerts**" each line names one record and what it matched, with what on: a Quo contact, by its ID and name ("customer 12: Quo contact CT123 (Pat Sample), on number"), or another record here ("customer 12: customer 34 here, on number"). A record with a match waiting is listed only there, never to create or update, and the push holds it back. The report also lists the second contacts on their customer's own number, the test records skipped and the customers kept out. It searches Quo, which only reads, and changes nothing.

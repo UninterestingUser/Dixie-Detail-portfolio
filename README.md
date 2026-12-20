@@ -1,8 +1,8 @@
 # Dixie Detail business system
 
-The booking, scheduling, pricing and back-office system for Dixie Detail LLC, a one-person mobile vehicle detailing business in southeast Tennessee. One PostgreSQL database is the single source of truth for customers, vehicles, appointments, prices, payments, staff and bookkeeping. A private control app runs the business, and a fast public website will show live prices and take bookings.
+The booking, scheduling, pricing and back-office system for Dixie Detail LLC, a one-person mobile vehicle detailing business in southeast Tennessee. One PostgreSQL database is the single source of truth for customers, vehicles, appointments, prices, payments, staff and bookkeeping. A private control app runs the business, and a fast public website shows live prices and takes bookings.
 
-**Status (December 2026):** Phase 0 (foundations), Phase 1 (core data and control app), Phase 2 (vehicle catalog), Phase 3 (scheduling and website) and Phase 4 (texts, alerts and payments) are done. The home server runs the database and the control app, with the pricebook, the pricing engine, the imported job history, screens for customers, jobs, staff and the pricebook, a vehicle catalog from EPA and NHTSA data that sets each vehicle's size-based class and refreshes monthly, scheduling settings with one availability check, the Google Calendar sync, the public API, the new website with live estimates and online booking on a staging address, texts through Quo (to test numbers until the launch), push notifications, the day of a job, and payments by Stripe, by hand and by gift card. Phase 5 (launch) is next; customers keep booking through Setmore until then. See [docs/overview/roadmap.md](docs/overview/roadmap.md).
+**Status (December 2026):** Phase 0 (foundations), Phase 1 (core data and control app), Phase 2 (vehicle catalog), Phase 3 (scheduling and website), Phase 4 (texts, alerts and payments) and Phase 5 (launch) are done, and the business has run on the system since 2026-12-07. The home server runs the database and the control app, with the pricebook, the pricing engine, the imported job history, screens for customers, jobs, staff and the pricebook, a vehicle catalog from EPA and NHTSA data that sets each vehicle's size-based class and refreshes monthly, scheduling settings with one availability check, the Google Calendar sync, the public API, the new website with live estimates and online booking on dixiedetail.com, texts through Quo, push notifications, the day of a job, and payments by Stripe, by hand and by gift card. Phase 6 (back office) is next. See [docs/overview/roadmap.md](docs/overview/roadmap.md).
 
 **About the public copy.** The working repository is private. A public copy is published from it with [tools/publish-portfolio.sh](tools/publish-portfolio.sh), which publishes only the paths on an include list ([data/portfolio-include.txt](data/portfolio-include.txt)) and rewrites every commit to replace server addresses and a few private details with placeholders. The operations runbooks and the documents marked restricted are left out of every commit. Everything else, including the commit history, is as built.
 
@@ -44,8 +44,8 @@ This is a real system for a real business, built by its owner working with AI to
 | Control app: installable phone-first shell, sign-in, customer search and customer pages | Built (Phase 1) |
 | Control app: schedule and jobs with live prices, maintenance series, staff authorization and assignment, pricebook drafts and publishing | Built (Phase 1) |
 | Vehicle catalog from EPA and NHTSA data, with classification rules the owner can edit | Built (Phase 2) |
-| Public website with live estimates and online booking, scheduling settings, Google Calendar sync | Built (Phase 3), on a staging address until launch |
-| Text messages, time-to-leave alerts, card payments, arrival and departure times | Planned (Phase 4) |
+| Public website with live estimates and online booking, scheduling settings, Google Calendar sync | Built (Phase 3), live on dixiedetail.com since 2026-12-07 |
+| Text messages, time-to-leave alerts, card payments, arrival and departure times | Built (Phase 4), live since the launch |
 | GnuCash export, tax reports, promotions and staff pay screens | Planned (Phase 6) |
 
 ## The system at a glance

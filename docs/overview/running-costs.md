@@ -4,7 +4,7 @@ summary: What the finished system costs to run each month, item by item, with th
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-11-06
+updated: 2026-12-20
 tags: [costs, budget]
 related: [data/integrations.yaml, docs/architecture/integrations.md]
 ---
@@ -36,6 +36,6 @@ The fixed monthly cost of the finished system is the phone service plus Google W
 
 If production host outages recur, the same Docker stack can move to a cloud server for about $14 to $29 a month (server plus provider backups). The trigger is more than one outage a month during booking hours, or any outage over four hours.
 
-## Costs that go away at launch
+## Costs that go away after the launch
 
-WordPress hosting, Setmore if on a paid plan, and the review widget if it is paid.
+WordPress hosting (from 2027-01-06), Setmore if on a paid plan (after its last booked job), and the review widget if it is paid.

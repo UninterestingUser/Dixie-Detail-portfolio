@@ -1,7 +1,7 @@
 meta:
   title: Maintenance list
   summary: Each component the system runs on, with its pinned version, where it is pinned, the upstream end-of-life date, who watches it, and how to update and test it.
-  updated: 2026-12-14
+  updated: 2026-12-20
   status: current
   explained_in: docs/architecture/keeping-components-current.md
   # end_of_life: a date is the upstream end of support for the pinned
@@ -20,16 +20,11 @@ meta:
   # Grok Bot only recommends. The owner acts on every report, Dependabot's
   # and Grok Bot's, and nothing changes without the owner and a pull request.
   # The maintenance assistant reviews each Dependabot pull request as it
-  # opens. Until launch the owner merges them all. After launch the
-  # assistant may merge a Dependabot minor, patch or security update once
+  # opens. Since the launch (2026-12-07; the owner confirmed it on
+  # 2026-12-08) the assistant may merge a Dependabot minor, patch or security update once
   # every check has passed; a major update, a pull request that changes more
   # than dependency files, and every deploy stay with the owner (decision
   # 0122, docs/architecture/keeping-components-current.md).
-  # TODO: Phase 5 (launch) is still "next" in data/phases.yaml, so the
-  # launch rule above stands as written. On 2026-12-08 the owner told the
-  # maintenance assistant to start merging Dependabot minor, patch and
-  # security updates once every check has passed. Record that in decision
-  # 0122, then reword this paragraph.
   # status: only on an entry that is planned, not yet in use.
   # Hosts are named by role: the production host runs the stack, and the
   # backup host keeps the backups (decision 0128). The move to the

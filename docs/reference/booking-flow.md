@@ -4,14 +4,14 @@ summary: The seven booking steps on the website, the running estimate card, addr
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-13
+updated: 2026-12-20
 tags: [booking, website, estimate-card, phase-3]
 related: [docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0133-texting-through-quo.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/public-api.md, docs/decisions/0099-quote-requests-with-photos.md, docs/decisions/0100-public-api-quotes-and-bookings.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0072-motorcycles-class.md, docs/reference/vehicle-classification.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/reference/returning-customers.md, docs/reference/text-messages.md, docs/reference/website-and-seo.md]
 ---
 
 # Customer booking flow
 
-This is how the website's booking page at `/book/` works, built in Phase 3, Step 6 to the mockups approved on the design canvas "Dixie Detail Website Mockups" ([decision 0105](../decisions/0105-the-website-on-cloudflare-pages.md)). It runs on the staging site until the Phase 5 launch; until then customers book through Setmore. Each endpoint it calls is described in [public-api.md](public-api.md). The code is in `site/src/pages/book.astro` and `site/src/scripts/booking/`.
+This is how the website's booking page at `/book/` works, built in Phase 3, Step 6 to the mockups approved on the design canvas "Dixie Detail Website Mockups" ([decision 0105](../decisions/0105-the-website-on-cloudflare-pages.md)). It has been live on `dixiedetail.com` since the launch on 2026-12-07. Each endpoint it calls is described in [public-api.md](public-api.md). The code is in `site/src/pages/book.astro` and `site/src/scripts/booking/`.
 
 The flow follows the Armstrong "Build Your Detail" screens the owner chose as a model, with a running estimate card, and goes one step further: it ends in a confirmed appointment instead of an estimate. Armstrong's wax-upgrade step is left out because ceramic wax is included in every detail.
 
@@ -37,7 +37,7 @@ A booking holds its time as soon as it is made, but only a known customer's is c
 | A new number, box not ticked | "We'll call you to confirm your appointment." |
 | A known customer | The confirmation as before: "We'll text you a confirmation." when the box was ticked |
 
-Each is followed by the booking reference. With the box ticked, the confirmation request text is queued, and the calendar worker sends it through Quo ([text-messages.md](text-messages.md#the-confirmation-request)); a reply of YES confirms the job. While texts are off or in test mode the request isn't sent and the job goes to "Call to confirm" instead, but the first message is shown anyway: the site isn't public before texts go live. Without the box ticked, the job goes on the control app's **Alerts** tab as "Call to confirm". In the control app an unconfirmed job is yellow, and so is its Jobs calendar event ([control-app.md](control-app.md#unconfirmed-jobs)).
+Each is followed by the booking reference. With the box ticked, the confirmation request text is queued, and the calendar worker sends it through Quo ([text-messages.md](text-messages.md#the-confirmation-request)); a reply of YES confirms the job. While texts are off or in test mode the request isn't sent and the job goes to "Call to confirm" instead, but the first message is shown anyway. Texts have been live since 2026-12-09, so this happens only if they are switched off. Without the box ticked, the job goes on the control app's **Alerts** tab as "Call to confirm". In the control app an unconfirmed job is yellow, and so is its Jobs calendar event ([control-app.md](control-app.md#unconfirmed-jobs)).
 
 **The caps.** A new number can hold one open unconfirmed booking, and five new customers' bookings can be unconfirmed at once (scheduling settings). A booking past either cap, or one for a number that already has a job that day, is not booked: the server keeps it as a request with the quote the customer saw, and the form shows "Request received" with "Thanks! We've got your request for this time. We'll confirm it by text or call. Your request number is …", and no calendar file. Every such booking gets the same words, whatever the reason, so the page never says whether a number already has a booking ([decision 0113](../decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md)). The request goes on **Alerts** as a booking request, and the owner approves it, which books that quote, or declines it.
 
@@ -93,7 +93,7 @@ Sending it books nothing and holds no time: the customer is told Dixie Detail wi
 
 ## Other cases
 
-- **A second vehicle the same day** is taken as a request. When quiet matching finds the customer already has a job that day, the booking becomes a booking request, with the same answer as a booking past the caps above; nothing says why ([public-api.md](public-api.md#booking-post-bookings), [returning-customers.md](returning-customers.md#a-second-vehicle-the-same-day)). The time is checked first, so at launch this is a second motorcycle; a day takes one job otherwise.
+- **A second vehicle the same day** is taken as a request. When quiet matching finds the customer already has a job that day, the booking becomes a booking request, with the same answer as a booking past the caps above; nothing says why ([public-api.md](public-api.md#booking-post-bookings), [returning-customers.md](returning-customers.md#a-second-vehicle-the-same-day)). The time is checked first: a day holds at most two jobs, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)).
 
 
 ## When the server can't be reached
