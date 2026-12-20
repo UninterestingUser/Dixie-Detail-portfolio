@@ -4,7 +4,7 @@ summary: The parts of the Dixie Detail business system, how they connect, how da
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-14
+updated: 2026-12-20
 tags: [architecture, overview]
 related: [docs/decisions/0133-texting-through-quo.md, docs/architecture/server-and-stack.md, docs/architecture/network-and-access.md, docs/architecture/integrations.md, docs/overview/project-goals.md]
 ---
@@ -46,8 +46,8 @@ flowchart TB
 | Reverse proxy | Caddy | Gives the app two separate doors, one private and one public | Running |
 | Private access | Tailscale, with `tailscale serve` | Already in use by the owner; the control app is never on the public internet | Running |
 | Public access | Cloudflare Tunnel | Outbound-only connection: no open ports, no static IP | Running |
-| Public website | Astro static site on Cloudflare's free plan | Plain HTML is fast and strong for search; the site stays up when the server is down | Running on a staging address (Phase 3); public at the Phase 5 launch |
-| Scheduling | Built into the core app | Services, durations and availability live in the same database; replaces Setmore at the Phase 5 launch | Running (Phase 3) |
+| Public website | Astro static site on Cloudflare's free plan | Plain HTML is fast and strong for search; the site stays up when the server is down | Running on dixiedetail.com since 2026-12-07 |
+| Scheduling | Built into the core app | Services, durations and availability live in the same database; replaced Setmore at the launch | Running (Phase 3) |
 | Secrets | Bitwarden Secrets Manager | The owner's standard; nothing secret stored in plaintext | Running |
 | Backups | pg_dump and restic: hourly to an append-only backup server on the backup host, nightly to Backblaze B2 (decision 0127) | The database is the business, and a dead production host must not take its backups with it | Running |
 | Monitoring | Healthchecks.io | Emails the owner when backups, the vehicle data refresh or the calendar check stop, the tax rate check completes no comparison for two weeks, or the public path breaks | Running |

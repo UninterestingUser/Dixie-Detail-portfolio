@@ -4,14 +4,14 @@ summary: The Astro website on Cloudflare Pages - its pages and addresses, where 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-17
+updated: 2026-12-20
 tags: [website, seo, design, astro, cloudflare, reviews, phase-3]
 related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
 ---
 
 # Website and SEO
 
-The new website is a static Astro site in `site/`, on Cloudflare's free plan ([decision 0002](../decisions/0002-astro-on-cloudflare.md), [decision 0105](../decisions/0105-the-website-on-cloudflare-pages.md)). It is built (Phase 3, Step 6) and runs on a staging address, kept out of search, until the Phase 5 launch replaces the WordPress site on `dixiedetail.com` ([decision 0160](../decisions/0160-launch-readiness.md); the cutover is in the launch runbook, `docs/operations/launch.md`). The look follows the mockups approved on the design canvas "Dixie Detail Website Mockups" (https://claude.ai/artifact/SEu6MoMF3yauwcTDhuxwkL). How to preview and deploy it is in [../guides/previewing-and-deploying-the-website.md](../guides/previewing-and-deploying-the-website.md).
+The new website is a static Astro site in `site/`, on Cloudflare's free plan ([decision 0002](../decisions/0002-astro-on-cloudflare.md), [decision 0105](../decisions/0105-the-website-on-cloudflare-pages.md)). It was built in Phase 3, Step 6, and replaced the WordPress site on `dixiedetail.com` at the launch on 2026-12-07 ([decision 0160](../decisions/0160-launch-readiness.md); the cutover is in the launch runbook, `docs/operations/launch.md`). The look follows the mockups approved on the design canvas "Dixie Detail Website Mockups" (https://claude.ai/artifact/SEu6MoMF3yauwcTDhuxwkL). How to preview and deploy it is in [../guides/previewing-and-deploying-the-website.md](../guides/previewing-and-deploying-the-website.md).
 
 ## Pages and addresses
 
@@ -67,7 +67,7 @@ Content is up to 1280 px wide, for 1920-wide screens.
 | The eight vehicle class pictures, 640×480 WebP with transparent backgrounds | `site/public/images/vehicle-classes/` | Served as they are at `/images/vehicle-classes/<file>`, on the booking form's photo cards. The same path goes in each class's photo card picture in the control app. They are third-party renders the owner chose knowing the business holds no license for them, so the public portfolio copy leaves them out ([decision 0104](../decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md)). |
 | The section photos, one per services page section, also on the homepage and city page service cards (`section_images` in [data/site-content.yaml](../../data/site-content.yaml); the detailing photo replaced 2026-11-18) | `site/src/assets/page-photos/` | Resized by Astro at build time, never shown larger than the original. |
 | The hero, header, shine and reviews-background photos, the logo, the about and city photos, the sharing image and icons | `site/src/assets/` and `site/public/` | From the design canvas and the current site. |
-| The Privacy Policy and Text Message Terms | `site/src/pages/privacy-policy.md` and `site/src/pages/sms-terms.md` | At `/privacy-policy/` and `/sms-terms/`, the addresses in [data/business.yaml](../../data/business.yaml) and the consent wording. Both take effect on the day the new site goes live: the build setting `LAUNCH_DATE` (YYYY-MM-DD) writes that date under each page's heading, and until it is set they say "Effective [the day the new site goes live]" (`site/src/lib/launch.js`). A value that isn't a real date stops the build. They describe the one text consent (decision 0108): texts about a booked job, a review request after the service included, and no marketing texts. The Privacy Policy also says that customers' names, numbers, emails, service addresses and vehicles are kept as contacts in the business phone system, with the phone provider holding them only to provide its service ([decision 0174](../decisions/0174-customer-contacts-in-quo.md)). |
+| The Privacy Policy and Text Message Terms | `site/src/pages/privacy-policy.md` and `site/src/pages/sms-terms.md` | At `/privacy-policy/` and `/sms-terms/`, the addresses in [data/business.yaml](../../data/business.yaml) and the consent wording. Both took effect on the day the new site went live, 2026-12-07: the build setting `LAUNCH_DATE` (YYYY-MM-DD) writes that date under each page's heading, and without it they say "Effective [the day the new site goes live]" (`site/src/lib/launch.js`). A value that isn't a real date stops the build. They describe the one text consent (decision 0108): texts about a booked job, a review request after the service included, and no marketing texts. The Privacy Policy also says that customers' names, numbers, emails, service addresses and vehicles are kept as contacts in the business phone system, with the phone provider holding them only to provide its service ([decision 0174](../decisions/0174-customer-contacts-in-quo.md)). |
 
 ## How content stays current
 
@@ -108,7 +108,7 @@ One Cloudflare Pages deployment answers on several addresses, and only `dixiedet
 | `www.dixiedetail.com` | A permanent redirect (301) to the same path and query on `https://dixiedetail.com` |
 | Every other address: `dixie-detail.pages.dev`, each preview build's `<id>.dixie-detail.pages.dev`, any other | `X-Robots-Tag: noindex, nofollow` on every response, and a `robots.txt` that disallows everything |
 
-So until the launch moves `dixiedetail.com` to Pages, the site is reachable only at addresses kept out of search, as before. Each page's canonical address is on `https://dixiedetail.com`, and `sitemap.xml`, written at build time from [data/site-pages.yaml](../../data/site-pages.yaml) (`site/src/lib/sitemap.js`), lists every public page there: the pages and the city pages, not the 404 page.
+The staging address, `dixie-detail.pages.dev`, is kept after the launch, out of search. Each page's canonical address is on `https://dixiedetail.com`, and `sitemap.xml`, written at build time from [data/site-pages.yaml](../../data/site-pages.yaml) (`site/src/lib/sitemap.js`), lists every public page there: the pages and the city pages, not the 404 page.
 
 ## Search ranking safeguards
 
@@ -116,7 +116,7 @@ So until the launch moves `dixiedetail.com` to Pages, the site is reachable only
 - **Moved content stays indexed.** "How it works", the county detail, the questions and the reviews live on the services, city, FAQ and reviews pages.
 - **Structured data comes from the database.** Business details, the service area, services and "from" prices are published as schema.org data (an auto wash business with its offers, each service, and the questions), built from the same pricebook as the page.
 - **Speed improves.** Static pages on a global network load faster than WordPress pages built on request.
-- **The Google Business Profile is untouched.**
-- **Rollback is a DNS change.** WordPress stays intact through the cutover.
+- **The Google Business Profile is the same one.** Only its website and booking links changed, to the new site.
+- **Rollback is a DNS change.** WordPress stays intact until its hosting is canceled, from 2027-01-06.
 
 No redesign can guarantee rankings.

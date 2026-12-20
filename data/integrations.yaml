@@ -1,7 +1,7 @@
 meta:
   title: Outside services
   summary: Every outside service the system uses or will use, with its purpose, phase and status.
-  updated: 2026-12-17
+  updated: 2026-12-20
   status: current
   explained_in: docs/architecture/integrations.md
 
@@ -67,8 +67,8 @@ services:
   - name: Google Maps Platform
     purpose: Address suggestions (Places API (New) Autocomplete, in the browser, on the website's booking form and the control app's address screens), the server's lookup of the picked address (Place Details, Essentials fields only), Text Search (place IDs only) for typed addresses the Census geocoder cannot find, traffic-aware drive times (Routes), and the homepage's service area map (Maps Embed API, view mode, in the browser)
     phase: 3
-    status: Working (Phase 3) - the server key GOOGLE_MAPS_SERVER_KEY for Place Details, Text Search and Routes, the browser key in the site's build settings for autocomplete and the Maps Embed API, and the control app's own browser key GOOGLE_MAPS_CONTROL_KEY in .env for its address suggestions (decision 0168). The app's caps sit below the Google limits and every call is counted (decisions 0091 and 0092). The account is on Google's free trial, which locks the quotas, so the daily limits (322 for each Places method, 161 for Routes) are set the day it is upgraded, by 2027-01-15
-    plan: Free trial until about 2027-02-03; then pay as you go within the free monthly amounts; the Maps Embed API has no charge
+    status: Working (Phase 3) - the server key GOOGLE_MAPS_SERVER_KEY for Place Details, Text Search and Routes, the browser key in the site's build settings for autocomplete and the Maps Embed API, and the control app's own browser key GOOGLE_MAPS_CONTROL_KEY in .env for its address suggestions (decision 0168). The app's caps sit below the Google limits and every call is counted (decisions 0091 and 0092). The account is a paid one, with daily limits set in Google Cloud (322 for each Places method, 161 for Routes)
+    plan: Pay as you go, within the free monthly amounts; the Maps Embed API has no charge
   - name: US Census Bureau geocoder
     purpose: Coordinates and county for addresses the owner types, and for the home base; verify_addresses checks existing addresses with it
     phase: 3
@@ -84,7 +84,7 @@ services:
   - name: Cloudflare Pages
     purpose: Hosts the Astro website, built from site/ in this repository, with the request a time form's Pages Function
     phase: 3
-    status: Working (Phase 3, Step 6) on the staging address until launch; the deploy hook CLOUDFLARE_PAGES_DEPLOY_HOOK rebuilds the site when a pricebook version is published or takes effect, and when reviews change (docs/guides/previewing-and-deploying-the-website.md)
+    status: Live on dixiedetail.com and www (which redirects to it) since the launch on 2026-12-07; the staging address dixie-detail.pages.dev is kept, with noindex; the deploy hook CLOUDFLARE_PAGES_DEPLOY_HOOK rebuilds the site when a pricebook version is published or takes effect, and when reviews change (docs/guides/previewing-and-deploying-the-website.md)
     plan: Free
   - name: Cloudflare Workers and Workers KV
     purpose: Holds request a time forms while the server or Google can't be reached, and replays them to the public API every 5 minutes (the offline-replay Worker and its KV namespace, decision 0105)
@@ -94,7 +94,7 @@ services:
   - name: Quo
     purpose: Calls, owner texts and automated texts
     phase: 3-5
-    status: Working (Phase 4, decision 0133) in test mode until the launch. The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook, signed with QUO_WEBHOOK_SECRET; TEXTS_MODE stays test until the launch, when the registration is redone and texts go live once it is approved. Starter plan; the business number is ported to Quo (decision 0151). The Android app takes the control app's call and text buttons (decision 0149). With QUO_CONTACTS_SYNC on, the calendar worker also pushes customers and second contacts one way to Quo's contacts with the same key; any match with a contact already in Quo waits for the owner on Alerts (decision 0174). Off until the owner turns it on after the launch
+    status: Live (Phase 4, decision 0133); TEXTS_MODE is live since 2026-12-09, when the new carrier registration was approved. The carrier answers HELP, STOP and START in its own wording (decision 0162). The calendar worker sends through Quo's API (version 2026-03-30) and the public API takes its webhook, signed with QUO_WEBHOOK_SECRET. Starter plan; the business number is ported to Quo (decision 0151). The Android app takes the control app's call and text buttons (decision 0149). QUO_CONTACTS_SYNC is on, so the calendar worker also pushes customers and second contacts one way to Quo's contacts with the same key; any match with a contact already in Quo waits for the owner on Alerts (decision 0174)
   - name: Browser push services
     purpose: Deliver the control app's push notifications to staff devices (Web Push with VAPID; Chrome's Firebase Cloud Messaging, and Firefox's, Edge's and Apple's services)
     phase: 4
@@ -102,7 +102,17 @@ services:
   - name: Stripe
     purpose: Card payment links, Cash App Pay, Tap to Pay
     phase: 4
-    status: Working (Phase 4, decisions 0144 and 0145) in live mode. Checkout, the webhook and the restricted key work (API version 2025-08-27.basil, decision 0147); the public service makes a Checkout session for each pay link and takes Stripe's webhook. Stripe's Dashboard app (Tap to Pay) is in use outside the system, each of its payments matched to its job by hand in the control app. PAYMENTS_LIVE stays off until the launch
+    status: Working (Phase 4, decisions 0144 and 0145) in live mode. Checkout, the webhook and the restricted key work (API version 2025-08-27.basil, decision 0147); the public service makes a Checkout session for each pay link and takes Stripe's webhook. Stripe's Dashboard app (Tap to Pay) is in use outside the system, each of its payments matched to its job by hand in the control app. PAYMENTS_LIVE is on since the launch on 2026-12-07
+  - name: Google Search Console
+    purpose: Search coverage of dixiedetail.com, and the sitemap submitted to Google
+    phase: 5
+    status: In use; the dixiedetail.com property with sitemap.xml submitted
+    plan: Free
+  - name: Google Business Profile
+    purpose: The business's listing in Google Search and Maps, and its reviews
+    phase: 5
+    status: In use; its website and booking links go to the new site
+    plan: Free
   - name: GnuCash
     purpose: General ledger, fed by a multi-split CSV export
     phase: 6
@@ -111,6 +121,17 @@ services:
     purpose: Bitcoin invoices
     phase: 7
     status: Planned for Phase 7
+
+retired:                    # replaced at the launch on 2026-12-07; kept until the dates given
+  - name: WordPress
+    was: The public website
+    status: Retired as of 2026-12-07; hosting kept until at least 2027-01-06 as the rollback, then canceled
+  - name: Setmore
+    was: Online booking and reminders
+    status: Retired as of 2026-12-07; online booking and reminders are off, and it is canceled after its last booked job
+  - name: Baserow
+    was: The owner's records of customers, vehicles and appointments
+    status: Retired as of 2026-12-07; made read-only or stopped from 2027-01-06
 
 considered_not_used:
   - name: Directus

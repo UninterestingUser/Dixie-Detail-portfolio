@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-17
+  updated: 2026-12-20
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -98,7 +98,7 @@ settings:
     example: https://dixiedetail.com,https://www.dixiedetail.com,https://dixie-detail.pages.dev
     purpose: The website's addresses, the only browser origins allowed to call the public API (CORS); empty refuses every browser
     format: Origins with https:// and a host name only, separated by commas. Spaces and a trailing slash are trimmed when the setting is read; any other path, or http://, stops the app from starting with a message naming the entry (app/dixie/origins.py). The app logs the origins in use at startup
-    note: Until the Phase 5 launch it also lists the staging site's address, the Cloudflare Pages project's own pages.dev address (docs/guides/previewing-and-deploying-the-website.md)
+    note: It also lists the staging site's address, kept after the launch, the Cloudflare Pages project's own pages.dev address (docs/guides/previewing-and-deploying-the-website.md)
     used_by: app container (compose.yaml); app/dixie/settings_base.py
     phase: 3
   - name: QUOTE_LIFETIME_MINUTES
@@ -241,7 +241,7 @@ settings:
     phase: 3
   - name: PAYMENTS_LIVE
     example: "off"
-    purpose: Off until the launch (decision 0145). While off, Stripe payments still arrive and are listed, but an unmatched one never goes on Alerts or sends a push, and none is matched or suggested to an imported job. Turning it on at the launch starts the normal rules for payments from then on; one received before stays off Alerts
+    purpose: On in production since the launch on 2026-12-07 (decision 0145). While off, Stripe payments still arrive and are listed, but an unmatched one never goes on Alerts or sends a push, and none is matched or suggested to an imported job. Turning it on starts the normal rules for payments from then on; one received before stays off Alerts
     format: on, true, yes or 1 for on; anything else, or empty, is off
     used_by: app, public and calendar-worker containers
     phase: 4

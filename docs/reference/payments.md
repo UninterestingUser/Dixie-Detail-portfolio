@@ -4,7 +4,7 @@ summary: How each payment method is taken and recorded, the payment screen, Stri
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-20
 tags: [payments, stripe, billing]
 related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
@@ -76,13 +76,13 @@ Tap **Card by Tap to Pay**, then take the payment in Stripe's app ([decision 014
 - **Nothing is matched without a tap.** **Match** records it, with the extra as the tip. **Not this one** waits for the next.
 - **Two jobs waiting for the same amount** are each offered it; the first confirmed takes it.
 - **Unmatched Stripe payments** are on **Alerts, Unmatched Stripe payments**, each with suggested jobs: the same day, owing no more than it, nearest in time first. Match one there, or set it aside as not for a job here, such as a job booked through Setmore. A job's payment screen also lists the last two days' unmatched payments, to match one there.
-- **After the launch,** one still unmatched 24 hours after it arrived goes on **Alerts**, and the person waiting for a Tap to Pay payment gets a push when one arrives.
+- **With `PAYMENTS_LIVE` on,** as it has been since the launch on 2026-12-07, one still unmatched 24 hours after it arrived goes on **Alerts**, and the person waiting for a Tap to Pay payment gets a push when one arrives.
 
-**Before the launch** (the setting `PAYMENTS_LIVE`, off by default), the owner takes real Tap to Pay payments in Stripe's app for jobs still booked through Setmore.
+**Before the launch,** with `PAYMENTS_LIVE` off (its default), the owner took real Tap to Pay payments in Stripe's app for jobs still booked through Setmore. While it is off:
 
 - **Listed only:** they arrive and are listed, but none goes on **Alerts** or sends a push.
 - **Never to an imported job:** none is matched or suggested to one, automatically or by suggestion.
-- **At the launch,** turning the setting on starts the normal rules for payments from then on. Payments received before stay off **Alerts**.
+- **Turning the setting on** starts the normal rules for payments from then on. Payments received before stay off **Alerts**.
 
 ## Receipts
 

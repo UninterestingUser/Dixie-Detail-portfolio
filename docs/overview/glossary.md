@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-20
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -215,7 +215,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 ## System terms
 
-**Baserow id.** The id of the Baserow row an imported customer, vehicle or appointment came from. It is kept so the import can be re-run before launch without making duplicates.
+**Baserow id.** The id of the Baserow row an imported customer, vehicle or appointment came from. It was kept so the import could be re-run before the launch without making duplicates.
 
 **Change history.** The earlier versions of a record, with who changed it and when, kept for the pricebook (promotions included), customers, vehicles and appointments.
 

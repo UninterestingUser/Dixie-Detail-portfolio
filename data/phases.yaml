@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-12-04
+  updated: 2026-12-20
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -97,7 +97,7 @@ phases:
     status: done
     completed: 2026-12-02
     runbook: docs/operations/phase-4-texts-alerts-and-payments-runbook.md   # historical, as executed
-    note: The owner finished acceptance on 2026-12-02 - a test job ran on the Pixel from booking through the YES reply, the reminder, the day-of pushes, payment by gift card and Tap to Pay, the refunds and the review request, every text going only to a test number. A pay link payment and the receipt text weren't tested and are tested in production at the launch. The business number is ported to Quo (decision 0151). TEXTS_MODE stays test and PAYMENTS_LIVE off until the launch
+    note: The owner finished acceptance on 2026-12-02 - a test job ran on the Pixel from booking through the YES reply, the reminder, the day-of pushes, payment by gift card and Tap to Pay, the refunds and the review request, every text going only to a test number. A pay link payment and the receipt text weren't tested and are left for the first real job paid that way. The business number is ported to Quo (decision 0151). TEXTS_MODE stayed test and PAYMENTS_LIVE off until the launch
     built:
       - "Step 1 (#108, with editable text wording in the same pull request): texting through Quo - the Quo client, the outbox the calendar worker sends, TEXTS_MODE (test until registration), consent and STOP, quiet hours, the webhook for replies and delivery updates, YES confirming a new customer's job, and the booking confirmation, change and cancellation texts; the wording edited on the control app's Texts screen with the rules kept in code (decision 0133)"
       - "Step 1 follow-ups: text parts counted for the encoding a text will use, and every queued text made plain (#109, decision 0134); Quo's status on the Texts screen from the services that hold the secrets (#110, decision 0135)"
@@ -116,50 +116,94 @@ phases:
     done_when: One test appointment runs from booking through reminder, payment by every method and review request
   - number: 5
     name: Launch
-    status: next
+    status: done
+    completed: 2026-12-19
+    launched: 2026-12-07
+    texts_live: 2026-12-09
+    runbook: docs/operations/phase-5-launch-runbook.md   # historical, as executed
+    note: The business has run on the new system since the launch on 2026-12-07, with PAYMENTS_LIVE on since that day. Quo approved the new carrier registration and TEXTS_MODE went live on 2026-12-09. The first week's daily checks were clean and nothing needed the rollback plan. WordPress, Setmore and Baserow are retired and kept until the dates in owner_actions_open
+    built:
+      - "Launch readiness (#136): only dixiedetail.com indexed, redirects from the old WordPress addresses, LAUNCH_DATE, the final import's change report, text consent by phone and ops/launch-check.sh (decision 0160)"
+      - "The launch-check fix (#138): test records counted with delete_test_records --json"
+      - "Carrier keywords (#146): HELP, the opt-out and the opt-in words recognized, with a switch for each system reply, off by default (decision 0162)"
+      - "Text consent methods (#149): how and when each customer agreed (decision 0165)"
+      - "The review-request switch per customer (#147, with the job's box following its timeline in #148; decisions 0163 and 0164)"
+      - "The staff link fix (#150): the staff record's control app account kept, and a missing one shown (decision 0166)"
+      - "Time Off and closed dates on every schedule view (#151, decision 0167)"
+      - "The four customer-record and pricing tasks: Current switches, address suggestions and catalog classes on the customer record (#153, decision 0168); the advance reminder (#155, decision 0169); payments recorded by amount received (#159, decision 0170); customer pricing rules (#161, decision 0171)"
+      - "The booking window split into a website and a control app window (#163, decision 0172)"
+      - "The weekly tax-rate check (#169, decision 0173)"
+      - "The Wrangler update to 4.173.1 (#168)"
+      - "Customer contacts in Quo (#171, with the probe's findings in #172; decisions 0174 and 0175)"
+      - "Control app and rule changes before the launch: the five tabs, Check availability, the Price and Alerts tabs, form controls and business hours with two jobs a day (#128 to #134, decisions 0152 to 0158); the Small/Medium line at 473 cubic feet (#135, decision 0159); Monthly Maintenance hours and the two-person crew factor (#137, decision 0161)"
+      - "Side tasks: the final-import test's clock (#144), the home map view and booking flow wording (#145) and the import guide's host (#157)"
     done_when: Old links redirect, a real customer books, and Setmore is switched off
-    carried_from_phase_4:
-      - "Quo re-registration on the day the new site goes live on dixiedetail.com - Quo removes the current registration, which can't be edited, and the new one is submitted ($19.50). Outbound texts stop during the review, 2 to 5 business days, so TEXTS_MODE stays off until it is approved (new bookings fall back to call to confirm), then goes to live. The answers: the use case, opt-in and message types in docs/reference/text-messages.md; sample messages from the current wording on the Texts screen; screenshots of the consent checkbox on the live booking form; and the HELP reply, the current wording on the Texts screen: \"Dixie Detail: How can we help? Reply here or call (423) 380-9120 or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out.\" Ask whether the opt-out reply can be \"Dixie Detail: You won't get more texts from us. This doesn't cancel an appointment. To cancel or change one, call (423) 380-9120. Reply START to get texts again.\" If it can't, a STOP still goes on Alerts for a call"
-      - "PAYMENTS_LIVE on at the launch, so unmatched Stripe payments are flagged and matched from then on (docs/operations/setting-up-stripe.md, step 6)"
-      - "A pay link and the receipt text tested in production on the first real job paid that way; Phase 4 didn't test them, and the business has other ways to take payment"
   - number: 6
     name: Back office
-    status: planned
+    status: next
+    note: The after-launch list (after_launch_list) comes first, then Phase 6. Promotions are the first item in Phase 6. Until they are built, a sale is an on-site adjustment with the same reason on each job
+    first_item:
+      name: Promotions
+      why: The owner needs them and they aren't built yet
+      working_notes:       # not answered by the owner yet, except where marked
+        - Promotions on the Price tab
+        - A promotion line in the pricing engine
+        - A promotion picker and "Set price by hand" on booking
+        - '"Apply promotion" on existing jobs'
+        - The better of a customer rule and a promotion (already decided, decision 0171)
     done_when: A month's export imports cleanly into GnuCash and matches the bank deposits
   - number: 7
     name: Bitcoin
     status: planned
     done_when: A test Bitcoin invoice marks its appointment paid
 
-later_add_ons:              # not scheduled; after the launch
+after_launch_list:          # before Phase 6; Part C of the review fixes runbook, its open items
+  - Security and configuration review of the backup host. It includes making Baserow read-only or stopping it, from 2027-01-06
+  - The owner reads the public API and booking code (review item H5)
+  - The accountant's answers on Georgia tax and Tennessee sourcing (review item M1)
+  - Replace the vehicle class pictures and confirm the service page photo licenses (review item L5)
+  - "Decide what to simplify: whether the vehicle data refresh goes yearly, whether the tax boundaries simplify after M1, and less reference prose in the docs"
+  - Raise Grok Bot's GitHub token to read and write for Contents and Pull requests
+  - The power test of the two hosts and the UPS; optionally, record the UPS shutdown delay in the build guide
+  # The companion Android app and, last of all in the project, the Stripe API
+  # upgrade are also on that list; they are in later_add_ons.
+
+later_add_ons:              # not scheduled
   - name: Companion Android app
     what: A native Android app with automatic Arrived and Departed by geofencing (about 150 m around each job address, decision 0062's later option), and Tap to Pay built in with Stripe's Terminal SDK, so a card payment carries its job and needs no matching
     decision: "0062"
   - name: Arrived and Departed distances in use
     what: Observe the distances recorded by job-screen taps once real jobs run, to see whether the readings are useful and set the geofence size
     decision: "0141"
+  - name: Offline replay Worker's KV lists
+    what: "Deferred, the owner's choice. The Worker makes about 576 of Workers KV's 1,000 free list operations a day, so Cloudflare's \"Workers KV 50% of daily limit\" emails continue. The fix is to list KV once per 5-minute run and record a daily KV budget in the Worker's guide. The risk until then: if lists reach the daily limit, replay fails until the next UTC day"
+    decision: "0105"
+  - name: Customer contacts in Google Contacts
+    what: Maybe later, a second target for the customer contacts pushed to Quo (docs/reference/customer-contacts-in-quo.md)
+    decision: "0174"
   - name: Stripe API to the current major release
     what: Last of all in the project, move the Stripe API from 2025-08-27.basil to the current major release, checking every field the code reads
     decision: "0147"
 
 owner_actions_open:        # answers and checks only the owner can give
+  # Carried over from the Phase 5 runbook.
+  - From 2027-01-06 (30 days after the launch) - WordPress. First check where dixiedetail.com is registered; if it is with the WordPress host, move the registration first. Keep the full WordPress backup in the private folder, then cancel the hosting. Until then the rollback to WordPress in docs/operations/launch.md still works
+  - After Setmore's last booked job - cancel Setmore, keeping its final contact export with the launch-day import files
+  - From 2027-01-06 - Baserow. Keep the final export in the private launch-day imports folder, and make Baserow read-only or stop it, as part of the backup host's review (after_launch_list)
+  - Open - ask the accountant about Georgia sales and income tax for the out-of-area customer (decision 0037), and how Tennessee sources sales tax for a mobile service (docs/reference/sales-tax.md; review item M1)
+  - Now that the launch is done - raise Grok Bot's GitHub token to read and write for Contents and Pull requests
   # Carried over from the Phase 2 runbook.
   - Before the booked job on 2026-11-28 - attach the vehicle to the job when the customer says what it is, then settle its price on the booked-job review
   - At each vehicle's next visit - confirm the year of each customer vehicle flagged "year needed", which took its model's newest generation's class (decision 0083)
   # Carried over from the Phase 3 runbook.
-  - By 2027-01-15 - the Google Cloud free trial ends about 2027-02-03. Upgrade the account by 2027-01-15 and set the daily quota caps the same day (each free monthly amount divided by 31 - 322 Places autocomplete, 322 Place Details Essentials, 161 Routes); the Maps calls stop if the trial ends first
-  - After the launch - run the power test of the two hosts and the UPS (docs/operations/building-the-production-host.md, step 13). The move to the production host is done
+  - Open - run the power test of the two hosts and the UPS (docs/operations/building-the-production-host.md, step 13). The move to the production host is done
   - Ongoing - the server stays on the pinned kernel until a newer one passes the test in docs/operations/updating-the-kernel.md. Filing the Launchpad bug is optional
-  - Before Phase 5 - ask the accountant about Georgia sales and income tax for the out-of-area customer (decision 0037), and how Tennessee sources sales tax for a mobile service (docs/reference/sales-tax.md)
-  - Before Phase 5 - confirm the licenses of the five service page photos, believed to be royalty-free stock. The vehicle class pictures are renders the business holds no license for (the owner's decision, decision 0104); the original SVG drawings are kept outside the repository as a swap
-  - Phase 5 - the new Privacy Policy and Text Message Terms take the effective date of the day the new site goes live. The WordPress pages stay as they are until the cutover
+  - Open - confirm the licenses of the five service page photos, believed to be royalty-free stock. The vehicle class pictures are renders the business holds no license for (the owner's decision, decision 0104); the original SVG drawings are kept outside the repository as a swap
   - Always - reviews live only in the control app's Reviews screen (decision 0109). They never go in data files, fixtures or the portfolio copy
   - Confirm Venmo and Cash App accounts are business profiles (docs/reference/payments.md)
-  # Carried over from the Phase 4 runbook; the details are under Phase 5's carried_from_phase_4.
-  - At the launch - Quo re-registration the day the new site is live on dixiedetail.com. TEXTS_MODE off during the review (2 to 5 business days), then live once it is approved
-  - At the launch - set PAYMENTS_LIVE=on (docs/operations/setting-up-stripe.md, step 6)
-  - At the launch - test a pay link and the receipt text on the first real job paid that way
-  - Now - check that QUO_FROM_NUMBER is the business number now that it is ported to Quo, and send a test text
+  # Carried over from the Phase 4 runbook.
+  - On the first real job paid that way - test a pay link and the receipt text, which Phase 4 didn't test
+  - Check that QUO_FROM_NUMBER is the business number now that it is ported to Quo, and send a test text
   # Decision 0161, 2026-12-04.
   - After the deploy of decision 0161 - run load_pricebook and publish its draft (Monthly Maintenance at 75% of the Full Detail hours, two people at 75%) with an effective date, taking or keeping the new time for each booked job on the review (docs/reference/pricebook-changes.md)
-  - After the launch - the companion Android app, watching Arrived and Departed distances, and last of all the Stripe API move (later_add_ons)
+  - Unscheduled - the companion Android app, watching Arrived and Departed distances, and last of all the Stripe API move (later_add_ons)

@@ -4,14 +4,14 @@ summary: How customers, vehicles, appointments, payments and staff are imported 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-10-24
+updated: 2026-12-20
 tags: [migration, import, baserow, setmore, phase-1]
 related: [docs/operations/importing-baserow.md, docs/decisions/0036-baserow-import.md, docs/decisions/0051-baserow-ids-kept-on-import.md, docs/decisions/0066-imported-payments-already-in-the-books.md, docs/reference/returning-customers.md, docs/architecture/data-model.md]
 ---
 
 # Moving existing records
 
-Baserow is the source for the import, built in Phase 1 and run before launch. The Setmore contact list only fills gaps. After launch both are retired. These rules were settled with the owner on 2026-10-11 and are applied by the `import_baserow` command; how to run it is in [../operations/importing-baserow.md](../operations/importing-baserow.md).
+Baserow is the source for the import, built in Phase 1 and last run on launch day, 2026-12-07. The Setmore contact list only fills gaps. Both are retired since the launch. These rules were settled with the owner on 2026-10-11 and are applied by the `import_baserow` command; how to run it is in [../operations/importing-baserow.md](../operations/importing-baserow.md).
 
 ## Where the source files live
 

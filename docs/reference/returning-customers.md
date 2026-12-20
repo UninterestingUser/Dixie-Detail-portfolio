@@ -4,7 +4,7 @@ summary: How a website booking or request is matched to a customer by mobile num
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-20
 tags: [customers, booking, matching, privacy]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/reference/pricing.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/reference/control-app.md, docs/reference/public-api.md, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/reference/booking-flow.md, docs/architecture/data-model.md]
 ---
@@ -36,7 +36,7 @@ A quote request and a "request a time" form, sent offline or in place of a booki
 
 ## A second vehicle the same day
 
-When the matched customer already has a job that day (not canceled), a website booking for that day comes in as a booking request the owner approves or declines, not an appointment. The time is checked first, as for every booking. At launch a day takes one job, and only Motorcycle Detail and Monthly Maintenance share a day, so in practice this is a second motorcycle. The request keeps the quote the customer saw. The answer is the same as for any booking that becomes a request, such as one past the new-customer caps, and never mentions the booking the number already has ([decision 0113](../decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md), [public-api.md](public-api.md#booking-post-bookings)).
+When the matched customer already has a job that day (not canceled), a website booking for that day comes in as a booking request the owner approves or declines, not an appointment. The time is checked first, as for every booking. A day holds at most two jobs, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). The request keeps the quote the customer saw. The answer is the same as for any booking that becomes a request, such as one past the new-customer caps, and never mentions the booking the number already has ([decision 0113](../decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md), [public-api.md](public-api.md#booking-post-bookings)).
 
 Until 2026-11-21 the website told the customer there was already a booking for the number that day.
 
@@ -68,6 +68,6 @@ Every choice is logged on its flag with who made it, when and what it did, and e
 
 Showing saved details after someone types a phone number would reveal a customer's address and vehicle to anyone who knows their number. Quiet matching gets the record keeping right without that risk.
 
-## Deferred until after launch
+## Deferred ideas, not scheduled
 
 Texted sign-in codes, a "Booked with us before?" shortcut, remembered devices and personal rebooking links were considered and deferred by the owner.

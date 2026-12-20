@@ -4,14 +4,14 @@ summary: Why the Dixie Detail business system is being built, what it must achie
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-10-13
+updated: 2026-12-20
 tags: [goals, scope, overview]
 related: [docs/overview/business-profile.md, docs/overview/roadmap.md, docs/architecture/system-overview.md]
 ---
 
 # Project goals and scope
 
-Dixie Detail LLC is a one-person mobile vehicle detailing business in southeast Tennessee that runs today on a mix of separate tools: a WordPress website, Setmore for online booking, Baserow for customer and job records, and GnuCash for the books. The business system replaces the first three with one system the owner controls, and feeds the fourth.
+Dixie Detail LLC is a one-person mobile vehicle detailing business in southeast Tennessee that ran until the launch on 2026-12-07 on a mix of separate tools: a WordPress website, Setmore for online booking, Baserow for customer and job records, and GnuCash for the books. The business system replaces the first three with one system the owner controls, and feeds the fourth.
 
 ## The core idea: one database as the source of truth
 
