@@ -398,11 +398,13 @@ class ReviewRequestTests(ScheduledTestCase):
         self.assertContains(page, 'value="on" disabled>')
         sent = timezone.localtime(self.done + datetime.timedelta(hours=2))
         self.assertContains(page, f"No review request will be sent: Asked for a review on {sent:%b %-d, %Y}: at most one in 90 days.")
-        # The job that sent it says so.
+        # The job that sent it says so. The expected text is worked out at
+        # the same moment as the page, since a date in another year shows it.
         with at(local(self.day + datetime.timedelta(days=1), 9)):
             own = self.client.get(reverse("appointment", args=[self.job.pk]))
+            when = formats.short_when(self.done + datetime.timedelta(hours=2))
         self.assertContains(own, 'value="on" checked disabled>')
-        self.assertContains(own, f"A Google review request text was sent to the customer {formats.short_when(self.done + datetime.timedelta(hours=2))}.")
+        self.assertContains(own, f"A Google review request text was sent to the customer {when}.")
 
     def box_on(self, job, moment):
         with at(moment):
@@ -433,16 +435,22 @@ class ReviewRequestTests(ScheduledTestCase):
         self.consent()
         self.complete(self.job, self.done)
         due = self.done + datetime.timedelta(hours=2)
+        # Each expected time is worked out at the moment its page is
+        # opened, since a date in another year shows it.
+        with at(self.done):
+            when = formats.short_when(due)
         # Completed, before the scheduler's next run: when it will go.
-        self.assertContains(self.box_on(self.job, self.done), f"will be sent to the customer {formats.short_when(due)}.")
+        self.assertContains(self.box_on(self.job, self.done), f"will be sent to the customer {when}.")
         self.run_scheduler(self.done)
         page = self.box_on(self.job, self.done + datetime.timedelta(minutes=10))
-        self.assertContains(page, f"A Google review request text is queued for {formats.short_when(due)}. Uncheck to stop it.")
+        self.assertContains(page, f"A Google review request text is queued for {when}. Uncheck to stop it.")
         self.assertContains(page, 'name="request_google_review" value="on" checked>')
         self.assertNotContains(page, "after the job is marked completed")
         self.run_worker(due)
+        with at(due + datetime.timedelta(minutes=5)):
+            sent = formats.short_when(self.fresh(self.reviews()[0]).sent_at)
         self.assertContains(self.box_on(self.job, due + datetime.timedelta(minutes=5)),
-                            f"A Google review request text was sent to the customer {formats.short_when(self.fresh(self.reviews()[0]).sent_at)}.")
+                            f"A Google review request text was sent to the customer {sent}.")
 
     def test_a_completed_job_whose_request_was_stopped_says_why(self):
         self.consent()
