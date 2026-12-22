@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, record_switches, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, move_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, record_switches, reprice_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
 )
 
@@ -110,6 +110,11 @@ urlpatterns = [
     path("reports/time-on-site/", day_of_views.time_on_site_report, name="time-on-site"),
     path("appointments/<int:pk>/edit/", appointment_views.appointment_edit, name="appointment-edit"),
     path("appointments/<int:pk>/price/", appointment_views.appointment_price, name="appointment-price"),
+    # Move and Reprice, the owner's two most used changes (decision 0177).
+    path("appointments/<int:pk>/move/", move_views.appointment_move, name="appointment-move"),
+    path("appointments/<int:pk>/move/check/", move_views.appointment_move_check, name="appointment-move-check"),
+    path("appointments/<int:pk>/reprice/", reprice_views.appointment_reprice, name="appointment-reprice"),
+    path("appointments/<int:pk>/reprice/price/", reprice_views.appointment_reprice_price, name="appointment-reprice-price"),
     path("appointments/<int:pk>/status/", appointment_views.appointment_status, name="appointment-status"),
     path("appointments/<int:pk>/cancel/", appointment_views.appointment_cancel, name="appointment-cancel"),
     path("appointments/<int:pk>/confirm/", appointment_views.appointment_confirm, name="appointment-confirm"),

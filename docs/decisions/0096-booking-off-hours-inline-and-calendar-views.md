@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-11-07
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/guides/finding-a-customer.md, docs/reference/scheduling-and-calendars.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0046-control-app-django-htmx.md]
@@ -15,7 +15,7 @@ related: [docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/guid
 
 # 0096: Booking off hours inline, calendar-style schedule views and the customer list
 
-**Status:** accepted · **Date:** 2026-11-07 · **Area:** control-app
+**Status:** superseded in part by [0177](0177-move-and-reprice.md): the alert's line for managers is "Outside the rules. Reason needed."; the rest stands · **Date:** 2026-11-07 · **Area:** control-app
 
 ## Context
 

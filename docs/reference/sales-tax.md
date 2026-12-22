@@ -36,7 +36,9 @@ Changing the street, unit, city, state or ZIP code of a verified address clears 
 2. If an address will not match, or has no coordinates, it takes its county's rate and is flagged for the owner to check before the invoice goes out. The flag shows on the customer's address, on the job and on the control app's Sales tax screen.
 3. An address outside Tennessee takes its state's per-state rate (below).
 
-The tax is worked out on the taxable amount at the approved rate in effect on the day of service: the state tax and the local tax are each rounded to the cent, an exact half cent up. The quote stores the taxable amount, the state and local rates, each tax, the jurisdiction and the flag.
+The tax is worked out on the taxable amount at the approved rate in effect on the day of service: the state tax and the local tax are each rounded to the cent, an exact half cent up. The quote stores the taxable amount, the state and local rates, each tax, the jurisdiction and the flag. A job's own tax isn't stored; it is worked out each time from its lines, address and day.
+
+**A total typed after tax** ([decision 0177](../decisions/0177-move-and-reprice.md)). On Reprice, a price can be typed with the tax included. The price before tax is the lowest one whose total reaches it. The two taxes round separately, so about 1 whole-dollar total in 11 has no exact price: the price is then a cent under, and the local tax takes the cent. At 7% + 2.75%, $152.00 is $138.49 + $13.51. The job keeps the total typed, and the cent counts only while the price and its tax come to exactly a cent less. Once a line, the address or the day changes, the tax is the rate's again.
 
 The control app's booking form shows the tax line as soon as a service address is picked. On the website, the estimate card will show it once the address is entered; before that it says the estimate is before sales tax.
 

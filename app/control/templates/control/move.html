@@ -1,0 +1,17 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Move job · {{ appointment.customer }}{% endblock %}
+{% block head %}{% include "control/_head.html" with title="Move job" back=back %}{% endblock %}
+{% block content %}
+<p class="notice notice-now"><strong>Now {{ appointment.scheduled_start|short_date }}, {{ appointment.scheduled_start|local_time }}</strong><span class="sub">{{ appointment.customer }}{% if appointment.quote %} · {{ appointment.quote.service }}{% endif %}{% if length %} · {{ length|duration }}{% endif %}</span></p>
+{% if time_off_warning %}<p class="notice warn-notice" role="status">{{ time_off_warning }}</p>{% endif %}
+{% for error in errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+<form method="post" action="{% url 'appointment-move' appointment.pk %}" novalidate data-pick-time>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="card flush">{% include "control/_text_customer.html" %}</div>
+  {% if panel and not panel_listed %}<section class="card day-override" aria-label="{{ panel.day|list_date }}"><strong>{{ panel.day|list_date }}</strong>{% include "control/_move_override.html" %}</section>{% endif %}
+  <ul class="list day-list">{% include "control/_open_days.html" %}</ul>
+  <div class="actions"><span class="sum" aria-live="polite"><span class="mid" data-picked-time>–</span><span class="sub" data-picked-day>Pick a time</span></span><button type="submit" class="primary">Move</button></div>
+</form>
+{% endblock %}

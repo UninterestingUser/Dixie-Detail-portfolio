@@ -1,0 +1,11 @@
+{# A tap on Reprice: the prices, then the parts that follow from it, each swapped in place. #}
+{% include "control/_reprice_table.html" %}
+{% include "control/_reprice_sum.html" %}
+{% if swap_price %}{% include "control/_reprice_price.html" %}{% endif %}
+{% if state.reason_moved %}{% include "control/_reprice_reason.html" %}{% endif %}
+{% if state.offers_services %}
+{% if swap_options %}{% include "control/_reprice_options.html" %}{% endif %}
+{% if swap_minutes %}{% include "control/_reprice_minutes.html" %}{% endif %}
+{% include "control/_rules_alert.html" %}
+{% include "control/_reprice_text.html" %}
+{% endif %}

@@ -1,7 +1,6 @@
 """Booking, changing and canceling jobs, and assigning staff to them. The
 schedule's views are in schedule_views."""
 
-import dataclasses
 import datetime
 
 from django.contrib import messages
@@ -14,12 +13,11 @@ from django.views.decorators.http import require_POST, require_safe
 from appointments import booking, confirmation
 from appointments.models import Appointment
 from billing import payments as billing_payments
-from billing.tax import tax_line, tax_line_for_appointment
+from billing.tax import tax_line, tax_line_for_appointment, with_typed_cent
 from calendars import sync as calendar_sync
 from core.scheduling import time_on_site
 from customers.models import Customer
 from geo import service_area
-from geo.drive import drive_from_home
 from messaging import booking_texts, scheduled
 from messaging.models import Message
 from notifications import notify
@@ -30,7 +28,9 @@ from staff.authorization import CrewError, assign_crew, auto_assign, default_sta
 from staff.models import StaffMember
 
 from .blocked_time import rule_text
+from . import job_changes
 from .forms import AppointmentForm, FinalPriceForm
+from .job_changes import JobChange, log_add_on_overrides, log_overrides, same_inputs, set_pricing_off, warn_overlaps
 from .request_views import contact_links
 
 
@@ -136,10 +136,11 @@ def appointment_new(request, customer_pk):
         except (PricingError, booking.BookingError) as error:
             form.add_error(None, str(error))
         else:
-            log_overrides(request, appointments, broken, data, RuleOverride.Action.BOOKED)
-            log_add_on_overrides(request, appointments, form)
+            log_overrides(request, appointments, broken, data["override_reason"], RuleOverride.Action.BOOKED)
+            log_add_on_overrides(request, appointments, form.add_on_breaks, data.get("add_on_reason", ""))
             for appointment in appointments:
-                set_pricing_off(appointment, form, data.get("no_customer_pricing_reason", ""))
+                if (off := pricing_off(form)) is not None:
+                    set_pricing_off(appointment, *off)
                 after_booking(request, appointment)
                 notify.appointment_booked(appointment, actor=request.user)
             # One booking confirmation, for the first visit of a series.
@@ -152,30 +153,17 @@ def appointment_new(request, customer_pk):
     return render(request, "control/appointment_form.html", context)
 
 
-def is_moved(form, appointment):
-    data = form.cleaned_data
-    return form.start() != appointment.scheduled_start or data.get("address") != appointment.service_address
-
-
-def services_changed(form, appointment):
-    new_inputs = form.inputs()
-    return new_inputs is not None and not same_inputs(booking.inputs_from_appointment(appointment), new_inputs)
-
-
 def rules_broken(form, appointment=None):
     """[(start, [Reason])] for each start the form's choice puts outside the
     scheduling rules: each visit of a new booking, or a changed job when its
     date, time, address or services changed. A change to anything else, such
     as the notes, is not checked. May raise PricingError."""
     data = form.cleaned_data
-    if appointment is None:
-        repeat = data.get("repeat")
-        starts = booking.series_starts(form.start(), repeat, data["visits"]) if repeat else [form.start()]
-        return booking.rules_broken(form.inputs(), starts, data.get("address"))
-    if not (is_moved(form, appointment) or services_changed(form, appointment)):
-        return []
-    inputs = form.inputs() or booking.inputs_from_appointment(appointment)
-    return booking.rules_broken(inputs, [form.start()], data.get("address"), appointment)
+    if appointment is not None:
+        return job_changes.rules_broken(change_from(form, appointment))
+    repeat = data.get("repeat")
+    starts = booking.series_starts(form.start(), repeat, data["visits"]) if repeat else [form.start()]
+    return booking.rules_broken(form.inputs(), starts, data.get("address"))
 
 
 def rules_broken_so_far(form, appointment=None):
@@ -209,29 +197,6 @@ def rules_alert(request, form, broken, submitted=False):
     }
 
 
-def log_overrides(request, appointments, broken, data, action):
-    by_start = {start: reasons for start, reasons in broken}
-    for appointment in appointments:
-        reasons = by_start.get(appointment.scheduled_start)
-        if reasons:
-            booking.log_override(appointment, reasons, data["override_reason"], request.user, action)
-    if broken:
-        messages.warning(request, "Booked off hours. The reason is logged with the job.")
-
-
-def log_add_on_overrides(request, appointments, form):
-    """Log a manager's add-on outside the rules on each job, with the reason
-    (decision 0106)."""
-    if not form.add_on_breaks:
-        return
-    for appointment in appointments:
-        RuleOverride.objects.create(
-            appointment=appointment, action=RuleOverride.Action.ADD_ONS, start=appointment.scheduled_start,
-            rules_broken=form.add_on_breaks, reason=form.cleaned_data["add_on_reason"].strip(), made_by=request.user,
-        )
-    messages.warning(request, "Booked with an add-on outside the rules. The reason is logged with the job.")
-
-
 def after_booking(request, appointment):
     """Assign the default staff, or else the only qualified person
     (decisions 0061 and 0107), and warn of another job overlapping this one."""
@@ -240,12 +205,6 @@ def after_booking(request, appointment):
         why = "the default staff" if member == default_staff() else "the only qualified staff member"
         messages.info(request, f"Assigned {member}, {why}. Change the crew on the job if needed.")
     warn_overlaps(request, appointment)
-
-
-def warn_overlaps(request, appointment):
-    for other in booking.overlapping(appointment):
-        when = timezone.localtime(other.scheduled_start).strftime("%a %b %-d at %-I:%M %p")
-        messages.warning(request, f"This job overlaps {other.customer}'s job on {when}.")
 
 
 def edit_initial(appointment):
@@ -274,100 +233,41 @@ def edit_initial(appointment):
     return initial, inputs
 
 
-def same_inputs(old, new):
-    return old is not None and (
-        old.service.pk, old.vehicle_class.pk, getattr(old.size_variant, "pk", None), old.condition_level,
-        sorted(a.pk for a in old.add_ons), old.crew_size, old.hand_amount, old.hand_minutes, old.customer_pricing,
-    ) == (
-        new.service.pk, new.vehicle_class.pk, getattr(new.size_variant, "pk", None), new.condition_level,
-        sorted(a.pk for a in new.add_ons), new.crew_size, new.hand_amount, new.hand_minutes, new.customer_pricing,
-    )
-
-
-def only_pricing_changed(old, new):
-    """Whether only the customer pricing changed, not the services."""
-    return old is not None and same_inputs(old, dataclasses.replace(new, customer_pricing=old.customer_pricing))
-
-
-def rule_ids(inputs, day):
-    """The customer pricing rules a job would get on the day (decision 0171)."""
-    if inputs is None or inputs.priced_by_hand:
-        return []
-    return sorted(rule.pk for rule in inputs.customer_rules(day))
-
-
-def set_pricing_off(appointment, form, reason):
-    """Record a manager's "Don't use customer pricing for this job"."""
+def pricing_off(form):
+    """(off, reason) as a manager ticked "Don't use customer pricing for this
+    job", or None for anyone else, which keeps it as it is."""
     if "no_customer_pricing" not in form.fields:
-        return False
-    off = bool(form.cleaned_data.get("no_customer_pricing"))
-    words = form.cleaned_data.get("no_customer_pricing_reason", "").strip() if off else ""
-    if (appointment.no_customer_pricing, appointment.no_customer_pricing_reason) == (off, words):
-        return False
-    appointment.no_customer_pricing, appointment.no_customer_pricing_reason = off, words
-    appointment._change_reason = f"Customer pricing off: {words}" if off else "Customer pricing on again"
-    appointment.save(update_fields=["no_customer_pricing", "no_customer_pricing_reason"])
-    return True
+        return None
+    return bool(form.cleaned_data.get("no_customer_pricing")), form.cleaned_data.get("no_customer_pricing_reason", "")
+
+
+def change_from(form, appointment):
+    """The Edit form as a change to the job."""
+    data = form.cleaned_data
+    return JobChange(
+        appointment, vehicle=data["vehicle"], address=data.get("address"), start=form.start(), notes=data["notes"], inputs=form.inputs(),
+        reason=data["reason"], text_customer=not data.get("no_text"), override_reason=data.get("override_reason", ""),
+        pricing_off=pricing_off(form), add_on_breaks=form.add_on_breaks, add_on_reason=data.get("add_on_reason", ""), measure_drive=True,
+    )
 
 
 def appointment_edit(request, pk):
     appointment = get_object_or_404(Appointment.objects.select_related("customer"), pk=pk)
-    before = notify.snapshot(appointment)
-    initial, old_inputs = edit_initial(appointment)
-    form = AppointmentForm(request.POST or None, customer=appointment.customer, editing=True, initial=initial,
+    form = AppointmentForm(request.POST or None, customer=appointment.customer, editing=True, initial=edit_initial(appointment)[0],
                            is_manager=user_is_manager(request.user))
     alert = None
     if request.method == "POST" and form.is_valid():
-        data = form.cleaned_data
-        new_inputs = form.inputs()
-        broken = []
-        calendar_sync.refresh_time_off_for_booking()
+        change = change_from(form, appointment)
         try:
-            new_day = form.cleaned_data["date"]
-            old_day = timezone.localtime(appointment.scheduled_start).date()
-            # A new date or vehicle can bring a customer pricing rule in or out.
-            pricing_moved = new_inputs is not None and rule_ids(old_inputs, old_day) != rule_ids(new_inputs, new_day)
-            changed_services = new_inputs is not None and (not same_inputs(old_inputs, new_inputs) or pricing_moved)
-            moved = is_moved(form, appointment)
-            broken = rules_broken(form, appointment)
-            alert = rules_alert(request, form, broken, submitted=True)
-            if alert and not alert["go_ahead"]:
-                raise booking.RulesBroken(broken)
-            set_pricing_off(appointment, form, data.get("no_customer_pricing_reason", ""))
-            if changed_services:
-                reason = data["reason"].strip()
-                if not reason and only_pricing_changed(old_inputs, new_inputs):
-                    reason = "Customer pricing"
-                booking.reprice(appointment, new_inputs, reason, on=new_day)
-            appointment.refresh_from_db()
-            appointment.vehicle = data["vehicle"]
-            appointment.service_address = data.get("address")
-            appointment.scheduled_start = form.start()
-            appointment.notes = data["notes"]
-            drive = drive_from_home(appointment.service_address, appointment.scheduled_start)
-            appointment.drive_minutes = drive.minutes if drive else None
-            appointment.drive_estimated = drive.estimated if drive else False
-            appointment._change_reason = data["reason"] or "Details changed"
-            appointment.save()
-            # A new address or day can change the sales tax, and so the total.
-            booking.resplit_payments(appointment, f"Job changed: {data['reason']}" if data["reason"] else "Job changed")
-            texted = False
-            if (moved or changed_services) and appointment.status == Appointment.Status.BOOKED and not data.get("no_text"):
-                texted = booking_texts.change_notice(appointment) is not None
+            job_changes.save(request, change, lambda done: (
+                "Saved." + (" The job was re-priced." if done.changed_services else "")
+                + (" The customer's change notice is queued." if done.texted else "")))
         except booking.RulesBroken:
-            pass
+            alert = rules_alert(request, form, change.broken, submitted=True)
         except (PricingError, booking.BookingError) as error:
+            alert = rules_alert(request, form, change.broken, submitted=True)
             form.add_error("reason" if "reason" in str(error) else None, str(error))
         else:
-            messages.success(request, "Saved." + (" The job was re-priced." if changed_services else "")
-                             + (" The customer's change notice is queued." if texted else ""))
-            action = RuleOverride.Action.MOVED if moved else RuleOverride.Action.CHANGED
-            log_overrides(request, [appointment], broken, data, action)
-            log_add_on_overrides(request, [appointment], form)
-            if moved:
-                scheduling_changes.job_moved(appointment, request.user)
-            notify.appointment_changed(appointment, before, actor=request.user)
-            warn_overlaps(request, appointment)
             return redirect("appointment", pk=appointment.pk)
     context = {"form": form, "customer": appointment.customer, "appointment": appointment, "alert": alert,
                "time_off_warning": calendar_sync.time_off_warning()}
@@ -386,6 +286,21 @@ def level_reference(form):
         crew_size=data.get("crew_size") or service.default_crew_size, on=data.get("date"),
     )
     return {"job": job, "stay": job.time_on_site} if job else None
+
+
+def live_job(inputs, day):
+    """The job as the pricing engine prices it on the day, with nothing saved."""
+    return price_job(
+        inputs.service, inputs.vehicle_class, size_variant=inputs.size_variant, condition_level=inputs.condition_level,
+        add_ons=inputs.add_ons, promotions=inputs.promotions, crew_size=inputs.crew_size, on=day, version=booking.version_for(day),
+        check_promotion_dates=False, allow_any_add_on=inputs.add_on_override, customer_rules=inputs.customer_rules(day),
+    )
+
+
+def live_tax(appointment, address, amount, day):
+    """The tax on a live price, with the cent of a total typed after tax
+    while the job's price is still the one it was typed for."""
+    return with_typed_cent(tax_line(address, amount, day), amount, appointment.typed_total if appointment else None)
 
 
 @require_POST
@@ -410,18 +325,13 @@ def appointment_price(request, customer_pk=None, pk=None):
         }
         address = form.cleaned_data.get("address")
         if address is not None:
-            context["tax"] = tax_line(address, inputs.hand_amount, form.cleaned_data["date"])
+            context["tax"] = live_tax(appointment, address, inputs.hand_amount, form.cleaned_data["date"])
             context["total_with_tax"] = inputs.hand_amount + context["tax"].sales_tax
         context["changes_price"] = appointment is not None and not same_inputs(booking.inputs_from_appointment(appointment), inputs)
     elif form.is_valid():
         inputs = form.inputs()
         try:
-            job = price_job(
-                inputs.service, inputs.vehicle_class, size_variant=inputs.size_variant,
-                condition_level=inputs.condition_level, add_ons=inputs.add_ons, crew_size=inputs.crew_size,
-                on=form.cleaned_data["date"], version=booking.version_for(form.cleaned_data["date"]),
-                allow_any_add_on=inputs.add_on_override, customer_rules=inputs.customer_rules(form.cleaned_data["date"]),
-            )
+            job = live_job(inputs, form.cleaned_data["date"])
         except PricingError as error:
             context["errors"] = [str(error)]
         else:
@@ -429,7 +339,7 @@ def appointment_price(request, customer_pk=None, pk=None):
             context["stay"] = job.time_on_site
             address = form.cleaned_data.get("address")
             if address is not None:
-                context["tax"] = tax_line(address, job.total_before_tax, form.cleaned_data["date"])
+                context["tax"] = live_tax(appointment, address, job.total_before_tax, form.cleaned_data["date"])
                 context["total_with_tax"] = job.total_before_tax + context["tax"].sales_tax
             context["changes_price"] = appointment is not None and not same_inputs(booking.inputs_from_appointment(appointment), inputs)
     else:
@@ -473,7 +383,6 @@ def appointment_context(appointment, user=None, **extra):
         "stay": time_on_site(appointment.service_minutes, appointment.crew_size) if appointment.service_minutes is not None else None,
         "staff_choices": choices,
         "assigned": assigned,
-        "final_form": FinalPriceForm(initial={"final_price": total}),
         "history": appointment.history.order_by("-history_date")[:10],
         "series_count": appointment.series.appointments.count() if appointment.series_id else 0,
         "later_visits": later_visits(appointment),
@@ -582,7 +491,11 @@ def appointment_final_price(request, pk):
         else:
             messages.success(request, "Final price saved.")
             return redirect("appointment", pk=pk)
-    return render(request, "control/appointment.html", appointment_context(appointment, request.user, final_form=form), status=400)
+    # Reprice replaced this form on the job (decision 0177); the address stays.
+    for errors in form.errors.values():
+        for error in errors:
+            messages.error(request, error)
+    return render(request, "control/appointment.html", appointment_context(appointment, request.user), status=400)
 
 
 @require_POST

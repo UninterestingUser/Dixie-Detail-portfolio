@@ -67,6 +67,19 @@ def condition_choices(version):
     return choices, by_quote
 
 
+def condition_chips(version):
+    """The same levels in the words of a chip: "1: Regular", "2: +10%",
+    "3: Custom", with the levels priced by hand, as condition_choices."""
+    choices, by_quote = condition_choices(version)
+    percents = dict(version.condition_levels.values_list("level", "adjustment_percent")) if version else {}
+    chips = []
+    for level, _ in choices:
+        percent = percents.get(level)
+        said = "Custom" if str(level) in by_quote else f"+{percent.normalize():f}%" if percent else "Regular"
+        chips.append((level, f"{level}: {said}"))
+    return chips, by_quote
+
+
 class CustomerForm(forms.ModelForm):
     # Typed in any format; stored as 10 digits (decision 0049).
     mobile = forms.CharField(required=False, max_length=30, widget=PhoneInput())

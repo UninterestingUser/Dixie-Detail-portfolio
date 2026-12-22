@@ -1,0 +1,13 @@
+{# The rules an Override's time breaks, and the reason a manager gives. #}
+{% if panel.rules %}
+<section class="notice rules-alert" role="alert" aria-label="Outside the scheduling rules">
+  <ul class="reasons">{% for rule in panel.rules %}<li>{{ rule }}</li>{% endfor %}</ul>
+  {% if is_manager %}
+  <p>Outside the rules. Reason needed.</p>
+  <div class="field{% if panel.error %} has-error{% endif %}">
+    <label for="reason-{{ panel.key }}">Reason</label>
+    <textarea id="reason-{{ panel.key }}" name="reason-{{ panel.key }}" rows="2" maxlength="500" required{% if panel.error %} autofocus{% endif %}>{{ panel.reason }}</textarea>
+  </div>
+  {% else %}<p>Only a manager can book off hours. Pick another time.</p>{% endif %}
+</section>
+{% endif %}

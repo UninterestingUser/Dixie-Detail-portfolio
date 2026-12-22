@@ -9,7 +9,7 @@
   {% if alert %}
   <section class="notice rules-alert" role="alert" aria-label="Outside the scheduling rules">
     <ul class="reasons">{% for start, reasons in alert.broken %}{% for reason in reasons %}<li>{{ reason }}</li>{% endfor %}{% endfor %}</ul>
-    {% if alert.is_manager %}<p>Booking off hours is allowed. Give the reason and it will be logged with the job.</p>{% include "control/_field.html" with field=form.override_reason %}
+    {% if alert.is_manager %}<p>Outside the rules. Reason needed.</p>{% include "control/_field.html" with field=form.override_reason %}
     {% else %}<p>Only a manager can book off hours. Pick another time.</p>{% endif %}
   </section>
   {% elif form.override_reason.value %}<input type="hidden" name="{{ form.override_reason.html_name }}" value="{{ form.override_reason.value }}">{% endif %}

@@ -1,0 +1,4 @@
+{% load control %}<span class="label" id="service-label">Service</span>
+<div class="chips" role="radiogroup" aria-labelledby="service-label">
+  {% for service in state.services %}<label class="chip"><input type="radio" name="service" id="service-{{ service.pk }}" value="{{ service.pk }}"{% if service == state.inputs.service %} checked{% endif %}>{{ service|short_service }}</label>{% endfor %}
+</div>

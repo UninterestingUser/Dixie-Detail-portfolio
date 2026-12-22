@@ -301,6 +301,25 @@ def price_for_paid(job, paid):
     return best
 
 
+def price_for_total(job, total):
+    """(price, typed total to keep) for a total typed after tax (decision
+    0177): the lowest price before tax whose total with tax reaches it.
+    When that one lands a cent over, no price is exact: the cent comes off
+    the price, and the job keeps the typed total so its tax makes up the
+    cent. Otherwise there is nothing to keep, and it is None."""
+    total = money(total)
+    if total <= 0:
+        return ZERO, None
+    price = money(total * total / total_at(job, total))
+    while price > 0 and total_at(job, price - CENT) >= total:
+        price -= CENT
+    while total_at(job, price) < total:
+        price += CENT
+    if total_at(job, price) > total and total_at(job, price - CENT) + CENT == total:
+        return price - CENT, total
+    return price, None
+
+
 def take_off_offer(job):
     """What "Take ... off the price" would take, and its reason, or None
     when nothing is owed or nothing was paid."""

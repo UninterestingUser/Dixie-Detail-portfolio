@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-18
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/guides/booking-a-job.md, docs/guides/assigning-staff.md, docs/guides/editing-the-pricebook.md, docs/reference/control-app.md, docs/reference/pricebook-changes.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0033-pricebook-versions-and-line-snapshots.md]
@@ -15,7 +15,7 @@ related: [docs/guides/booking-a-job.md, docs/guides/assigning-staff.md, docs/gui
 
 # 0069: How the control app books, re-prices, staffs and publishes
 
-**Status:** accepted · **Date:** 2026-10-18 · **Area:** control-app
+**Status:** superseded in part by [0177](0177-move-and-reprice.md): the final price is typed on Reprice; the rest stands · **Date:** 2026-10-18 · **Area:** control-app
 
 ## Context
 

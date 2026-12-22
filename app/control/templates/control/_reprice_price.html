@@ -1,0 +1,18 @@
+{# One price field, before or after tax. price_in is the way the number shown is in; priced is the number when no one typed it. #}
+<div class="field" id="reprice-price"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <label for="price">Price</label>
+  <div class="price-tax">
+    <input type="text" id="price" name="price" inputmode="decimal" autocomplete="off" value="{{ state.shown }}"
+           hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="input changed delay:300ms">
+    {% if state.has_tax %}
+    <div class="chips" role="radiogroup" aria-label="Price is" id="price-is" hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="change">
+      <label class="chip"><input type="radio" name="price_is" id="price-before" value="before"{% if not state.after_tax %} checked{% endif %}>Before tax</label>
+      <label class="chip"><input type="radio" name="price_is" id="price-after" value="after"{% if state.after_tax %} checked{% endif %}>After tax</label>
+    </div>
+    {% endif %}
+  </div>
+  <input type="hidden" name="price_in" value="{% if state.after_tax %}after{% else %}before{% endif %}">
+  <input type="hidden" name="priced" value="{{ state.priced }}">
+  <input type="hidden" name="kept_total" value="{{ state.kept_total }}">
+  <p class="help">{% if state.is_custom %}Your price for the whole job.{% else %}Type over it to set your own.{% endif %}</p>
+</div>

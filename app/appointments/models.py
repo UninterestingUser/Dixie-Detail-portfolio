@@ -184,6 +184,11 @@ class Appointment(models.Model):
     drive_from = models.CharField(max_length=20, blank=True)
     drive_checked_at = models.DateTimeField(null=True, blank=True)
     drive_note = models.CharField(max_length=300, blank=True)
+    # The total the owner typed after tax on Reprice (decision 0177). While
+    # the price and its worked-out tax come to exactly a cent less,
+    # billing.tax adds that cent to the local tax; at any other difference
+    # the job has changed since, and this is ignored.
+    typed_total = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     # Arrived and Departed, one tap each (decision 0062): when, how it was
     # recorded, and, from a tap on the job screen with location allowed, how
     # far the phone was from the job's address. Never the coordinates.

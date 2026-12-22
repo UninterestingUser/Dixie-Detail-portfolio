@@ -13,7 +13,7 @@ related: [docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, 
 
 Every control app screen follows these rules. The screens are listed in [control-app.md](../reference/control-app.md).
 
-This is V2.0 ([decision 0176](../decisions/0176-control-app-v2.md)), built a few screens at a time. Until its turn comes, a screen has the new bars and colors around its earlier layout and words. The Today tab, Move, Reprice, the "i" buttons and chips are planned.
+This is V2.0 ([decision 0176](../decisions/0176-control-app-v2.md)), built a few screens at a time. Until its turn comes, a screen has the new bars and colors around its earlier layout and words. The Today tab and the "i" buttons are planned.
 
 ## Where things live
 
@@ -55,7 +55,9 @@ What's done often gets its own short screen, not a trip through a long form: **M
 
 - **Chips** for up to about seven choices (service, condition, crew, payment method); a menu for more.
 - **Condition** reads "1: Regular", "2: +10%", "3: Custom" and starts at 1. **Crew** starts at the service's default.
-- **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen.
+- **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Move.
+- **A price** has one field, with Before tax and After tax beside it when the job has an address.
+- **Service chips** use the short names in `app/control/service_names.py`, to show only.
 - **Settings** each have a description of a few words under the name.
 - **Phone numbers** format as you type; the 10 digits are stored.
 - **Year, make and model** are three menus from the catalog. A vehicle it lacks is typed.
@@ -85,7 +87,7 @@ A color always comes with a word.
 
 ## Dates and times
 
-One formatter each, in `app/core/formats.py`: `long_date` "Dec 22 – Tuesday", `short_date` "Dec 22 – Tue", `short_when` "Dec 22 – Tue, 8:00 AM", `clock` "8:00 AM", `short_clock` "8 PM". A date in another year carries it. Start-time buttons leave out AM and PM (`button_clock`), and screen readers hear the full time. So do business hours: "8:00–6:00 · latest start 9:00".
+One formatter each, in `app/core/formats.py`: `long_date` "Dec 22 – Tuesday", `short_date` "Dec 22 – Tue", `short_when` "Dec 22 – Tue, 8:00 AM", `clock` "8:00 AM", `short_clock` "8 PM". A date in another year carries it. A list of open days leaves the year out (`list_date`), so the times fit beside it. Start-time buttons leave out AM and PM (`button_clock`), and screen readers hear the full time. So do business hours: "8:00–6:00 · latest start 9:00".
 
 A length of time shows minutes, never decimals: "7 hours", "7 hours 30 min", "25 min" (`format_minutes`). A clock still running is "4 h 12 min", and a table or menu of hours "6:30". Pricebook prices are whole dollars; job and payment screens show cents.
 

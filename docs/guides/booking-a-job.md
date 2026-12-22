@@ -1,17 +1,17 @@
 ---
 title: Booking a job
-summary: How to read the schedule's five views, book a job or a maintenance series as the price and rules are checked, book outside the rules with a reason, change, cancel or remove a job, and record the final price.
+summary: How to read the schedule's five views, book a job or a maintenance series as the price and rules are checked, book outside the rules with a reason, and move, reprice, edit, cancel or remove a job.
 audience: [owner, staff]
 visibility: internal
 status: current
 updated: 2026-12-22
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
 
-The control app opens on **Schedule**. Every price is worked out by the pricing engine from the pricebook; you never type a price, except the final price at the end of a job.
+The control app opens on **Schedule**. Every price is worked out by the pricing engine from the pricebook; you never type a price, except a Custom one or your own on **Reprice**.
 
 ## Read the schedule
 
@@ -64,7 +64,7 @@ The scheduling rules are checked as soon as you pick the date or time, before yo
 When the choice breaks a rule, such as a closed day, a time not in the day's start times, a day with two jobs or a job that would run past closing, an alert appears right under the date and time:
 
 1. First the rule or rules it breaks, in plain words, such as "Sunday is a closed day".
-2. Then "Booking off hours is allowed. Give the reason below and it will be logged with the job."
+2. Then "Outside the rules. Reason needed."
 3. Then a **Reason** box. Type why, such as "Customer works weekdays".
 
 Pick a time that fits and the alert and the box go away; nothing is logged. While the alert shows, the reason is required: **Book** brings the form back with "Give the reason for booking off hours." until you type one. The server checks again when you tap **Book**, so if the time was taken while you filled in the form, or the connection was slow, the form comes back with the alert and the box showing.
@@ -93,13 +93,38 @@ Monthly and Quarterly Maintenance are booked only here, never on the website.
 - **A repeating series:** set **Repeat** to Monthly or Quarterly and **Visits** to how many, the first included (2 to 24). Monthly visits fall on the same day of each month, Quarterly every three months, at the same time; in a shorter month the visit moves to the last day. Each visit is a job of its own, priced from the pricebook in effect on its date, and the job page shows it is part of a series. Visits past the control app scheduling window (90 days at launch; the website's window doesn't apply here) are listed by date in the alert; a manager gives one reason to book the whole series.
 - **A second job the same day:** any day can hold two jobs, of any services, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). **Check availability**, with the address, shows the second job's placed start: the first job's end plus the longer of the drive and 60 minutes, rounded up to the quarter hour. Book it at that time or later on the quarter hour, as long as it ends by Close. The Latest start applies only to the first job.
 
-## Change a job
+## Move a job
 
-Open the job and tap **Change job**.
+Open the job and tap **Move**. **Reschedule**, on a Time Off clash and on jobs a settings change affects, opens the same screen.
 
-- **Date, time, vehicle, address or notes:** change them and tap **Save**. The price stays as booked. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking; tap **Save** to save it with the reason. A job listed after a scheduling settings change is marked rescheduled when you move it.
-- **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price and says the job will be re-priced. Give a reason, such as "Customer added seat extraction", and tap **Save**. The reason is kept in the job's **Changes** list. Completed and canceled jobs keep their prices; use the final price instead.
+1. The top shows when the job is now. **Text customer** is on: the customer is texted the change if they agreed to texts. Turn it off if you have already told them.
+2. Below are the days, with the start times that fit this job's length and address. The job itself never blocks its own day. Slide a day's times sideways to see more, and scroll for later days, to the end of the control app's scheduling window.
+3. Tap a time, then **Move** at the bottom, which shows the day and time you picked.
 
+**Override,** for managers, takes any time that day: type it, and if it breaks a rule, the rules show with a box for the reason. The reason is logged with the job.
+
+You go back to the screen you came from, with "Moved to Dec 29 – Tue, 8:30 AM." Only that job moves, even in a series. The price stays as booked, unless the customer's own pricing starts or ends between the two days.
+
+## Reprice a job
+
+Open the job, or its **Payment** screen, and tap **Reprice**.
+
+- **Service, Condition and Add-ons:** tap what changed. Beside or below, **Was** and **Now** show the price, the total with tax and the time on site. **3: Custom** asks for your price for the whole job and the minutes on site.
+- **Price:** type over it to set your own, for a discount or extra work. The difference shows as one "On-site adjustment" line on the job, with the reason. Tapping another service, condition or add-on works the price out again.
+- **Before tax or After tax:** pick **After tax** to type what the customer pays, such as 400. The total comes to exactly that. Switching converts the number shown. A job with no address has no tax yet, so there is no switch.
+- **Reason:** Condition, Customer asked, Discount, or Other to type one. Condition picks itself when only the condition changed. The reason is kept in the job's **Changes** list.
+- **Text customer** shows when the services change. A new price alone never sends a text.
+
+If the longer job no longer fits its day, the rules show with a box for a manager's reason, as when booking. An on-site adjustment already on the job stays when you change its services; type a price to replace it.
+
+A completed job, or one not priced from the price book, such as an imported one, offers only the price and the reason. A canceled job offers neither.
+
+## Change anything else
+
+Open the job and tap **Edit**.
+
+- **Vehicle, address or notes,** the vehicle's class and size, the crew, or everything at once: change them and tap **Save**. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking. A job listed after a scheduling settings change is marked rescheduled when you move it, here or with **Move**.
+- **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price and says the job will be re-priced. Give a reason, such as "Customer added seat extraction", and tap **Save**. Completed and canceled jobs keep their prices.
 - **Texting the customer:** a new date, time, services or address texts the customer a change notice, if they agreed to texts. Tick **Don't text the customer about this change** first if you have already told them, or the change is only a correction. Notes and the vehicle never send a text.
 
 ## Mark it completed
@@ -131,4 +156,4 @@ Jobs canceled before November 7, 2026, and canceled jobs from Baserow, show as "
 
 ## Record the final price
 
-When the job came to a different amount on site, open it and, under **Price**, type the **Final price before tax** and the **reason**, such as "Heavy pet hair" or "One seat left out", then tap **Save final price**. One "On-site adjustment" line is added for the difference, with the reason, so the lines still add up to the total. Typing a new final price replaces that line; typing the lines' own total removes it.
+When the job came to a different amount on site, tap **Reprice**, type the price and pick the reason ([Reprice a job](#reprice-a-job)). One "On-site adjustment" line is added for the difference, so the lines still add up to the total. A new price replaces that line; typing the lines' own total removes it.

@@ -5,6 +5,7 @@ import datetime
 import io
 import json
 from unittest import mock
+from urllib.parse import quote
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -513,7 +514,8 @@ class ClashTests(SyncTestCase):
         page = self.client.get(reverse("schedule"))
         self.assertContains(page, "Time Off over a booked job: Sick day")
         self.assertContains(page, 'value="keep">Keep</button>')
-        self.assertContains(page, f'href="{reverse("appointment-edit", args=[self.job.pk])}">Reschedule</a>')
+        # Reschedule opens Move, which comes back here (decision 0177).
+        self.assertContains(page, f'href="{reverse("appointment-move", args=[self.job.pk])}?next={quote(reverse("schedule"), safe="")}">Reschedule</a>')
         self.assertContains(page, f'href="{reverse("appointment", args=[self.job.pk])}#cancel">Cancel</a>')
         # Checked again: still one flag.
         sync.refresh_time_off()

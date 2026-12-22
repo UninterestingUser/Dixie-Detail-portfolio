@@ -55,6 +55,32 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-booking-form]").forEach(showBookingFields);
 });
 
+// Move: the bar by the button says the time picked, from the list or an Override.
+function showPickedTime(form) {
+  const picked = form.querySelector('input[name="start"]:checked');
+  if (!picked) return;
+  let clock = picked.dataset.clock || "";
+  if (picked.dataset.time) {
+    const [hour, minute] = document.getElementById(picked.dataset.time).value.split(":");
+    clock = minute ? `${hour % 12 || 12}:${minute} ${hour < 12 ? "AM" : "PM"}` : "";
+  }
+  form.querySelector("[data-picked-time]").textContent = clock || "\u2013";
+  form.querySelector("[data-picked-day]").textContent = picked.dataset.day;
+}
+["change", "htmx:afterSettle", "DOMContentLoaded"].forEach((moment) => document.addEventListener(moment, () => {
+  document.querySelectorAll("[data-pick-time]").forEach(showPickedTime);
+}));
+
+// Reprice: a price typed is the owner's own, in the way the switch shows.
+document.addEventListener("input", (event) => {
+  const form = event.target.closest && event.target.closest("[data-reprice]");
+  if (!form || event.target.name !== "price") return;
+  const after = form.querySelector('input[name="price_is"][value="after"]');
+  form.querySelector('input[name="price_in"]').value = after && after.checked ? "after" : "before";
+  form.querySelector('input[name="priced"]').value = "";
+  form.querySelector('input[name="kept_total"]').value = "";
+});
+
 // The review queue's "pick every model year on this page".
 document.addEventListener("change", (event) => {
   if (!event.target.matches(".pick-all")) return;

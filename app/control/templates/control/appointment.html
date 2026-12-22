@@ -33,7 +33,7 @@
 <p class="notice">{% if appointment.canceled_by %}<strong>{{ appointment.get_canceled_by_display }}</strong>{% if appointment.canceled_at %}, {{ appointment.canceled_at|date:"D, M j, Y, g:i A" }}{% endif %}{% if appointment.canceled_by_user %}, by {{ appointment.canceled_by_user }}{% endif %}.{% if appointment.cancel_notice is not None %} <span class="sub">{{ appointment.cancel_notice|notice_given }}</span>{% endif %}{% else %}<strong>Canceled.</strong>{% endif %}</p>
 {% endif %}
 {% if appointment.status == 'booked' or appointment.status == 'completed' %}
-<p><a class="button" href="{% url 'appointment-edit' appointment.pk %}">Change job</a></p>
+<p class="button-row">{% if appointment.status == 'booked' %}<a class="button" href="{% url 'appointment-move' appointment.pk %}">Move</a>{% endif %}<a class="button" href="{% url 'appointment-reprice' appointment.pk %}">Reprice</a><a class="button" href="{% url 'appointment-edit' appointment.pk %}">Edit</a></p>
 {% include "control/_day_of.html" %}
 {% endif %}
 
@@ -107,16 +107,6 @@
     {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}</span>{% elif appointment.status != 'canceled' %}<span class="sub">Balance {{ balance|money }}</span>{% endif %}
   </div>
   {% if appointment.status != 'canceled' or payments %}<p><a class="button{% if appointment.status == 'completed' and not appointment.paid_at %} primary{% endif %}" href="{% url 'appointment-payments' appointment.pk %}">Payment</a></p>{% endif %}
-  {% if appointment.status != 'canceled' %}
-  <form method="post" action="{% url 'appointment-final-price' appointment.pk %}" class="inline-form" novalidate>
-    {% csrf_token %}
-    {% for error in final_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-    {% include "control/_field.html" with field=final_form.final_price %}
-    {% include "control/_field.html" with field=final_form.reason %}
-    <p class="help">A different final price adds one on-site adjustment line for the difference, with its reason.</p>
-    <button type="submit">Save final price</button>
-  </form>
-  {% endif %}
 </section>
 
 <section aria-labelledby="staff-heading">

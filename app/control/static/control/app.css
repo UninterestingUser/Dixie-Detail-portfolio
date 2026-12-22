@@ -600,6 +600,12 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
 .slot-buttons.many { flex-wrap: nowrap; min-width: 0; } .slot-buttons.many .slot { flex: none; }
 .slot-scroll { position: relative; display: flex; flex: 1 1 0; min-width: 0; gap: inherit; overflow-x: auto; overscroll-behavior-x: contain; padding: 3px 14px 3px 3px; margin: -3px 0 -3px -3px; scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 14px), rgba(0, 0, 0, 0.15)); mask-image: linear-gradient(to right, #000 calc(100% - 14px), rgba(0, 0, 0, 0.15)); }
 .slot-scroll::-webkit-scrollbar { display: none; }
+.day-override { grid-column: 1 / -1; } .day-override:empty { display: none; }
+/* An Override stays open while it is the time picked. */
+.day-override .override-panel { display: none; } .day-override:has(input[name="start"]:checked) .override-panel { display: grid; gap: 10px; padding: 4px 6px 8px 0; }
+.override-panel .notice { margin: 0; } .override-panel input[type="time"] { max-width: 11rem; }
+.notice-now { background: var(--action-soft); border-color: transparent; }
+.card.flush { padding: 0; margin-bottom: 12px; }
 .day-more { padding: 14px 12px; text-align: center; color: var(--muted); font-size: 0.9rem; }
 
 /* Price & book: one column on a phone, with the price held at the top; car and price side by side on a wide screen. */
@@ -609,6 +615,9 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
 .price-pin.card { position: sticky; top: var(--bar); z-index: 2; margin: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .price-lines.card { margin: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 .price-tax { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .price-tax > input { flex: 1 1 110px; width: auto; min-width: 0; } .price-tax .chips { flex: none; flex-wrap: nowrap; }
+/* Reprice: the typed reason only with Other. */
+.reason-text { margin-top: 8px; } .field:not(:has(input[value="Other"]:checked)) > .reason-text { display: none; }
+[data-reprice] .card { margin: 0 0 12px; } [data-reprice] .cols > div + div { margin-top: 16px; }
 .city-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 6.2rem; gap: 10px; }
 .city { font-weight: 400; color: var(--muted); }
 .foot-buttons { margin-top: 16px; }
@@ -643,6 +652,7 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
   .job { grid-template-columns: 5.5rem minmax(0, 1fr); }
   .slot-buttons.many { flex-wrap: wrap; } .slot-scroll { display: contents; }
   /* Move's button stays in view while the days load. */
+  [data-reprice] .cols > div + div { margin-top: 0; }
   .day-list + .actions { position: sticky; bottom: 0; padding: 12px 0; background: var(--paper); }
   .book { display: grid; grid-template: "car price" auto "address price" 1fr "service service" auto "options options" auto "days days" auto / minmax(0, 1.6fr) minmax(300px, 1fr); gap: 14px 28px; }
   .book > * + * { margin-top: 0; }

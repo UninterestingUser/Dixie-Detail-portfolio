@@ -6,8 +6,9 @@
 // hours day switches between Open and Closed (Scheduling settings), and a
 // record's Current switch reads Current or Previous (customer page), and the
 // Alerts count changes on the bell and in the sidebar alike, and Find a
-// setting on More leaves the rows that match. Needs node; no browser, no
-// network.
+// setting on More leaves the rows that match, and Move's bar says the time
+// picked, and a price typed on Reprice is the owner's own. Needs node; no
+// browser, no network.
 // Run by tools/run-tests.sh, or on its own:  node tools/test-app-js.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -237,4 +238,41 @@ test("Find a setting leaves the rows whose name or keywords have every word", ()
   assert.equal(none.hidden, false);
   typed("");
   assert.deepEqual([texts.hidden, consent.hidden, rules.hidden, none.hidden], [false, false, false, true]);
+});
+
+// Move: the bar by the button says the time picked in the list, or typed in an Override.
+test("the bar on Move says the time picked", () => {
+  const { document, fire } = load();
+  const time = { textContent: "\u2013" }, day = { textContent: "Pick a time" };
+  let picked = null;
+  const form = { querySelector: (selector) => ({ "[data-picked-time]": time, "[data-picked-day]": day })[selector] ?? picked };
+  document.querySelectorAll = (selector) => (selector === "[data-pick-time]" ? [form] : []);
+  const event = { target: { matches: () => false, closest: () => null, classList: { contains: () => false }, dataset: {} } };
+  fire("htmx:afterSettle", event);
+  assert.equal(day.textContent, "Pick a time");
+  picked = { dataset: { clock: "8:30 AM", day: "Dec 29 \u2013 Tue" } };
+  fire("htmx:afterSettle", event);
+  assert.deepEqual([time.textContent, day.textContent], ["8:30 AM", "Dec 29 \u2013 Tue"]);
+  const field = { value: "" };
+  document.getElementById = (id) => (id === "time-2026-12-30" ? field : null);
+  picked = { dataset: { time: "time-2026-12-30", day: "Dec 30 \u2013 Wed" } };
+  for (const [typed, shown] of [["", "\u2013"], ["13:15", "1:15 PM"], ["00:05", "12:05 AM"]]) {
+    field.value = typed;
+    fire("htmx:afterSettle", event);
+    assert.equal(time.textContent, shown);
+  }
+});
+
+// Reprice: typing a price makes it the owner's own, in the way the switch shows.
+test("a price typed on Reprice is before or after tax as the switch shows", () => {
+  const { fire } = load();
+  const parts = { price_in: { value: "before" }, priced: { value: "250.00" }, kept_total: { value: "152.00" } };
+  const after = { checked: true };
+  const form = { querySelector: (selector) => (selector.includes("price_is") ? after : parts[selector.match(/name="(\w+)"/)[1]]) };
+  const target = { name: "price", value: "400", dataset: {}, matches: () => false, closest: (selector) => (selector === "[data-reprice]" ? form : null) };
+  fire("input", { target });
+  assert.deepEqual([parts.price_in.value, parts.priced.value, parts.kept_total.value], ["after", "", ""]);
+  after.checked = false;
+  fire("input", { target });
+  assert.equal(parts.price_in.value, "before");
 });

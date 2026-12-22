@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django import template
 
+from control.service_names import short_name
 from core import formats
 from core.fields import format_phone
 from control import blocked_time, phone_links
@@ -51,6 +52,8 @@ def local_time(moment):
 # The one formatter for each date and time (docs/guides/control-app-ui.md).
 register.filter("long_date", formats.long_date)
 register.filter("short_date", formats.short_date)
+register.filter("list_date", formats.list_date)
+register.filter("short_service", short_name)
 register.filter("clock", formats.clock)
 register.filter("short_clock", formats.short_clock)
 register.filter("short_when", formats.short_when)
