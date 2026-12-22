@@ -1,10 +1,10 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Sell a gift card{% endblock %}
+{% block head %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Sell a gift card" back=back back_label="Gift cards" %}{% endblock %}
 {% block content %}
 {# Selling a gift card (decision 0146): no sales tax at the sale, and nothing texted to anyone. #}
 <p><a href="{% if buyer %}{% url 'customer' buyer.pk %}{% else %}{% url 'gift-cards' %}{% endif %}">← {% if buyer %}{{ buyer }}{% else %}Gift cards{% endif %}</a></p>
-{% url 'price' as back %}{% include "control/_head.html" with title="Sell a gift card" back=back back_label="Price" %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}

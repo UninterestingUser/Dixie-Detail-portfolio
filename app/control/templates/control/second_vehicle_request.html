@@ -1,9 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Booking request {{ item.reference }}{% endblock %}
+{% block head %}{% url 'requests' as back %}{% include "control/_head.html" with title="Booking request" back=back back_label="Requests" %}{% endblock %}
 {% block content %}
-<p><a href="{% url 'requests' %}">Website requests</a></p>
-<h1>Booking request</h1>
 {% if item.is_test %}<p class="notice">A test record.</p>{% endif %}
 <p class="help">The website took this booking as a request, not a job: {% if item.reason == 'same_day' %}the customer already has a job that day, usually a second vehicle{% else %}a new number past the limit on unconfirmed bookings (decision 0112){% endif %}. The time was open when they sent it but isn't held. Approve it to book it, at the time they picked or another, or decline it. The customer was told only that you'd confirm by text or call, never why.</p>
 <dl class="facts">

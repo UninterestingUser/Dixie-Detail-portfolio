@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Sales tax{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Sales tax" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Sales tax" back=back back_label="Admin" %}
 <p class="help">Rates come from the Tennessee Department of Revenue, checked every morning. A changed rate waits here and isn't used until you approve it.</p>
 
 <section aria-labelledby="pending">

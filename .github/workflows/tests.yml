@@ -10,8 +10,8 @@ permissions:
 
 jobs:
   test:
-    # Everything in tools/run-tests.sh: the ops-script tests, then the app's
-    # tests in the production image under Podman, which is on this runner
+    # Everything in tools/run-tests.sh: the ops-script tests, the check that
+    # the control app's screens lost no working part, then the app's tests in the production image under Podman, which is on this runner
     # image. The app tests don't depend on the runner's release; the ops
     # scripts are also tested on the servers' release in the next job.
     runs-on: ubuntu-24.04

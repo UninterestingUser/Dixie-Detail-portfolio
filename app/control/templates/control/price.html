@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Price{% endblock %}
+{% block title %}Price check{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Price check" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% include "control/_head.html" with title="Price" %}
 
 <section aria-labelledby="price-check-heading">
   <h2 id="price-check-heading">Quick price check</h2>

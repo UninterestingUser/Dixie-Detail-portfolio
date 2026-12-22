@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/guides/control-app-ui.md, docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/guides/finding-a-customer.md, docs/operations/using-the-catalog-screens.md, docs/reference/scheduling-and-calendars.md, docs/decisions/0049-phone-numbers-ten-digits.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0153-check-availability.md, docs/decisions/0155-the-price-tab.md, app/control/vehicle_picker.py, app/control/forms.py, app/control/test_form_controls.py, tools/test-app-js.mjs]
@@ -15,7 +15,7 @@ related: [docs/guides/control-app-ui.md, docs/reference/control-app.md, docs/gui
 
 # 0157: Shared form controls: condition, crew, phone, vehicle and the customer step
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): Scheduling settings is titled Booking rules, and the condition reads "1: Regular", "2: +10%" and "3: Custom" as its screens are rebuilt; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

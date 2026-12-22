@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}{% if rule %}Edit rule {{ rule.position }}{% else %}Add a rule{% endif %}{% endblock %}
+{% block head %}{% if rule %}{% with title='Edit rule '|add:rule.name %}{% url 'rules' as back %}{% include "control/_head.html" with title=title back=back back_label="the rules" %}{% endwith %}{% else %}{% url 'rules' as back %}{% include "control/_head.html" with title="Add a rule" back=back back_label="the rules" %}{% endif %}{% endblock %}
 {% block content %}
-{% if rule %}{% with title='Edit rule '|add:rule.name %}{% url 'rules' as back %}{% include "control/_head.html" with title=title back=back back_label="the rules" %}{% endwith %}{% else %}{% url 'rules' as back %}{% include "control/_head.html" with title="Add a rule" back=back back_label="the rules" %}{% endif %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}

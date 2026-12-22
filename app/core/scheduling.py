@@ -77,9 +77,17 @@ def time_on_site(service_minutes, crew_size, values=None):
 
 
 def format_minutes(minutes):
-    """90 as "1.5 hours", 30 as "30 minutes"."""
-    if minutes < 60:
-        return f"{minutes} minutes"
-    hours = Decimal(minutes) / 60
-    text = f"{hours.quantize(Decimal('0.01')):f}".rstrip("0").rstrip(".")
-    return f"{text} hour" if text == "1" else f"{text} hours"
+    """A length of time in hours and minutes, never decimals (decision
+    0176): 25 as "25 min", 60 as "1 hour", 420 as "7 hours" and 450 as
+    "7 hours 30 min"."""
+    hours, rest = divmod(minutes, 60)
+    parts = [f"{hours} hour{'' if hours == 1 else 's'}"] if hours else []
+    if rest or not hours:
+        parts.append(f"{rest} min")
+    return " ".join(parts)
+
+
+def format_job_hours(hours):
+    """Hours as the pricebook stores them, such as 4.875, in the same words,
+    to the nearest minute: "4 hours 53 min". For showing only."""
+    return format_minutes(round_to_nearest(Decimal(hours) * 60, 1))

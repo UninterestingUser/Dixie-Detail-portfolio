@@ -4,7 +4,7 @@ summary: How to find a customer by name or phone, what the customer page shows, 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [guides, customers, vehicles, search, control-app]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
@@ -15,7 +15,7 @@ The **Customers** screen lists every customer and finds any of them as you type.
 
 ## Find a customer
 
-1. Tap **Customers** in the bar at the bottom of the screen. On a computer the bar is at the top.
+1. Tap **Customers** in the bar at the bottom of the screen, or the magnifying glass at the top of any screen. On a computer **Customers** is at the left, and the search box is at the top of every screen.
 2. With nothing typed, the list shows every customer: those with the most completed jobs first, then the most recent visit, then by last name. Each row shows how many jobs the customer has had completed.
 3. To narrow it, type in the search box at the top. The list filters as you type, in the same order; there is no Search button.
 4. Tap the customer.

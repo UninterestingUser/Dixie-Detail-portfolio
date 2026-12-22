@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -185,4 +185,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md) | 2026-12-14 | tax | A weekly tax rate check that tells an unavailable source from a rate change | accepted |
 | [0174](0174-customer-contacts-in-quo.md) | 2026-12-17 | integrations | Customer contacts pushed one way to Quo, with every match left to the owner | accepted |
 | [0175](0175-quo-contacts-after-the-probe.md) | 2026-12-17 | integrations | Quo contacts after the probe and the first dry run | accepted |
+| [0176](0176-control-app-v2.md) | 2026-12-22 | control-app | Control app V2.0: Today, Book, More, the bell and few words | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

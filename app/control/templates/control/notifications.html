@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}Notifications{% endblock %}
 {% load control %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Notifications" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Notifications" back=back back_label="Admin" %}
 <p class="help">On your phone or computer: your appointments, action items, a morning digest, your day's jobs and, if you want them, customers' texts. They show a first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen.</p>
 <dl class="details">
   <dt>Sending</dt><dd>{% if sending_ok %}{{ sending }}{% else %}<span class="warn">{{ sending }}</span>{% endif %}</dd>

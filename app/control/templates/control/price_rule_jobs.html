@@ -1,10 +1,10 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Update booked jobs · {{ customer }}{% endblock %}
+{% block head %}{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Update booked jobs" back=customer_url|add:"#pricing" back_label=customer %}{% endblock %}
 {% block content %}
 {# The booked jobs a customer pricing change would re-price (decision 0171). #}
-<p><a href="{% url 'customer' customer.pk %}#pricing">← {{ customer }}</a></p>
-<h1>Update booked jobs</h1>
+<p><a href="{% url 'customer' customer.pk %}#pricing">{{ customer }}</a></p>
 <p class="help">These booked jobs, not paid in full, would get a new price with the customer's pricing now. Untick any to keep as booked. Nothing is texted to the customer.</p>
 <form method="post" class="stack">
   {% csrf_token %}

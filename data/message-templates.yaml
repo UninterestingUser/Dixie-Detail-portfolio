@@ -6,7 +6,7 @@ meta:
   explained_in: docs/reference/text-messages.md
   note: >-
     The starting wording, and the rules the wording can't change. The owner edits each text in the
-    control app (Admin, Texts, Text wording), where it is kept in the database with its change history;
+    control app (More, Texts, Text wording), where it is kept in the database with its change history;
     a migration copied this wording in, and a template with no saved wording uses the text here.
     consent, quiet_hours, placeholders and stop_line are fixed here, changed only by a pull request:
     consent is "appointment" (the one consent collected, decision 0108) or "none" for a reply to a
@@ -58,13 +58,13 @@ templates:
     placeholders: [phone]
     consent: none
     quiet_hours: send
-    sent: "In answer to HELP, only while its switch on Admin, Texts is on (off by default). The carrier already sends its own standard reply to HELP, so with the switch on the customer gets two replies (decision 0162). The owner's wording (2026-12-03)."
+    sent: "In answer to HELP, only while its switch on More, Texts is on (off by default). The carrier already sends its own standard reply to HELP, so with the switch on the customer gets two replies (decision 0162). The owner's wording (2026-12-03)."
     text: "Dixie Detail: How can we help? Reply here or call {phone} or email support@dixiedetail.com. Message and data rates may apply. Reply STOP to opt out."
   - key: opt_in_reply
     placeholders: [phone]
     consent: none
     quiet_hours: send
-    sent: "In answer to START or UNSTOP, only while its switch on Admin, Texts is on (off by default). The carrier already sends its own standard reply, so with the switch on the customer gets two replies (decision 0162)."
+    sent: "In answer to START or UNSTOP, only while its switch on More, Texts is on (off by default). The carrier already sends its own standard reply, so with the switch on the customer gets two replies (decision 0162)."
     text: "Dixie Detail: Texts from us are back on. For help, call or text {phone}. Message and data rates may apply. Reply STOP to opt out."
   - key: reminder
     stop_line: true
@@ -72,7 +72,7 @@ templates:
     placeholders: [service, date, time, street, prep, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
-    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on Admin, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {prep} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it; a confirmed job's reminder never has that line."
+    sent: "The evening before each booked job, at 5 PM Eastern (the time is a setting on More, Texts), by the scheduler (decision 0136). Not for a job booked or moved after that day's reminder time. {prep} is the job's preparation notes. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it; a confirmed job's reminder never has that line."
     text: "Dixie Detail: Reminder: your {service} is tomorrow, {date}, arriving at {time}, at {street}. {prep} Reply STOP to stop texts."
   - key: advance_reminder
     stop_line: true
@@ -80,7 +80,7 @@ templates:
     placeholders: [service, date, time, street, prep, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
-    sent: "5 days before each booked job that got its date at least 14 days ahead, at the reminder time, by the scheduler (decision 0169). Booking the job or moving it to another day sets its date; a new time on the same day doesn't. The days, the lead time and the switch are settings on Admin, Texts. The day-before reminder is sent as well. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
+    sent: "5 days before each booked job that got its date at least 14 days ahead, at the reminder time, by the scheduler (decision 0169). Booking the job or moving it to another day sets its date; a new time on the same day doesn't. The days, the lead time and the switch are settings on More, Texts. The day-before reminder is sent as well. For an unconfirmed job, \"Reply YES to confirm.\" goes before the STOP line, and a YES confirms it."
     text: "Dixie Detail: Just a heads-up, your {service} is coming up on {date}, arriving at {time}, at {street}. Need to change it? Call or text {phone}. Reply STOP to stop texts."
   - key: on_my_way
     placeholders: [staff_name, eta, phone, make, model, vehicle, customer_name]
@@ -92,7 +92,7 @@ templates:
     placeholders: [eta, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
-    sent: "On my way, when the setting On my way gives the first name is off (Admin, Texts), or the person who tapped has no name on record (decision 0141)."
+    sent: "On my way, when the setting On my way gives the first name is off (More, Texts), or the person who tapped has no name on record (decision 0141)."
     text: "Dixie Detail: We're on the way and should arrive around {eta}."
   - key: payment_link
     placeholders: [price, payment_link, phone, make, model, vehicle, customer_name]
@@ -110,7 +110,7 @@ templates:
     placeholders: [customer_name, review, phone, make, model, vehicle]
     consent: appointment
     quiet_hours: wait
-    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job, a job with \"Request Google review\" unchecked, or a customer with \"Request Google review\" off (decision 0163). The times and days are settings on Admin, Texts. {review} is GOOGLE_REVIEW_URL."
+    sent: "2 hours after a job is marked completed, once, by the scheduler (decision 0136); in quiet hours it waits until 10 AM. At most one to a customer in 90 days, never for a canceled job, a job with \"Request Google review\" unchecked, or a customer with \"Request Google review\" off (decision 0163). The times and days are settings on More, Texts. {review} is GOOGLE_REVIEW_URL."
     text: "Dixie Detail: Thanks for choosing us today! If you have a minute, a Google review helps a small business a lot: {review}"
   - key: updated_estimate
     placeholders: [service, date, price, phone, make, model, vehicle, customer_name]
@@ -120,7 +120,7 @@ templates:
     text: null
 
 # The reminder's preparation notes (decision 0136), each edited by a manager
-# in the control app (Admin, Texts, Text wording), kept with its change
+# in the control app (More, Texts, Text wording), kept with its change
 # history. services lists the services, by name, a note covers; the general
 # note covers every other main service, including any added later. Add-ons
 # change nothing. A job with two main services gets both notes, in the
@@ -154,7 +154,7 @@ preparation_notes:
 # be changed; anything longer is an ordinary text. The system records the
 # consent change and puts each on Alerts. It never answers an opt-out
 # keyword; it answers HELP and an opt-in keyword only while that reply's
-# switch on Admin, Texts is on. The reply wording below is Quo's, as its
+# switch on More, Texts is on. The reply wording below is Quo's, as its
 # help center gave it (support.quo.com, "Opt-out", read 2026-11-25).
 carrier_keywords:
   help_words: [HELP]

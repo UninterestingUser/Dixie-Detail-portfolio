@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Payments{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Payments" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Payments" back=back back_label="Admin" %}
 <dl class="details">
   <dt>Payments live</dt><dd>{% if payments_live %}<span class="badge state-ok">On</span>{% else %}<span class="badge state-off">Off</span> until the launch{% endif %}</dd>
   <dt>Pay links</dt><dd>{{ pay_link_base }}/pay/…</dd>
@@ -10,8 +10,8 @@
 </dl>
 <p class="help">Payments live and the pay link address are set on the server.</p>
 <ul class="list nav-list">
-  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid jobs" summary=unpaid_summary %}
-  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Unmatched Stripe payments" summary=unmatched_summary %}
+  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid" summary=unpaid_summary %}
+  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Stripe payments" summary=unmatched_summary %}
 </ul>
 <h2>Unpaid jobs</h2>
 <form method="post" class="stack">

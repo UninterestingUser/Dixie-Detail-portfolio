@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}{{ title }}{% endblock %}
+{% block head %}{% url 'alerts' as back %}{% include "control/_head.html" with title=title back=back back_label="Alerts" %}{% endblock %}
 {% block content %}
-{% url 'alerts' as back %}{% include "control/_head.html" with title=title back=back back_label="Alerts" %}
 {% if customer.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
 <dl class="details">
   <dt>From</dt><dd>{% if customer %}<a href="{% url 'customer' customer.pk %}">{{ who }}</a>{% else %}{{ who }}{% endif %}</dd>

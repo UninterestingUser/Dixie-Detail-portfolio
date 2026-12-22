@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -53,7 +53,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Promotion.** A named offer, such as Friends & Family, Multi-Vehicle or a seasonal offer, defined as a percentage off, a dollar amount off or a fixed price. It appears on a job as its own line.
 
-**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new action item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **Admin, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
+**Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new action item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **More, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
 
 **Quote.** The server's record of a priced job before booking: its inputs, lines, totals, pricebook version, tax rate, service time and time on site. It never changes once issued. A booking refers to the quote, and its lines become the appointment's line snapshot. See [../reference/pricing.md](../reference/pricing.md).
 
@@ -111,7 +111,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Jobs calendar.** The Google calendar "Dixie Detail Jobs", written only by the system. An edit made to it in Google is reset at the next sync.
 
-**Scheduling setting.** One of the rules that decide which days and start times are open, such as working hours, minimum notice or jobs per day. Launch values are in [data/booking-rules.yaml](../../data/booking-rules.yaml); the live values are in the database, changed on the control app's scheduling settings screen. See [../reference/scheduling-and-calendars.md](../reference/scheduling-and-calendars.md).
+**Scheduling setting.** One of the rules that decide which days and start times are open, such as working hours, minimum notice or jobs per day. Launch values are in [data/booking-rules.yaml](../../data/booking-rules.yaml); the live values are in the database, changed on the control app's Booking rules screen. See [../reference/scheduling-and-calendars.md](../reference/scheduling-and-calendars.md).
 
 **Setup time.** The time before the service to unpack and get ready, 30 minutes for one person divided by the number of people on the job. A scheduling setting.
 
@@ -121,7 +121,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Rule override.** A manager booking or moving a job outside the scheduling rules in the control app, after a warning naming each rule broken, with a reason that is logged with the job. The website can never override (decision 0094).
 
-**Date exception.** A date closed all day, or open with different hours, set on the control app's scheduling settings screen.
+**Date exception.** A date closed all day, or open with different hours, set on the control app's Booking rules screen.
 
 **Quote request.** What a customer sends for a job the website can't price, a vehicle in a class booked by quote such as Full-size Vans: the vehicle, the service or "Not sure", a description, the address and optional photos. It is not an appointment and holds no time; the owner replies with a price. See [../decisions/0099-quote-requests-with-photos.md](../decisions/0099-quote-requests-with-photos.md).
 
@@ -149,11 +149,11 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Quiet matching.** Linking a website booking or request to an existing customer by mobile number, without showing the customer anything. A difference from the record raises a match flag, listed under Customer matches. See [../reference/returning-customers.md](../reference/returning-customers.md).
 
-**Customer matches.** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. A group on **Alerts** and a list under **Alerts → Customer matches** in the control app (decision 0156). Called the review queue before; not the same as the vehicle review queue.
+**Customer matches.** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. A group on **Alerts** and a list under **More → Matches** in the control app (decision 0156). Called the review queue before; not the same as the vehicle review queue.
 
 **Second vehicle request.** The first kind of booking request: a returning customer's website booking on a day they already have a job. Since decision 0113 it is called a booking request, which also covers bookings past a confirmation cap.
 
-**Alerts.** The control app tab listing only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Customer matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Departed notifications.
+**Alerts.** The control app list, opened by the bell on every screen, of only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Customer matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Departed notifications.
 
 **Action item.** One thing on **Alerts** that needs a decision, such as a job to call and confirm or a quote request to price. It clears itself once handled. The notification setting **New action items** announces each new one.
 

@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
-{% block title %}Need text consent{% endblock %}
+{% block title %}Consent{% endblock %}
 {% load control %}
+{% block head %}{% url 'customers' as customers_url %}{% include "control/_head.html" with title="Consent" back=customers_url back_label="Customers" %}{% endblock %}
 {% block content %}
 {# Customers with a booked job from today on and no appointment-text consent (consent_views.py). #}
-{% url 'customers' as customers_url %}{% include "control/_head.html" with title="Need text consent" back=customers_url back_label="Customers" %}
 <p class="help">Customers with a booked job and no text consent on record, the soonest job first. Ask the consent question in person, on the phone or by text, and record the answer.</p>
 {% if customers %}
   <ul class="list">

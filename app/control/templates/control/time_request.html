@@ -1,9 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Offline request{% endblock %}
+{% block head %}{% url 'requests' as back %}{% include "control/_head.html" with title="Offline request" back=back back_label="Requests" %}{% endblock %}
 {% block content %}
-<p><a href="{% url 'requests' %}">Website requests</a></p>
-<h1>Offline request</h1>
 {% if item.is_test %}<p class="notice">A test record.</p>{% endif %}
 {% if item.price_differs %}<p class="notice warn-notice" role="status">Today's price, {{ item.quote.total_before_tax|money }} before tax, differs from the {{ item.shown_total|money }} the customer saw (pricebook version {{ item.shown_pricebook_version }}).</p>{% endif %}
 {% if item.problem %}<p class="notice warn-notice" role="status">{{ item.problem }}</p>{% endif %}

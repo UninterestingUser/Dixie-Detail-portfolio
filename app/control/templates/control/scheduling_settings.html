@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
-{% block title %}Scheduling settings{% endblock %}
+{% block title %}Booking rules{% endblock %}
 {% load control %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Booking rules" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Scheduling settings" back=back back_label="Admin" %}
 <p class="help">Changes apply to future bookings. Existing jobs remain unchanged. If any changes affect existing jobs, you will be prompted to keep or reschedule each.</p>
 <p class="help">All times are Eastern.</p>
 {% if waiting %}<p class="notice"><a href="{% url 'scheduling-waiting' %}">{{ waiting }} booked job{{ waiting|pluralize }}</a> outside the rules still wait{{ waiting|pluralize:"s," }} for keep or reschedule.</p>{% endif %}
@@ -116,7 +116,7 @@
 <section aria-labelledby="home-base">
   <h2 id="home-base">Home base</h2>
   <p>{% if home %}Set. The first job's drive starts there.{% else %}<span class="warn">Not set.</span>{% endif %}
-  {% if can_edit %}<a href="{% url 'location-settings' %}">Location settings</a>{% endif %}</p>
+  {% if can_edit %}<a href="{% url 'location-settings' %}">Locations</a>{% endif %}</p>
 </section>
 
 {% if history %}

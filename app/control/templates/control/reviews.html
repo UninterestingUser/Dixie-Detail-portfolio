@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}Reviews{% endblock %}
 {% load control %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Reviews" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Reviews" back=back back_label="Admin" %}
 <p class="help">The reviews the website shows, in this order: the first three on the homepage, all of them on the reviews page. Copy each from Google. Every change rebuilds the website in a few minutes.</p>
 <ul class="list" aria-label="Reviews in website order">
   {% for review in reviews %}

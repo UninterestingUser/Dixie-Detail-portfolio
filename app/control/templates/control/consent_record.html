@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% block title %}{{ customer }} · Text consent{% endblock %}
 {% load control %}
+{% block head %}{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Text consent" back=next|default:customer_url back_label=customer %}{% endblock %}
 {% block content %}
 {# Text consent recorded in the control app (consent_views.py, text-messages.md, decision 0165). #}
-{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Text consent" back=next|default:customer_url back_label=customer %}
 <dl class="details">
   <dt>Customer</dt><dd>{{ customer }}</dd>
   <dt>Number</dt><dd>{% if customer.mobile %}<a href="{% call_url customer.mobile %}">{{ customer.mobile|phone }}</a>{% else %}No mobile number{% endif %}</dd>

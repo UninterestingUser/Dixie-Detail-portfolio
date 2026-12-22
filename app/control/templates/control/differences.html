@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Differences{% endblock %}
+{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Differences" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-{% url 'price' as back %}{% include "control/_head.html" with title="Differences" back=back back_label="Price" %}
 <p class="help">Customers' vehicles whose own class or size, as imported or entered, differs from the catalog's. Nothing changes until you pick one of the three choices. Past jobs keep their prices whatever you pick.</p>
 {% if unlinked %}<p class="muted">{{ unlinked }} vehicle{{ unlinked|pluralize }} {{ unlinked|pluralize:"is,are" }} not linked to the catalog yet; <code>link_vehicles --dry-run</code> on the server lists why.</p>{% endif %}
 

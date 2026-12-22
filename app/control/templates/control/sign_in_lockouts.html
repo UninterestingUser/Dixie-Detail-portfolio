@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
-{% block title %}Sign-in lockouts{% endblock %}
+{% block title %}Lockouts{% endblock %}
 {% load control %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Lockouts" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Sign-in lockouts" back=back back_label="Admin" %}
 <p class="help">After {{ settings_failures }} failed sign-ins for one username, or from one address, within {{ settings_window }} minutes, sign-ins for it are refused for {{ settings_minutes }} minutes. Clearing a lockout allows them again at once.</p>
 <h2>In force</h2>
 {% if active %}

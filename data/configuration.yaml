@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-20
+  updated: 2026-12-22
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -177,7 +177,7 @@ settings:
   - name: QUO_CONTACTS_SYNC
     example: "off"
     default: "off"
-    purpose: Customer contacts in Quo (decision 0174). on lets the calendar worker push every customer and second contact one way to Quo's contacts, with QUO_API_KEY; off sends nothing to Quo's contacts. The control app shows it on Admin, Contacts in Quo, and on each customer page. Run sync_quo_contacts --probe and --dry-run before turning it on
+    purpose: Customer contacts in Quo (decision 0174). on lets the calendar worker push every customer and second contact one way to Quo's contacts, with QUO_API_KEY; off sends nothing to Quo's contacts. The control app shows it on More, Quo contacts, and on each customer page. Run sync_quo_contacts --probe and --dry-run before turning it on
     format: off or on; empty for off. Anything else stops the app from starting
     used_by: app and calendar-worker containers
     phase: 5
@@ -441,7 +441,7 @@ database_settings:
   location_settings:
     - name: Home base
       purpose: Where drive times start; the owner's home, so it is never written to the repository or the docs
-      screen: Admin, Location settings (managers only)
+      screen: More, Locations (managers only)
       phase: 3
     - name: Place Details daily cap
       default: 300
@@ -557,5 +557,5 @@ paths:
     container: /srv/quote-photos (setting QUOTE_PHOTO_DIR)
     purpose: The cleaned JPEGs customers send with quote requests, under random names (decision 0099); mounted read-write into the app container, owned by uid 10001, mode 0700; created by ops/deploy.sh; sent to restic (tag photos) by every backup, hourly to the backup server and nightly to B2 (decision 0127)
     holds_personal_data: true
-    used_by: the public API and the control app's Website requests screen; clean_public_api deletes photos past their time
+    used_by: the public API and the control app's Requests screen; clean_public_api deletes photos past their time
     phase: 3

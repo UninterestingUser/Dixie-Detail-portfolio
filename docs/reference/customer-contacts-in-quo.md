@@ -4,7 +4,7 @@ summary: How customers and second contacts are pushed one way to Quo's contacts,
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [quo, contacts, phone, integrations]
 related: [docs/decisions/0174-customer-contacts-in-quo.md, docs/decisions/0175-quo-contacts-after-the-probe.md, docs/reference/text-messages.md, docs/reference/control-app.md, docs/reference/configuration.md, docs/architecture/integrations.md, data/integrations.yaml, data/configuration.yaml, app/contacts/content.py, app/contacts/quo_target.py, app/contacts/sync.py]
 ---
@@ -40,7 +40,7 @@ Every contact the system makes has the source `dixie-detail`, the externalId `cu
 Nothing sent is longer than Quo takes, because Quo answers a value too long with a server error rather than a refusal ([decision 0175](../decisions/0175-quo-contacts-after-the-probe.md)):
 
 - the first name, last name, company and role are cut to at most 100 characters, at the end of a word, ending with "…";
-- a source URL longer than 200 characters is left out. **Admin, Contacts in Quo** lists the contacts sent without it, with the reason.
+- a source URL longer than 200 characters is left out. **More, Quo contacts** lists the contacts sent without it, with the reason.
 
 Previous addresses and retired vehicles are left out. Test records are never sent.
 
@@ -55,7 +55,7 @@ Any change that alters what a contact holds marks the customer waiting: a custom
 The calendar worker, the only service with `QUO_API_KEY`, looks every 30 seconds. It works out each waiting customer's contacts and compares each with a hash of what it last sent, so only a real change goes to Quo, within a minute. It sends a few contacts each pass, at most four requests a second, which leaves room for texts under Quo's limit of 10 a second.
 
 - **Retries.** A failure is tried again after 1 minute, then 2, 4 and so on, at most every 6 hours, and the customer page says why it failed.
-- **Server errors on a write.** Quo answers a value it won't take with 500, so a server error to creating, changing or deleting a contact or one of its properties is not just a slow moment. The worker tries it 3 times, 8 hours apart, and then gives up: the contact shows "Failed" with Quo's reason and "Given up after 3 tries", and one item, "Contacts not sent to Quo", goes on **Alerts** under **System** for all such contacts. A contact given up on is tried again when its customer changes, or when a manager taps **Try again** on **Admin, Contacts in Quo**. A server error to a search or a read keeps the ordinary retries.
+- **Server errors on a write.** Quo answers a value it won't take with 500, so a server error to creating, changing or deleting a contact or one of its properties is not just a slow moment. The worker tries it 3 times, 8 hours apart, and then gives up: the contact shows "Failed" with Quo's reason and "Given up after 3 tries", and one item, "Contacts not sent to Quo", goes on **Alerts** under **System** for all such contacts. A contact given up on is tried again when its customer changes, or when a manager taps **Try again** on **More, Quo contacts**. A server error to a search or a read keeps the ordinary retries.
 - **Nightly repair.** Every night at 3 AM Eastern the worker looks at every customer again, and any contact whose current content differs from what it last sent goes again. Failed contacts are retried then too, except those that got a server error, whose tries stay spread over the day.
 - **A lost answer.** When Quo's answer to a create is lost, or is a server error, the create is repeated. Quo refuses a second contact with the same source and externalId (409), and the system then finds its own contact by searching for its externalId and links it. When an answer to adding a property is lost, the system lists the contact's properties before adding any again.
 - **Deleted in Quo.** An update that gets 404 makes the contact again, after a fresh search for matches.
@@ -80,7 +80,7 @@ A match the owner already decided never comes back as a new item. The other Quo 
 ## The control app
 
 - **The customer page** has a **Quo** section with one line for the customer and their second contacts: "In Quo, updated" and the date; "Waiting to be sent"; "Needs your choice", linking to the **Alerts** item; "Kept out of Quo"; or "Failed" with the reason. It also has the **Keep out of Quo** switch, which only a manager can change; each change goes in the customer's history.
-- **Admin, Contacts in Quo** shows the setting, the last push, the nightly check, and how many contacts are waiting, failed or need a choice, from the row the calendar worker publishes, as the **Texts** screen does. It warns when the worker hasn't reported for 10 minutes, has no Quo key, or has the setting off while the control app has it on.
+- **More, Quo contacts** shows the setting, the last push, the nightly check, and how many contacts are waiting, failed or need a choice, from the row the calendar worker publishes, as the **Texts** screen does. It warns when the worker hasn't reported for 10 minutes, has no Quo key, or has the setting off while the control app has it on.
 
 ## Turning it on
 

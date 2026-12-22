@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}{{ row.label }} · Text wording{% endblock %}
 {% load control %}
+{% block head %}{% url 'texts-settings' as texts %}{% with back=texts|add:'#wording' %}{% include "control/_head.html" with title=row.label back=back back_label="Texts" %}{% endwith %}{% endblock %}
 {% block content %}
-{% url 'texts-settings' as texts %}{% with back=texts|add:'#wording' %}{% include "control/_head.html" with title=row.label back=back back_label="Texts" %}{% endwith %}
 <dl class="details">
   <dt>Sent</dt><dd>{{ row.rules.sent }}</dd>
   {% if row.switched %}<dt>Switch</dt><dd>{% if row.on %}<span class="badge state-ok">On</span>{% else %}<span class="badge state-off">Off</span>{% endif %} The carrier already sends its own reply. <a href="{% url 'texts-settings' %}#keyword-replies">Change it on the Texts screen</a>.</dd>{% endif %}

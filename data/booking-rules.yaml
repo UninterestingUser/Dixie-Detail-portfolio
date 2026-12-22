@@ -1,13 +1,13 @@
 meta:
   title: Booking and scheduling rules
   summary: The launch values of the scheduling settings (business hours, booking policies, setup and breakdown, two jobs a day and the buffer between them, confirmation caps), calendar sync timing and alert timing.
-  updated: 2026-12-13
+  updated: 2026-12-22
   status: current
   explained_in: docs/reference/scheduling-and-calendars.md
   note: >-
     Launch values. Every scheduling rule is a setting (decision 0056). These values seed the
     settings in the database the first time they are read (app/scheduling/models.py); from then on
-    the live values are changed on the control app's scheduling settings screen, with change
+    the live values are changed on the control app's Booking rules screen, with change
     history, and editing this file does not change them. Update this file when a launch value
     changes, so a new database starts from it.
 

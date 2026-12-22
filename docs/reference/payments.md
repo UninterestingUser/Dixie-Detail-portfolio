@@ -4,7 +4,7 @@ summary: How each payment method is taken and recorded, the payment screen, Stri
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [payments, stripe, billing]
 related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
@@ -75,7 +75,7 @@ Tap **Card by Tap to Pay**, then take the payment in Stripe's app ([decision 014
 - **The wait:** for up to 2 hours the job waits for the next card-present payment of at least its balance, and offers it: "$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip".
 - **Nothing is matched without a tap.** **Match** records it, with the extra as the tip. **Not this one** waits for the next.
 - **Two jobs waiting for the same amount** are each offered it; the first confirmed takes it.
-- **Unmatched Stripe payments** are on **Alerts, Unmatched Stripe payments**, each with suggested jobs: the same day, owing no more than it, nearest in time first. Match one there, or set it aside as not for a job here, such as a job booked through Setmore. A job's payment screen also lists the last two days' unmatched payments, to match one there.
+- **Unmatched Stripe payments** are on **More, Stripe payments**, each with suggested jobs: the same day, owing no more than it, nearest in time first. Match one there, or set it aside as not for a job here, such as a job booked through Setmore. A job's payment screen also lists the last two days' unmatched payments, to match one there.
 - **With `PAYMENTS_LIVE` on,** as it has been since the launch on 2026-12-07, one still unmatched 24 hours after it arrived goes on **Alerts**, and the person waiting for a Tap to Pay payment gets a push when one arrives.
 
 **Before the launch,** with `PAYMENTS_LIVE` off (its default), the owner took real Tap to Pay payments in Stripe's app for jobs still booked through Setmore. While it is off:
@@ -104,9 +104,9 @@ When a job is paid in full, the customer gets one text: "Dixie Detail: Thank you
 
 ## Unpaid jobs
 
-**Alerts, Unpaid jobs** lists the completed jobs with a balance, oldest first, with what is owed in all.
+**More, Unpaid** lists the completed jobs with a balance, oldest first, with what is owed in all.
 
-- **Alerts:** one unpaid 3 days after it was completed goes on **Alerts**, under **Payments**. The days are the setting **Days before an unpaid job is an alert**, changed by a manager on **Admin, Payments**, with change history.
+- **Alerts:** one unpaid 3 days after it was completed goes on **Alerts**, under **Payments**. The days are the setting **Days before an unpaid job is an alert**, changed by a manager on **More, Payments**, with change history.
 - **Not sent to the books:** receivables live in the control app only. The export sends a job to the books only once it is paid.
 - **Imported jobs are left out:** their payments are in the old books.
 

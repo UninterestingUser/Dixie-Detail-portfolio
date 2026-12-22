@@ -1,6 +1,6 @@
 """Customer contacts in Quo (customer-contacts-in-quo.md, decision 0174):
 a Quo contact match on Alerts, with both versions side by side and the
-owner's choices; the customer's Keep out of Quo switch; and the Admin
+owner's choices; the customer's Keep out of Quo switch; and the More
 screen with the sync's state. Managers only change anything. The control
 app holds no Quo key: a choice is recorded here, and the calendar worker
 acts on it within a minute."""
@@ -78,7 +78,7 @@ def keep_out_of_quo(request, pk):
 
 @require_safe
 def quo_contacts(request):
-    """Admin, Contacts in Quo: the setting, the last push, what waits, what
+    """More, Quo contacts: the setting, the last push, what waits, what
     was given up on and what was sent without something."""
     summary = status.summary()
     failed = QuoContact.objects.filter(status=QuoContact.Status.FAILED).order_by("customer_id")[:50]

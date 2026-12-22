@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% block title %}Select customer{% endblock %}
+{% block head %}{% url 'check-availability' as availability %}{% with back=availability|add:"?"|add:back_query %}{% include "control/_head.html" with title="Select customer" back=back back_label="Check availability" %}{% endwith %}{% endblock %}
 {% block content %}
 {# Laid out like the Customers tab: the search box full width under its label, Add a customer at the bottom. #}
 <div class="search-page">
-{% url 'check-availability' as availability %}{% with back=availability|add:"?"|add:back_query %}{% include "control/_head.html" with title="Select customer" back=back back_label="Check availability" %}{% endwith %}
 <p class="help">Select an existing customer or add a new one.</p>
 <p class="muted booking-when">{% if override %}{{ when }}, outside the open times: you pick the time on the booking screen and give the reason.{% else %}{{ when }}{% endif %}</p>
 <form class="search-bar" role="search" onsubmit="return false">

@@ -1,9 +1,10 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}{{ appointment.customer }}, {{ appointment.scheduled_start|date:"M j" }}{% endblock %}
+{% block head %}{% url 'schedule' as schedule_url %}{% with day=appointment.scheduled_start|date:'Y-m-d' %}{% include "control/_head.html" with title=appointment.customer back=schedule_url|add:"?date="|add:day back_label="Schedule" %}{% endwith %}{% endblock %}
 {% block content %}
 <div class="heading{% if appointment.is_unconfirmed %} unconfirmed{% endif %}">
-  <h1>{{ appointment.scheduled_start|date:"D, M j, Y" }}, {{ appointment.scheduled_start|local_time }}</h1>
+  <h2>{{ appointment.scheduled_start|date:"D, M j, Y" }}, {{ appointment.scheduled_start|local_time }}</h2>
   <p><span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>{% if appointment.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed: {{ appointment.get_unconfirmed_reason_display|lower }}</span>{% endif %}{% if appointment.series %} <span class="badge">{{ appointment.series.get_frequency_display }} series, {{ series_count }} visits</span>{% endif %}</p>
 </div>
 {% if appointment.is_unconfirmed %}

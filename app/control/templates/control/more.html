@@ -1,0 +1,43 @@
+{% extends "control/base.html" %}
+{% load static %}
+{% block title %}More{% endblock %}
+{% block head %}{% include "control/_head.html" with title="More" %}{% endblock %}
+{% block content %}
+{# Every setting and list (control/tab_views.py). Find a setting hides the rows that don't match, by name and by each row's keywords (app.js). #}
+<div class="search-box">
+  <svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#search"/></svg>
+  <label class="visually-hidden" for="find-setting">Find a setting</label>
+  <input id="find-setting" type="search" placeholder="Find a setting" autocomplete="off" data-find-setting>
+</div>
+<p class="empty" role="status" data-no-setting hidden>None</p>
+<div class="morecols">
+  {% for heading, rows in groups %}
+  <section aria-labelledby="group-{{ forloop.counter }}" data-setting-group>
+    <div class="section-head"><h2 id="group-{{ forloop.counter }}">{{ heading }}</h2></div>
+    <ul class="group">
+      {% for item in rows %}{% include "control/_set_row.html" with name=item.name url=item.url icon=item.icon value=item.value warn=item.warn count=item.count keywords=item.keywords %}
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+  <section aria-labelledby="group-you" data-setting-group>
+    <div class="section-head"><h2 id="group-you">You</h2></div>
+    <ul class="group">
+      {% with who=user.get_full_name|default:user.get_username %}
+      <li data-setting="{{ who }} you account profile signed in">
+        {% if member %}<a class="row nav-row line" href="{% url 'staff-member' member.pk %}">{% else %}<div class="row nav-row line">{% endif %}
+        <svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#person"/></svg><strong>{{ who }}</strong>{% if member %}<span class="val">{{ member.get_role_display }}</span>
+        <svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a>{% else %}</div>{% endif %}
+      </li>
+      {% endwith %}
+      {% if user.is_superuser %}{% url 'admin:index' as admin_url %}{% include "control/_set_row.html" with name="Django admin" url=admin_url icon="settings" value="" warn=False count=0 keywords="data records fix by hand" %}{% endif %}
+      <li data-setting="Sign out log out leave">
+        <form method="post" action="{% url 'sign-out' %}">
+          {% csrf_token %}
+          <button type="submit" class="row nav-row line"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#logout"/></svg><strong>Sign out</strong></button>
+        </form>
+      </li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

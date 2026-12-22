@@ -1,10 +1,10 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Payment · {{ appointment.customer }}{% endblock %}
+{% block head %}{% url 'appointment' appointment.pk as back %}{% include "control/_head.html" with title="Payment" back=back back_label=appointment.customer %}{% endblock %}
 {% block content %}
 {# The payment screen (decision 0144): the bill, the payments, the balance and each way to take it. #}
-<p><a href="{% url 'appointment' appointment.pk %}">← {{ appointment.customer }}, {{ appointment.scheduled_start|date:"M j" }}</a></p>
-<h1>Payment</h1>
+<p><a href="{% url 'appointment' appointment.pk %}">{{ appointment.customer }}, {{ appointment.scheduled_start|date:"M j" }}</a></p>
 
 {% if take_off %}
 <section id="take-off" class="card" aria-labelledby="take-off-heading">

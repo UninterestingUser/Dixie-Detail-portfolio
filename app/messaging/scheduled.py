@@ -238,7 +238,7 @@ def advance_unwanted(message, job, now):
 
     schedule = TextSchedule.get()
     if not schedule.advance_on:
-        return "Advance reminders are switched off (Admin, Texts)."
+        return "Advance reminders are switched off (More, Texts)."
     if job.status != Appointment.Status.BOOKED:
         return f"The job is {job.get_status_display().lower()}."
     if job.scheduled_start <= now:
@@ -384,7 +384,7 @@ def review_box(job, now=None):
                 "text": "No review request will be sent: the customer's \"Request Google review\" is off on their page."}
     if not schedule.review_on:
         return {"checked": False, "locked": True,
-                "text": "No review request will be sent: review requests are switched off on Admin, Texts."}
+                "text": "No review request will be sent: review requests are switched off on More, Texts."}
     completed = job.status == Appointment.Status.COMPLETED
     if completed and (not job.completed_at or job.completed_at < now - CATCH_UP or job.scheduled_start < now - CATCH_UP):
         return {"checked": False, "locked": True,

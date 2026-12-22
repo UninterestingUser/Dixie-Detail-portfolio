@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Time on site{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Time on site" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Time on site" back=back back_label="Admin" %}
 <p class="help">The time from Arrived to Departed against the estimate the job was booked with, to check the pricebook's hours. Only jobs with both times are counted. A plus means the job took longer than estimated.</p>
 
 <section aria-labelledby="averages-heading">

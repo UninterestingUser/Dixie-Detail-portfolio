@@ -1,10 +1,10 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}{% if rule %}{{ rule.name }}{% else %}Add a pricing rule{% endif %} · {{ customer }}{% endblock %}
+{% block head %}{% url 'customer' customer.pk as customer_url %}{% if rule %}{% include "control/_head.html" with title=rule.name back=customer_url|add:"#pricing" back_label=customer %}{% else %}{% include "control/_head.html" with title="Add a pricing rule" back=customer_url|add:"#pricing" back_label=customer %}{% endif %}{% endblock %}
 {% block content %}
 {# A customer pricing rule (decision 0171). #}
-<p><a href="{% url 'customer' customer.pk %}#pricing">← {{ customer }}</a></p>
-<h1>{% if rule %}{{ rule.name }}{% else %}Add a pricing rule{% endif %}</h1>
+<p><a href="{% url 'customer' customer.pk %}#pricing">{{ customer }}</a></p>
 {% if is_manager %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}

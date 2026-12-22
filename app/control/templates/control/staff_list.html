@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}Staff{% endblock %}
 {% load static %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Staff" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Staff" back=back back_label="Admin" %}
 <ul class="list nav-list">
   {% for member, count in rows %}
     <li><a class="row nav-row{% if not member.active %} faded{% endif %}" href="{% url 'staff-member' member.pk %}"><span>

@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}{% if vehicle_model %}{{ year }} {{ vehicle_model.make }} {{ vehicle_model.model }}{% else %}Vehicle catalog{% endif %}{% endblock %}
+{% block title %}{% if vehicle_model %}{{ year }} {{ vehicle_model.make }} {{ vehicle_model.model }}{% else %}Vehicles{% endif %}{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Vehicles" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'price' as back %}{% include "control/_head.html" with title="Vehicle catalog" back=back back_label="Price" %}
 
 <form method="get" action="{% url 'catalog' %}" class="stack" role="search">
   {% include "control/_vehicle_picker.html" with refresh=True %}
@@ -11,6 +11,16 @@
 <p class="help">Pick the year, then the make, then the model.</p>
 
 {% if not_found %}<p class="notice">{{ not_found }}</p>{% endif %}
+
+{% if not vehicle_model %}
+<ul class="group">
+  {% url 'review-queue' as url %}{% include "control/_set_row.html" with name="To classify" url=url icon="inbox" value=queue_count|default:"None" count=0 %}
+  {% url 'rules' as url %}{% include "control/_set_row.html" with name="Rules" url=url icon="tune" value="" count=0 %}
+  {% url 'vehicle-classes' as url %}{% include "control/_set_row.html" with name="Classes" url=url icon="straighten" value="" count=0 %}
+  {% url 'differences' as url %}{% include "control/_set_row.html" with name="Differences" url=url icon="swap" value="" count=0 %}
+  {% url 'approvals' as url %}{% include "control/_set_row.html" with name="Approvals" url=url icon="check" value="" count=0 %}
+</ul>
+{% endif %}
 
 {% if vehicle_model %}
 <section aria-labelledby="result-heading">

@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Contacts in Quo{% endblock %}
+{% block title %}Quo contacts{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Quo contacts" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Contacts in Quo" back=back back_label="Admin" %}
 <section aria-labelledby="sync-heading">
   <h2 id="sync-heading">Sync</h2>
   <dl class="details">

@@ -39,7 +39,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from core.scheduling import round_to_nearest, time_on_site
+from core.scheduling import format_job_hours, round_to_nearest, time_on_site
 
 from .customer_pricing import rules_for
 from .models import PricedLine
@@ -228,7 +228,9 @@ def _reprice(appointment, version):
         result.reasons.append(f"Price changes from ${booked_total} to ${job.total_before_tax}")
         result.price_choice = True
     if job.one_person_service_hours != booked_hours:
-        result.reasons.append(f"One-person service hours change from {booked_hours:g} to {job.one_person_service_hours:g}")
+        before, after = format_job_hours(booked_hours), format_job_hours(job.one_person_service_hours)
+        result.reasons.append(f"One-person service time changes from {before} to {after}" if before != after
+                              else f"One-person service time, {before}, changes by less than a minute")
         booked_stay = time_on_site(round_to_nearest(booked_hours * 60, 1), 1)
         result.becomes_full_day = job.full_day and booked_stay.total_minutes < job.full_day_time_on_site_hours * 60
     if appointment.service_minutes is not None and appointment.time_on_site_minutes is not None:

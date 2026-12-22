@@ -499,7 +499,7 @@ def quo_given_up_items():
         return []
     count = len(given_up)
     detail = (f"{count} contact{' was' if count == 1 else 's were'} not sent: Quo answered a server error on each of "
-              f"3 tries over a day. See Admin, Contacts in Quo.")
+              f"3 tries over a day. See More, Quo contacts.")
     # Keyed by kind only, so a second contact given up announces nothing again.
     return [Item("quo_given_up", given_up[-1], "Contacts not sent to Quo", detail, reverse("quo-contacts"), key="quo_given_up")]
 

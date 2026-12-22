@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Approvals{% endblock %}
+{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Approvals" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-{% url 'price' as back %}{% include "control/_head.html" with title="Approvals" back=back back_label="Price" %}
 <p class="help">Every model in the job history, the spot-check list (only the years an entry names, where it names some), every model with model years from 2015 on near a size line, and every model approved since the list started over with the size-based classes, each with its year ranges. Approve each range, or change it to another class, which sets a model override for exactly those years. A later change to the rules or overrides that alters an approved range clears its approval, and the model shows here again.</p>
 
 <p><strong>{{ approved }} of {{ total }} model{{ total|pluralize }} approved.</strong></p>

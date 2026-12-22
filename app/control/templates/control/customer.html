@@ -1,11 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}{{ customer }}{% endblock %}
+{% block head %}{% url 'customers' as back %}{% include "control/_head.html" with title=customer back=back back_label="Customers" %}{% endblock %}
 {% block content %}
-<div class="heading">
-  {% url 'customers' as back %}{% include "control/_head.html" with title=customer back=back back_label="Customers" %}
-  {% if customer.company %}<p class="muted">{{ customer.company }}</p>{% endif %}
-</div>
+{% if customer.company %}<p class="muted">{{ customer.company }}</p>{% endif %}
 
 <section aria-labelledby="contact">
   <h2 id="contact">Contact</h2>

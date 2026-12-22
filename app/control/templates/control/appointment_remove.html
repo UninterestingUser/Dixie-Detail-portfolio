@@ -1,8 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Remove this job?{% endblock %}
+{% block head %}{% url 'appointment' appointment.pk as back %}{% include "control/_head.html" with title="Remove job" back=back back_label="the job" %}{% endblock %}
 {% block content %}
-<h1>Remove this job for good?</h1>
+<h2>Remove this job for good?</h2>
 <p><strong>This can't be undone.</strong> The job for <a href="{% url 'appointment' appointment.pk %}">{{ appointment.customer }} on {{ appointment.scheduled_start|date:"D, M j, Y" }}, {{ appointment.scheduled_start|local_time }}</a>{% if later %} and the later visits of its series{% endif %} goes with its lines, staff, flags and change history, as if it never existed.</p>
 <form method="post" action="{% url 'appointment-cancel' appointment.pk %}" class="button-row">
   {% csrf_token %}

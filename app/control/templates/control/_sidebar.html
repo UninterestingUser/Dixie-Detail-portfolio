@@ -1,0 +1,18 @@
+{% load static %}{# The sidebar, from 1000 px: the tabs, with Book as a button, then Alerts, Money and Pricing, and More at the foot (control/tabs.py). #}
+<nav class="side" aria-label="Main">
+  <a class="brand" href="{% url 'home' %}">Dixie Detail</a>
+  {% for tab in tabs %}{% if tab.key == "book" %}
+  <a class="side-book" href="{% url tab.url_name %}"{% if current_place == tab.key %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg>{{ tab.label }}</a>
+  {% endif %}{% endfor %}
+  {% for tab in tabs %}{% if tab.key != "book" and tab.key != "more" %}
+  <a href="{% url tab.url_name %}"{% if current_place == tab.key %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg>{{ tab.label }}</a>
+  {% endif %}{% endfor %}
+  {% include "control/_alerts_link.html" %}
+  {% for heading, places in sidebar_groups %}
+  <p>{{ heading }}</p>
+  {% for place in places %}
+  <a href="{% url place.url_name %}"{% if current_place == place.key %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ place.icon }}"/></svg>{{ place.label }}{% if place.key == "unpaid" %}{% with count=unpaid_count %}{% if count %}<span class="count">{{ count }}</span>{% endif %}{% endwith %}{% endif %}</a>
+  {% endfor %}
+  {% endfor %}
+  <div class="side-foot"><a href="{% url 'settings' %}"{% if current_place == "more" %} aria-current="page"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#settings"/></svg>More</a></div>
+</nav>

@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Unmatched Stripe payments{% endblock %}
+{% block title %}Stripe payments{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Stripe payments" back=back back_label="More" %}{% endblock %}
 {% block content %}
 {# Stripe payments not on a job yet (decision 0145), with suggested jobs. Nothing is matched without a tap. #}
-<h1>Unmatched Stripe payments</h1>
 {% if not payments_live %}<p class="notice">Before the launch (PAYMENTS_LIVE is off): these are listed only. None goes on Alerts or sends a push, and none is matched or suggested to an imported job. Set aside one taken for a job booked through Setmore.</p>
 {% else %}<p class="help">One still here after 24 hours goes on Alerts.</p>{% endif %}
 {% if rows %}

@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Booked jobs, version {{ version.number }}{% endblock %}
+{% block head %}{% url 'pricebook-version' version.number as back %}{% include "control/_head.html" with title="Booked jobs" back=back back_label="the version" %}{% endblock %}
 {% block content %}
-{% url 'pricebook-version' version.number as back %}{% with number=version.number|stringformat:'d' %}{% with title='Booked jobs for version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="the version" %}{% endwith %}{% endwith %}
 <p class="help">Booked jobs on or after {{ version.effective_date|short_date }} that version {{ version.number }} prices or times differently, still waiting for your choice. Each keeps its quoted price, the price of record, until you choose. A job booked in a retired class is priced in its vehicle's class now. Completed jobs never change.</p>
 
 {% if jobs %}
