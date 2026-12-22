@@ -1,0 +1,11 @@
+{# A day's Override, for managers: the time, the rules it breaks and the reason. Its own radio button is the pick; picking a time in the list hides it. #}
+{% load control %}
+<input class="visually-hidden" type="radio" name="start" value="override-{{ panel.key }}" data-day="{{ panel.day|list_date }}" data-time="time-{{ panel.key }}" aria-label="Override {{ panel.day|list_date }}" checked>
+<div class="override-panel">
+  <div class="field">
+    <label for="time-{{ panel.key }}">Time</label>
+    <input type="time" step="900" id="time-{{ panel.key }}" name="time-{{ panel.key }}" value="{{ panel.time }}"{% if not panel.error %} autofocus{% endif %}
+           hx-post="{% url 'appointment-move-check' appointment.pk %}" hx-trigger="change" hx-target="#rules-{{ panel.key }}">
+  </div>
+  <div id="rules-{{ panel.key }}">{% include "control/_move_rules.html" with is_manager=True %}</div>
+</div>

@@ -66,7 +66,7 @@ class BookingTests(JobsTestCase):
         page = self.client.post(reverse("appointment-new", args=[self.customer.pk]), data)
         self.assertContains(page, "Sunday is a closed day")
         self.assertContains(page, "Too soon")
-        self.assertContains(page, "Booking off hours is allowed. Give the reason below and it will be logged with the job.")
+        self.assertContains(page, "Outside the rules. Reason needed.")
         self.assertContains(page, "Give the reason for booking off hours.")
         self.assertFalse(Appointment.objects.exists())
         self.client.post(reverse("appointment-new", args=[self.customer.pk]), {**data, "override_reason": "Entered late"})

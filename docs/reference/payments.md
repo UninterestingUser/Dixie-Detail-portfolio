@@ -157,7 +157,7 @@ Checks and trades are accepted by the owner case by case and are never offered o
 ## Rules for every payment
 
 - **Totals include sales tax,** shown as its own line on the payment link and the receipt.
-- **Tips** are recorded separately and are not taxed. A payment of less than the balance leaves the rest owed. The imported Baserow history records a short payment as a negative tip, so those jobs' lines still show the full price; new payments never have one. To settle for less, change the final price on the job, which adds an on-site adjustment line with its reason.
+- **Tips** are recorded separately and are not taxed. A payment of less than the balance leaves the rest owed. The imported Baserow history records a short payment as a negative tip, so those jobs' lines still show the full price; new payments never have one. To settle for less, type the price on **Reprice**, before or after tax, which adds an on-site adjustment line with its reason ([decision 0177](../decisions/0177-move-and-reprice.md)).
 - **Card details never touch the server.** Stripe handles them.
 - **Prepayments** are recorded as payments before the job, so the appointment shows as already paid. The one imported gift-card job is such a prepayment.
 - **A job paid two ways,** such as part cash and part check, has one payment for each method.

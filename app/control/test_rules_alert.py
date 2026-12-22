@@ -12,7 +12,7 @@ from scheduling.models import RuleOverride
 
 from .fixtures import JobsTestCase, local, open_day
 
-ALLOWED = "Booking off hours is allowed. Give the reason below and it will be logged with the job."
+ALLOWED = "Outside the rules. Reason needed."
 
 
 def next_sunday():

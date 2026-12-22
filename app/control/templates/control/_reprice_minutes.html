@@ -1,0 +1,10 @@
+<div id="reprice-minutes"{% if oob %} hx-swap-oob="true"{% endif %}{% if not state.is_custom %} hidden{% endif %}>
+  {% if state.is_custom %}
+  <div class="field">
+    <label for="hand-minutes">Minutes on site</label>
+    <input type="number" id="hand-minutes" name="hand_minutes" min="45" step="15" inputmode="numeric" value="{{ state.minutes_shown }}"
+           hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="input changed delay:300ms">
+    <p class="help">Setup and breakdown included, in steps of 15.</p>
+  </div>
+  {% endif %}
+</div>

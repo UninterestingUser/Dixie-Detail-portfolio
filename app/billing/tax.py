@@ -15,7 +15,7 @@ The sourcing rule is one setting (LocationSettings.tax_sourcing): with the
 business-location rule, every job takes the home base's rate instead.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.db.models import Q
@@ -182,6 +182,17 @@ def tax_line(address, taxable_amount, day):
     )
 
 
+def with_typed_cent(line, before_tax, typed_total):
+    """The tax line with the cent of a total typed after tax (decision
+    0177). State and local tax round apart, so some totals have no exact
+    price; when the price and its tax come to exactly a cent less than the
+    total typed, the cent goes on the local tax. At any other difference the
+    job has changed since, and the line stays as worked out."""
+    if line is None or typed_total is None or before_tax + line.sales_tax + CENT != typed_total:
+        return line
+    return replace(line, local_tax=line.local_tax + CENT)
+
+
 def taxable_amount_of(appointment):
     """A job's taxable amount: the sum of its lines, promotions taking their
     discount off. Tips are recorded on payments, never as lines, so they are
@@ -191,8 +202,10 @@ def taxable_amount_of(appointment):
 
 def tax_line_for_appointment(appointment):
     """The tax line for an appointment's invoice, at the rate in effect on its
-    day of service, or None when it has no service address."""
+    day of service, or None when it has no service address. A total typed
+    after tax keeps its cent (with_typed_cent)."""
     if appointment.service_address is None:
         return None
     day = timezone.localtime(appointment.scheduled_start).date()
-    return tax_line(appointment.service_address, taxable_amount_of(appointment), day)
+    amount = taxable_amount_of(appointment)
+    return with_typed_cent(tax_line(appointment.service_address, amount, day), amount, appointment.typed_total)

@@ -30,6 +30,7 @@
   {% if bill.overpaid %}<span class="sub warn">Overpaid {{ bill.overpaid|money }}: the total is now less than imported, exported or gift-card payments put toward it, and those never change. {% if is_manager %}Refund it from one of them below.{% else %}A manager refunds it.{% endif %}</span>{% endif %}
   {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}, {{ appointment.paid_at|local_time }}</span>{% endif %}
 </div>
+{% if appointment.status != 'canceled' %}<p><a class="button" href="{% url 'appointment-reprice' appointment.pk %}?next={% url 'appointment-payments' appointment.pk %}">Reprice</a></p>{% endif %}
 
 {% if rows %}
 <section aria-labelledby="payments-heading">

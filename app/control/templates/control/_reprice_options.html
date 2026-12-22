@@ -1,0 +1,18 @@
+{% load control %}<div class="stack" id="reprice-options" hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="change"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if state.takes_level %}
+  <div class="field">
+    <span class="label" id="condition-label">Condition</span>
+    <div class="chips" role="radiogroup" aria-labelledby="condition-label">
+      {% for level in state.levels %}<label class="chip"><input type="radio" name="condition_level" id="condition-{{ level.number }}" value="{{ level.number }}"{% if level.picked %} checked{% endif %}>{{ level.text }}</label>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% if state.add_ons %}
+  <div class="field">
+    <span class="label" id="add-ons-label">Add-ons</span>
+    <div class="chips" role="group" aria-labelledby="add-ons-label">
+      {% for add_on in state.add_ons %}<label class="chip"><input type="checkbox" name="add_ons" id="add-on-{{ add_on.pk }}" value="{{ add_on.pk }}"{% if add_on in state.inputs.add_ons %} checked{% endif %}>{{ add_on|short_service }}</label>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>

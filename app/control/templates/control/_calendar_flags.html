@@ -14,7 +14,7 @@
           {% if is_manager %}
           <div class="flag-actions">
             <form method="post" action="{% url 'calendar-flag' flag.pk %}">{% csrf_token %}<button type="submit" name="action" value="keep">Keep</button></form>
-            <a class="button" href="{% url 'appointment-edit' appointment.pk %}">Reschedule</a>
+            <a class="button" href="{% url 'appointment-move' appointment.pk %}{% if request.method == 'GET' %}?next={{ request.get_full_path|urlencode:'' }}{% endif %}">Reschedule</a>
             <a class="button" href="{% url 'appointment' appointment.pk %}#cancel">Cancel</a>
           </div>
           {% endif %}

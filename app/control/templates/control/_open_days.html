@@ -1,0 +1,16 @@
+{# The open days: a row a day with its times to pick, then more as it scrolls. Needs rows, later, days_url, is_manager; picked and panel when the page comes back. #}
+{% load control %}
+{% for row in rows %}
+<li class="day-row{% if not row.times %} unavailable{% endif %}">
+  <strong class="day-name">{{ row.date|list_date }}</strong>
+  <div class="slot-buttons{% if row.many %} many{% endif %}">
+    {% if row.many %}<div class="slot-scroll" role="group" aria-label="{{ row.date|list_date }} times">{% endif %}
+    {% for time in row.times %}<label class="slot available"><input type="radio" name="start" value="{{ time.value }}" data-clock="{{ time.words }}" data-day="{{ row.date|list_date }}" aria-label="{{ row.date|list_date }}, {{ time.words }}"{% if time.value == picked %} checked{% endif %}>{{ time.label }}</label>{% endfor %}
+    {% if row.many %}</div>{% endif %}
+    {% if row.reason %}<span class="slot-reason">{{ row.reason }}</span>{% endif %}
+    {% if is_manager %}<a class="slot override" href="{{ days_url }}?override={{ row.key }}" hx-get="{{ days_url }}?override={{ row.key }}" hx-target="#override-{{ row.key }}" aria-label="Override {{ row.date|list_date }}">Override</a>{% endif %}
+  </div>
+  {% if is_manager %}<div class="day-override" id="override-{{ row.key }}">{% if panel.key == row.key %}{% include "control/_move_override.html" %}{% endif %}</div>{% endif %}
+</li>
+{% endfor %}
+{% if later %}<li class="day-more" hx-get="{{ days_url }}?after={{ later|date:'Y-m-d' }}" hx-trigger="revealed" hx-swap="outerHTML">Loading later days…</li>{% else %}<li class="day-more">That's the last day to book.</li>{% endif %}

@@ -441,6 +441,7 @@ def reprice(appointment, inputs, reason, version=None, on=None):
     appointment.setup_minutes = quote.setup_minutes
     appointment.service_minutes = quote.service_minutes
     appointment.breakdown_minutes = quote.breakdown_minutes
+    appointment.typed_total = None
     appointment._change_reason = reason.strip()
     appointment.save()
     resplit_payments(appointment, f"Re-priced: {reason.strip()}")
@@ -572,8 +573,17 @@ def set_final_price(appointment, final_price, reason):
             amount=difference,
             reason=reason.strip(),
         )
+    keep_typed_total(appointment, None)
     resplit_payments(appointment, f"On-site adjustment: {reason.strip()}" if difference else "On-site adjustment removed")
     return appointment
+
+
+def keep_typed_total(appointment, total):
+    """Record the total typed after tax that the job's tax makes up a cent
+    of (decision 0177), or None once the price is set any other way."""
+    if appointment.typed_total != total:
+        appointment.typed_total = total
+        Appointment.objects.filter(pk=appointment.pk).update(typed_total=total)
 
 
 # Canceling and removing jobs (decision 0095).

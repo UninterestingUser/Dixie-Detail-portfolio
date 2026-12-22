@@ -1,0 +1,1 @@
+{% load control %}<span class="sum" id="reprice-sum"{% if oob %} hx-swap-oob="true"{% endif %}><span class="mid">{% if state.price is None %}–{% else %}{{ state.price|money }}{% endif %}</span><span class="sub">was {{ state.was_price|money }}</span></span>

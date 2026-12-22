@@ -49,6 +49,10 @@ Record each method as its own payment: $100.00 cash, then the rest by Tap to Pay
 
 Tips never count toward the balance and are never taxed. Anything received over the balance is the tip.
 
+## Change the price first
+
+Tap **Reprice** on the Payment screen to set a new price, before or after tax ([Reprice a job](booking-a-job.md#reprice-a-job)). Saving brings you back to the payment.
+
 ## When the price changes after payment
 
 If the job's price changes after it was paid (an on-site adjustment, a changed job, a pricebook re-price, or a new address that changes the tax), the app works the payments' splits out again in the order they were made. A higher price takes from the tip first, then leaves a balance; a lower price adds to the tip. Each change shows under its payment as "Split changed", with the old and new amounts and why. Imported payments, payments already sent to the books, and gift-card payments never change; if the price falls below what they paid, the payment screen shows **Overpaid**, and a manager refunds it.

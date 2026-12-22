@@ -6,7 +6,7 @@
   {% elif can_edit %}
     <div class="button-row">
       <label><input type="checkbox" name="keep-{{ affected.pk }}"> Keep as booked</label>
-      <a class="button" href="{% url 'appointment-edit' affected.appointment.pk %}">Reschedule</a>
+      <a class="button" href="{% url 'appointment-move' affected.appointment.pk %}{% if request.method == 'GET' %}?next={{ request.get_full_path|urlencode:'' }}{% endif %}">Reschedule</a>
     </div>
   {% endif %}
 </li>

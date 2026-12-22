@@ -434,12 +434,13 @@ def hours_lead(rules, now):
     return None
 
 
-def open_times(job, first, last, *, rules=None, now=None, channel=WEBSITE):
+def open_times(job, first, last, *, rules=None, now=None, channel=WEBSITE, exclude=None):
     """For each date from first to last, the start times with the reasons
     each closed one is closed (Day). A day with a job on it also offers the
     placed start after it, the earliest a second job can start; the day has
     no open time when no second job fits. channel is who is looking,
-    WEBSITE or CONTROL_APP, for the scheduling window."""
+    WEBSITE or CONTROL_APP, for the scheduling window. exclude is the pk of
+    a job being moved, left out of its own day as check does."""
     rules = rules or load_rules(first, last)
     now = now or timezone.now()
     earliest = hours_lead(rules, now)
@@ -447,7 +448,7 @@ def open_times(job, first, last, *, rules=None, now=None, channel=WEBSITE):
     for offset in range((last - first).days + 1):
         day = first + datetime.timedelta(days=offset)
         hours, reasons = day_reasons(rules, day, now, channel=channel)
-        others = rules.jobs_on(day)
+        others = rules.jobs_on(day, exclude)
         slots = []
         if hours is not None:
             listed = []

@@ -12,7 +12,7 @@
       {% endfor %}
     </ul>
     {% if alert.is_manager %}
-      <p>Booking off hours is allowed. Give the reason below and it will be logged with the job.</p>
+      <p>Outside the rules. Reason needed.</p>
       {% with field=form.override_reason %}
       <div class="field{% if field.errors %} has-error{% endif %}">
         <label for="{{ field.id_for_label }}">Reason</label>

@@ -1,0 +1,11 @@
+{% load control %}
+{% if oob %}{% for error in state.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}{% endif %}
+<table class="lines">
+  <thead><tr><th><span class="visually-hidden">What</span></th><th class="amount">Was</th><th class="amount">Now</th></tr></thead>
+  <tbody>
+    <tr><td>Price</td><td class="amount">{{ state.was_price|money }}</td><td class="amount"><strong>{% if state.price is None %}–{% else %}{{ state.price|money }}{% endif %}</strong></td></tr>
+    {% for name, was, now in state.lines %}<tr><td><span class="muted">{{ name }}</span></td><td class="amount"><span class="muted">{% if was %}{{ was|money }}{% else %}–{% endif %}</span></td><td class="amount"><span class="muted">{% if now %}{{ now|money }}{% else %}–{% endif %}</span></td></tr>{% endfor %}
+    {% if state.has_tax %}<tr><td>With tax</td><td class="amount">{{ state.was_total|money }}</td><td class="amount"><strong>{% if state.total is None %}–{% else %}{{ state.total|money }}{% endif %}</strong></td></tr>{% endif %}
+    {% if state.was_minutes or state.minutes %}<tr><td>On site</td><td class="amount">{% if state.was_minutes %}{{ state.was_minutes|duration }}{% else %}–{% endif %}</td><td class="amount"><strong>{% if state.minutes %}{{ state.minutes|duration }}{% else %}–{% endif %}</strong></td></tr>{% endif %}
+  </tbody>
+</table>

@@ -45,6 +45,15 @@ def short_date(value):
     return f"{month_day(day)} {DASH} {day:%a}"
 
 
+def list_date(value):
+    """ "Jan 2 – Sat", in a list of the days ahead, where the year is plain
+    and the day's times need the room."""
+    if not value:
+        return ""
+    day = local_day(value)
+    return f"{day:%b} {day.day} {DASH} {day:%a}"
+
+
 def clock(value):
     """ "8:00 AM", for a moment (in Eastern time) or a time of day."""
     if value is None or value == "":

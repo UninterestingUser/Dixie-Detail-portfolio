@@ -1,0 +1,28 @@
+{% extends "control/base.html" %}
+{% block title %}Reprice · {{ appointment.customer }}{% endblock %}
+{% block head %}{% include "control/_head.html" with title="Reprice" back=back %}{% endblock %}
+{% block content %}
+{# The price is worked out on the server as each chip is tapped (_reprice_now.html). #}
+{% for error in errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+<form method="post" action="{% url 'appointment-reprice' appointment.pk %}" novalidate data-reprice hx-target="#reprice-now" hx-sync="this:replace">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="cols">
+    <div class="stack">
+      {% if state.offers_services %}
+      <div class="field" id="reprice-service" hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="change">{% include "control/_reprice_service.html" %}</div>
+      {% include "control/_reprice_options.html" %}
+      {% include "control/_reprice_minutes.html" %}
+      {% include "control/_rules_alert.html" %}
+      {% endif %}
+      {% include "control/_reprice_price.html" %}
+      {% include "control/_reprice_reason.html" %}
+    </div>
+    <div>
+      <section class="card" id="reprice-now" aria-label="Was and now" aria-live="polite">{% include "control/_reprice_table.html" %}</section>
+      {% if state.offers_services %}{% include "control/_reprice_text.html" %}{% endif %}
+    </div>
+  </div>
+  <div class="actions">{% include "control/_reprice_sum.html" %}<button type="submit" class="primary">Save</button></div>
+</form>
+{% endblock %}
