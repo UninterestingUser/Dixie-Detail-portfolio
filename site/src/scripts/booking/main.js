@@ -22,7 +22,7 @@ import { consentText, field, fill, formatPhone, h, phoneDigits, uuid } from "./d
 import { dollars, money } from "./money.js";
 import { addressField } from "./places.js";
 import { photoPicker } from "./photos.js";
-import { addDays, bookableDates, clock, hoursText, isoDate, localDate, longDate, moment, MONTHS, monthStart } from "./time.js";
+import { addDays, bookableDates, clock, hoursText, isoDate, localDate, longDate, moment, MONTHS, monthStart, onSiteText } from "./time.js";
 import { keepReady, stopKeeping, token, TurnstileError } from "./turnstile.js";
 
 const root = document.querySelector("[data-booking]");
@@ -1030,6 +1030,7 @@ function estimateContent() {
   let total = null;
   let note = "";
   let hours = "";
+  let barHours = "";
   if (S.request || byQuoteLevel() || vehicleClass()?.booked_by_quote) {
     parts.push(h("p", { class: "sub" }, "Ask for a quote: this job is priced by hand, and we'll reply with a price."));
     note = "Quoted by hand";
@@ -1042,6 +1043,7 @@ function estimateContent() {
       total = job.total_before_tax;
       note = "before sales tax";
       hours = hoursText(job.time_on_site_minutes, job.full_day);
+      barHours = onSiteText(job.time_on_site_minutes, job.full_day);
     }
   } else if (S.quote) {
     const q = S.quote;
@@ -1052,6 +1054,7 @@ function estimateContent() {
     total = q.sales_tax ? q.total : q.total_before_tax;
     note = q.sales_tax ? "with sales tax" : "before sales tax";
     hours = hoursText(q.time_on_site_minutes, q.full_day);
+    barHours = onSiteText(q.time_on_site_minutes, q.full_day);
   } else if (S.quoting) {
     parts.push(h("p", { class: "sub" }, "Pricing…"));
   } else {
@@ -1062,18 +1065,18 @@ function estimateContent() {
     if (hours) parts.push(h("p", { class: "time" }, hours));
   }
   parts.push(h("p", { class: "fine" }, "The final price is confirmed when we see the vehicle. Nothing is charged until the job is done."));
-  return { parts, total, note, hours };
+  return { parts, total, note, barHours };
 }
 
 function renderEstimate() {
-  const { parts, total, note, hours } = estimateContent();
+  const { parts, total, note, barHours } = estimateContent();
   fill($("[data-estimate]"), parts);
   const sheet = $("[data-sheet-body]");
   fill(sheet, h("div", { class: "estimate" }, ...estimateContent().parts));
   const bar = $("[data-phone-bar]");
   bar.hidden = !!S.done;
   $("[data-bar-total]").textContent = total ? money(total) : "—";
-  $("[data-bar-note]").textContent = [total ? note : "Pick your vehicle", hours].filter(Boolean).join(" · ");
+  $("[data-bar-note]").textContent = [total ? note : "Pick your vehicle", barHours].filter(Boolean).join(" · ");
 }
 
 // Banners, offline -----------------------------------------------------------

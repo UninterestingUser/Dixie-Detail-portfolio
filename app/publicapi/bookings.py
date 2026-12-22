@@ -40,6 +40,7 @@ from django.utils import timezone
 from appointments import booking, confirmation
 from appointments.models import Appointment
 from billing.methods import saved_method, website_label
+from core.scheduling import format_minutes
 from customers import matching
 from messaging import booking_texts
 from messaging.models import Message
@@ -166,16 +167,6 @@ def calendar_file(reference, start, minutes, title, location, description):
     return "\r\n".join(lines) + "\r\n"
 
 
-def hours_text(minutes):
-    hours, rest = divmod(minutes, 60)
-    parts = []
-    if hours:
-        parts.append(f"{hours} hour{'s' if hours != 1 else ''}")
-    if rest:
-        parts.append(f"{rest} minutes")
-    return " ".join(parts) or "0 minutes"
-
-
 def summary(web, start, color, payment_method):
     """What was booked, from the quote, the place and this booking only."""
     quote = web.quote
@@ -188,7 +179,7 @@ def summary(web, start, color, payment_method):
         "color": color,
         "date": local.date().isoformat(),
         "arrival": f"{local:%A, %B} {local.day} at {local:%-I:%M %p}",
-        "time_on_site": "Full day" if quote.full_day else hours_text(quote.time_on_site_minutes),
+        "time_on_site": "Full day" if quote.full_day else format_minutes(quote.time_on_site_minutes),
         "address": web.place.one_line,
         "total_before_tax": quotes.money(quote.total_before_tax),
         "sales_tax": quotes.money(quote.sales_tax),

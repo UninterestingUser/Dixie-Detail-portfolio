@@ -321,6 +321,38 @@ test("on a phone the estimate is a bar that opens into a sheet @phone", async ({
   await expect(page.locator("[data-sheet]")).toBeHidden();
 });
 
+test("time on site shows hours and minutes, never a decimal, on the card, the phone's bar and the confirmation @phone", async ({ page, isMobile }) => {
+  const decimalHour = /\d\.\d+ hour/;
+  await pickVehicle(page, 2019, "Toyota", "RAV4");
+  await cont(page, 1).click();
+  await page.locator('[data-service="1-Step Paint Correction"]').click();
+  const note = page.locator("[data-bar-note]");
+  await expect(note).toHaveText("before sales tax · 7 hours 30 min on site");
+  await expect(estimate(page).locator(".time")).toHaveText("About 7 hours 30 min on site");
+  if (isMobile) {
+    // One line on a 412 px phone, at its longest.
+    expect(page.viewportSize().width).toBe(412);
+    expect(await note.evaluate((el) => { const range = document.createRange(); range.selectNodeContents(el); return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size; })).toBe(1);
+    await page.locator("[data-open-estimate]").click();
+    await expect(page.locator("[data-sheet] .time")).toHaveText("About 7 hours 30 min on site");
+    await page.getByRole("button", { name: "Close" }).click();
+  }
+  await cont(page, 2).click();
+  await address(page, "100 Example", "100 Example St NW");
+  await expect(note).toHaveText("with sales tax · 7 hours 30 min on site");
+  await expect(page.locator("body")).not.toContainText(decimalHour);
+  await cont(page, 4).click();
+  await page.locator("[data-day]").first().click();
+  await page.locator("[data-time]").first().click();
+  await cont(page, 5).click();
+  await details(page);
+  await cont(page, 6).click();
+  await page.locator("[data-book]").click();
+  await expect(page.getByRole("heading", { name: "You're booked" })).toBeVisible();
+  await expect(page.locator(".review-list div", { hasText: "Time on site" }).locator("dd").last()).toHaveText("7 hours 30 min");
+  await expect(page.locator("body")).not.toContainText(decimalHour);
+});
+
 // Never hang (booking-flow.md, when a send fails) ------------------------------
 
 const PHONE = "(423) 380-9120";

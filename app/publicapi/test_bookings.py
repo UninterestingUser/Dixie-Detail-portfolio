@@ -135,6 +135,13 @@ class BookingTests(ApiTestCase):
         self.assertIn(f"DTEND:{end:%Y%m%dT%H%M%SZ}", ics["content"])
         self.assertIn(f"UID:{answer['reference']}@dixiedetail.com", ics["content"])
 
+    def test_the_time_on_site_is_in_hours_and_minutes(self):
+        full_size = VehicleClass.objects.get(name="Full-size")
+        quote = self.quote({"photo_card": full_size.pk}, size=3, place=self.place_token)
+        self.assertEqual((quote["time_on_site_minutes"], quote["full_day"]), (450, False))
+        _, answer = self.book(quote)
+        self.assertEqual(answer["summary"]["time_on_site"], "7 hours 30 min")
+
     def test_a_failed_turnstile_check_books_nothing(self):
         _, answer = self.book(expect=403, turnstile="a-token-cloudflare-refuses")
         self.assertEqual(answer["error"], "turnstile_failed")
