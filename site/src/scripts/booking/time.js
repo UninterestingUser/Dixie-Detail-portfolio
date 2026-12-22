@@ -1,12 +1,25 @@
-// Times, not money: minutes on site shown as hours, and dates. The only
+// Times, not money: minutes on site as hours and minutes, and dates. The only
 // file in this folder that does arithmetic, and it never touches a price.
 
-export function hoursText(minutes, fullDay) {
+// The time on site for the phone's price bar: "7 hours 30 min on site", to
+// the nearest 15 minutes and never as a decimal, in the words of
+// core.scheduling.format_minutes.
+export function onSiteText(minutes, fullDay) {
   if (fullDay) return "Full day";
   if (minutes == null) return "";
-  const quarters = Math.round(minutes / 15) / 4;
-  const shown = String(quarters);
-  return `About ${shown} hour${shown === "1" ? "" : "s"} on site`;
+  const rounded = Math.round(minutes / 15) * 15;
+  const hours = Math.floor(rounded / 60);
+  const rest = rounded % 60;
+  const parts = [];
+  if (hours) parts.push(`${hours} hour${hours === 1 ? "" : "s"}`);
+  if (rest || !hours) parts.push(`${rest} min`);
+  return `${parts.join(" ")} on site`;
+}
+
+// The same for the estimate card: "About 7 hours 30 min on site".
+export function hoursText(minutes, fullDay) {
+  const text = onSiteText(minutes, fullDay);
+  return text && !fullDay ? `About ${text}` : text;
 }
 
 // "2026-11-20" as a date at noon, so no time zone shifts the day.

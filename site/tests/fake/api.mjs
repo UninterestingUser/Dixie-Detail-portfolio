@@ -49,6 +49,12 @@ const REVIEWS = [
   { name: "Chris P.", text: "Invented review four, on the reviews page only.", date: "2026-09-12", stars: 5, link: null },
 ];
 
+// A length of time as the real API words it (core.scheduling.format_minutes).
+function minutesText(minutes) {
+  const hours = Math.floor(minutes / 60), rest = minutes % 60;
+  return [hours ? `${hours} hour${hours === 1 ? "" : "s"}` : "", rest || !hours ? `${rest} min` : ""].filter(Boolean).join(" ");
+}
+
 // The services each add-on goes with, as the real pricebook keeps them
 // (decision 0106).
 const GOES_WITH = { 15: [10, 12, 13, 14], 20: [10, 11], 21: [10, 11] };
@@ -293,7 +299,7 @@ export function createFakeApi() {
     const reference = next("B").padEnd(8, "K");
     const summary = {
       service: web.service.name, add_ons: web.add_ons.map((a) => a.name), vehicle: web.vehicle.description, color: body.color || "",
-      date: body.start.slice(0, 10), arrival: "the day you picked", time_on_site: web.full_day ? "Full day" : `${web.time_on_site_minutes / 60} hours`,
+      date: body.start.slice(0, 10), arrival: "the day you picked", time_on_site: web.full_day ? "Full day" : minutesText(web.time_on_site_minutes),
       address: web.address, total_before_tax: web.total_before_tax, sales_tax: web.sales_tax ? web.sales_tax.amount : "0.00", total: web.total,
       payment_method: body.payment_method, notes: ["The final price is confirmed when we see the vehicle.", "Nothing is charged until the job is done.", "Please have water and power available near the vehicle."],
     };
