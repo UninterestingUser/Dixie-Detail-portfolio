@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Location settings{% endblock %}
+{% block title %}Locations{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Locations" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Location settings" back=back back_label="Admin" %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}

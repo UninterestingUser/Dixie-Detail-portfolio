@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Classification rules{% endblock %}
+{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Classification rules" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-{% url 'price' as back %}{% include "control/_head.html" with title="Classification rules" back=back back_label="Price" %}
 <p class="help">Each model year takes the class of the first active rule, from the top, whose conditions all hold. A model override or a review queue decision beats them. Every change shows its preview first, and applies only when you confirm it.</p>
 {% if not can_edit %}<p class="help">Only a manager can change the rules.</p>{% endif %}
 <ol class="list">

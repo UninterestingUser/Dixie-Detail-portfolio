@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}{% if customer %}Edit {{ customer }}{% else %}New customer{% endif %}{% endblock %}
+{% block head %}{% if customer %}{% url 'customer' customer.pk as back %}{% include "control/_head.html" with title="Edit customer" back=back back_label="the customer" %}{% else %}{% url 'customers' as back %}{% include "control/_head.html" with title="New customer" back=back back_label="Customers" %}{% endif %}{% endblock %}
 {% block content %}
-{% if customer %}{% url 'customer' customer.pk as back %}{% include "control/_head.html" with title="Edit customer" back=back back_label="the customer" %}{% else %}{% url 'customers' as back %}{% include "control/_head.html" with title="New customer" back=back back_label="Customers" %}{% endif %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for field in form %}{% include "control/_field.html" %}{% endfor %}

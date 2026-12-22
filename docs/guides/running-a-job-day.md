@@ -4,7 +4,7 @@ summary: "How the day of a job works in the control app: the morning drive, the 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-03
+updated: 2026-12-22
 tags: [guides, jobs, alerts, on-my-way, arrival, control-app]
 related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0023-time-to-leave-alert.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/installing-the-control-app.md, docs/guides/booking-a-job.md, docs/guides/assigning-staff.md]
 ---
@@ -32,7 +32,7 @@ Tap **On my way** on the notification, or on the job screen under **Day of the j
 
 - It goes once per job. Tapped again, it says when it went. To send another (you were held up), open **Send On my way again** on the job screen and tap **Yes, send it again**; it gives a new time.
 - It goes at any hour, since you tapped it, but only to a customer who agreed to texts, and only while texts are live. The job screen shows whether it was sent, or why not.
-- To send "We're on the way" without a name, a manager turns off **On my way gives the first name** on **Admin, Texts**.
+- To send "We're on the way" without a name, a manager turns off **On my way gives the first name** on **More, Texts**.
 
 ## Arrived and Departed
 
@@ -50,4 +50,4 @@ Forgot to tap, or tapped late? A manager opens the job, then **Change Arrived or
 
 ## Checking the pricebook's hours
 
-**Admin, Time on site** lists each job with both times recorded: its actual time on site against the estimate it was booked with (setup, service time for the crew and breakdown). It also averages them per service and vehicle class. A positive difference means jobs take longer than the pricebook says. Use it when deciding whether a service's hours, and so its price, need changing ([editing-the-pricebook.md](editing-the-pricebook.md)).
+**More, Time on site** lists each job with both times recorded: its actual time on site against the estimate it was booked with (setup, service time for the crew and breakdown). It also averages them per service and vehicle class. A positive difference means jobs take longer than the pricebook says. Use it when deciding whether a service's hours, and so its price, need changing ([editing-the-pricebook.md](editing-the-pricebook.md)).

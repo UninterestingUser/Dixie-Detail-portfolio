@@ -96,8 +96,11 @@ class CrewTimeReviewTests(JobsTestCase):
     def test_the_review_screen(self):
         page = self.client.get(self.url, {"effective_date": self.today})
         self.assertContains(page, "4 booked jobs on or after")
-        self.assertContains(page, "Service time 2.5 hours → 2.25 hours; time on site 3 hours → 2.75 hours (2 people)")
-        self.assertContains(page, "Take new time (2.75 hours)")
+        self.assertContains(page, "Service time 2 hours 30 min → 2 hours 15 min; time on site 3 hours → 2 hours 45 min (2 people)")
+        self.assertContains(page, "Take new time (2 hours 45 min)")
+        self.assertContains(page, "One-person service time changes from 4 hours to 3 hours")
+        self.assertNotRegex(page.content.decode(), r"\d\.\d+ hour")
+        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), "A job of 8 hours or more on site for one person is a full day.")
         self.assertContains(page, "Keep booked time (3 hours)")
         self.assertContains(page, "With the new time: Closing time")
         self.assertContains(page, "The price stays $125.00.")
@@ -124,7 +127,7 @@ class CrewTimeReviewTests(JobsTestCase):
         self.assertEqual(log[self.monthly_job.pk], ("keep", "new", 180, 165))
         self.assertEqual(log[self.pair.pk], ("keep", "keep", 180, 180))
         self.assertNotIn(self.alone.pk, log)
-        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), "take new time: 3 hours to 2.75 hours on site")
+        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), "take new time: 3 hours to 2 hours 45 min on site")
 
     def test_take_new_time_for_all(self):
         self.client.post(self.url, {"effective_date": self.today, "all_time": "new", f"time-{self.pair.pk}": "keep"})

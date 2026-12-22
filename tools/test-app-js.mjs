@@ -4,8 +4,10 @@
 // service preselects its default crew (on the booking screen) or leaves the
 // crew out so the server picks it (on Check availability), and a business
 // hours day switches between Open and Closed (Scheduling settings), and a
-// record's Current switch reads Current or Previous (customer page). Needs node; no
-// browser, no network.
+// record's Current switch reads Current or Previous (customer page), and the
+// Alerts count changes on the bell and in the sidebar alike, and Find a
+// setting on More leaves the rows that match. Needs node; no browser, no
+// network.
 // Run by tools/run-tests.sh, or on its own:  node tools/test-app-js.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -181,4 +183,58 @@ test("a record's Current switch reads its own words, such as Current or Previous
   toggle.checked = true;
   fire("change", { target: toggle });
   assert.equal(state.textContent, "Current");
+});
+
+test("the Alerts count changes on the bell and in the sidebar alike", async () => {
+  const { context, document } = load();
+  const link = () => {
+    const badge = { textContent: "0", hidden: true }, words = { textContent: "" };
+    return { dataset: { countUrl: "/alerts/count/" }, badge, words, querySelector: (selector) => (selector === "[data-badge]" ? badge : words) };
+  };
+  const links = [link(), link()];
+  document.querySelectorAll = (selector) => (selector === '[data-tab="alerts"][data-count-url]' ? links : []);
+  let asked = 0, count = 3;
+  context.fetch = async (url) => { asked += 1; assert.equal(url, "/alerts/count/"); return { ok: true, json: async () => ({ count }) }; };
+  const settled = () => new Promise((resolve) => setImmediate(resolve));
+  context.refreshAlerts();
+  await settled();
+  assert.equal(asked, 1);
+  for (const { badge, words } of links) {
+    assert.equal(badge.textContent, "3");
+    assert.equal(badge.hidden, false);
+    assert.equal(words.textContent, ", 3 open");
+  }
+  count = 0;
+  context.refreshAlerts();
+  await settled();
+  for (const { badge, words } of links) {
+    assert.equal(badge.hidden, true);
+    assert.equal(words.textContent, "");
+  }
+  // Signed out there is neither, and nothing is asked for.
+  document.querySelectorAll = () => [];
+  context.refreshAlerts();
+  assert.equal(asked, 2);
+});
+
+test("Find a setting leaves the rows whose name or keywords have every word", () => {
+  const { document, fire } = load();
+  const row = (setting) => ({ dataset: { setting }, hidden: false });
+  const group = (...rows) => ({ rows, hidden: false, querySelectorAll: () => rows });
+  const texts = row("Texts sms quiet hours wording"), consent = row("Consent opt in");
+  const rules = row("Booking rules lead time business hours");
+  const groups = [group(texts, consent), group(rules)];
+  const none = { hidden: true };
+  document.querySelectorAll = (selector) => (selector === "[data-setting-group]" ? groups : []);
+  document.querySelector = (selector) => (selector === "[data-no-setting]" ? none : null);
+  const typed = (value) => fire("input", { target: { value, dataset: {}, matches: (selector) => selector === "[data-find-setting]" } });
+  typed("Quiet hours");
+  assert.deepEqual([texts.hidden, consent.hidden, rules.hidden], [false, true, true]);
+  assert.deepEqual(groups.map((found) => found.hidden), [false, true]);
+  typed(" lead  time ");
+  assert.deepEqual([texts.hidden, rules.hidden], [true, false]);
+  typed("zebra");
+  assert.equal(none.hidden, false);
+  typed("");
+  assert.deepEqual([texts.hidden, consent.hidden, rules.hidden, none.hidden], [false, false, false, true]);
 });

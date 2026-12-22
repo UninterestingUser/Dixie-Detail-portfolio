@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load static %}
 {% block title %}Alerts{% endblock %}
+{% block head %}{% include "control/_head.html" with title="Alerts" %}{% endblock %}
 {% block content %}
-{% include "control/_head.html" with title="Alerts" %}
 {% if not alerts.count %}<p class="empty all-clear">All clear.</p>{% endif %}
 {% for group in alerts.groups %}
 <details class="alert-group" id="alerts-{{ group.key }}"{% if group.count %} open{% endif %}>
@@ -19,9 +19,9 @@
 {% endfor %}
 <h2>Lists</h2>
 <ul class="list nav-list">
-  {% url 'requests' as url %}{% include "control/_nav_row.html" with url=url name="Website requests" summary="Quote requests, offline requests and second vehicles" %}
-  {% url 'customer-matches' as url %}{% include "control/_nav_row.html" with url=url name="Customer matches" summary="Website bookings that differ from the customer's record" %}
-  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid jobs" summary="Completed jobs with a balance" %}
-  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Unmatched Stripe payments" summary="Stripe payments not on a job yet" %}
+  {% url 'requests' as url %}{% include "control/_nav_row.html" with url=url name="Requests" summary="Quote requests, offline requests and second vehicles" %}
+  {% url 'customer-matches' as url %}{% include "control/_nav_row.html" with url=url name="Matches" summary="Website bookings that differ from the customer's record" %}
+  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid" summary="Completed jobs with a balance" %}
+  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Stripe payments" summary="Stripe payments not on a job yet" %}
 </ul>
 {% endblock %}

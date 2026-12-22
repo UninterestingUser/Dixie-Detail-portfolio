@@ -4,7 +4,7 @@ summary: "How to get paid at the job in the control app: the payment screen, Tap
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [guides, payments, stripe, tap-to-pay, control-app]
 related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -20,7 +20,7 @@ Payment is due when the job is done. Tap **Departed** and the job's payment scre
 3. Within a few seconds the payment screen offers it: "$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip".
 4. Tap **Match**. The job is paid, the extra is the tip, and the customer gets the receipt text. Tap **Not this one** if it was someone else's payment; the screen keeps waiting.
 
-Nothing is matched until you tap. If you forgot to tap **Card by Tap to Pay** first, the payment still arrives: it is listed on the job's payment screen under **Unmatched Stripe payments**, and on **Alerts, Unmatched Stripe payments**, with the jobs it may be for. Tap **Match** on the right one.
+Nothing is matched until you tap. If you forgot to tap **Card by Tap to Pay** first, the payment still arrives: it is listed on the job's payment screen under **Unmatched Stripe payments**, and on **More, Stripe payments**, with the jobs it may be for. Tap **Match** on the right one.
 
 ## By the pay link: texted or as a QR code
 
@@ -66,8 +66,8 @@ A refund doesn't put the job back on the unpaid list. A refund of a gift-card pa
 
 ## Unpaid jobs
 
-**Alerts, Unpaid jobs** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on **Alerts**; a manager changes the 3 days on **Admin, Payments**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
+**More, Unpaid** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on **Alerts**; a manager changes the 3 days on **More, Payments**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
 
 ## Payments from before the launch
 
-Tap to Pay payments taken before the launch on 2026-12-07, for jobs booked through Setmore, are unmatched Stripe payments. They never go on **Alerts** or send a push. On **Alerts, Unmatched Stripe payments**, open **Not for a job here** on any still listed, enter "A job booked through Setmore" and tap **Set aside**.
+Tap to Pay payments taken before the launch on 2026-12-07, for jobs booked through Setmore, are unmatched Stripe payments. They never go on **Alerts** or send a push. On **More, Stripe payments**, open **Not for a job here** on any still listed, enter "A job booked through Setmore" and tap **Set aside**.

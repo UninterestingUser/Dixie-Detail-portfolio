@@ -577,8 +577,7 @@ class ScreenTests(ContactsTestCase):
         SecondContact.objects.create(customer=self.customer, name="Sam Example", phone="4235550111")
         self.run_sync()
         page = self.client.get(reverse("settings"))
-        self.assertContains(page, "Contacts in Quo")
-        self.assertContains(page, "On · last push")
+        self.assertContains(page, "<strong>Quo contacts</strong>")
         self.assertContains(page, "1 failed")
         page = self.client.get(reverse("quo-contacts"))
         self.assertContains(page, f"Customer {self.customer.pk}")
@@ -586,7 +585,7 @@ class ScreenTests(ContactsTestCase):
 
     @override_settings(QUO_CONTACTS_SYNC="off")
     def test_off_says_so(self):
-        self.assertContains(self.client.get(reverse("settings")), "Off: nothing is sent to Quo")
+        self.assertContains(self.client.get(reverse("settings")), '<strong>Quo contacts</strong><span class="val">Off</span>')
         self.assertContains(self.client.get(reverse("customer", args=[self.customer.pk])), "the Quo contacts sync is off")
         self.assertEqual(status.for_customer(self.customer).state, "off")
 

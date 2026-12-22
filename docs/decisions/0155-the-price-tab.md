@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0153-check-availability.md, docs/decisions/0076-catalog-screens-in-the-control-app.md, docs/guides/control-app-ui.md, docs/reference/control-app.md, app/control/price_views.py, app/control/test_price.py]
@@ -15,7 +15,7 @@ related: [docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0153-c
 
 # 0155: The Price tab and the quick price check
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): the Price tab is gone, and its rows are under More; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

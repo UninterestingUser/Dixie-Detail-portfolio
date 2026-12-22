@@ -5,7 +5,7 @@ from django import template
 from core import formats
 from core.fields import format_phone
 from control import blocked_time, phone_links
-from core.scheduling import format_minutes
+from core.scheduling import format_job_hours, format_minutes
 
 register = template.Library()
 
@@ -28,10 +28,18 @@ def phone(value):
 
 @register.filter
 def duration(minutes):
-    """90 as "1.5 hours", 30 as "30 minutes"."""
+    """90 as "1 hour 30 min", 30 as "30 min"."""
     if minutes is None or minutes == "":
         return ""
     return format_minutes(int(minutes))
+
+
+@register.filter
+def hours_duration(hours):
+    """Stored hours, such as 7.5, as "7 hours 30 min"."""
+    if hours is None or hours == "":
+        return ""
+    return format_job_hours(hours)
 
 
 @register.filter

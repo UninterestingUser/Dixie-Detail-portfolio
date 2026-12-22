@@ -595,7 +595,7 @@ class ActionItemTests(ControlTestCase):
         content = page.content.decode()
         self.assertLess(content.index("Quote request"), content.index("New sales tax rate"))
         # A customer match, a clash, a rate and a quote request; the two bookings are not items.
-        self.assertContains(page, '<span class="tab-badge" data-badge>4</span>')
+        self.assertContains(page, '<span class="count" data-badge aria-hidden="true">4</span>', count=2)
         self.assertTrue(flagged.match_flags.exists())
 
     def test_one_item_per_appointment(self):
@@ -610,7 +610,7 @@ class ActionItemTests(ControlTestCase):
         [item] = found
         self.assertIn("Also: time off over a booked job, calendar sync failing", item.detail)
         page = self.tailnet.get("/alerts/")
-        self.assertContains(page, '<span class="tab-badge" data-badge>1</span>')
+        self.assertContains(page, '<span class="count" data-badge aria-hidden="true">1</span>', count=2)
 
     def test_a_job_the_calendar_sync_keeps_failing_on_is_listed(self):
         appointment, _ = self.book()

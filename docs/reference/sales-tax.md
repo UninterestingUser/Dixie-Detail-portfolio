@@ -4,7 +4,7 @@ summary: How sales tax is added at the rate for the customer's service address, 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-14
+updated: 2026-12-22
 tags: [sales-tax, tennessee, georgia, compliance]
 related: [docs/decisions/0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0090-tax-rates-from-the-state-boundaries.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0092-google-fallback-and-locations-set-by-hand.md, docs/operations/addresses-and-sales-tax.md, docs/decisions/0059-quoted-price-is-price-of-record.md, data/service-area.yaml, docs/decisions/0025-sales-tax-by-service-address.md, docs/decisions/0037-approved-out-of-area-addresses.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -64,7 +64,7 @@ The owner can mark any address outside the five counties as an exception. Today 
 
 ## The sourcing rule is one setting
 
-Charging the service address's rate is the owner's decision. The state's guidance for in-state sellers describes the business-location rate for shipped goods, and how it treats mobile services could not be confirmed. The rule is therefore a single setting, "Tax sourcing" on the control app's Location settings screen, in case the accountant ever advises the business-location rate instead. With the business-location rule, every job takes the home base's rate.
+Charging the service address's rate is the owner's decision. The state's guidance for in-state sellers describes the business-location rate for shipped goods, and how it treats mobile services could not be confirmed. The rule is therefore a single setting, "Tax sourcing" on the control app's **More → Locations** screen, in case the accountant ever advises the business-location rate instead. With the business-location rule, every job takes the home base's rate.
 
 ## Tracking tax until it is remitted
 

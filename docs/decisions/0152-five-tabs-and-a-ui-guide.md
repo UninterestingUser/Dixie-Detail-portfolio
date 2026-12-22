@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/guides/control-app-ui.md, docs/reference/control-app.md, app/control/tabs.py, app/control/tab_views.py, app/core/formats.py, app/control/test_tabs.py, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md]
@@ -15,7 +15,7 @@ related: [docs/guides/control-app-ui.md, docs/reference/control-app.md, app/cont
 
 # 0152: Five tabs, a UI guide and the Admin tab
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): the tabs are Today, Schedule, Book, Customers and More, with Alerts on a bell and a sidebar from 1000 pixels wide; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

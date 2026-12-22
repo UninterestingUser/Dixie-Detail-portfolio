@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0153-check-availability.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/guides/control-app-ui.md, app/core/formats.py, app/control/static/control/app.css]
@@ -15,7 +15,7 @@ related: [docs/decisions/0153-check-availability.md, docs/decisions/0152-five-ta
 
 # 0154: Compact day buttons on Check availability
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): start-time buttons are 40 pixels high; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

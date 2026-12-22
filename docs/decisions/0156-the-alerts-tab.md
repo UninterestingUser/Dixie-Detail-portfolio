@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0135-quo-status-from-the-services-that-hold-the-secrets.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/control-app-ui.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/handling-website-bookings.md, app/control/action_items.py, app/control/test_alerts.py]
@@ -15,7 +15,7 @@ related: [docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs
 
 # 0156: The Alerts tab: one name, six groups, one row an item
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): Alerts is a bell on every screen, not a tab; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

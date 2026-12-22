@@ -288,22 +288,23 @@ document.addEventListener("DOMContentLoaded", () => {
   location.replace(target);
 });
 
-// The Alerts tab's badge (docs/guides/control-app-ui.md): the count of open
-// action items, asked for again when the app comes back into view and every
-// minute, so it changes without a reload.
+// The Alerts count (docs/guides/control-app-ui.md), on the bell and on the
+// sidebar's Alerts row: the open action items, asked for again when the app
+// comes back into view and every minute, so it changes without a reload.
 function refreshAlerts() {
-  const tab = document.querySelector('[data-tab="alerts"][data-count-url]');
-  if (!tab || document.visibilityState === "hidden") return;
-  fetch(tab.dataset.countUrl, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+  const links = [...document.querySelectorAll('[data-tab="alerts"][data-count-url]')];
+  if (!links.length || document.visibilityState === "hidden") return;
+  fetch(links[0].dataset.countUrl, { headers: { Accept: "application/json" }, credentials: "same-origin" })
     .then((response) => (response.ok ? response.json() : null))
     .then((data) => {
       if (!data) return;
       const count = Number(data.count) || 0;
-      const badge = tab.querySelector("[data-badge]");
-      const words = tab.querySelector("[data-badge-words]");
-      tab.classList.toggle("has-alerts", count > 0);
-      if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
-      if (words) words.textContent = count ? `, ${count} open` : "";
+      links.forEach((link) => {
+        const badge = link.querySelector("[data-badge]");
+        const words = link.querySelector("[data-badge-words]");
+        if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
+        if (words) words.textContent = count ? `, ${count} open` : "";
+      });
     })
     .catch(() => {});
 }
@@ -367,4 +368,31 @@ document.addEventListener("change", (event) => {
   if (!toggle.matches || !toggle.matches("[data-switch]")) return;
   const state = toggle.closest("label").querySelector("[data-switch-state]");
   state.textContent = toggle.checked ? state.dataset.on : state.dataset.off;
+});
+
+// More, Find a setting (decision 0176): as you type, only the rows whose name
+// or keywords have every word typed stay, and a group with none is hidden.
+function findSettings(box) {
+  const words = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = 0;
+  document.querySelectorAll("[data-setting-group]").forEach((group) => {
+    let here = 0;
+    group.querySelectorAll("[data-setting]").forEach((row) => {
+      const text = row.dataset.setting.toLowerCase();
+      row.hidden = !words.every((word) => text.includes(word));
+      if (!row.hidden) here += 1;
+    });
+    group.hidden = here === 0;
+    shown += here;
+  });
+  const none = document.querySelector("[data-no-setting]");
+  if (none) none.hidden = shown > 0;
+}
+document.addEventListener("input", (event) => {
+  if (event.target.matches && event.target.matches("[data-find-setting]")) findSettings(event.target);
+});
+// Coming back to More, the browser may fill in what was typed before.
+window.addEventListener("pageshow", () => {
+  const box = document.querySelector("[data-find-setting]");
+  if (box && box.value) findSettings(box);
 });

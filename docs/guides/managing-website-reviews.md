@@ -4,7 +4,7 @@ summary: How a manager adds, edits, reorders, shows or hides and deletes the cus
 audience: [owner]
 visibility: internal
 status: current
-updated: 2026-12-08
+updated: 2026-12-22
 tags: [guides, reviews, website, control-app]
 related: [docs/decisions/0163-request-google-review-per-customer.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/reference/website-and-seo.md, docs/reference/control-app.md, docs/reference/public-api.md]
 ---
@@ -15,7 +15,7 @@ The reviews on the website's homepage and reviews page are kept in the control a
 
 ## Open the Reviews screen
 
-**Admin → Reviews.** The list is in the website's order: the first three shown reviews are on the homepage, and every shown review is on `/reviews/`. A hidden review is marked **Hidden** and faded.
+**More → Reviews.** The list is in the website's order: the first three shown reviews are on the homepage, and every shown review is on `/reviews/`. A hidden review is marked **Hidden** and faded.
 
 ## Add a review
 

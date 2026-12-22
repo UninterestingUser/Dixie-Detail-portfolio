@@ -1,11 +1,11 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Quote request {{ item.reference }}{% endblock %}
+{% block head %}{% url 'requests' as back %}{% include "control/_head.html" with title="Quote request" back=back back_label="Requests" %}{% endblock %}
 {% block content %}
-<p><a href="{% url 'requests' %}">Website requests</a></p>
-<h1>Quote request {{ item.reference }}</h1>
 {% if item.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
 <dl class="facts">
+  <dt>Request</dt><dd>{{ item.reference }}</dd>
   <dt>Status</dt><dd>{{ item.get_status_display }}{% if item.closed_at %}, {{ item.closed_at|date:"M j, Y" }}{% endif %}{% if item.decline_reason %}: {{ item.decline_reason }}{% endif %}</dd>
   <dt>Sent</dt><dd>{{ item.created_at|date:"D, M j, Y, g:i A" }}</dd>
   <dt>Customer</dt><dd><a href="{% url 'customer' item.customer.pk %}">{{ item.customer }}</a>{% if item.intake.matched %} <span class="badge">Returning customer</span>{% endif %}</dd>

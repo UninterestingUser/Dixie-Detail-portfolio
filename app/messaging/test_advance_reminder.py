@@ -199,7 +199,7 @@ class AdvanceSendTimeTests(AdvanceTestCase):
         _, text = self.queued()
         TextSchedule.objects.filter(pk=1).update(advance_on=False)
         self.run_worker(self.moment + DAYS(minutes=1))
-        self.assertEqual(self.fresh(text).reason, "Advance reminders are switched off (Admin, Texts).")
+        self.assertEqual(self.fresh(text).reason, "Advance reminders are switched off (More, Texts).")
 
 
 class AdvanceSettingsTests(AdvanceTestCase):

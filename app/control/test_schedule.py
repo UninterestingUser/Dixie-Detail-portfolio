@@ -68,7 +68,7 @@ class ViewChoiceTests(ScheduleViewTestCase):
         html = page.content.decode()
         bar = html[html.index('<nav class="view-bar"'):html.index("</nav>", html.index('<nav class="view-bar"'))]
         icons = ("view_agenda", "calendar_view_day", "view_column", "calendar_view_week", "calendar_view_month")
-        labels = ("Schedule", "Day", "3 Days", "Week", "Month")
+        labels = ("List", "Day", "3 Days", "Week", "Month")
         positions = [bar.index(f'title="{label}" aria-label="{label}"') for label in labels]
         self.assertEqual(positions, sorted(positions))
         for icon in icons:
@@ -80,7 +80,7 @@ class ViewChoiceTests(ScheduleViewTestCase):
 
     def test_the_bar_is_in_the_part_that_stays_along_the_top(self):
         html = self.get("schedule").content.decode()
-        top = html[html.index('<div class="top">'):html.index("<main>")]
+        top = html[html.index('<div class="top">'):html.index("<main ")]
         self.assertIn('class="view-bar"', top)
         self.assertIn('data-swipe="next"', top)
 

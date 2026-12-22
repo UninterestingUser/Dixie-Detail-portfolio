@@ -4,7 +4,7 @@ summary: The starting point for all documentation about the Dixie Detail busines
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-22
 tags: [index, documentation]
 related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 ---
@@ -100,7 +100,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Troubleshooting](operations/troubleshooting.md) | Known problems with the server, stack, backups and tools, each with the exact symptom, the cause and the fix, collected from Phase 0 onward. | current |
 | [Updating a host's kernel](operations/updating-the-kernel.md) | How a new Ubuntu kernel on the production host or the backup host is booted once with grub-reboot and checked before it becomes the GRUB default, and how to go back. | current |
 | [When it's down](operations/when-its-down.md) | One page for an outage - where the credentials are, the five commands that matter, the requests-only switch, restoring onto the backup host if the production host dies, and who to call. | current |
-| [Using the catalog screens](operations/using-the-catalog-screens.md) | A short guide to the control app's vehicle catalog screens, under Price - lookup, test prices, overrides, rules and their preview, classes, the review queue, differences, approvals and history. | current |
+| [Using the catalog screens](operations/using-the-catalog-screens.md) | A short guide to the control app's vehicle catalog screens, under More - lookup, test prices, overrides, rules and their preview, classes, the review queue, differences, approvals and history. | current |
 | [Workstation setup](operations/workstation-setup.md) | How the owner's Fedora workstation is set up to work on the repository with Git, the GitHub CLI and Claude Code, without storing secrets in plaintext. | current |
 
 ## Guides: day-to-day use
@@ -112,10 +112,10 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Booking a job](guides/booking-a-job.md) | How to book a job or a repeating maintenance series in the control app with the price worked out as you go, change or cancel it, mark it completed, and record the final price with an on-site adjustment. | current |
 | [Assigning staff and the services they may do](guides/assigning-staff.md) | How to set which services each staff member is authorized for, the default staff assigned to every new booking, and how to change a job's crew to one or two people, including someone in training. | current |
 | [Editing and publishing the pricebook](guides/editing-the-pricebook.md) | How to read the prices in the control app, change them in a draft, publish the draft with an effective date, and decide what happens to each booked job the change touches. | current |
-| [Handling website bookings](guides/handling-website-bookings.md) | How to work through the Alerts tab - jobs to confirm, requests, customer texts, customer matches, payments and system problems - and try it with test records. | current |
+| [Handling website bookings](guides/handling-website-bookings.md) | How to work through Alerts - jobs to confirm, requests, customer texts, customer matches, payments and system problems - and try it with test records. | current |
 | [Previewing and deploying the website](guides/previewing-and-deploying-the-website.md) | How to preview the website on the workstation against a fake API, run its checks, set up the Cloudflare Pages project, the offline piece and the deploy hook once, and how a change or a pricebook publish reaches the site. | current |
 | [Installing the control app on a phone or computer](guides/installing-the-control-app.md) | How to get a control app account, connect to Tailscale, sign in, and install the control app to the Pixel's home screen or a Fedora workstation, with what to do when it will not open or sign in. | current |
-| [The control app's UI guide](guides/control-app-ui.md) | The rules every control app screen follows: the five tabs and the Alerts count, labels, one main button, lists, colors with words, date and time formats, touch targets and widths, and empty lists. | current |
+| [The control app's UI guide](guides/control-app-ui.md) | The rules every control app screen follows: the tabs, the bell and More, few words, one main button, parts and folds, form controls, colors with words, dates and lengths of time, touch targets and wide screens. | current |
 
 ## Decisions
 

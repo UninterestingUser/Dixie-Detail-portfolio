@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Publish version {{ version.number }}{% endblock %}
+{% block head %}{% url 'pricebook-version' version.number as back %}{% with number=version.number|stringformat:'d' %}{% with title='Publish version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="the version" %}{% endwith %}{% endwith %}{% endblock %}
 {% block content %}
-{% url 'pricebook-version' version.number as back %}{% with number=version.number|stringformat:'d' %}{% with title='Publish version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="the version" %}{% endwith %}{% endwith %}
 <p class="help">Completed jobs never change. Booked jobs change only as you choose below. Online bookings use the new prices and times from the effective date.</p>
 <form method="get" class="stack">
   {% include "control/_field.html" with field=form.effective_date %}

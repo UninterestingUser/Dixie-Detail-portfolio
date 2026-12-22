@@ -1,8 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}{% if vehicle.pk %}Edit {{ vehicle }}{% else %}New vehicle{% endif %}{% endblock %}
+{% block head %}{% url 'customer' customer.pk as back %}{% if vehicle.pk %}{% include "control/_head.html" with title="Edit vehicle" back=back back_label="the customer" %}{% else %}{% include "control/_head.html" with title="New vehicle" back=back back_label="the customer" %}{% endif %}{% endblock %}
 {% block content %}
-{% url 'customer' customer.pk as back %}{% if vehicle.pk %}{% include "control/_head.html" with title="Edit vehicle" back=back back_label="the customer" %}<p class="muted">{{ vehicle }}</p>{% else %}{% include "control/_head.html" with title="New vehicle" back=back back_label="the customer" %}{% endif %}
+{% if vehicle.pk %}<p class="muted">{{ vehicle }}</p>{% endif %}
 <p class="muted">For {{ customer }}</p>
 <form method="post" class="stack" novalidate>
   {% csrf_token %}

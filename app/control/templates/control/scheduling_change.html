@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% block title %}Jobs outside the new rules{% endblock %}
 {% load control %}
+{% block head %}{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Affected jobs" back=back back_label="Booking rules" %}{% endblock %}
 {% block content %}
-{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Jobs outside the new rules" back=back back_label="Scheduling settings" %}
 <p class="help">{{ change.summary }}, {{ change.made_at|short_when }}{% if change.made_by %} by {{ change.made_by }}{% endif %}. These booked jobs now break a rule they did not break before. Booked jobs never move on their own: keep each as booked, or reschedule it on its own screen. A job moved or canceled is marked as such here.</p>
 <form method="post" class="stack">
   {% csrf_token %}

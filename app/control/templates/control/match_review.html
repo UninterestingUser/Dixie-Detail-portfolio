@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Customer match: {{ appointment.customer }}{% endblock %}
+{% block head %}{% url 'customer-matches' as back %}{% include "control/_head.html" with title="Customer match" back=back back_label="Matches" %}{% endblock %}
 {% block content %}
-{% url 'customer-matches' as back %}{% with who=appointment.customer|stringformat:"s" %}{% with title="Customer match: "|add:who %}{% include "control/_head.html" with title=title back=back back_label="Customer matches" %}{% endwith %}{% endwith %}
-<p><a href="{% url 'appointment' appointment.pk %}">The job</a></p>
+<p>{{ appointment.customer }} · <a href="{% url 'appointment' appointment.pk %}">The job</a></p>
 {% if appointment.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
 <p class="help">Booked {{ appointment.created_at|short_when }}{% if appointment.reference %} as {{ appointment.reference }}{% endif %}, matched by the mobile number {{ intake.mobile|phone }}{% if intake.contact_id %}, a second contact's{% endif %}. The job uses the address and vehicle as booked whatever you choose, so its price, tax and drive time stay right.</p>
 

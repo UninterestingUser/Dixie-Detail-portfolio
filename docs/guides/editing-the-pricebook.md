@@ -4,7 +4,7 @@ summary: How to read the prices in the control app, change them in a draft, publ
 audience: [owner]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-22
 tags: [guides, pricebook, pricing, versioning, control-app]
 related: [docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/pricebook-changes.md, docs/reference/pricing.md, docs/reference/control-app.md, docs/decisions/0033-pricebook-versions-and-line-snapshots.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, data/price-matrix.csv]
 ---
@@ -15,7 +15,7 @@ Prices live in numbered pricebook versions. A published version never changes; a
 
 ## Read the prices
 
-Tap **Price**, then **Pricebook**, the button at the bottom. It opens on the version in effect today, laid out like [data/price-matrix.csv](../../data/price-matrix.csv): one table per service, in the file's order, with each vehicle class and size, its one-person service hours and its price. Monthly and Quarterly Maintenance are worked out from Full Detail by their rule and marked "Rule". Below the tables are the rules: the maintenance percentages of the Full Detail price and of its hours (Monthly 50% and 75%, Quarterly 80% and 100%), the services that take a condition level (Full Detail and Interior Only), the condition levels, with Level 3 booked by quote, and the crew numbers. The buttons at the top open other versions, and the back arrow returns to Price. A manager starts a draft with **Start a draft**, at the bottom of the version in effect.
+Tap **More**, then **Pricebook**. It opens on the version in effect today, laid out like [data/price-matrix.csv](../../data/price-matrix.csv): one table per service, in the file's order, with each vehicle class and size, its one-person service hours and its price. Monthly and Quarterly Maintenance are worked out from Full Detail by their rule and marked "Rule". Below the tables are the rules: the maintenance percentages of the Full Detail price and of its hours (Monthly 50% and 75%, Quarterly 80% and 100%), the services that take a condition level (Full Detail and Interior Only), the condition levels, with Level 3 booked by quote, and the crew numbers. The buttons at the top open other versions, and the back arrow returns to More. A manager starts a draft with **Start a draft**, at the bottom of the version in effect.
 
 ## Change prices in a draft
 
@@ -29,7 +29,7 @@ To throw a draft away, tap **Discard this draft**.
 
 1. In the draft, tap **Publish…**, pick the effective date (today or later) and tap **Show the booked jobs this changes**.
 2. The list shows every booked job on or after that date whose price, hours, service or time on site the draft changes, with the reason, such as "Price changes from $250.00 to $300.00", and a warning when the new hours make it a full day.
-3. Where the service time changes, through the hours or the two-person factor, the job shows its booked and new service time and time on site, such as "Service time 2.5 hours → 2.25 hours; time on site 3 hours → 2.75 hours (2 people)". A warning starting "With the new time:" names any scheduling rule the new time would break, such as a two-job day running past closing or a job ending too close to the next. Under **Time on site** choose:
+3. Where the service time changes, through the hours or the two-person factor, the job shows its booked and new service time and time on site, such as "Service time 2 hours 30 min → 2 hours 15 min; time on site 3 hours → 2 hours 45 min (2 people)". A warning starting "With the new time:" names any scheduling rule the new time would break, such as a two-job day running past closing or a job ending too close to the next. Under **Time on site** choose:
    - **Take new time**, the default: the job's time on site and calendar event change; its price and lines stay as booked;
    - **Keep booked time**, which leaves the job as it is.
 4. Where there is a price to decide, choose under **Price**:

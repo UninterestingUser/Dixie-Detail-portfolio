@@ -99,7 +99,7 @@ class EmptyTests(AlertsTestCase):
                 self.assertNotIn(" open>", group.split("\n")[0])
                 self.assertIn('aria-label="0 open">0</span>', group)
         self.assertEqual(self.badge(), 0)
-        self.assertNotIn("has-alerts", page.content.decode())
+        self.assertContains(page, "data-badge aria-hidden=\"true\" hidden", count=2)
 
 
 @override_settings(PAYMENTS_LIVE=True)
@@ -123,7 +123,7 @@ class GroupTests(AlertsTestCase):
                 self.assertEqual(self.kinds(key), kinds)
         self.assertEqual(self.badge(), 6)
         self.assertEqual(self.badge(), sum(group["count"] for group in page.context["alerts"]["groups"]))
-        self.assertContains(page, '<span class="tab-badge" data-badge>6</span>')
+        self.assertContains(page, '<span class="count" data-badge aria-hidden="true">6</span>', count=2)
 
     def test_each_item_clears_itself_once_resolved_elsewhere(self):
         self.sees_texts()
@@ -267,7 +267,7 @@ class NameTests(AlertsTestCase):
     def test_the_review_queue_is_customer_matches_and_its_old_addresses_redirect(self):
         flag = self.match()
         page = self.client.get(reverse("customer-matches"))
-        self.assertContains(page, "<h1>Customer matches</h1>")
+        self.assertContains(page, "<h1>Matches</h1>")
         self.assertContains(page, reverse("customer-match", args=[flag.appointment_id]))
         self.assertRedirects(self.client.get("/review/"), reverse("customer-matches"), fetch_redirect_response=False)
         self.assertRedirects(self.client.get(f"/review/{flag.appointment_id}/"), reverse("customer-match", args=[flag.appointment_id]),

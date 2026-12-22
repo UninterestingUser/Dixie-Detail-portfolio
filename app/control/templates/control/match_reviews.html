@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Customer matches{% endblock %}
+{% block title %}Matches{% endblock %}
+{% block head %}{% url 'alerts' as back %}{% include "control/_head.html" with title="Matches" back=back back_label="Alerts" %}{% endblock %}
 {% block content %}
-{% url 'alerts' as back %}{% include "control/_head.html" with title="Customer matches" back=back back_label="Alerts" %}
 <p class="help">Website bookings from returning customers whose name, address or vehicle differs from the record. Each job is booked already, with the details as booked; your choice only changes the record.</p>
 <ul class="list">
   {% for job in jobs %}

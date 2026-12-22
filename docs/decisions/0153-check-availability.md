@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-03
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/guides/booking-a-job.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, app/control/availability_views.py, app/control/test_availability.py]
@@ -15,7 +15,7 @@ related: [docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0056-s
 
 # 0153: Check availability replaces Open times
 
-**Status:** accepted · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): Check availability is also the Book tab; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

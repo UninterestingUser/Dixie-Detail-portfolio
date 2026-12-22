@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Review queue{% endblock %}
+{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Classification queue" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-{% url 'price' as back %}{% include "control/_head.html" with title="Classification queue" back=back back_label="Price" %}
 <p class="help">Model years no rule settles. Each waits here, without going live, until you settle it. A model year that was live keeps its earlier class meanwhile; a new one shows the customer the photo cards.</p>
 
 <form method="get" class="filters">

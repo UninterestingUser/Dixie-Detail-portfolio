@@ -1,6 +1,6 @@
 {% extends "control/base.html" %}
 {% block title %}Check availability{% endblock %}
+{% block head %}{% url 'schedule' as back %}{% include "control/_head.html" with title="Check availability" back=back back_label="the schedule" %}{% endblock %}
 {% block content %}
-{% url 'schedule' as back %}{% include "control/_head.html" with title="Check availability" back=back back_label="the schedule" %}
 <div id="availability">{% include "control/_availability.html" %}</div>
 {% endblock %}

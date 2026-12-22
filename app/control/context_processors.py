@@ -24,15 +24,20 @@ def brand(request):
 
 
 def tab_bar(request):
-    """The tabs, the one this screen belongs to, and the Alerts badge's
-    count, worked out only when a page's tab bar shows it."""
+    """The tabs and the sidebar, the place this screen belongs to, and their
+    counts, worked out only when a page shows them, and once."""
+    from billing import payments
+
     from . import action_items
-    from .tabs import TABS, tab_for
+    from .tabs import ALERTS, SIDEBAR_GROUPS, TABS, place_for, tab_for
 
     match = getattr(request, "resolver_match", None)
     user = getattr(request, "user", None)
-
-    def alerts_count():
-        return action_items.count(user) if user is not None and user.is_authenticated else 0
-
-    return {"tabs": TABS, "current_tab": tab_for(match.url_name if match else None), "alerts_count": alerts_count}
+    signed_in = user is not None and user.is_authenticated
+    url_name = match.url_name if match else None
+    return {
+        "tabs": TABS, "alerts_place": ALERTS, "sidebar_groups": SIDEBAR_GROUPS,
+        "current_tab": tab_for(url_name), "current_place": place_for(url_name),
+        "alerts_count": lru_cache(lambda: action_items.count(user) if signed_in else 0),
+        "unpaid_count": lru_cache(lambda: len(payments.unpaid_jobs()) if signed_in else 0),
+    }

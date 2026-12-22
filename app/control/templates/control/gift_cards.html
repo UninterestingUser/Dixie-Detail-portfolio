@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Gift cards{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Gift cards" back=back back_label="More" %}{% endblock %}
 {% block content %}
 {# Gift cards (decisions 0054 and 0146): what is outstanding, a liability, and each card by state. #}
-{% url 'price' as back %}{% include "control/_head.html" with title="Gift cards" back=back back_label="Price" %}
 
 <div class="card">
   <table class="lines">

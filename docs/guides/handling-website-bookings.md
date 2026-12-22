@@ -1,17 +1,17 @@
 ---
 title: Handling website bookings
-summary: How to work through the Alerts tab - jobs to confirm, requests, customer texts, customer matches, payments and system problems - and try it with test records.
+summary: How to work through Alerts - jobs to confirm, requests, customer texts, customer matches, payments and system problems - and try it with test records.
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-22
 tags: [guides, booking, website, matching, requests, control-app]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
 ---
 
 # Handling website bookings
 
-Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on the **Alerts** tab, each one an action item, in groups: **Confirm**, **Requests**, **Messages**, **Customer matches**, **Payments** and **System**, the most urgent first, each with its count ([decision 0156](../decisions/0156-the-alerts-tab.md)). While anything is open, the tab shows a small red count; with nothing open it says "All clear." Each item is one row, with what it is, the customer's first name and when, and one button for the usual action: **Call**, **Price it**, **Review**, **Match** or **Done**. Tap the row itself for the full detail. An item goes away by itself once it's handled, wherever you handle it. One job has at most one item: when several things need a decision on it, its row says what else ("also time off over a booked job").
+Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on **Alerts**, each one an action item, in groups: **Confirm**, **Requests**, **Messages**, **Customer matches**, **Payments** and **System**, the most urgent first, each with its count ([decision 0156](../decisions/0156-the-alerts-tab.md)). While anything is open, the tab shows a small red count; with nothing open it says "All clear." Each item is one row, with what it is, the customer's first name and when, and one button for the usual action: **Call**, **Price it**, **Review**, **Match** or **Done**. Tap the row itself for the full detail. An item goes away by itself once it's handled, wherever you handle it. One job has at most one item: when several things need a decision on it, its row says what else ("also time off over a booked job").
 
 ## A new booking is not an action item
 
@@ -26,7 +26,7 @@ A booking from someone who has never had a completed job holds its time but isn'
 
 Call, confirm the day, then tap **Mark confirmed**, with a note if it helps, such as "Confirmed by phone". It turns the normal color everywhere, the Jobs calendar included. Only a manager can mark a job confirmed. If they don't want it after all, cancel it as usual ([booking-a-job.md](booking-a-job.md)).
 
-The banner at the top of the Schedule screen lists unconfirmed jobs that start within 48 hours, each with **Call**, **Text** and **Mark confirmed**, so none is missed the day before. The 48 hours, and the caps below, are on **Admin → Scheduling settings**, under **Confirming new customers**.
+The banner at the top of the Schedule screen lists unconfirmed jobs that start within 48 hours, each with **Call**, **Text** and **Mark confirmed**, so none is missed the day before. The 48 hours, and the caps below, are on **More → Booking rules**, under **Confirming new customers**.
 
 **The caps.** One new number can hold one unconfirmed booking, and five new customers can be waiting at once. Past either, the website doesn't book: it takes the booking as a request, which arrives as a **Booking request** (below), and tells the customer you'll confirm by text or call. A booking for a number that already has a job that day gets the same answer. The website never tells the customer which reason it was; the request's screen tells you.
 
@@ -43,7 +43,7 @@ A returning customer's booking goes on their record even when the name, address 
 
 **Customer pricing.** When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)) and the booking had a difference, the job keeps the website price for now. Once every difference is settled, the match screen and **Alerts** offer **Apply customer pricing**, which re-prices the job with the customer's rules, or **Keep the website price.** Neither texts the customer. A booking with no difference gets the customer's price at once, and its confirmation text carries it; the job page shows "Website price $165.00; customer pricing applied." ([returning-customers.md](../reference/returning-customers.md#customer-pricing-on-a-website-booking)).
 
-Every choice is logged with your name and the time. **Alerts → Customer matches**, under **Lists**, lists every booking with a difference still open. It was the review queue; its old address still opens it.
+Every choice is logged with your name and the time. **More → Matches**, under **Lists**, lists every booking with a difference still open. It was the review queue; its old address still opens it.
 
 ## Quote requests
 

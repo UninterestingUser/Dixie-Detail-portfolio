@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Pricebook version {{ version.number }}{% endblock %}
+{% block head %}{% url 'settings' as back %}{% with number=version.number|stringformat:'d' %}{% with title='Pricebook version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="More" %}{% endwith %}{% endwith %}{% endblock %}
 {% block content %}
 <div class="heading">
-  {% url 'price' as back %}{% with number=version.number|stringformat:'d' %}{% with title='Pricebook version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="Price" %}{% endwith %}{% endwith %}
   <p>
     {% if version.is_published %}
       <span class="badge status-booked">Published</span> in effect from {{ version.effective_date|short_date }}{% if current and current.pk == version.pk %} <span class="badge">In effect today</span>{% endif %}
@@ -74,7 +74,7 @@
     {% for add_on, services in add_on_rules %}
       <li class="card"><strong>{{ add_on }}</strong> is an add-on to {% for service in services %}{% if not forloop.first %}{% if forloop.last %} or {% else %}, {% endif %}{% endif %}{{ service }}{% endfor %}, never booked on its own. A manager can add it to another service with a reason.</li>
     {% endfor %}
-    {% if rules %}<li class="card">Two people take {% widthratio rules.two_person_time_factor 1 100 %}% of the one-person service time, rounded to {{ rules.service_time_rounding_minutes }} minutes. A job of {{ rules.full_day_time_on_site_hours.normalize }} hours or more on site for one person is a full day.</li>{% endif %}
+    {% if rules %}<li class="card">Two people take {% widthratio rules.two_person_time_factor 1 100 %}% of the one-person service time, rounded to {{ rules.service_time_rounding_minutes }} minutes. A job of {{ rules.full_day_time_on_site_hours|hours_duration }} or more on site for one person is a full day.</li>{% endif %}
   </ul>
 </section>
 

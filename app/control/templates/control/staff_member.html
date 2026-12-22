@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}{{ member }}{% endblock %}
+{% block head %}{% url 'staff' as back %}{% include "control/_head.html" with title=member.name back=back back_label="Staff" %}{% endblock %}
 {% block content %}
-{% url 'staff' as back %}{% include "control/_head.html" with title=member.name back=back back_label="Staff" %}
 <p class="muted">{{ member.get_role_display }}{% if member.is_manager %}, manager{% endif %}{% if not member.active %}, inactive{% endif %}</p>
 <h2>Control app account</h2>
 <p>{% include "control/_staff_account.html" %}</p>

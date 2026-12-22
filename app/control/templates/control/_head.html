@@ -1,5 +1,3 @@
-{% load static %}{# A screen's title, with a back arrow to the screen above it (docs/guides/control-app-ui.md). #}
-<div class="screen-head">
-  {% if back %}<a class="back" href="{{ back }}" aria-label="Back{% if back_label %} to {{ back_label }}{% endif %}" title="Back"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#arrow_back"/></svg></a>{% endif %}
-  <h1>{{ title }}</h1>
-</div>
+{% load static %}{# A screen's title in the top bar, with a back arrow to the screen above it (docs/guides/control-app-ui.md). It goes in the head block. #}
+{% if back %}<a class="iconbtn back" href="{{ back }}" aria-label="Back{% if back_label %} to {{ back_label }}{% endif %}" title="Back"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#arrow_back"/></svg></a>{% endif %}
+<h1>{{ title }}</h1>

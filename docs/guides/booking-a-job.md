@@ -4,7 +4,7 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-13
+updated: 2026-12-22
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
@@ -15,7 +15,7 @@ The control app opens on **Schedule**. Every price is worked out by the pricing 
 
 ## Read the schedule
 
-A bar of icons along the top of the Schedule screen picks the view, in this order: Schedule, Day, 3 Days, Week and Month. The current view's icon is highlighted; on a computer, hover over an icon to see its name. The bar stays at the top while you scroll, with **Today**, **‹** and **›** beside it. Each phone or computer remembers the last view you picked, so the phone can open in Schedule while the computer opens in Week. With nothing picked yet, the screen opens in Schedule.
+A bar of icons along the top of the Schedule screen picks the view, in this order: List, Day, 3 Days, Week and Month. The current view's icon is highlighted; on a computer, hover over an icon to see its name. The bar stays at the top while you scroll, with **Today**, **‹** and **›** beside it. Each phone or computer remembers the last view you picked, so the phone can open in Schedule while the computer opens in Week. With nothing picked yet, the screen opens in Schedule.
 
 - **Schedule:** a list of the days with jobs, opening at today. Scroll down for later days and up for earlier ones; they keep loading as you go. Days with no jobs are left out, but today always shows, with "No jobs today." when it is empty. Each job shows its arrival and leaving time, the customer and the vehicle with its color, the services and total, the address and who is assigned.
 - **Day**, **3 Days** and **Week:** an hour on each row and a column for each day. Each job is a block from arrival to leaving time, with the customer, the vehicle and its color, and the services. The hours cover the working day and stretch to fit any job outside it. A closed day is shaded and names why, such as "Sunday is a closed day". Today has a red line at the current time.
@@ -25,11 +25,11 @@ Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the 
 
 ## Quick price check
 
-To answer "how much?" on a call, open **Price**. **Quick price check**, at the top, asks what the website asks: the year, make and model (the size question only when needed), then the service, the condition level for Full Detail and Interior Only, and the add-ons. It shows each line, the price before tax and the time on site for one person and for two. Add the street and ZIP code for the price with sales tax. It prices from the pricebook in effect today, exactly as the website does, and saves nothing. **Check availability**, under the price, opens the screen below with the same choices.
+To answer "how much?" on a call, open **More**, then **Price check**. It asks what the website asks: the year, make and model (the size question only when needed), then the service, the condition level for Full Detail and Interior Only, and the add-ons. It shows each line, the price before tax and the time on site for one person and for two. Add the street and ZIP code for the price with sales tax. It prices from the pricebook in effect today, exactly as the website does, and saves nothing. **Check availability**, under the price, opens the screen below with the same choices.
 
 ## Check availability
 
-**Check availability**, the button at the bottom of the Schedule screen, finds the open times for a job before you pick the customer. It asks what the website asks, from the same vehicle catalog and pricing engine:
+**Book**, in the bar at the bottom, opens **Check availability**, and so does the button at the bottom of the Schedule screen. It finds the open times for a job before you pick the customer. It asks what the website asks, from the same vehicle catalog and pricing engine:
 
 1. **Vehicle:** the year, then the make, then the model, each list narrowed by the one before, the same lists as everywhere in the app. When the catalog can't settle the size, it asks, such as "How many rows of seats?". A vehicle not in the lists: tap **Not listed? Pick the vehicle class**.
 2. **Service:** only the services priced for that vehicle. Then the **Condition**, for Full Detail and Interior Only, already at "1: regular price" (the others are "2: 10% surcharge" and "3: price manually"), and the add-ons that go with the service. **Crew** is already at the service's default, "1 person" or "2 people", and goes back to the new default when you pick another service; change it only if you know otherwise.
@@ -112,9 +112,9 @@ Two hours after you mark it completed, the customer is texted a request for a Go
 
 ## Preparation notes and scheduled texts
 
-On **Admin, Texts**, under **Text wording**, under **Preparation notes**, a manager writes what the reminder tells the customer to do before the visit: one note each for Full Detail (Monthly and Quarterly Maintenance use it too), Interior Only, Exterior Only and Paint Correction, and a general note for every other service. Tap a note, change it, tap **Preview** to see the whole reminder, then **Save**. Keep each note short: the screen refuses one that would make the reminder longer than two text parts. The starting notes are placeholders, marked until you replace them; replace them all before texts go live.
+On **More, Texts**, under **Text wording**, under **Preparation notes**, a manager writes what the reminder tells the customer to do before the visit: one note each for Full Detail (Monthly and Quarterly Maintenance use it too), Interior Only, Exterior Only and Paint Correction, and a general note for every other service. Tap a note, change it, tap **Preview** to see the whole reminder, then **Save**. Keep each note short: the screen refuses one that would make the reminder longer than two text parts. The starting notes are placeholders, marked until you replace them; replace them all before texts go live.
 
-On **Admin, Texts**, under **Scheduled texts**, a manager can turn the reminder, the advance reminder or the review request off, or change the reminder time, the advance reminder's days before the job and the lead time a job needs for one, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
+On **More, Texts**, under **Scheduled texts**, a manager can turn the reminder, the advance reminder or the review request off, or change the reminder time, the advance reminder's days before the job and the lead time a job needs for one, how long after completing the review request goes, the time it waits until at night, and the days between two requests to one customer.
 
 ## Cancel a job
 

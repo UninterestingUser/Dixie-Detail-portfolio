@@ -1,8 +1,8 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Texts{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Texts" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{% url 'settings' as back %}{% include "control/_head.html" with title="Texts" back=back back_label="Admin" %}
 
 <section aria-labelledby="sending-heading">
   <h2 id="sending-heading">Sending</h2>

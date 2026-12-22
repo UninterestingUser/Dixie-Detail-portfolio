@@ -302,10 +302,10 @@ class CopyTests(BlockedTimeTestCase):
             for view in VIEWS:
                 with self.subTest(view=view, minutes=minutes):
                     html = self.get(view).content.decode()
-                    main = html[html.index("<main>"):]
+                    main = html[html.index("<main "):]
                     self.assertEqual("The Time Off calendar was last copied" in main, warned)
                     if warned:
-                        self.assertLess(main.index("last copied 61 minutes ago"), main.index("<h1"))
+                        self.assertLess(main.index("last copied 61 minutes ago"), main.index('<div class="schedule-view'))
 
     def test_past_time_off_stays_on_the_schedule(self):
         today = timezone.localdate()

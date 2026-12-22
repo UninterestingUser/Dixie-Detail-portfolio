@@ -14,16 +14,26 @@
   <script src="{% static 'control/app.js' %}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}{% if not user.is_authenticated %} no-tabbar{% endif %}" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="skip" href="#main">Skip to content</a>
+  {% if user.is_authenticated %}{% include "control/_sidebar.html" %}{% endif %}
   <div class="top">
     <header class="topbar">
-      <a class="brand" href="{% url 'home' %}">Dixie Detail</a>
-      {% block topbar_action %}{% endblock %}
+      {# Each screen's back arrow and title: _head.html. #}
+      {% block head %}<a class="brand" href="{% url 'home' %}">Dixie Detail</a>{% endblock %}
+      {% if user.is_authenticated %}
+      <form class="search-box only-wide" role="search" action="{% url 'customers' %}" method="get">
+        <svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#search"/></svg>
+        <input type="search" name="q" aria-label="Find a customer" placeholder="Name or phone" autocomplete="off" enterkeyhint="search">
+      </form>
+      <a class="iconbtn only-phone" href="{% url 'customers' %}" aria-label="Find a customer" title="Find a customer"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#search"/></svg></a>
+      {% include "control/_alerts_link.html" with link_class="iconbtn" hide_label=True %}
+      {% endif %}
     </header>
     {% block top_bar %}{% endblock %}
   </div>
-  <main>
+  <main id="main">
     {% if user.is_authenticated and texts_mode != "live" %}
-      <p class="notice texts-mode" role="status"><strong>Texts are {% if texts_mode == "off" %}off{% else %}in test mode{% endif %}.</strong> {% if texts_mode == "off" %}No text goes to anyone.{% else %}Only the test numbers get texts.{% endif %} <a href="{% url 'texts-settings' %}">Texts</a></p>
+      <p class="notice texts-mode" role="status"><strong>Texts are {% if texts_mode == "off" %}off{% else %}in test mode{% endif %}.</strong> <a href="{% url 'texts-settings' %}">Texts</a></p>
     {% endif %}
     {% if messages %}
       <ul class="messages" role="status">
@@ -33,20 +43,10 @@
     {% block content %}{% endblock %}
   </main>
   {% if user.is_authenticated %}
-    {# The five tabs (docs/guides/control-app-ui.md). Alerts is highlighted with a red count while there are open action items; app.js keeps the count fresh. #}
+    {# The tabs, on a phone (docs/guides/control-app-ui.md). From 1000 px the sidebar takes their place. #}
     <nav class="tabbar" aria-label="Main">
       {% for tab in tabs %}
-        {% if tab.key == "alerts" %}{% with count=alerts_count %}
-        <a href="{% url tab.url_name %}" data-tab="alerts" data-count-url="{% url 'alerts-count' %}" class="{% if count %}has-alerts{% endif %}"{% if current_tab == tab.key %} aria-current="page"{% endif %}>
-          <span class="tab-icon"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg><span class="tab-badge" data-badge{% if not count %} hidden{% endif %}>{{ count }}</span></span>
-          <span>{{ tab.label }}<span class="visually-hidden" data-badge-words>{% if count %}, {{ count }} open{% endif %}</span></span>
-        </a>
-        {% endwith %}{% else %}
-        <a href="{% url tab.url_name %}" data-tab="{{ tab.key }}"{% if current_tab == tab.key %} aria-current="page"{% endif %}>
-          <span class="tab-icon"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg></span>
-          <span>{{ tab.label }}</span>
-        </a>
-        {% endif %}
+        <a href="{% url tab.url_name %}" class="tab-{{ tab.key }}" data-tab="{{ tab.key }}"{% if current_tab == tab.key %} aria-current="page"{% endif %}><span class="tab-icon"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ tab.icon }}"/></svg></span><span>{{ tab.label }}</span></a>
       {% endfor %}
     </nav>
   {% endif %}

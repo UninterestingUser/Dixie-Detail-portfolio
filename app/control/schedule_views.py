@@ -36,7 +36,7 @@ from . import blocked_time, calendar_views
 from .blocked_time import minutes_of
 from .request_views import contact_links
 
-VIEWS = {"schedule": "Schedule", "day": "Day", "3day": "3 Days", "week": "Week", "month": "Month"}
+VIEWS = {"schedule": "List", "day": "Day", "3day": "3 Days", "week": "Week", "month": "Month"}
 # Each view's icon in the bar along the top: the Material Symbols the Google
 # Calendar app's views are drawn from, served from the app (decision 0097).
 ICONS = {"schedule": "view_agenda", "day": "calendar_view_day", "3day": "view_column", "week": "calendar_view_week", "month": "calendar_view_month"}

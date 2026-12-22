@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}Gift card {{ card.code }}{% endblock %}
+{% block head %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Gift card" back=back back_label="Gift cards" %}{% endblock %}
 {% block content %}
 {# One gift card (decision 0146): the card to show, copy or print, its history, and the void. Nothing is texted to the recipient, who hasn't consented. #}
-<div class="no-print">{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Gift card" back=back back_label="Gift cards" %}</div>
 
 <div class="card gift-card">
   <p><strong>{{ business.name }} gift card</strong></p>

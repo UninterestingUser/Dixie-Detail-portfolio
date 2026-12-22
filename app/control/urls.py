@@ -13,8 +13,8 @@ urlpatterns = [
     path("settings/sign-in-lockouts/", sign_in_views.sign_in_lockouts, name="sign-in-lockouts"),
     path("settings/sign-in-lockouts/<int:pk>/clear/", sign_in_views.sign_in_lockout_clear, name="sign-in-lockout-clear"),
     path("sign-out/", auth_views.LogoutView.as_view(), name="sign-out"),
-    # The tabs (docs/guides/control-app-ui.md). Admin was Account.
-    path("settings/", tab_views.admin_home, name="settings"),
+    # More (docs/guides/control-app-ui.md), which was Admin, and before that Account.
+    path("settings/", tab_views.more, name="settings"),
     path("account/", tab_views.account, name="account"),
     path("price/", price_views.price, name="price"),
     path("alerts/", tab_views.alerts, name="alerts"),

@@ -2,20 +2,22 @@
 {% load control static %}
 {% block title %}{{ title }}{% endblock %}
 {% block body_class %}schedule-page{% if view != 'schedule' %} wide{% endif %}{% endblock %}
+{% block head %}{% include "control/_head.html" with title="Schedule" %}{% endblock %}
 {% block top_bar %}
 {# The view bar stays along the top while the Schedule list scrolls (decision 0097). #}
 <div class="schedule-bar">
   <nav class="view-bar" aria-label="View">
     {% for key, label, icon in view_bar %}
       <a href="?view={{ key }}&amp;date={{ day|date:'Y-m-d' }}" title="{{ label }}" aria-label="{{ label }}"{% if key == view %} aria-current="page"{% endif %}>
-        <svg aria-hidden="true"><use href="{% static 'control/icons/view-icons.svg' %}#{{ icon }}"/></svg>
+        <svg aria-hidden="true"><use href="{% static 'control/icons/view-icons.svg' %}#{{ icon }}"/></svg>{{ label }}
       </a>
     {% endfor %}
   </nav>
-  <nav class="pager schedule-pager" aria-label="Move">
+  <nav class="date-bar" aria-label="Move">
+    <strong>{{ title }}</strong>
     <a class="button" href="?view={{ view }}">Today</a>
-    <a class="button" data-swipe="previous" href="?view={{ view }}&amp;date={{ previous|date:'Y-m-d' }}" aria-label="Previous" title="Previous">‹</a>
-    <a class="button" data-swipe="next" href="?view={{ view }}&amp;date={{ next|date:'Y-m-d' }}" aria-label="Next" title="Next">›</a>
+    <a class="iconbtn" data-swipe="previous" href="?view={{ view }}&amp;date={{ previous|date:'Y-m-d' }}" aria-label="Previous" title="Previous"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#arrow_back"/></svg></a>
+    <a class="iconbtn next" data-swipe="next" href="?view={{ view }}&amp;date={{ next|date:'Y-m-d' }}" aria-label="Next" title="Next"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#arrow_back"/></svg></a>
   </nav>
 </div>
 {% endblock %}
@@ -27,9 +29,8 @@
   {% if queue_count %}<a href="{% url 'review-queue' %}">{{ queue_count }} model year{{ queue_count|pluralize }} wait{{ queue_count|pluralize:"s," }} in the vehicle review queue</a>.{% endif %}
   {% if last_refresh %}<span class="sub{% if last_refresh.result == 'failed' %} warn{% endif %}">Last vehicle data refresh: {{ last_refresh.started_at|date:"D, M j, g:i A" }}, {{ last_refresh.get_result_display|lower }}{% if last_refresh.result == 'failed' %} ({{ last_refresh.message|truncatechars:160 }}){% endif %}: {{ last_refresh.counts_text }}.</span>{% endif %}
 </p>{% endif %}
-{% if lookups_used_up %}<p class="notice warn-notice" role="status" data-lookups-used-up>The website's address lookups for today ran out, so the website is taking typed addresses as requests until midnight Pacific time. The control app still looks addresses up from its reserve. The share is on <a href="{% url 'location-settings' %}">Location settings</a>.</p>{% endif %}
+{% if lookups_used_up %}<p class="notice warn-notice" role="status" data-lookups-used-up>The website's address lookups for today ran out, so the website is taking typed addresses as requests until midnight Pacific time. The control app still looks addresses up from its reserve. The share is in <a href="{% url 'location-settings' %}">Locations</a>.</p>{% endif %}
 {% include "control/_calendar_flags.html" %}
-<h1 class="schedule-title">{{ title }}</h1>
 
 <div class="schedule-view view-{{ view }}" data-swipe-area>
 {% if view == 'schedule' %}

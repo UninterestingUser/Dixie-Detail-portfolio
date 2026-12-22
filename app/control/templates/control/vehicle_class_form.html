@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}{{ vehicle_class }}{% endblock %}
+{% block head %}{% url 'vehicle-classes' as back %}{% include "control/_head.html" with title=vehicle_class.name back=back back_label="the classes" %}{% endblock %}
 {% block content %}
-{% url 'vehicle-classes' as back %}{% include "control/_head.html" with title=vehicle_class.name back=back back_label="the classes" %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for field in form %}{% include "control/_field.html" %}{% endfor %}
