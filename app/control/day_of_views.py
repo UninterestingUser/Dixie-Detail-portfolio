@@ -54,7 +54,7 @@ def do(job, act, user, how, latitude=None, longitude=None, again=False):
         result = day_of.on_my_way(job, user, again=again)
         if result is None:
             sent = day_of.on_my_way_sent(job)
-            return f"On my way was already sent at {clock(sent.created_at)}. Send it again from the job screen.", job_url(job)
+            return f"On my way was already sent at {clock(sent.created_at)}. Send it again from the job screen.", job_url(job, "on-my-way")
         message, arrival = result
         if message is None:
             return "No mobile number on record, so no text. Call them.", job_url(job)
@@ -132,11 +132,11 @@ def appointment_visit_edit(request, pk):
     job = get_object_or_404(Appointment, pk=pk)
     if not user_is_manager(request.user):
         messages.error(request, "Only a manager can change the recorded times.")
-        return redirect(job_url(job))
+        return redirect(job_url(job, "times"))
     form = VisitTimesForm(request.POST)
     if not form.is_valid():
         messages.error(request, "Give each time as a date and time, or leave it empty.")
-        return redirect(job_url(job))
+        return redirect(job_url(job, "times"))
     changed = []
     try:
         # Departed first when clearing or moving both earlier, Arrived first otherwise.
@@ -149,19 +149,18 @@ def appointment_visit_edit(request, pk):
                 changed.append(day_of.WORDS[which])
     except day_of.DayOfError as error:
         messages.error(request, str(error))
-        return redirect(job_url(job))
+        return redirect(job_url(job, "times"))
     messages.success(request, f"Changed {' and '.join(changed)}." if changed else "Nothing changed.")
-    return redirect(job_url(job))
+    return redirect(job_url(job, "times"))
 
 
 def day_of_context(job, user):
-    """What the job screen's Day of section shows."""
+    """What the job screen shows of the day: the leave time, On my way and the times."""
     leave = day_of.leave_at(job)
     return {
         "leave_at": leave,
         "on_my_way_sent": day_of.on_my_way_sent(job),
         "visit_form": visit_form(job),
-        "visit_edits": job.visit_time_edits.select_related("edited_by")[:20],
         "can_edit_times": user_is_manager(user),
     }
 

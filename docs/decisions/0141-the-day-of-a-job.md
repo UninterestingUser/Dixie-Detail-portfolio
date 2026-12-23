@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-12-22
 supersedes: []
 superseded_by: []
-related: [app/appointments/day_of.py, app/notifications/notify.py, app/control/day_of_views.py, app/control/templates/control/_day_of.html, app/control/templates/control/sw.js, app/calendars/events.py, data/message-templates.yaml, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/booking-a-job.md, docs/decisions/0023-time-to-leave-alert.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0140-push-notifications-in-the-control-app.md]
+related: [app/appointments/day_of.py, app/notifications/notify.py, app/control/day_of_views.py, app/control/templates/control/appointment.html, app/control/templates/control/sw.js, app/calendars/events.py, data/message-templates.yaml, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/booking-a-job.md, docs/decisions/0023-time-to-leave-alert.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0140-push-notifications-in-the-control-app.md]
 ---
 
 # 0141: The day of a job: morning drives, time to leave, On my way, Arrived and Departed

@@ -283,7 +283,7 @@ test("a link to a part in a closed fold opens it", () => {
   const { context, document, fire } = load();
   const fold = { open: false };
   let scrolled = 0;
-  const part = { closest: () => (fold.open ? null : fold), scrollIntoView: () => { scrolled += 1; } };
+  const part = { closest: (selector) => (selector === "details:not([open])" && !fold.open ? fold : null), scrollIntoView: () => { scrolled += 1; } };
   document.getElementById = (id) => (id === "calendar-flags-heading" ? part : null);
   const blank = { target: {} };
   context.window.location = { hash: "" };
@@ -301,4 +301,96 @@ test("the time on site counts up", () => {
   document.querySelectorAll = (selector) => (selector === "[data-on-site]" ? [part] : []);
   context.showTimeOnSite();
   assert.equal(part.textContent, "On site 4 h 12 min");
+});
+
+// The job screen: a phone shows one part at a time.
+function jobScreen() {
+  const loaded = load();
+  const { context, document } = loaded;
+  const part = (name) => {
+    const classes = new Set();
+    const made = {
+      dataset: { part: name }, scrolled: 0, folds: [], shown: () => classes.has("is-shown"),
+      classList: { toggle: (key, on) => (on ? classes.add(key) : classes.delete(key)) },
+      querySelectorAll: () => made.folds, scrollIntoView: () => { made.scrolled += 1; },
+      closest: (selector) => (selector === "[data-part]" ? made : null),
+    };
+    return made;
+  };
+  const parts = { job: part("job"), price: part("price"), texts: part("texts"), log: part("log"), bar: part("job texts log") };
+  const links = ["job", "price", "texts", "log"].map((name) => {
+    const link = { dataset: { showsPart: name }, current: false, getAttribute: () => `#${name}` };
+    link.setAttribute = () => { link.current = true; };
+    link.removeAttribute = () => { link.current = false; };
+    return link;
+  });
+  const inside = (name) => {
+    const fold = { open: false }, made = { scrolled: 0, scrollIntoView: () => { made.scrolled += 1; } };
+    made.fold = fold;
+    made.closest = (selector) => (selector === "[data-part]" ? parts[name] : selector === "details:not([open])" && !fold.open ? fold : null);
+    return made;
+  };
+  const ids = { price: parts.price, texts: parts.texts, log: parts.log, times: inside("job"), "take-off": inside("price") };
+  const screen = {
+    dataset: { parts: "job" }, wrong: null, querySelector: () => screen.wrong,
+    querySelectorAll: (selector) => (selector === "[data-part]" ? Object.values(parts) : selector === "[data-shows-part]" ? links : []),
+  };
+  document.querySelector = (selector) => (selector === "[data-parts]" ? screen : null);
+  document.getElementById = (id) => ids[id] ?? null;
+  context.window.matchMedia = () => ({ matches: true });
+  context.window.location = { hash: "" };
+  context.window.history = { replaceState: (state, title, hash) => { context.window.location.hash = hash; } };
+  const shown = () => Object.keys(parts).filter((name) => parts[name].shown());
+  const open = (hash = "") => { context.window.location.hash = hash; loaded.fire("DOMContentLoaded", { target: {} }); };
+  return { ...loaded, parts, links, ids, screen, shown, open, inside };
+}
+
+test("a job opens on its first part, or on the part in the address", () => {
+  const { open, shown, links, screen, parts } = jobScreen();
+  open();
+  assert.deepEqual(shown(), ["job", "bar"]);
+  for (const [hash, expected] of [["#price", ["price"]], ["#texts", ["texts", "bar"]], ["#log", ["log", "bar"]]]) {
+    open(hash);
+    assert.deepEqual(shown(), expected);
+    assert.equal(screen.dataset.shown, hash.slice(1));
+    assert.deepEqual(links.filter((link) => link.current).map((link) => link.dataset.showsPart), [hash.slice(1)]);
+  }
+  assert.equal(parts.price.scrolled, 0);
+  open("#gone");
+  assert.deepEqual(shown(), ["job", "bar"]);
+});
+
+test("the address of a fold opens its part and the fold", () => {
+  const { open, shown, ids } = jobScreen();
+  open("#times");
+  assert.deepEqual([shown(), ids.times.fold.open, ids.times.scrolled], [["job", "bar"], true, 1]);
+  open("#take-off");
+  assert.deepEqual([shown(), ids["take-off"].fold.open], [["price"], true]);
+});
+
+test("an error opens the part and the fold that hold it, over the address", () => {
+  const { open, shown, screen, inside } = jobScreen();
+  screen.wrong = inside("job");
+  open("#price");
+  assert.deepEqual([shown(), screen.wrong.fold.open, screen.wrong.scrolled], [["job", "bar"], true, 1]);
+});
+
+test("tapping a part shows it and its log, and puts it in the address", () => {
+  const { open, shown, links, parts, context, fire } = jobScreen();
+  const fold = { open: false };
+  parts.log.folds = [fold];
+  open();
+  let prevented = false;
+  const link = links[3];
+  link.closest = (selector) => (selector.startsWith("[data-parts] a") ? link : null);
+  fire("click", { target: link, preventDefault: () => { prevented = true; } });
+  assert.deepEqual([shown(), context.window.location.hash, fold.open, prevented], [["log", "bar"], "#log", true, true]);
+});
+
+test("a switch marked to save submits its form", () => {
+  const { fire } = load();
+  let saved = 0;
+  const form = { requestSubmit: () => { saved += 1; }, querySelector: () => null, querySelectorAll: () => [] };
+  fire("change", { target: { form, dataset: {}, matches: (selector) => selector === "[data-saves]", closest: () => null } });
+  assert.equal(saved, 1);
 });

@@ -191,7 +191,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Split payment.** A job paid with two methods, recorded as one payment for each method. A partial payment is one that leaves part of the balance owed.
 
-**Tap to Pay matching.** Confirming which job a Tap to Pay payment from Stripe's app was for: **Card by Tap to Pay** waits 2 hours for a payment of at least the balance and offers it; nothing is matched without a tap ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
+**Tap to Pay matching.** Confirming which job a Tap to Pay payment from Stripe's app was for: **Tap to Pay** waits 2 hours for a payment of at least the balance and offers it; nothing is matched without a tap ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
 
 **Unmatched Stripe payment.** A Stripe payment not on a job yet, usually a Tap to Pay payment, listed with suggested jobs; after the launch, one still unmatched 24 hours later goes on **Alerts**.
 

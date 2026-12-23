@@ -60,7 +60,7 @@ class YellowTests(UnconfirmedTestCase):
                 else:
                     self.assertContains(page, "Unconfirmed: call to confirm")
         page = self.client.get(reverse("appointment", args=[job.pk]))
-        self.assertContains(page, '<div class="heading unconfirmed">', html=False)
+        self.assertContains(page, '<section class="head-card unconfirmed">', html=False)
         self.assertContains(page, "Not confirmed yet")
         self.assertContains(page, "Unconfirmed: call to confirm")
         self.assertContains(page, f"tel:+1{self.customer.mobile}")

@@ -6,6 +6,8 @@ import datetime
 from django.urls import reverse
 from django.utils import timezone
 
+from core import formats
+
 from appointments import booking
 from appointments.models import Appointment
 from scheduling.models import RuleOverride
@@ -191,13 +193,13 @@ class ReasonOnTheJobTests(JobsTestCase):
         self.client.post(reverse("appointment-edit", args=[job.pk]),
                          self.booking_data(later, crew_size="1", override_reason="Customer asked for the next Sunday"))
         page = self.client.get(reverse("appointment", args=[job.pk]))
-        self.assertContains(page, "Booked off hours")
-        self.assertContains(page, f"Booked for {next_sunday():%a, %b} {next_sunday().day}")
-        self.assertContains(page, f"Moved for {later:%a, %b} {later.day}")
+        self.assertContains(page, "Booked outside the rules")
+        self.assertContains(page, f"Booked for {formats.short_date(next_sunday())}")
+        self.assertContains(page, f"Moved for {formats.short_date(later)}")
         self.assertContains(page, "Sunday is a closed day", count=2)
         self.assertContains(page, "Reason: Customer works weekdays")
         self.assertContains(page, "Reason: Customer asked for the next Sunday")
-        self.assertContains(page, f"owner, {timezone.localdate():%b} {timezone.localdate().day}, {timezone.localdate().year}", count=2)
+        self.assertContains(page, f"owner, {formats.short_date(timezone.localdate())}")
 
     def test_a_reason_logged_before_this_change_shows_too(self):
         day = next_sunday()

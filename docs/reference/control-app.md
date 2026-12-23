@@ -123,7 +123,7 @@ A website booking from a new customer holds its time but waits to be confirmed (
 
 The automated texts go through Quo ([text-messages.md](text-messages.md), [decision 0133](../decisions/0133-texting-through-quo.md)).
 
-- **On a job's page,** under **Texts**: every text for the job, sent and received, newest first, with its words, its status (queued, sent, delivered, failed or not sent) and when, its parts and encoding (marked when it is UCS-2 or more than two parts, since each part is charged), and the reason when one failed or wasn't sent. A text that failed or wasn't sent has **Resend**, which queues it again with the same words, to go at once, through the same checks.
+- **On a job's page,** under **Texts**: every text for the job, sent and received, newest first, with its words, its status (queued, sent, delivered, failed or not sent) and when, and under **Details** the number, what caused it, its parts and encoding (marked when it is UCS-2 or more than two parts, since each part is charged), and the reason when one failed or wasn't sent. A text that failed or wasn't sent has **Resend**, which queues it again with the same words, to go at once, through the same checks.
 - **On a customer's page,** under **Texts**: whether they agreed to appointment texts, or texted STOP, and every consent answer recorded, newest first, with when, how (website form with its wording version, phone, the text keyword with the word, or import) and the number; then their latest texts.
 - **Changing a job** to a new date, time, services or address queues a change notice unless **Text customer** is off on Move or Reprice, or **Don't text the customer about this change** is ticked on Edit. Canceling as the customer or Dixie Detail queues a cancellation notice; removing a job created by mistake sends nothing.
 - **More, Texts**, under **Text wording**, lists every text with its parts and wording. A manager changes one there: the screen shows when it is sent, what it needs, the placeholders it can use, a preview with long made-up details, and its change history. Saving refuses wording that doesn't start with "Dixie Detail:", drops a required STOP line, uses a placeholder it can't, or is too long for two text parts in the encoding it will use (GSM-7, or UCS-2 when a character such as an emoji is outside the standard text alphabet; decision 0134). It makes curly quotes, apostrophes and dashes plain first, and the preview says which; an emoji is kept with a warning. The list shows each text's parts and encoding. Texts already queued keep their words. Texts of later steps, such as On my way, can be worded now.
@@ -132,7 +132,7 @@ The automated texts go through Quo ([text-messages.md](text-messages.md), [decis
   - **Sending**, from the calendar worker, which checks the Quo key with Quo as it starts and every 15 minutes: "Ready (checked 9:15 AM)" when the last check passed within 30 minutes. Otherwise it shows the error ("No Quo key", "Quo answered 401: …", "No answer from Quo"), or "No check since …" when the worker has stopped, and when sending was last seen working.
   - **Taken from Quo's webhook**, from the public service: "Last verified 9:12 AM", "None received yet", or "The last one failed its signature check (…)" when the latest delivery failed. Anyone can post to the webhook address, so one failure may be a stranger's request; a failure that stays, with texts going out, means a wrong `QUO_WEBHOOK_SECRET`.
 - **Scheduled texts,** on **More, Texts**: the reminder, the advance reminder ([decision 0169](../decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md)) and the review request, each with its on/off switch and timing (the reminder time; the advance reminder's days before the job, 2 or more, and the lead time a job needs, more than the days; the review request's delay, the time it waits until in quiet hours, and the days between two to one customer), and their change history. Only a manager changes them, and the times must be outside quiet hours. The scheduler in the calendar worker queues them every 5 minutes; each job's **Texts** shows them like any other text, with the reason when one wasn't sent. Each text there says what caused it: the customer, someone in the control app, or the scheduler ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md)).
-- **Request Google review,** a box under a job's **Texts**, checked by default, for managers only: unchecked, the job sends no review request, and unchecking stops one already queued. It is grayed out and unchecked when the customer's own switch is off or the customer was sent a review request within the 90 days before this job's request would go (counted from the job's date, not today); its description gives the reason. Once the job is completed it says whether the request is queued and for when, was sent and when, or wasn't sent and why ([decisions 0163](../decisions/0163-request-google-review-per-customer.md) and [0164](../decisions/0164-the-review-box-follows-the-jobs-timeline.md)). The change is in the job's history.
+- **Ask for a review,** a switch under a job's **Texts**, on by default, for managers only, that saves at once: off, the job sends no review request, and turning it off stops one already queued. It is grayed out and off when the customer's own switch is off or the customer was sent a review request within the 90 days before this job's request would go (counted from the job's date, not today); its description gives the reason. Once the job is completed it says whether the request is queued and for when, was sent and when, or wasn't sent and why ([decisions 0163](../decisions/0163-request-google-review-per-customer.md) and [0164](../decisions/0164-the-review-box-follows-the-jobs-timeline.md)). The change is in the job's history.
 - **Request Google review,** a toggle under **Texts** on a customer's page, on by default, for managers only: off, for a customer who already left a Google review, none of their jobs gets a review request and any queued isn't sent. The change is in the customer's history.
 - **The banner.** While the mode isn't live, every screen says "Texts are off" or "Texts are in test mode", with a link to the Texts screen.
 - **Alerts, Messages** lists a customer's reply the system doesn't act on as "Customer replied", with the customer's first name (or the number, when it matches no one) and **Done**; tapping it opens the words, the customer, **Open in Quo** and the call and text buttons. Answer in the Quo app; **Done** takes it off the list. A STOP, or another opt-out keyword, is listed as "Customer replied STOP"; its detail adds their next appointment (or "no appointment booked"): texts to the number stop, but the system cancels nothing, so call them if they may have meant to cancel ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)). CANCEL is listed as "Customer texted CANCEL": its detail says they opted out of texts by texting CANCEL and may mean an appointment, with their next booked job. START or UNSTOP is listed as "Customer replied START": their texts are back on. HELP is listed as "Customer replied HELP" ([decision 0162](../decisions/0162-the-carriers-keywords.md)). Under **System**, a text still queued 30 minutes after it was due, quiet hours not counted, is listed as "Text not sent yet": usually the calendar worker is stopped or Quo is refusing the key. "Texts can't be sent" is listed when the calendar worker hasn't checked the Quo key for 30 minutes, or Quo refused it; "No delivery updates from Quo" when a text was sent more than 30 minutes ago and no verified webhook delivery has come since. Both open the Texts screen and clear by themselves once the reading is good again.
@@ -185,15 +185,15 @@ Website bookings record the customer's preferred payment method from the website
 
 Built in Phase 4, Step 5 ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md), [decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)); the steps are in [../guides/taking-payments.md](../guides/taking-payments.md), and the rules in [payments.md](payments.md).
 
-- **The payment screen,** from Completed, Today's **Take payment** or the **Payment** button on any job:
-  - **The bill:** the total before tax, the sales tax, the total, what was paid toward it and the balance, with tips apart.
+- **The payment screen,** from Completed, or **Take payment** on Today or on the job, under **Price**:
+  - **The balance,** large, with the total before tax, the sales tax and what was paid toward it, tips apart, and **Reprice**.
   - **Each payment:** its method, amount, tip, reference, who recorded it, and, for a Stripe payment, Stripe's fee and net, with its refunds and any change to its split after the job's total changed ([decision 0170](../decisions/0170-payments-recorded-by-amount-received.md)).
   - **Overpaid:** when the total falls below what imported, exported or gift-card payments put toward it, for a manager to refund.
-  - **Card:** **Card by Tap to Pay** waits up to 2 hours for the payment and offers it when it arrives, checking every 5 seconds; **Match** or **Not this one**. **Text payment link** and **Show QR code**, a full-screen QR code of the short pay link.
-  - **Record a payment** by hand: Cash, Venmo, PayPal, Cash App to the $cashtag and Bitcoin; Check and Trade for the owner only. The amount received, defaulting to the balance; up to the balance goes toward the job and the rest is the tip, shown under the amount as it is typed. After a payment that leaves a balance, **Take ... off the price** sets the on-site adjustment so the balance is $0.00 with tax.
-  - **Gift card:** a code, **Check balance**, then **Apply gift card** for up to the card's balance ([Gift cards](#gift-cards)).
+  - **Card:** **Tap to Pay** waits up to 2 hours for the payment and offers it when it arrives, checking every 5 seconds; **Match** or **Not this one**. **Text link** and **QR code**, a full-screen QR code of the short pay link.
+  - **Record** a payment by hand: Cash, Venmo, PayPal, Cash App to the $cashtag, Gift card and Bitcoin; Check and Trade for the owner only. Trade adds the goods. **Received**, defaulting to the balance; up to the balance goes toward the job and the rest is the tip, shown under the amount as it is typed. After a payment that leaves a balance, **Take ... off the price** sets the on-site adjustment so the balance is $0.00 with tax.
+  - **Gift card:** the code, with **Check balance**, then **Record payment** for up to the card's balance ([Gift cards](#gift-cards)).
   - **The last two days' unmatched Stripe payments,** to match one to this job.
-  - **For a manager:** **Record a refund** on a payment not made through Stripe, with a reason, and **Take off, recorded by mistake** for one not in the books.
+  - **For a manager:** **Record a refund** on a payment not made through Stripe, with a reason, and **Recorded by mistake** for one not in the books.
 - **More, Payments:**
   - **Unpaid,** with what is owed in all;
   - **Stripe payments,** each with suggested jobs, **Match to…**, **Sell a gift card with it**, and **Not for a job here**, with what it was for;
@@ -203,8 +203,8 @@ Built in Phase 4, Step 5 ([decision 0144](../decisions/0144-recording-payments-a
   - "Unpaid: $215.00", for a completed job unpaid that many days after it was completed, with **Review** opening its payment screen;
   - with `PAYMENTS_LIVE` on, "Stripe payment: $215.00", for one unmatched 24 hours after it arrived, with **Match**.
 - **Alerts, System:** with `PAYMENTS_LIVE` on, "No payment updates from Stripe" when a customer came back from Stripe's payment page 30 minutes ago and no Stripe event has arrived since: the webhook is likely failing, and the payment isn't on its job until it arrives. It clears with the next event.
-- **A push**, "Card payment to match", goes to whoever tapped **Card by Tap to Pay** when the payment arrives, with `PAYMENTS_LIVE` on, under **Today's job alerts**.
-- **The job screen's Price section** says **Paid in full** with the date, or the balance.
+- **A push**, "Card payment to match", goes to whoever tapped **Tap to Pay** when the payment arrives, with `PAYMENTS_LIVE` on, under **Today's job alerts**.
+- **The job screen's Price part** lists the lines, tax and payments, then the balance, or **Paid in full** with the date. **Reprice** and **Take payment** are side by side.
 
 ## Gift cards
 
@@ -219,18 +219,27 @@ Built in Phase 4, Step 6 ([decision 0146](../decisions/0146-selling-and-redeemin
 - **A customer's page** lists the cards the customer bought or received, with **Sell a gift card**.
 - **Nothing texts:** selling a card never texts the buyer or the recipient.
 
+## The job screen
+
+One screen in four parts ([decision 0179](../decisions/0179-the-job-and-payment-screens.md)). A phone shows one at a time; from 1000 px all show at once. Each has an address: `#job`, `#price`, `#texts`, `#log`.
+
+- **At the top:** the times, the date and the status, then **Call**, **Text** (with text consent), **Directions** (with any address) and **Move** (a booked job).
+- **The next step** is the same button and progress line as on Today: **Arrived**, **Completed**, then **Take payment**.
+- **Job:** first the notices: not confirmed yet, differences from the customer's record, a Time Off clash, and "Booked outside the rules". Then the service with **Reprice**, the vehicle, the address with its drive, the notes, a quote request with its photos, the crew, the website booking, the customer, and how it was confirmed. Then three folds:
+  - **Crew:** who does it, with the warning for someone not yet authorized.
+  - **Times:** Arrived and Completed, how each was recorded and how far from the address, and the actual time on site beside the estimate. A manager changes them there. **Completed** is there too for a job with no Arrived.
+  - **Text “On my way”:** optional. Once sent it says when, and offers **Send it again**.
+- **At the foot:** **Edit** and, for a manager, **Cancel job**. A completed job has **Mark booked** instead, which clears its Completed time.
+- **Price:** the lines, tax, payments and balance, with **Reprice** and **Take payment**.
+- **Texts:** **Ask for a review**, then every text.
+- **Log:** bookings and moves outside the rules with their reasons, calendar notes, changes to the times and the job's last 50 changes, newest first.
+
 ## Day of the job
 
 Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)); the steps are in [../guides/running-a-job-day.md](../guides/running-a-job-day.md), and the rules in [scheduling-and-calendars.md](scheduling-and-calendars.md#time-to-leave-alerts).
 
-- **The job screen's Day of the job section,** for a booked or completed job:
-  - **Leave by** with **Directions**.
-  - **On my way:** when it was texted and whether it went.
-  - **Arrived** and **Completed:** when, how each was recorded and how far from the address.
-  - The actual time on site beside the estimate.
-  - For a booked job, the **On my way**, **Arrived** and **Completed** buttons, and **Send On my way again**, which asks first.
-  - For a manager, **Change Arrived or Completed**, and the log of **Changes to the times**.
-  - The drive under the job's details says where it was measured from and when, with the morning refresh's note when it changed by more than 10 minutes.
+- **The job screen** ([The job screen](#the-job-screen)) has the leave time beside the drive, the next step as its main button, **Times** and **Text “On my way”**.
+- **The drive** says where it was measured from and when, with the morning refresh's note when it changed by more than 10 minutes.
 - **Notifications** to the staff assigned to the job, or the default staff member when nobody is, or the managers when none of them has an account, with **Today's job alerts** on ([Notifications](#notifications)):
   - **Time to leave**, with **On my way** and **Directions**;
   - **Arrived?**, with **Arrived**;

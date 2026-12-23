@@ -228,14 +228,16 @@ def distance_meters(job, latitude, longitude):
 def record(job, which, how, now=None, latitude=None, longitude=None):
     """Record Arrived or Departed. Returns False when it was already
     recorded (a second tap changes nothing; an edit does). Departed
-    completes a booked job, at the departure time."""
+    completes a booked job, at the departure time, even one still holding
+    the time of an earlier visit: it is the only way to finish a job."""
     from . import booking
 
     if which not in ("arrived", "departed"):
         raise DayOfError("Arrived or Completed only.")
     if job.status == Appointment.Status.CANCELED:
         raise DayOfError("The job is canceled.")
-    if getattr(job, f"{which}_at") is not None:
+    finishes = which == "departed" and job.status == Appointment.Status.BOOKED
+    if getattr(job, f"{which}_at") is not None and not finishes:
         return False
     now = now or timezone.now()
     setattr(job, f"{which}_at", now)
@@ -243,10 +245,22 @@ def record(job, which, how, now=None, latitude=None, longitude=None):
     setattr(job, f"{which}_distance_meters", distance_meters(job, latitude, longitude))
     job._change_reason = f"{which.capitalize()} recorded {Recorded(how).label.lower()}"
     job.save(update_fields=[f"{which}_at", f"{which}_how", f"{which}_distance_meters"])
-    if which == "departed" and job.status == Appointment.Status.BOOKED:
+    if finishes:
         job.completed_at = now
         booking.set_status(job, Appointment.Status.COMPLETED)
     return True
+
+
+def reopen(job, user):
+    """Mark a completed job booked again, to undo Completed (decision 0179).
+    Its Completed time is cleared, logged like any change to the times, so
+    Completed can finish it again."""
+    from . import booking
+
+    with transaction.atomic():
+        booking.set_status(job, Appointment.Status.BOOKED)
+        if job.departed_at is not None:
+            edit_time(job, "departed", None, user)
 
 
 def edit_time(job, which, moment, user, now=None):

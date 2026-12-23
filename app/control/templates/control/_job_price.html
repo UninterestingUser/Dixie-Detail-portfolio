@@ -1,0 +1,24 @@
+{% load control %}
+<div class="section-head only-wide"><h2 id="price-heading">Price</h2></div>
+<div class="card">
+  <table class="lines">
+    {% for line in lines %}<tr><td>{{ line.description }}{% if line.reason %}<span class="sub">{{ line.reason }}</span>{% endif %}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
+    {% if lines|length > 1 or not tax %}<tr class="total"><td>Total before tax</td><td class="amount">{{ total|money }}</td></tr>{% endif %}
+    {% if tax %}{% include "control/_tax_rows.html" %}{% endif %}
+    {% for payment in payments %}<tr><td>{{ payment.get_method_display }}, {{ payment.paid_at|short_date }}{% if payment.tip or payment.reference %}<span class="sub">{% if payment.tip %}Tip {{ payment.tip|money }}{% endif %}{% if payment.tip and payment.reference %} · {% endif %}{{ payment.reference }}</span>{% endif %}</td><td class="amount">−{{ payment.amount|money }}</td></tr>{% endfor %}
+    {% if appointment.status != 'canceled' and not appointment.paid_at %}<tr class="total"><td>Balance</td><td class="amount">{{ balance|money }}</td></tr>{% endif %}
+  </table>
+  {% if appointment.paid_at %}<p><span class="badge state-ok">Paid in full</span> {{ appointment.paid_at|short_date }}</p>{% endif %}
+  {% if not tax %}<span class="sub">No address, so no sales tax yet.</span>{% endif %}
+  {% if appointment.website_quote %}<span class="sub">Website price {{ appointment.website_quote.total|money }}; customer pricing applied.</span>{% endif %}
+  {% if appointment.no_customer_pricing %}<span class="sub">Customer pricing not used for this job: {{ appointment.no_customer_pricing_reason }}</span>{% endif %}
+  {% if appointment.customer_pricing_pending %}<span class="sub warn">The customer has their own pricing. It can be applied once the customer match is settled.</span>{% endif %}
+  {% if payments %}<a class="card-link" href="{% url 'appointment-payments' appointment.pk %}">Payments and refunds</a>{% endif %}
+</div>
+{% if appointment.status == 'booked' or appointment.status == 'completed' %}
+{# Send receipt (Phase 6) goes here, last, and only when payments isn't empty: paid in full it is where Take payment was; part paid, both show. #}
+<div class="actions price-actions">
+  <a class="button" href="{% url 'appointment-reprice' appointment.pk %}">Reprice</a>
+  {% if balance > 0 and not appointment.paid_at %}<a class="button primary" href="{% url 'appointment-payments' appointment.pk %}">Take payment</a>{% endif %}
+</div>
+{% endif %}

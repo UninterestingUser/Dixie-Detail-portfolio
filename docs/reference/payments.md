@@ -32,7 +32,7 @@ Recording payments is built (Phase 4, Step 5, [decision 0144](../decisions/0144-
 
 ## The payment screen
 
-Completed opens it, **Take payment** on Today does until the job is paid, and every job has a **Payment** button ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
+Completed opens it, **Take payment** on Today does until the job is paid, and the job has it under **Price** ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
 
 - **The balance** is the job's quoted total with tax (its lines, and the sales tax at its address on its day) less what its payments put toward it so far.
 - **Recording a payment** takes the method and the amount received, prefilled with the balance ([decision 0170](../decisions/0170-payments-recorded-by-amount-received.md)). Up to the balance goes toward the job, services and sales tax; anything past it is the tip. Under the balance, all of it goes toward the job and the rest stays owed. The split shows under the amount as it is typed, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip" or "$200.00 toward the job, $80.30 still owed". Stripe payments split the same way when matched.
@@ -41,7 +41,7 @@ Completed opens it, **Take payment** on Today does until the job is paid, and ev
 - **When the total changes** after payments (an on-site adjustment, a changed job, a pricebook re-price, or a new address or day that changes the tax), the payments' splits are worked out again in the order they were made, and each change is shown under its payment with the old split, the new one and the cause. A higher price takes from the tip first, then leaves a balance; a lower one adds to the tip. Imported payments, payments already in an export batch, and gift-card payments never change. If the total falls below what they paid, the screen shows the overpayment, for a manager to refund.
 - **A split or a partial payment** is simply one payment per method or per time. A partial payment leaves the rest owed.
 - **Paid in full:** paying the balance in full marks the job paid and texts the receipt.
-- **Card:** **Card by Tap to Pay**, **Text payment link** and **Show QR code**.
+- **Card:** **Tap to Pay**, **Text link** and **QR code** ([decision 0179](../decisions/0179-the-job-and-payment-screens.md)).
 - **By hand:** Cash, Venmo, PayPal, Cash App to the $cashtag and Bitcoin, plus, for the owner only, Check and Trade.
 - **A payment recorded by mistake** can be taken off by a manager, while it isn't in the books and has no refund. A Stripe payment can't be: refund it in Stripe.
 
@@ -51,8 +51,8 @@ Each job has one short link on the business's own domain, such as `https://api.d
 
 - **Opening it** makes a Stripe Checkout session for the job's balance at that moment, carrying the job's reference, and goes to it, so the link never expires and always asks for what is owed. The customer pays by card, Apple Pay, Google Pay or Cash App Pay, as turned on in Stripe.
 - **When nothing is owed** it says "Already paid, thank you". An unknown code gets a plain not-found page.
-- **Text payment link** sends "Dixie Detail: Your total today is $250.00. Pay securely here: https://api.dixiedetail.com/pay/7KQ4M9XP". It goes at once, at any hour, but only while texts are live and to a customer with text consent ([text-messages.md](text-messages.md)).
-- **Show QR code** shows the same link full screen, black on white, for a customer standing next to you.
+- **Text link** sends "Dixie Detail: Your total today is $250.00. Pay securely here: https://api.dixiedetail.com/pay/7KQ4M9XP". It goes at once, at any hour, but only while texts are live and to a customer with text consent ([text-messages.md](text-messages.md)).
+- **QR code** shows the same link full screen, black on white, for a customer standing next to you.
 - **Stripe's Checkout address is never texted:** it is several hundred characters long and expires within a day.
 
 The public door lets through exactly `/pay/` and a code, rate-limited ([public-api.md](public-api.md#the-pay-link-get-paycode)).
@@ -70,7 +70,7 @@ The server uses a restricted live key, `STRIPE_SECRET_KEY`, with only Checkout S
 
 ## Matching Tap to Pay payments
 
-Tap **Card by Tap to Pay**, then take the payment in Stripe's app ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
+Tap **Tap to Pay**, then take the payment in Stripe's app ([decision 0145](../decisions/0145-matching-tap-to-pay-payments.md)).
 
 - **The wait:** for up to 2 hours the job waits for the next card-present payment of at least its balance, and offers it: "$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip".
 - **Nothing is matched without a tap.** **Match** records it, with the extra as the tip. **Not this one** waits for the next.
@@ -133,7 +133,7 @@ A gift card is sold as a dollar balance, with sales tax included in that amount.
 
 ### Paying with a gift card
 
-- **Gift card** on the payment screen takes the code and shows the card's balance. **Apply gift card** takes up to the card's balance and the job's balance, as a gift-card payment.
+- **Gift card,** a method under **Record**, takes the code. **Check balance** shows what is left on the card and records nothing. **Record payment** takes up to the card's balance and the job's balance, or less when you say so, as a gift-card payment.
 - **A card never goes below zero:** when the balance does not cover the bill, the rest is paid another way, as a second payment. What is left on the card is spent on a later job.
 - **A card pays no tip,** since its use posts to income and sales tax only.
 - **A wrong code** says only that no card has that code. A used-up or voided card says so and takes nothing.

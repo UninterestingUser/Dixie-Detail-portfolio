@@ -1,0 +1,12 @@
+{% load control %}{# Overrides, calendar notes, changes to the times and the job's history, newest first (job_view.log). #}
+<details class="fold log-fold" data-opens-with-part>
+  <summary>Log<span class="sub">{{ log|length }} change{{ log|length|pluralize }}</span></summary>
+  <ul class="log-list">
+    {% for entry in log %}
+    <li><strong>{{ entry.title }}</strong>{% if entry.kind == 'override' %} <span class="badge state-override">Override</span>{% endif %}
+      {% if entry.kind == 'time' %}<span class="sub">{{ entry.title }}: {{ entry.before|short_when|default:"none" }} to {{ entry.after|short_when|default:"none" }}</span>{% endif %}
+      {% for line in entry.lines %}<span class="sub">{{ line }}</span>{% endfor %}
+      <span class="sub">{% if entry.kind != 'calendar' %}{% if entry.who %}{{ entry.who }}{% elif entry.kind == 'change' %}System{% else %}Someone no longer here{% endif %}, {% endif %}{{ entry.at|short_when }}</span></li>
+    {% endfor %}
+  </ul>
+</details>

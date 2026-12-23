@@ -578,6 +578,35 @@ main > .help { margin-bottom: 12px; }
 .fold.to-settle { background: var(--unconfirmed-soft); border-color: var(--unconfirmed); margin-bottom: 12px; } .to-settle section > h2:first-child { margin-top: 8px; }
 .nav-row .chips { flex: none; flex-wrap: nowrap; }
 
+/* A job: the parts, one at a time on a phone once the script has picked one. */
+@media (max-width: 999px) { [data-shown] [data-part]:not(.is-shown) { display: none; } [data-shown] .log-fold > summary { display: none; } [data-shown] .log-fold { padding: 0 14px; } }
+.texts-mode + .job-screen > .head-card, .messages + .job-screen > .head-card { margin-top: 0; border-top: 1px solid var(--line); }
+.head-card.unconfirmed { background: var(--unconfirmed-soft); border-color: var(--unconfirmed); }
+.head-card form { margin: 0; } .head-card + .seg > * { min-width: 0; }
+.notice-row { display: flex; align-items: center; gap: 12px; } .notice-row > :first-child { flex: 1; min-width: 0; } .notice-row .button { flex: none; min-height: 44px; }
+#day-of .card { margin: 0 0 12px; } #day-of .rail { margin-top: 4px; }
+.job-main > .card.unconfirmed { margin-bottom: 12px; }
+.folds { margin-top: 12px; } .folds form { margin: 0; }
+.foot-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; } .foot-buttons form { margin: 0; display: grid; }
+.facts-list .fact .photo-grid { margin-top: 8px; } .facts-list strong.warn { color: var(--warn); }
+.card-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: 0.9rem; }
+.log-list { list-style: none; margin: 0; padding: 0; } .log-list > li { padding: 10px 0; } .log-list > li + li { border-top: 1px solid var(--line); }
+.text-more > summary { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.9rem; color: var(--action); cursor: pointer; }
+/* A short part still has its buttons at the foot of a phone's screen. */
+@media (max-width: 999px) {
+  [data-shown].job-screen { display: flex; flex-direction: column; min-height: calc(100dvh - 160px); }
+  [data-shown] > .actions, [data-shown] .price-actions { margin-top: auto; }
+  [data-shown] > .job-side:has(#price.is-shown), [data-shown] #price.is-shown { flex: 1; display: flex; flex-direction: column; }
+}
+.job-main > .card > h2:first-child, #take-off > h2 { margin-top: 0; } #take-off { margin-bottom: 14px; }
+.card .fold + form { margin-top: 10px; } .cols .wide-button { width: 100%; }
+/* Payment: Gift card swaps the fields for its code; Trade adds the goods. */
+.due .button { margin-top: 12px; } .due-job { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 0.9rem; }
+.pay-links { margin-top: 8px; } .pay-links form { margin: 0; display: grid; }
+.record-hand, .record-gift { margin-top: 14px; } .record-goods { margin-bottom: 14px; }
+.record:not(:has(input[value="trade"]:checked)) .record-goods, .record:not(:has(input[value="gift_card"]:checked)) .record-gift, .record:has(input[value="gift_card"]:checked) .record-hand { display: none; }
+.code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .record-gift .field + p { margin: 12px 0; }
+
 /* Schedule: views with their names, then the dates. */
 .schedule-bar { background: var(--card); border-bottom: 1px solid var(--line); padding: 0; display: block; }
 .view-bar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
@@ -667,6 +696,11 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
   .today-now { grid-area: now; } .today-alerts { grid-area: alerts; } .today-next { grid-area: next; } .today-alerts > .section-head { margin-top: 0; }
   .today-cols .now { margin-top: 0; } .now .card.unconfirmed .button-row { justify-content: start; grid-auto-columns: 12rem; }
   .slot-buttons.many { flex-wrap: wrap; } .slot-scroll { display: contents; }
+  .job-screen { display: grid; grid-template: "head side" auto "job side" auto "log side" auto "foot side" 1fr / minmax(0, 1.6fr) minmax(300px, 1fr); gap: 0 28px; }
+  .job-screen > .head-card { grid-area: head; margin: 0 0 16px; border: 1px solid var(--line); } .job-main { grid-area: job; } .job-side { grid-area: side; } .job-log { grid-area: log; margin-top: 8px; } .job-foot { grid-area: foot; align-self: start; }
+  .job-side > section:first-child > .section-head { margin-top: 0; }
+  /* One main button: the next step's, by the time. */
+  .price-actions .primary { background: var(--card); border-color: var(--line-strong); color: var(--action); }
   /* Move's button stays in view while the days load. */
   [data-reprice] .cols > div + div { margin-top: 0; }
   .day-list + .actions { position: sticky; bottom: 0; padding: 12px 0; background: var(--paper); }

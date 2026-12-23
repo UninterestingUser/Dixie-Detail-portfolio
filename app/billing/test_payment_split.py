@@ -96,7 +96,7 @@ class ScreenTests(SplitTestCase):
 
     def test_the_form_has_the_amount_received_prefilled_and_no_tip_field(self):
         page = self.page()
-        self.assertContains(page, "Amount received")
+        self.assertContains(page, '<label for="id_amount">Received')
         self.assertContains(page, f'value="{self.owed()}"')
         self.assertNotContains(page, 'name="tip"')
         self.assertContains(page, 'id="payment-split"')

@@ -234,7 +234,7 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
 
 - The time is now plus the job's current drive, rounded up to 5 minutes.
 - The name is the first name of whoever tapped. With the setting **On my way gives the first name** off (**More, Texts**), it reads "Dixie Detail: We're on the way and should arrive around 8:05."
-- Once per job. A second tap says when it went; the job screen asks "Send it again?" first.
+- Once per job. A second tap says when it went; the job screen offers **Send it again**.
 - The texts mode and consent apply; quiet hours don't, since someone tapped it. It is the only text sent on the day of a job.
 
 ## Drive times
@@ -256,8 +256,8 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
 - **Arrived.** A push at the arrival time asks "Arrived?", with an **Arrived** button; Today and the job screen have the same button. It isn't asked once recorded.
 - **Completed** works the same way, with a push at the expected end (for up to 3 hours after it). It marks the job completed at that time, which starts the review request's timing, and opens the job's payment screen.
 - **Location.** A tap on Today or the job screen takes one location reading, if the browser allows it, and stores only how far the phone was from the job's address, in meters; never the coordinates. A tap on the notification records the time only. No background location: the control app is a web app, which can't use it.
-- **What is stored.** Each time, and how it was recorded: from the notification, on the job screen, edited, or automatic (for the companion app, later). A second tap changes nothing.
-- **Edits.** A manager changes either time under **Change Arrived or Completed** on the job screen; each change is logged with the time before and after, who and when.
+- **What is stored.** Each time, and how it was recorded: from the notification, on the job screen, edited, or automatic (for the companion app, later). A second tap changes nothing. **Completed** is the only way to finish a job; **Mark booked** undoes it and clears its Completed time, logged like an edit ([decision 0179](../decisions/0179-the-job-and-payment-screens.md)).
+- **Edits.** A manager changes either time under **Times** on the job screen; each change is logged with the time before and after, who and when.
 - **Only for us.** Arrived and Completed never text the customer; On my way is the only text on the day.
 - **Staff.** With staff, times are recorded only at job addresses during their assigned jobs, with their agreement.
 - **Why it is recorded.** **More, Time on site** compares each job's actual time on site, Arrived to Completed, with the estimate it was booked with, and averages the difference per service and vehicle class, so the pricebook's hours can be checked.

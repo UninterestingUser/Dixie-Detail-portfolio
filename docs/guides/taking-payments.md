@@ -11,37 +11,37 @@ related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/refe
 
 # Taking payments
 
-Payment is due when the job is done. Tap **Completed** and the job's payment screen opens; until it's paid, **Today** has **Take payment**; any job has a **Payment** button too ([payments.md](../reference/payments.md)). The screen shows the total with tax, what was paid and the **Balance**.
+Payment is due when the job is done. Tap **Completed** and the job's payment screen opens; until it's paid, **Today** has **Take payment**; any job has **Take payment** under **Price** until it is paid, then **Payments and refunds** ([payments.md](../reference/payments.md)). The screen shows the **Balance** first, with the tax and what was paid under it.
 
 ## By card: Tap to Pay
 
-1. Tap **Card by Tap to Pay**. The screen waits for the payment, for up to 2 hours.
+1. Tap **Tap to Pay**. The screen waits for the payment, for up to 2 hours.
 2. In Stripe's Dashboard app, take the balance, plus any tip the customer adds, with Tap to Pay.
 3. Within a few seconds the payment screen offers it: "$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip".
 4. Tap **Match**. The job is paid, the extra is the tip, and the customer gets the receipt text. Tap **Not this one** if it was someone else's payment; the screen keeps waiting.
 
-Nothing is matched until you tap. If you forgot to tap **Card by Tap to Pay** first, the payment still arrives: it is listed on the job's payment screen under **Unmatched Stripe payments**, and on **More, Stripe payments**, with the jobs it may be for. Tap **Match** on the right one.
+Nothing is matched until you tap. If you forgot to tap **Tap to Pay** first, the payment still arrives: it is listed on the job's payment screen under **Unmatched Stripe payments**, and on **More, Stripe payments**, with the jobs it may be for. Tap **Match** on the right one.
 
 ## By the pay link: texted or as a QR code
 
-- **Text payment link** texts the customer "Dixie Detail: Your total today is $250.00. Pay securely here:" and the job's short link. It goes at once, even in the evening, to a customer who agreed to texts.
-- **Show QR code** shows the same link full screen, for a customer standing next to you to scan.
+- **Text link** texts the customer "Dixie Detail: Your total today is $250.00. Pay securely here:" and the job's short link. It goes at once, even in the evening, to a customer who agreed to texts.
+- **QR code** shows the same link full screen, for a customer standing next to you to scan.
 
 The customer pays by card, Apple Pay, Google Pay or Cash App Pay. The payment records itself on the job, usually within seconds, and the receipt text goes. The link always asks for what is owed at the moment it is opened, and never expires; once paid it says "Already paid, thank you".
 
 ## Cash, Venmo, PayPal, Cash App, Bitcoin, check or trade
 
-Under **Record a payment**, pick the method and type the **Amount received**: everything the customer handed over, tip included. It starts at the balance. Under it, the screen shows how it splits, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip". Add a reference if there is one (a check number, or the Venmo or PayPal note), and tap **Record payment**.
+Under **Record**, tap the method and type what you **Received**: everything the customer handed over, tip included. It starts at the balance. Under it, the screen shows how it splits, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip". Add a reference if there is one (a check number, or the Venmo or PayPal note), and tap **Record payment**.
 
 **Paid less than the balance?** The rest stays owed, and the screen offers **Take $80.30 off the price**. Use it when the customer won't pay the rest: it sets the on-site adjustment so the balance is $0.00 with tax. Keep or change the reason ("Customer paid $200.00; rest taken off") and tap the button.
 
 - **Cash App** here is a payment straight to the $cashtag. Cash App Pay through the pay link records itself.
 - **Bitcoin** is recorded by hand.
-- **Check** and **Trade** are the owner's only. For a trade, say what was received and its value.
+- **Check** and **Trade** are the owner's only. **Trade** adds a box for the goods and their value.
 
 ## Gift card
 
-Under **Gift card**, type the card's code, tap **Check balance**, then **Apply gift card**. The card pays up to its balance; take the rest another way. Selling cards and the rest are in [selling-and-using-gift-cards.md](selling-and-using-gift-cards.md).
+Under **Record**, tap **Gift card**, type the card's code and tap **Record payment**. Tap **Check balance** first to see what is left on it. The card pays up to its balance; take the rest another way. Selling cards and the rest are in [selling-and-using-gift-cards.md](selling-and-using-gift-cards.md).
 
 ## Paid two ways, or in parts
 
@@ -59,7 +59,7 @@ If the job's price changes after it was paid (an on-site adjustment, a changed j
 
 ## A payment recorded by mistake
 
-A manager can tap **Take off, recorded by mistake** on a payment recorded by hand, if it isn't in the books yet and has no refund. A Stripe payment can't be taken off; refund it in Stripe instead.
+A manager can tap **Recorded by mistake** on a payment recorded by hand, if it isn't in the books yet and has no refund. A Stripe payment can't be taken off; refund it in Stripe instead.
 
 ## Refunds
 

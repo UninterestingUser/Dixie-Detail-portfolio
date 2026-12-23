@@ -10,8 +10,8 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_safe
 
-from appointments import booking, confirmation
-from appointments.models import Appointment
+from appointments import booking, confirmation, day_of
+from appointments.models import Appointment, Recorded
 from billing import payments as billing_payments
 from billing.tax import tax_line, tax_line_for_appointment, with_typed_cent
 from calendars import sync as calendar_sync
@@ -28,9 +28,10 @@ from staff.authorization import CrewError, assign_crew, auto_assign, default_sta
 from staff.models import StaffMember
 
 from .blocked_time import rule_text
-from . import job_changes
+from . import job_changes, job_view
 from .forms import AppointmentForm, FinalPriceForm
 from .job_changes import JobChange, log_add_on_overrides, log_overrides, same_inputs, set_pricing_off, warn_overlaps
+from .next_step import next_step
 from .request_views import contact_links
 
 
@@ -366,10 +367,13 @@ def appointment_price(request, customer_pk=None, pk=None):
 
 def appointment_context(appointment, user=None, **extra):
     choices = staff_choices(appointment)
-    assigned = {assignment.staff_member_id: assignment for assignment in appointment.assignments.all()}
+    assigned = {assignment.staff_member_id: assignment for assignment in appointment.assignments.select_related("staff_member").order_by("pk")}
     payments = list(appointment.payments.order_by("paid_at"))
     total = appointment.total_before_tax
     tax = tax_line_for_appointment(appointment)
+    balance = billing_payments.balance(appointment)
+    is_manager = user_is_manager(user) if user is not None else False
+    overrides = list(appointment.rule_overrides.select_related("made_by"))
     context = {
         "tax": tax,
         "total_with_tax": total + tax.sales_tax if tax else total,
@@ -378,26 +382,31 @@ def appointment_context(appointment, user=None, **extra):
         "lines": list(appointment.lines.all()),
         "total": total,
         "payments": payments,
-        "balance": billing_payments.balance(appointment),
+        "balance": balance,
         "paid": sum((p.amount for p in payments), 0),
         "stay": time_on_site(appointment.service_minutes, appointment.crew_size) if appointment.service_minutes is not None else None,
         "staff_choices": choices,
         "assigned": assigned,
-        "history": appointment.history.order_by("-history_date")[:10],
+        "crew": [assignment.staff_member for assignment in assigned.values()],
         "series_count": appointment.series.appointments.count() if appointment.series_id else 0,
         "later_visits": later_visits(appointment),
-        "overrides": list(appointment.rule_overrides.select_related("made_by").order_by("made_at")),
-        "calendar_flags": list(appointment.calendar_flags.order_by("-created_at")[:10]),
-        "is_manager": user_is_manager(user) if user is not None else False,
+        "is_manager": is_manager,
+        # What comes first on the job, as notices (decision 0179): Time Off
+        # over it, and that it was booked outside the rules. The log has both.
+        "clashes": [flag for flag in appointment.calendar_flags.all() if flag.kind == flag.Kind.CLASH and flag.outcome == flag.Outcome.OPEN],
+        "overrides": overrides,
+        "log": job_view.log(appointment, overrides, is_manager),
+        "condition": job_view.condition_words(appointment),
+        "step": next_step(appointment, balance),
         # A website booking's review flags, and the quote request a job was
         # booked from, with its description and photos for whoever does it.
         "open_flags": appointment.match_flags.filter(resolution="").count(),
         "resolved_flags": appointment.match_flags.exclude(resolution="").count(),
         "quote_requests": list(appointment.quote_requests.prefetch_related("photos")),
-        # Call and text links for an unconfirmed job (decision 0112).
-        "contact": contact_links(appointment.customer) if appointment.is_unconfirmed else None,
+        # The Call and Text buttons.
+        "contact": contact_links(appointment.customer),
         # Its texts, sent and received, newest first (decision 0133).
-        "texts": list(appointment.messages.order_by("-created_at")[:30]),
+        "texts": list(appointment.messages.order_by("-created_at")),
         # "Request Google review": checked, locked and why (decision 0163).
         "review_box": scheduled.review_box(appointment),
     }
@@ -412,17 +421,26 @@ def appointment_context(appointment, user=None, **extra):
 @require_safe
 def appointment(request, pk):
     appointment = get_object_or_404(
-        Appointment.objects.select_related("customer", "vehicle", "service_address", "series", "quote"), pk=pk
+        Appointment.objects.select_related("customer", "vehicle__vehicle_class", "vehicle__size_variant", "service_address", "series", "quote"), pk=pk
     )
     return render(request, "control/appointment.html", appointment_context(appointment, request.user))
 
 
 @require_POST
 def appointment_status(request, pk):
+    """Mark booked, which undoes Completed. Completed on the job is the only
+    way to finish one, because it records the time (decision 0179), so the
+    old button's "completed", from a page still open, does the same."""
     appointment = get_object_or_404(Appointment, pk=pk)
+    status = request.POST.get("status", "")
     try:
-        booking.set_status(appointment, request.POST.get("status", ""))
-    except booking.BookingError as error:
+        if status == Appointment.Status.COMPLETED:
+            day_of.record(appointment, "departed", Recorded.JOB_SCREEN)
+        elif status == Appointment.Status.BOOKED and appointment.status == Appointment.Status.COMPLETED:
+            day_of.reopen(appointment, request.user)
+        else:
+            booking.set_status(appointment, status)
+    except (booking.BookingError, day_of.DayOfError) as error:
         messages.error(request, str(error))
     else:
         messages.success(request, f"Marked {appointment.get_status_display().lower()}.")

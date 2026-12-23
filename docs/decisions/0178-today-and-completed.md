@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-12-22
 supersedes: []
 superseded_by: []
-related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, app/control/today_views.py, app/control/schedule_views.py, app/appointments/day_of.py]
+related: [docs/decisions/0179-the-job-and-payment-screens.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, app/control/today_views.py, app/control/schedule_views.py, app/appointments/day_of.py]
 ---
 
 # 0178: Today, what the app opens on, and Completed for Departed
@@ -59,5 +59,5 @@ On the day of a job the phone is used for one thing at a time: leave, arrive, fi
 
 - A job left booked on an earlier day isn't on Today. It shows on Schedule.
 - With two jobs in a day, the second takes the first one's place when that is completed. A balance left on the first comes back once the second is done.
-- A job marked booked again after Completed offers **Open job**: its time has to be cleared before it can be completed again.
+- A job marked booked again after Completed offers **Completed** again (changed by [decision 0179](0179-the-job-and-payment-screens.md)).
 - The Django admin still says "Departed", from the field's name.

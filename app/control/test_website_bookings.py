@@ -73,7 +73,7 @@ class ReviewQueueTests(ControlTestCase):
         for label in ("Change the name on the record", "Keep the record&#x27;s name", "Add as a second contact", "Move the booking to a new customer"):
             self.assertContains(page, label)
         self.assertContains(self.tailnet.get(reverse("customer-matches")), "2 differences")
-        self.assertContains(self.tailnet.get(f"/appointments/{appointment.pk}/"), "Check 2 differences from the record")
+        self.assertContains(self.tailnet.get(f"/appointments/{appointment.pk}/"), "2 differences from the record")
 
     def test_name_update_the_record(self):
         customer = self.returning()
