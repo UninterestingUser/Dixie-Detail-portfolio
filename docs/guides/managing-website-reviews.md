@@ -4,7 +4,7 @@ summary: How a manager adds, edits, reorders, shows or hides and deletes the cus
 audience: [owner]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, reviews, website, control-app]
 related: [docs/decisions/0163-request-google-review-per-customer.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/reference/website-and-seo.md, docs/reference/control-app.md, docs/reference/public-api.md]
 ---
@@ -20,14 +20,14 @@ The reviews on the website's homepage and reviews page are kept in the control a
 ## Add a review
 
 1. Copy the review from Google.
-2. Tap **Add a review**.
+2. Tap **Add review**.
 3. Fill in:
    - **Reviewer's name:** first name and last initial, as on Google, such as "Pat Q.".
    - **Review:** the text, as written.
    - **Date of the review.**
    - **Star rating** (optional): 1 to 5, or **No rating**.
    - **Link to the Google review** (optional): the review's share link, starting with https://.
-   - **Shown on the website:** ticked to show it.
+   - **Shown on the website:** on to show it.
 4. Tap **Save**. A new review goes to the end of the list; move it up to show it sooner.
 
 ## Stop asking a customer who already reviewed
@@ -38,7 +38,7 @@ When you add a review from a customer, open their page in the control app and tu
 
 - **Move up** and **Move down** change its place.
 - **Hide** takes a review off the website and keeps it here; **Show** puts it back.
-- **Edit** changes it. To delete one for good, open it with **Edit**, tap **Delete this review**, then **Delete for good**.
+- **Edit** changes it. To delete one for good, open it with **Edit**, tap **Delete review**, then **Delete for good**.
 
 ## When the website shows a change
 

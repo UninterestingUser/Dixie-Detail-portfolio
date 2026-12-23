@@ -1,14 +1,19 @@
 {% extends "control/base.html" %}
-{% block title %}{% if review %}Edit review{% else %}Add a review{% endif %}{% endblock %}
-{% block head %}{% url 'site-reviews' as back %}{% if review %}{% include "control/_head.html" with title=review.name back=back back_label="Reviews" %}{% else %}{% include "control/_head.html" with title="Add a review" back=back back_label="Reviews" %}{% endif %}{% endblock %}
+{% block title %}{% if review %}Edit review{% else %}New review{% endif %}{% endblock %}
+{% block head %}{% url 'site-reviews' as back %}{% if review %}{% include "control/_head.html" with title=review.name back=back back_label="Reviews" %}{% else %}{% include "control/_head.html" with title="New review" back=back back_label="Reviews" %}{% endif %}{% endblock %}
 {% block content %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-  {% for field in form %}{% include "control/_field.html" %}{% endfor %}
+  {% include "control/_field.html" with field=form.name %}
+  {% include "control/_field.html" with field=form.text %}
+  {% include "control/_field.html" with field=form.reviewed_on %}
+  {% include "control/_chips_field.html" with field=form.stars %}
+  {% include "control/_field.html" with field=form.google_url %}
+  {% include "control/_switch_field.html" with field=form.shown %}
   <div class="actions">
     <button type="submit" class="primary">Save</button>
   </div>
 </form>
-{% if review %}<p><a class="button danger" href="{% url 'site-review-delete' review.pk %}">Delete this review</a></p>{% endif %}
+{% if review %}<p class="after-card"><a class="button danger wide-button" href="{% url 'site-review-delete' review.pk %}">Delete review</a></p>{% endif %}
 {% endblock %}

@@ -38,7 +38,7 @@ Staff members are added in the Django admin, under **Staff members**, until a st
 
 Every new booking, in the control app, on the website or from a website request, gets the default staff member at once, whoever else qualifies and whatever the crew size ([decision 0107](../decisions/0107-default-staff-and-needs-you-for-decisions.md)). The job says "Assigned Kris Grassman, the default staff." Change the crew on the job when someone else is going, and add the second person to a two-person job, such as Monthly Maintenance, there. Staffing never appears on **Alerts**.
 
-The setting is **Default staff**, under **Staff** on **More → Booking rules**, set to Kris Grassman at launch. It was seeded from `staff_assignment.default_staff` in [data/booking-rules.yaml](../../data/booking-rules.yaml). Only a manager changes it.
+The setting is **Default staff** on **More → Booking rules**, set to Kris Grassman at launch. It was seeded from `staff_assignment.default_staff` in [data/booking-rules.yaml](../../data/booking-rules.yaml). Only a manager changes it.
 
 A quote request is different: when you price it, **Crew** has a checkbox for each active staff member, with the default staff checked. The people you check are assigned when it's booked, and how many you check is the crew size ([handling-website-bookings.md](handling-website-bookings.md)).
 

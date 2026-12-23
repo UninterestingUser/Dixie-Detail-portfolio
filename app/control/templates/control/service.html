@@ -1,11 +1,11 @@
 {% extends "control/base.html" %}
 {% block title %}{{ service }}{% endblock %}
+{% load control %}
 {% block head %}{% url 'staff' as back %}{% include "control/_head.html" with title=service.name back=back back_label="Staff" %}{% endblock %}
 {% block content %}
-<p class="muted">{{ service.get_kind_display }}</p>
-<h2>Who can do it</h2>
-<p class="help">Managers always can.{% if not can_edit %} Only a manager can change these.{% endif %}</p>
-<ul class="list">
+<div class="section-head"><h2>Who does it</h2>{% include "control/_info.html" with words="Managers always can." %}</div>
+<ul class="group">
   {% for member, authorized in rows %}{% include "control/_toggle_staff.html" %}{% endfor %}
 </ul>
+{% if not can_edit %}<p class="help">Managers only.</p>{% endif %}
 {% endblock %}

@@ -561,32 +561,47 @@ class LocationSettingsForm(forms.ModelForm):
             "estimate_road_factor", "estimate_speed_mph", "drive_time_cache_days", "tax_sourcing",
         ]
         help_texts = {
-            "home_latitude": "Leave both coordinates blank to look the home base up with the Census geocoder.",
-            "place_details_daily_cap": "Keep below the Place Details daily limit set in Google Cloud.",
-            "text_search_daily_cap": "Keep below the Text Search daily limit set in Google Cloud. Used for typed addresses the Census geocoder cannot find.",
-            "routes_daily_cap": "Keep below the Routes daily limit set in Google Cloud. Past the cap, drive times are estimated.",
-            "tax_sourcing": "Change only on the accountant's advice.",
+            "home_latitude": "Leave both blank to look them up with the Census geocoder.",
+            "place_details_daily_cap": "A day, for picked addresses",
+            "place_details_public_daily_cap": "A day; the rest is the app’s",
+            "text_search_daily_cap": "A day, for typed addresses",
+            "routes_daily_cap": "A day; past it, drives are estimated",
+            "estimate_road_factor": "Times the straight-line distance",
+            "estimate_speed_mph": "Miles an hour",
+            "drive_time_cache_days": "Days a drive from Google is reused",
+            "tax_sourcing": "Only on the accountant’s advice",
         }
         # Short labels in sentence case (docs/guides/control-app-ui.md).
         labels = {
             "home_line1": "Street", "home_city": "City", "home_state": "State", "home_zip_code": "ZIP code",
             "home_latitude": "Latitude", "home_longitude": "Longitude",
-            "place_details_daily_cap": "Place Details, a day", "place_details_public_daily_cap": "Website's share of Place Details, a day",
-            "text_search_daily_cap": "Text Search, a day", "routes_daily_cap": "Routes, a day",
-            "estimate_road_factor": "Road distance factor", "estimate_speed_mph": "Average speed, mph",
-            "drive_time_cache_days": "Reuse a drive time for, days", "tax_sourcing": "Sales tax rate from",
+            "place_details_daily_cap": "Place Details", "place_details_public_daily_cap": "Website’s share",
+            "text_search_daily_cap": "Text Search", "routes_daily_cap": "Routes",
+            "estimate_road_factor": "Road distance", "estimate_speed_mph": "Average speed",
+            "drive_time_cache_days": "Reuse for", "tax_sourcing": "Rate from",
         }
 
-    # The fields under each heading on the screen.
+    # The folds of the screen, each with its fields and the longer explanation behind its "i".
     GROUPS = (
-        ("Home base", ("home_line1", "home_city", "home_state", "home_zip_code", "home_latitude", "home_longitude")),
-        ("Google's daily caps", ("place_details_daily_cap", "place_details_public_daily_cap", "text_search_daily_cap", "routes_daily_cap")),
-        ("Drive-time estimates", ("estimate_road_factor", "estimate_speed_mph", "drive_time_cache_days")),
-        ("Sales tax", ("tax_sourcing",)),
+        ("Home base", ("home_line1", "home_city", "home_state", "home_zip_code", "home_latitude", "home_longitude"),
+         "Where drive times start. It's kept only here, never in the repository or the docs."),
+        ("Google's daily caps", ("place_details_daily_cap", "place_details_public_daily_cap", "text_search_daily_cap", "routes_daily_cap"),
+         "Keep each below its limit in Google Cloud, so the fallbacks start before Google refuses."),
+        ("Drive-time estimates", ("estimate_road_factor", "estimate_speed_mph", "drive_time_cache_days"),
+         "The first two are used when Google can't be reached or a cap is reached."),
+        ("Sales tax", ("tax_sourcing",), ""),
     )
 
     def groups(self):
-        return [(heading, [self[name] for name in names]) for heading, names in self.GROUPS]
+        """Each fold: its name, current value, whether a mistake is in it, its fields and its explanation."""
+        now = self.instance
+        values = ("Set" if now.home is not None else "Not set", f"{now.routes_daily_cap} drives", f"{now.estimate_speed_mph} mph",
+                  now.get_tax_sourcing_display())
+        return [
+            {"name": name, "value": value, "wrong": any(field in self.errors for field in names),
+             "fields": [self[field] for field in names], "words": words, "lines": name not in ("Home base", "Sales tax")}
+            for (name, names, words), value in zip(self.GROUPS, values, strict=True)
+        ]
 
     def clean_home_state(self):
         return self.cleaned_data["home_state"].strip().upper()
@@ -622,6 +637,7 @@ class ReviewForm(forms.ModelForm):
         coerce=int,
         empty_value=None,
         required=False,
+        widget=forms.RadioSelect,
     )
 
     class Meta:
@@ -632,6 +648,7 @@ class ReviewForm(forms.ModelForm):
         widgets = {
             "reviewed_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "text": forms.Textarea(attrs={"rows": 6}),
+            "shown": forms.CheckboxInput(attrs={"class": "switch", "role": "switch"}),
         }
 
     def clean_name(self):

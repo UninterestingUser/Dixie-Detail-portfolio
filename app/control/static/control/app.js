@@ -464,15 +464,27 @@ document.addEventListener("focusin", (event) => {
   if (event.target.matches && event.target.matches("input[data-phone]")) event.target.dataset.digits = event.target.value.replace(/\D/g, "");
 });
 
-// Scheduling settings, Business hours (decision 0158): a day's switch reads
-// Open or Closed, and a closed day's box is grayed out with its times off.
+// Booking rules, Hours (decisions 0158 and 0183): a day's line follows its
+// switch and its times, "8:00–6:00 · latest start 9:00" or Closed. A closed
+// day's times are off, and a day opened with none set shows them to pick.
 document.addEventListener("change", (event) => {
-  const toggle = event.target;
-  if (!toggle.matches || !toggle.matches("[data-day-toggle]")) return;
-  const box = toggle.closest("[data-day-hours]");
-  box.classList.toggle("is-closed", !toggle.checked);
-  box.querySelector("[data-day-state]").textContent = toggle.checked ? "Open" : "Closed";
-  box.querySelectorAll("select").forEach((select) => { select.disabled = !toggle.checked; });
+  const box = event.target.closest && event.target.closest("[data-day-hours]");
+  if (!box) return;
+  const open = box.querySelector("[data-day-toggle]").checked;
+  const times = [...box.querySelectorAll("select")];
+  times.forEach((select) => { select.disabled = !open; });
+  const [opens, closes, latest] = times.map(({ value }) => value && `${value.slice(0, 2) % 12 || 12}:${value.slice(3)}`);
+  const set = opens && closes && latest;
+  box.classList.toggle("is-closed", !open);
+  box.querySelector("[data-day-state]").textContent = !open ? "Closed" : set ? `${opens}–${closes} · latest start ${latest}` : "Pick the hours";
+  if (open && !set) box.querySelector("details").open = true;
+});
+
+// A settings fold's value is the saved one, so a change inside it says so
+// until it is saved.
+document.addEventListener("change", (event) => {
+  const fold = event.target.closest && event.target.closest("details:has(> summary [data-fold-value])");
+  if (fold) fold.querySelector("[data-fold-value]").textContent = "Not saved yet";
 });
 
 // A record's Current switch (decision 0168): its words follow it, such as

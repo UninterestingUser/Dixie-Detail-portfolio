@@ -1,37 +1,30 @@
 {% extends "control/base.html" %}
-{% load control %}
 {% block title %}Locations{% endblock %}
+{% load control %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Locations" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<form method="post" class="stack" novalidate>
+<form method="post" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-  {% for heading, fields in form.groups %}
-  <fieldset>
-    <legend>{{ heading }}</legend>
-    {% if forloop.first %}<p class="help">Where drive times start. It's kept only here, never in the repository or the docs.</p>{% endif %}
-    {% if forloop.counter == 2 %}<p class="help">Kept below the limits set in Google Cloud, so the fallbacks start before Google refuses.</p>{% endif %}
-    {% if forloop.counter == 3 %}<p class="help">Used when Google can't be reached or a cap is reached.</p>{% endif %}
-    {% for field in fields %}{% include "control/_field.html" %}{% endfor %}
-  </fieldset>
+  <div class="setting-folds">
+  {% for fold in form.groups %}
+  <details class="fold"{% if fold.wrong %} open{% endif %}>
+    {% include "control/_fold_summary.html" %}
+    {% if fold.lines %}{% for field in fold.fields %}{% include "control/_setting.html" %}{% endfor %}
+    {% else %}<div class="stack">{% for field in fold.fields %}{% include "control/_field.html" %}{% endfor %}</div>{% endif %}
+    {% if fold.words %}<div class="fold-info"><span class="sub">About these</span>{% include "control/_info.html" with words=fold.words %}</div>{% endif %}
+  </details>
   {% endfor %}
-  <div class="actions">
-    <button type="submit" class="primary">Save</button>
   </div>
+  <div class="actions"><button type="submit" class="primary">Save</button></div>
 </form>
 
 <section aria-labelledby="usage">
-  <h2 id="usage">Calls to Google, {{ month|date:"F Y" }}</h2>
-  <p class="help">Counted by Pacific date, as Google counts its daily limits. Address suggestions on the website come from the customer's browser and aren't counted here.</p>
-  <div class="table-scroll">
-    <table class="matrix">
-      <thead><tr><th>Service</th><th class="num">This month</th><th class="num">Today</th><th class="num">Daily cap</th><th class="num">Refused this month</th></tr></thead>
-      <tbody>
-        {% for row in usage %}
-          <tr><td>{{ row.label }}</td><td class="num">{{ row.month }}</td><td class="num">{{ row.today }}</td><td class="num">{{ row.cap|default:"None" }}{% if row.public_cap is not None %} <span class="sub">website: {{ row.public_today }} of {{ row.public_cap }} today</span>{% endif %}</td><td class="num">{{ row.refused }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  <div class="section-head"><h2 id="usage">Calls to Google</h2>{% include "control/_info.html" with words="Counted by Pacific date, as Google counts its limits. Address suggestions on the website come from the customer’s browser and aren’t counted." %}</div>
+  <ul class="group">
+    {% for row in usage %}
+    <li class="set-row"><span>{{ row.label }}<span class="sub">{{ row.today }}{% if row.cap %} of {{ row.cap }}{% endif %} today{% if row.public_cap is not None %} · website {{ row.public_today }} of {{ row.public_cap }}{% endif %}</span>{% if row.refused %}<span class="sub warn">{{ row.refused }} refused this month</span>{% endif %}</span><span class="val">{{ row.month }} in {{ month|date:"M" }}</span></li>
+    {% endfor %}
+  </ul>
 </section>
 {% endblock %}

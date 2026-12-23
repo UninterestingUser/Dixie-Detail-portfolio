@@ -581,7 +581,7 @@ class ExpiredDeviceTests(PushTestCase):
         device.refresh_from_db()
         self.assertEqual(device.last_error, "500: Internal Server Error")
         page = self.client.get(reverse("notifications"))
-        self.assertContains(page, "last refused: 500: Internal Server Error")
+        self.assertContains(page, "Last refused: 500: Internal Server Error")
         self.assertFalse(Pending.objects.exists(), "a push isn't retried")
         self.service.answers.clear()
         notify.queue_test(self.owner_user, self.now)
@@ -683,7 +683,7 @@ class ScreenTests(PushTestCase):
         page = self.client.get(reverse("notifications"))
         self.assertContains(page, "Chrome on Android")
         self.assertContains(page, f'data-public-key="{settings.VAPID_PUBLIC_KEY}"')
-        self.assertContains(page, "Turn on for this device")
+        self.assertContains(page, "Turn on here")
 
     def test_a_device_another_person_had_on_becomes_this_persons(self):
         device = self.device(self.helper_user, "shared")
@@ -732,7 +732,7 @@ class ScreenTests(PushTestCase):
 
     def test_the_settings_in_order_with_their_defaults(self):
         page = self.client.get(reverse("notifications")).content.decode()
-        headings = ["New appointments", "Appointment changes", "New action items", "Morning digest at", "Today&#x27;s job alerts", "SMS text notifications"]
+        headings = ["New appointments", "Appointment changes", "New action items", "Morning digest", "Today&#x27;s job alerts", "SMS text notifications"]
         self.assertEqual(sorted(headings, key=page.index), headings)
         self.assertNotIn("(optional)", page)
         for name in ("bookings", "changes", "action_items", "digest", "job_alerts"):
@@ -743,7 +743,7 @@ class ScreenTests(PushTestCase):
         self.assertIn('<option value="10:00:00">10:00</option>', page)
         self.assertNotIn("10:30", page)
         self.assertNotIn(" AM<", page)
-        self.assertIn("Includes service changes, date/time changes and cancellations.", page)
+        self.assertIn("Service, date, time or a cancellation", page)
 
     def test_the_digest_time_is_grayed_out_while_the_digest_is_off_and_kept(self):
         Preference.objects.create(user=self.owner_user, digest=False, digest_time=datetime.time(6, 0))

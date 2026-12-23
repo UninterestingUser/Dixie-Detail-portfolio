@@ -1,40 +1,38 @@
 {% extends "control/base.html" %}
-{% load control %}
 {% block title %}Quo contacts{% endblock %}
+{% load control %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Quo contacts" back=back back_label="More" %}{% endblock %}
 {% block content %}
 <section aria-labelledby="sync-heading">
-  <h2 id="sync-heading">Sync</h2>
-  <dl class="details">
-    <dt>Setting</dt><dd><span class="badge {% if summary.on %}state-ok{% else %}state-off{% endif %}">{{ setting|capfirst }}</span> {% if summary.on %}Customers and second contacts are pushed to Quo's contacts.{% else %}Nothing is sent to Quo's contacts.{% endif %}</dd>
-    {% if summary.worker_problem %}<dt>Worker</dt><dd class="warn">{{ summary.worker_problem }}</dd>{% endif %}
-    <dt>Last push</dt><dd>{{ summary.state.last_push_at|short_when|default:"None yet" }}</dd>
-    <dt>Nightly check</dt><dd>{{ summary.state.nightly_at|short_when|default:"Not run yet" }}</dd>
-    <dt>Waiting</dt><dd>{{ summary.waiting }}</dd>
-    <dt>Failed</dt><dd>{% if summary.failed %}<span class="warn">{{ summary.failed }}</span>{% else %}0{% endif %}</dd>
-    <dt>Need your choice</dt><dd>{% if summary.needs_choice %}<span class="warn">{{ summary.needs_choice }}</span>{% else %}0{% endif %}</dd>
-    {% if summary.state.last_error %}<dt>Last error</dt><dd>{{ summary.state.last_error }} ({{ summary.state.last_error_at|short_when }})</dd>{% endif %}
-  </dl>
-  <p class="help">QUO_CONTACTS_SYNC is set on the server. The calendar worker sends waiting contacts within a minute and checks every customer each night. Nothing is ever read from Quo into a customer record.</p>
+  <div class="section-head"><h2 id="sync-heading">Sync</h2>{% include "control/_info.html" with words="Turned on or off on the server. Waiting contacts go within a minute, and every customer is checked each night. Nothing is read from Quo into a customer." %}</div>
+  <ul class="group">
+    <li class="set-row"><span>Setting<span class="sub">{% if summary.on %}Customers and second contacts go to Quo.{% else %}Nothing is sent to Quo's contacts.{% endif %}</span></span><span class="badge {% if summary.on %}state-ok{% else %}state-off{% endif %}">{{ setting|capfirst }}</span></li>
+    {% if summary.worker_problem %}<li class="set-row"><span>Worker<span class="sub warn">{{ summary.worker_problem }}</span></span></li>{% endif %}
+    <li class="set-row"><span>Last push</span><span class="val">{{ summary.state.last_push_at|short_when|default:"None yet" }}</span></li>
+    <li class="set-row"><span>Nightly check</span><span class="val">{{ summary.state.nightly_at|short_when|default:"Not run yet" }}</span></li>
+    <li class="set-row"><span>Waiting</span><span class="val">{{ summary.waiting }}</span></li>
+    <li class="set-row"><span>Failed</span><span class="val{% if summary.failed %} warn{% endif %}">{{ summary.failed }}</span></li>
+    <li class="set-row"><span>Need your choice</span><span class="val{% if summary.needs_choice %} warn{% endif %}">{{ summary.needs_choice }}</span></li>
+    {% if summary.state.last_error %}<li class="set-row"><span>Last error<span class="sub">{{ summary.state.last_error }} ({{ summary.state.last_error_at|short_when }})</span></span></li>{% endif %}
+  </ul>
 </section>
 {% if failed %}
 <section aria-labelledby="failed-heading">
-  <h2 id="failed-heading">Failed</h2>
-  <ul class="list">{% for row in failed %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.last_error }} · {% if row.gave_up_at %}not tried again{% else %}try {{ row.attempts }}{% endif %}</span></a></li>{% endfor %}</ul>
-  {% if given_up %}<p class="help">Quo answered a server error on each of 3 tries over a day for {{ given_up }} contact{{ given_up|pluralize }}, so the worker stopped trying. Quo answers this way to a value it won't take. A contact is tried again when its customer changes, or now with Try again.</p>
-  {% if is_manager %}<form method="post" action="{% url 'quo-contacts-try-again' %}">{% csrf_token %}<button type="submit">Try again</button></form>{% endif %}{% endif %}
-</section>
-{% endif %}
-{% if left_out %}
-<section aria-labelledby="left-out-heading">
-  <h2 id="left-out-heading">Sent without something</h2>
-  <ul class="list">{% for row in left_out %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.left_out }}</span></a></li>{% endfor %}</ul>
+  <div class="section-head"><h2 id="failed-heading">Failed</h2>{% if given_up %}{% include "control/_info.html" with words="After 3 server errors over a day, the worker stops trying: Quo won’t take a value. It tries again when the customer changes, or with Try again." %}{% endif %}</div>
+  <ul class="group">{% for row in failed %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.last_error }} · {% if row.gave_up_at %}not tried again{% else %}try {{ row.attempts }}{% endif %}</span></a></li>{% endfor %}</ul>
+  {% if given_up and is_manager %}<form method="post" action="{% url 'quo-contacts-try-again' %}" class="after-card">{% csrf_token %}<button type="submit" class="wide-button">Try again</button></form>{% endif %}
 </section>
 {% endif %}
 {% if open_matches %}
 <section aria-labelledby="matches-heading">
-  <h2 id="matches-heading">Need your choice</h2>
-  <ul class="list">{% for match in open_matches %}<li><a class="row" href="{% url 'quo-match' match.pk %}"><strong>Customer {{ match.customer_id }}</strong><span class="sub">{{ match.get_kind_display }}</span></a></li>{% endfor %}</ul>
+  <div class="section-head"><h2 id="matches-heading">Need your choice</h2></div>
+  <ul class="group">{% for match in open_matches %}<li><a class="row" href="{% url 'quo-match' match.pk %}"><strong>Customer {{ match.customer_id }}</strong><span class="sub">{{ match.get_kind_display }}</span></a></li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if left_out %}
+<section aria-labelledby="left-out-heading">
+  <div class="section-head"><h2 id="left-out-heading">Sent without something</h2></div>
+  <ul class="group">{% for row in left_out %}<li><a class="row" href="{% url 'customer' row.customer_id %}"><strong>Customer {{ row.customer_id }}</strong><span class="sub">{{ row.get_kind_display }} · {{ row.left_out }}</span></a></li>{% endfor %}</ul>
 </section>
 {% endif %}
 {% endblock %}

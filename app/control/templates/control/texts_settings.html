@@ -1,142 +1,142 @@
 {% extends "control/base.html" %}
-{% load control %}
 {% block title %}Texts{% endblock %}
+{% load control %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Texts" back=back back_label="More" %}{% endblock %}
 {% block content %}
+{# Texts (decision 0183), built like a job: every part is in the page, app.js shows one at a time on a phone, and a wide screen shows them all. #}
+<div class="job-screen" data-parts="status">
+<nav class="seg" aria-label="Parts"><a href="#status" data-shows-part="status">Status</a><a href="#wording" data-shows-part="wording">Wording</a><a href="#timing" data-shows-part="timing">Timing</a><a href="#log" data-shows-part="log">Log</a></nav>
 
-<section aria-labelledby="sending-heading">
-  <h2 id="sending-heading">Sending</h2>
-  <dl class="details">
-    <dt>Mode</dt><dd><span class="badge {% if mode == 'live' %}state-ok{% else %}state-off{% endif %}">{{ mode|capfirst }}</span> {{ mode_words }}</dd>
-    {% if mode == "test" %}<dt>Test numbers</dt><dd>{{ test_numbers|join:", "|default:"None, so nothing is sent" }}</dd>{% endif %}
-    <dt>Quiet hours</dt><dd>{{ quiet_start|clock }} to {{ quiet_end|clock }}{% if in_quiet_hours %} <span class="badge">Now</span>{% endif %}</dd>
-    <dt>From number</dt><dd>{{ from_number|default:"Not set" }}</dd>
-    <dt>Quo</dt><dd>{% if sending.ok %}{{ sending.text }}{% else %}<span class="warn">{{ sending.text }}</span>{% endif %}</dd>
-    <dt>Replies</dt><dd>{% if webhook.ok %}{{ webhook.text }}{% else %}<span class="warn">{{ webhook.text }}</span>{% endif %}</dd>
-    <dt>Queued now</dt><dd>{{ queued }}{% if stuck %} <span class="warn">· {{ stuck }} waiting more than 30 minutes</span>{% endif %}</dd>
-    <dt>Texted STOP</dt><dd>{{ opted_out }} number{{ opted_out|pluralize }}</dd>
-  </dl>
-  <p class="help">The mode, quiet hours and from number are set on the server and change with a restart. In quiet hours, texts the system sends by itself wait until they end, and so do booking texts from the control app. A text the customer just caused, On my way, payment links, receipts and the replies to HELP and START go at once.</p>
-</section>
+<div class="job-main">
+<div id="status" data-part="status">
+  <section aria-labelledby="sending-heading">
+    <div class="section-head"><h2 id="sending-heading">Sending</h2>{% include "control/_info.html" with words="The mode, quiet hours and number are set on the server. In quiet hours, automatic texts wait. A text the customer just caused goes at once." %}</div>
+    <ul class="group">
+      <li class="set-row"><span>Mode<span class="sub">{{ mode_words }}</span></span><span class="badge {% if mode == 'live' %}state-ok{% else %}state-off{% endif %}">{{ mode|capfirst }}</span></li>
+      {% if mode == "test" %}<li class="set-row"><span>Test numbers<span class="sub">{{ test_numbers|join:", "|default:"None, so nothing is sent" }}</span></span></li>{% endif %}
+      <li class="set-row"><span>Quiet hours{% if in_quiet_hours %} <span class="badge">Now</span>{% endif %}</span><span class="val">{{ quiet_start|clock }} to {{ quiet_end|clock }}</span></li>
+      <li class="set-row"><span>From</span><span class="val">{{ from_number|default:"Not set" }}</span></li>
+      <li class="set-row"><span>Quo<span class="sub{% if not sending.ok %} warn{% endif %}">{{ sending.text }}</span></span></li>
+      <li class="set-row"><span>Replies<span class="sub{% if not webhook.ok %} warn{% endif %}">{{ webhook.text }}</span></span></li>
+      <li class="set-row"><span>Queued now{% if stuck %}<span class="sub warn">{{ stuck }} waiting more than 30 minutes</span>{% endif %}</span><span class="val">{{ queued }}</span></li>
+      <li class="set-row"><span>Texted STOP</span><span class="val">{{ opted_out }} number{{ opted_out|pluralize }}</span></li>
+    </ul>
+  </section>
+</div>
 
-<section aria-labelledby="wording">
-  <h2 id="wording">Text wording</h2>
-  <p class="help">A change applies to texts queued after it. The carrier registration quotes these texts, so keep changes close to what was registered.{% if not is_manager %} Only a manager can change them.{% endif %}</p>
-  <ul class="list nav-list">
-    {% for row in rows %}
-      {% url 'text-template' row.key as url %}
-      {% if row.not_sent_yet %}{% include "control/_nav_row.html" with url=url name=row.label summary="Not sent yet" %}
-      {% else %}
-        {% with parts=row.review.parts.describe|default:"" %}{% with lead=row.on|yesno:"On · ,Off · ,"|add:parts %}
-        {% if row.saved and row.saved.text != row.rules.default_text %}{% with summary=lead|add:" · Changed · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}
-        {% else %}{% with summary=lead|add:" · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}{% endif %}
-        {% endwith %}{% endwith %}
-      {% endif %}
-    {% empty %}
-      <li class="empty">No texts.</li>
-    {% endfor %}
-  </ul>
-</section>
+<div id="timing" data-part="timing">
+  <section aria-labelledby="scheduled-heading">
+    <div class="section-head"><h2 id="scheduled-heading">Scheduled texts</h2>{% include "control/_info.html" with words="Queued every 5 minutes. The checks run again before each one goes, and a job’s Texts say why one wasn’t sent." %}</div>
+    <form method="post" action="{% url 'texts-settings' %}#timing" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form" value="schedule">
+      {% for error in schedule_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+      <fieldset class="bare"{% if not is_manager %} disabled{% endif %}>
+      <ul class="group">
+        <li class="switch-fold">
+          <details{% if "reminder" in wrong %} open{% endif %}>
+            <summary><strong>Reminder</strong><span class="sub{% if "reminder" in wrong %} warn{% endif %}" data-fold-value>{% if "reminder" in wrong %}Check this{% else %}{{ schedule.reminder_time|clock }} the day before{% endif %}</span></summary>
+            {% include "control/_setting.html" with field=schedule_form.reminder_time info="Not for a job booked or moved after that day’s reminder time. An unconfirmed job’s reminder asks for a YES." %}
+          </details>
+          {{ schedule_form.reminder_on }}
+        </li>
+        <li class="switch-fold">
+          <details{% if "advance" in wrong %} open{% endif %}>
+            <summary><strong>Early reminder</strong><span class="sub{% if "advance" in wrong %} warn{% endif %}" data-fold-value>{% if "advance" in wrong %}Check this{% else %}{{ schedule.advance_days_before }} days ahead, if booked {{ schedule.advance_min_lead_days }}+{% endif %}</span></summary>
+            {% include "control/_setting.html" with field=schedule_form.advance_days_before info="The day-before reminder goes as well. An unconfirmed job’s early reminder asks for a YES." %}
+            {% include "control/_setting.html" with field=schedule_form.advance_min_lead_days info="Counted from when the job was booked or moved to its day. A new time on the same day doesn’t count." %}
+          </details>
+          {{ schedule_form.advance_on }}
+        </li>
+        <li class="switch-fold">
+          <details{% if "review" in wrong %} open{% endif %}>
+            <summary><strong>Review request</strong><span class="sub{% if "review" in wrong %} warn{% endif %}" data-fold-value>{% if "review" in wrong %}Check this{% else %}{{ schedule.review_delay_minutes|duration }} after · once per {{ schedule.review_once_in_days }} days{% endif %}</span></summary>
+            {% include "control/_setting.html" with field=schedule_form.review_delay_minutes info="Once per job. Never for a canceled job, or where Request Google review is off." %}
+            {% include "control/_setting.html" with field=schedule_form.review_quiet_hours_time %}
+            {% include "control/_setting.html" with field=schedule_form.review_once_in_days %}
+            <div class="set-row"><span>Link<span class="sub">{{ review_url }}</span></span></div>
+          </details>
+          {{ schedule_form.review_on }}
+        </li>
+        <li><label class="set-row"><span>Name on “On my way”<span class="sub">{% if schedule.on_my_way_names_staff %}“Kris is on the way”{% else %}“We’re on the way”{% endif %}</span></span>{{ schedule_form.on_my_way_names_staff }}</label></li>
+      </ul>
+      </fieldset>
+      {% if is_manager %}<div class="actions"><button type="submit" class="primary">Save</button></div>{% endif %}
+    </form>
+  </section>
+  <section aria-labelledby="keyword-replies">
+    <div class="section-head"><h2 id="keyword-replies">Keyword replies</h2>{% include "control/_info.html" with words="The carrier itself answers STOP, HELP and START. Each is saved on the customer and goes on Alerts. Nothing may follow its answer to STOP." %}</div>
+    <form method="post" action="{% url 'texts-settings' %}#keyword-replies" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form" value="keywords">
+      <fieldset class="bare"{% if not is_manager %} disabled{% endif %}>
+      <ul class="group">
+        <li><label class="set-row"><span>Reply to START<span class="sub">{% if schedule.opt_in_reply_on %}After the carrier’s reply{% else %}Carrier’s reply only{% endif %}</span></span>{{ keywords_form.opt_in_reply_on }}</label></li>
+        <li><label class="set-row"><span>Reply to HELP<span class="sub">{% if schedule.help_reply_on %}After the carrier’s reply{% else %}Carrier’s reply only{% endif %}</span></span>{{ keywords_form.help_reply_on }}</label></li>
+        <li class="set-row"><span>Reply to STOP<span class="sub">The system never replies</span></span></li>
+      </ul>
+      </fieldset>
+      {% if is_manager %}<button type="submit" class="wide-button form-save">Save replies</button>{% else %}<p class="help">Managers only.</p>{% endif %}
+    </form>
+  </section>
+</div>
+</div>
 
-<section aria-labelledby="keyword-replies">
-  <h2 id="keyword-replies">Replies to HELP, STOP and START</h2>
-  <p class="help">These are the carrier's keywords. When a customer texts one of them as the whole text, in any letter case, the carrier sends its own automated reply in standard wording that can't be changed. Each one is saved on the customer's record and goes on Alerts whatever these switches say.</p>
-  <dl class="details">
-    <dt>HELP</dt><dd>{% if schedule.help_reply_on %}<span class="badge state-ok">On</span> the customer gets the carrier's reply and then the system's Reply to HELP, at once.{% else %}<span class="badge state-off">Off</span> the customer gets only the carrier's reply.{% endif %}</dd>
-    <dt>START, UNSTOP</dt><dd>{% if schedule.opt_in_reply_on %}<span class="badge state-ok">On</span> the customer gets the carrier's reply and then the system's Reply to START, at once.{% else %}<span class="badge state-off">Off</span> the customer gets only the carrier's reply.{% endif %} Either way their texts are back on and their appointment-text consent is recorded as given again.</dd>
-    <dt>STOP, STOPALL, UNSUBSCRIBE, CANCEL, END, QUIT</dt><dd>The system never replies: nothing may follow the carrier's opt-out confirmation. Texts to the number stop and its consent is recorded as withdrawn. CANCEL's Alerts item says they may mean an appointment.</dd>
-  </dl>
-  {% if is_manager %}
-  <form method="post" action="{% url 'texts-settings' %}#keyword-replies" class="stack" novalidate>
-    {% csrf_token %}
-    <input type="hidden" name="form" value="keywords">
-    <fieldset>
-      <legend>The system's own replies</legend>
-      {% include "control/_field.html" with field=keywords_form.help_reply_on %}
-      {% include "control/_field.html" with field=keywords_form.opt_in_reply_on %}
-    </fieldset>
-    <div class="actions"><button type="submit" class="primary">Save</button></div>
-  </form>
-  {% else %}
-  <p class="help">Only a manager can change these.</p>
-  {% endif %}
-</section>
+<div class="job-side">
+<div id="wording" data-part="wording">
+  <section aria-labelledby="wording-heading">
+    <div class="section-head"><h2 id="wording-heading">Wording</h2>{% include "control/_info.html" with words="A change applies to texts queued after it. The carrier registration quotes these texts, so stay close to what was registered." %}</div>
+    <ul class="group">
+      {% for row in rows %}
+        {% url 'text-template' row.key as url %}
+        {% if row.not_sent_yet %}{% include "control/_nav_row.html" with url=url name=row.label summary="Not sent yet" %}
+        {% else %}
+          {% with parts=row.review.parts.describe|default:"" %}{% with lead=row.on|yesno:"On · ,Off · ,"|add:parts %}
+          {% if row.saved and row.saved.text != row.rules.default_text %}{% with summary=lead|add:" · Changed · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}
+          {% else %}{% with summary=lead|add:" · "|add:row.text %}{% include "control/_nav_row.html" with url=url name=row.label summary=summary warn=row.review.warnings %}{% endwith %}{% endif %}
+          {% endwith %}{% endwith %}
+        {% endif %}
+      {% empty %}
+        <li class="empty">No texts.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section aria-labelledby="notes-heading">
+    <div class="section-head"><h2 id="notes-heading">Preparation notes</h2>{% include "control/_info.html" with words="The reminder gives each main service’s note where its wording has {prep}." %}</div>
+    <ul class="group">
+      {% for note in notes %}
+        {% url 'preparation-note' note.key as url %}
+        {% if note.is_starting %}{% include "control/_nav_row.html" with url=url name=note.label summary="Placeholder: replace before texts go live" warn=True %}
+        {% else %}{% include "control/_nav_row.html" with url=url name=note.label summary=note.text|default:"No note" %}{% endif %}
+      {% empty %}
+        <li class="empty">No preparation notes.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+</div>
 
-<section aria-labelledby="notes-heading">
-  <h2 id="notes-heading">Preparation notes</h2>
-  <p class="help">The reminder gives each main service's note where its wording has {prep}.</p>
-  <ul class="list nav-list">
-    {% for note in notes %}
-      {% url 'preparation-note' note.key as url %}
-      {% if note.is_starting %}{% include "control/_nav_row.html" with url=url name=note.label summary="Placeholder: replace before texts go live" warn=True %}
-      {% else %}{% include "control/_nav_row.html" with url=url name=note.label summary=note.text|default:"No note" %}{% endif %}
-    {% empty %}
-      <li class="empty">No preparation notes.</li>
-    {% endfor %}
-  </ul>
-</section>
-
-<section aria-labelledby="scheduled-heading">
-  <h2 id="scheduled-heading">Scheduled texts</h2>
-  <p class="help">Queued every 5 minutes. The checks above still run before each one goes, and each job lists its texts and why one wasn't sent.</p>
-  <dl class="details">
-    <dt>Reminder</dt><dd>{% if schedule.reminder_on %}<span class="badge state-ok">On</span> at {{ schedule.reminder_time|clock }} the evening before each booked job, with its preparation notes. Not for a job booked or moved after that day's reminder time. An unconfirmed job's reminder asks for a YES.{% else %}<span class="badge state-off">Off</span> no reminders are sent.{% endif %}</dd>
-    <dt>Advance reminder</dt><dd>{% if schedule.advance_on %}<span class="badge state-ok">On</span> at {{ schedule.reminder_time|clock }} {{ schedule.advance_days_before }} days before each booked job that got its date at least {{ schedule.advance_min_lead_days }} days ahead. Booking the job or moving it to another day sets its date; a new time on the same day doesn't. The day-before reminder is sent as well. An unconfirmed job's advance reminder asks for a YES.{% else %}<span class="badge state-off">Off</span> no advance reminders are sent.{% endif %}</dd>
-    <dt>Review request</dt><dd>{% if schedule.review_on %}<span class="badge state-ok">On</span> {{ schedule.review_delay_minutes }} minutes after a job is marked completed, once; in quiet hours it waits until {{ schedule.review_quiet_hours_time|clock }}. At most one to a customer in {{ schedule.review_once_in_days }} days, never for a canceled job or one with "Don't ask for a review" on. The link: {{ review_url }}{% else %}<span class="badge state-off">Off</span> no review requests are sent.{% endif %}</dd>
-    <dt>On my way</dt><dd>Sent at once when someone taps On my way: {% if schedule.on_my_way_names_staff %}"Dixie Detail: Kris is on the way and should arrive around 8:05.", with the first name of whoever tapped{% else %}"Dixie Detail: We're on the way and should arrive around 8:05."{% endif %} Once per job; a second asks first.</dd>
-  </dl>
-  {% if is_manager %}
-  <form method="post" class="stack" novalidate>
-    {% csrf_token %}
-    <input type="hidden" name="form" value="schedule">
-    {% for error in schedule_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-    <fieldset>
-      <legend>Reminder</legend>
-      {% include "control/_field.html" with field=schedule_form.reminder_on %}
-      {% include "control/_field.html" with field=schedule_form.reminder_time %}
-    </fieldset>
-    <fieldset>
-      <legend>Advance reminder</legend>
-      {% include "control/_field.html" with field=schedule_form.advance_on %}
-      {% include "control/_field.html" with field=schedule_form.advance_days_before %}
-      {% include "control/_field.html" with field=schedule_form.advance_min_lead_days %}
-    </fieldset>
-    <fieldset>
-      <legend>Review request</legend>
-      {% include "control/_field.html" with field=schedule_form.review_on %}
-      {% include "control/_field.html" with field=schedule_form.review_delay_minutes %}
-      {% include "control/_field.html" with field=schedule_form.review_quiet_hours_time %}
-      {% include "control/_field.html" with field=schedule_form.review_once_in_days %}
-    </fieldset>
-    <fieldset>
-      <legend>On my way</legend>
-      {% include "control/_field.html" with field=schedule_form.on_my_way_names_staff %}
-    </fieldset>
-    <div class="actions"><button type="submit" class="primary">Save</button></div>
-  </form>
-  {% else %}
-  <p class="help">Only a manager can change these.</p>
-  {% endif %}
+<div class="job-log" id="log" data-part="log">
+  <section aria-labelledby="recent-texts">
+    <div class="section-head"><h2 id="recent-texts">Latest texts</h2></div>
+    {% if recent %}
+      <ul class="list">
+        {% for text in recent %}{% include "control/_text_row.html" with show_customer=True back_part="#log" %}{% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">No texts yet.</p>
+    {% endif %}
+  </section>
   {% if schedule_history %}
-  <details class="panel">
-    <summary>Changes</summary>
-    <ul class="list">
+  <details class="fold setting-history">
+    <summary>Setting changes<span class="sub">{{ schedule_history.0.history_date|short_date }}</span></summary>
+    <ul class="log-list">
       {% for record in schedule_history %}
-        <li class="card"><strong>{{ record.history_date|short_when }}</strong> · {{ record.history_user|default:"System" }}<span class="sub">Reminder {{ record.reminder_on|yesno:"on,off" }} at {{ record.reminder_time|clock }} · advance reminder {{ record.advance_on|yesno:"on,off" }}, {{ record.advance_days_before }} days before, for jobs booked {{ record.advance_min_lead_days }} days ahead · review request {{ record.review_on|yesno:"on,off" }}, {{ record.review_delay_minutes }} minutes after, quiet hours until {{ record.review_quiet_hours_time|clock }}, one in {{ record.review_once_in_days }} days</span></li>
+        <li>{{ record.history_date|short_when }} · {{ record.history_user|default:"System" }}<span class="sub">Reminder {{ record.reminder_on|yesno:"on,off" }} at {{ record.reminder_time|clock }} · early reminder {{ record.advance_on|yesno:"on,off" }}, {{ record.advance_days_before }} days before, for jobs booked {{ record.advance_min_lead_days }} days ahead · review request {{ record.review_on|yesno:"on,off" }}, {{ record.review_delay_minutes }} minutes after, quiet hours until {{ record.review_quiet_hours_time|clock }}, one in {{ record.review_once_in_days }} days</span></li>
       {% endfor %}
     </ul>
   </details>
   {% endif %}
-</section>
-
-<section aria-labelledby="recent-texts">
-  <h2 id="recent-texts">Latest texts</h2>
-  {% if recent %}
-    <ul class="list">
-      {% for text in recent %}{% include "control/_text_row.html" with show_customer=True %}{% endfor %}
-    </ul>
-  {% else %}
-    <p class="empty">No texts yet.</p>
-  {% endif %}
-</section>
+</div>
+</div>
 {% endblock %}

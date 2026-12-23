@@ -170,7 +170,7 @@ class AdvanceSendTimeTests(AdvanceTestCase):
         text = self.fresh(text)
         self.assertEqual((text.status, text.reason), (Message.Status.BLOCKED, "The job is canceled."))
         page = self.client.get(reverse("appointment", args=[job.pk]))
-        self.assertContains(page, "<strong>Advance reminder</strong>")
+        self.assertContains(page, "<strong>Early reminder</strong>")
         self.assertContains(page, "The job is canceled.")
 
     def test_a_job_moved_after_it_was_queued(self):
@@ -179,9 +179,9 @@ class AdvanceSendTimeTests(AdvanceTestCase):
         self.run_worker(self.moment + DAYS(minutes=2))
         text = self.fresh(text)
         self.assertEqual((text.status, text.reason),
-                         (Message.Status.BLOCKED, "The job was moved after this advance reminder was queued."))
+                         (Message.Status.BLOCKED, "The job was moved after this early reminder was queued."))
         page = self.client.get(reverse("appointment", args=[job.pk]))
-        self.assertContains(page, "The job was moved after this advance reminder was queued.")
+        self.assertContains(page, "The job was moved after this early reminder was queued.")
 
     def test_a_job_moved_away_and_back_no_longer_qualifies(self):
         job, text = self.queued()
@@ -191,7 +191,7 @@ class AdvanceSendTimeTests(AdvanceTestCase):
         text = self.fresh(text)
         self.assertEqual(
             (text.status, text.reason),
-            (Message.Status.BLOCKED, "The job got its date 5 days ahead; the advance reminder is only for jobs booked at least "
+            (Message.Status.BLOCKED, "The job got its date 5 days ahead; the early reminder is only for jobs booked at least "
                                      "14 days ahead."),
         )
 
@@ -199,7 +199,7 @@ class AdvanceSendTimeTests(AdvanceTestCase):
         _, text = self.queued()
         TextSchedule.objects.filter(pk=1).update(advance_on=False)
         self.run_worker(self.moment + DAYS(minutes=1))
-        self.assertEqual(self.fresh(text).reason, "Advance reminders are switched off (More, Texts).")
+        self.assertEqual(self.fresh(text).reason, "Early reminders are switched off (More, Texts).")
 
 
 class AdvanceSettingsTests(AdvanceTestCase):
@@ -213,17 +213,19 @@ class AdvanceSettingsTests(AdvanceTestCase):
         schedule = TextSchedule.get()
         self.assertEqual((schedule.advance_on, schedule.advance_days_before, schedule.advance_min_lead_days), (True, 5, 14))
         page = self.client.get(reverse("texts-settings"))
-        self.assertContains(page, "at 5:00 PM 5 days before each booked job that got its date at least 14 days ahead")
-        self.assertContains(page, "<strong>Advance reminder</strong>")
+        self.assertContains(page, "5 days ahead, if booked 14+")
+        self.assertNotContains(page, "advance reminder")
+        self.assertNotContains(page, "Advance reminder")
+        self.assertContains(page, "<strong>Early reminder</strong>")
 
     def test_a_manager_changes_them_with_history(self):
         self.post(advance_days_before="7", advance_min_lead_days="21")
         schedule = TextSchedule.get()
         self.assertEqual((schedule.advance_days_before, schedule.advance_min_lead_days), (7, 21))
         self.assertEqual(schedule.history.first().history_user, self.owner_user)
-        self.assertContains(self.client.get(reverse("texts-settings")), "advance reminder on, 7 days before, for jobs booked 21 days ahead")
+        self.assertContains(self.client.get(reverse("texts-settings")), "early reminder on, 7 days before, for jobs booked 21 days ahead")
         self.post(advance_on="")
-        self.assertContains(self.client.get(reverse("texts-settings")), "no advance reminders are sent")
+        self.assertNotRegex(self.client.get(reverse("texts-settings")).content.decode(), r'name="advance_on"[^>]* checked')
 
     def test_days_before_under_2_is_refused(self):
         response = self.post(advance_days_before="1")
@@ -272,4 +274,4 @@ class AdvanceWordingTests(AdvanceTestCase):
         MessageTemplate.objects.filter(key="advance_reminder").update(
             text="Dixie Detail: Just a heads-up, your {service} is coming up on {date}, arriving at {time}, at {street}. "
                  "{prep} Need to change it? Call or text {phone}. Reply STOP to stop texts.")
-        self.assertIn("the advance reminder is", " ".join(templates.review_note("general", note).problems))
+        self.assertIn("the early reminder is", " ".join(templates.review_note("general", note).problems))

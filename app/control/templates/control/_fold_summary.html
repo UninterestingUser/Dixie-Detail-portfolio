@@ -1,0 +1,2 @@
+{# A settings fold's name and current value, or that a mistake is inside it. app.js marks a value changed and not yet saved. #}
+<summary>{{ fold.name }}<span class="sub{% if fold.wrong %} warn{% endif %}" data-fold-value>{% if fold.wrong %}Check this{% else %}{{ fold.value }}{% endif %}</span></summary>

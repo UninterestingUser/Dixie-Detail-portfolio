@@ -588,12 +588,12 @@ class SettingsScreenTests(SchedulingTestCase):
     def test_a_date_with_different_hours_has_its_own_latest_start(self):
         day = timezone.localdate() + datetime.timedelta(days=10)
         data = {"date": day.isoformat(), "kind": "hours", "opens_at": "10:00", "closes_at": "15:00", "reason": "Invented event"}
-        response = self.client.post(reverse("date-exception-add"), data, follow=True)
-        self.assertContains(response, "Latest start: Pick the latest start.")
+        response = self.client.post(reverse("date-exception-add"), data)
+        self.assertContains(response, "Pick the latest start.")
         self.client.post(reverse("date-exception-add"), {**data, "latest_start": "11:00"})
         exception = DateException.objects.get(date=day)
         self.assertEqual((exception.opens_at, exception.latest_start), (datetime.time(10), datetime.time(11)))
-        self.assertContains(self.client.get(reverse("scheduling-settings")), "latest start 11:00 AM")
+        self.assertContains(self.client.get(reverse("scheduling-settings")), "10:00–3:00 · latest start 11:00")
 
     def test_only_a_manager_changes_them(self):
         self.client.force_login(self.helper_user)

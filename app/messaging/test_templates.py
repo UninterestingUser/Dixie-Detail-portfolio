@@ -195,7 +195,7 @@ class EditScreenTests(JobsTestCase):
     def test_only_a_manager_saves(self):
         self.client.force_login(self.helper_user)
         page = self.client.get(self.url())
-        self.assertContains(page, "Only a manager can change it.")
+        self.assertContains(page, "Managers only.")
         self.assertNotContains(page, 'value="save"')
         before = MessageTemplate.objects.get(key="booking_confirmation").text
         self.client.post(self.url(), {"text": "Dixie Detail: Booked. Reply STOP to stop texts.", "action": "save"})

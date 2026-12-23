@@ -22,6 +22,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from appointments import day_of
 from appointments.models import Appointment, AppointmentLine, Recorded
+from core.scheduling import format_minutes
 from notifications import notify
 from staff.authorization import user_is_manager
 
@@ -168,6 +169,13 @@ def day_of_context(job, user):
 # The time-on-site report ---------------------------------------------------
 
 
+def against_estimate(minutes):
+    """ "15 min longer", "1 hour shorter" or "As estimated"."""
+    if minutes is None:
+        return "No estimate"
+    return f"{format_minutes(abs(minutes))} {'longer' if minutes > 0 else 'shorter'}" if minutes else "As estimated"
+
+
 @require_safe
 def time_on_site_report(request):
     """Actual time on site, Arrived to Departed, against the estimate, per
@@ -197,4 +205,6 @@ def time_on_site_report(request):
          "difference": round(sum(r["difference"] for r in found) / len(found))}
         for (service, vehicle_class), found in sorted(groups.items())
     ]
+    for row in [*rows, *averages]:
+        row["against"] = against_estimate(row["difference"])
     return render(request, "control/time_on_site.html", {"rows": rows, "averages": averages})

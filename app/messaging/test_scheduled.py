@@ -558,10 +558,10 @@ class CustomerReviewSwitchTests(ScheduledTestCase):
 class SettingsScreenTests(ScheduledTestCase):
     def test_the_screen_shows_each_scheduled_text_with_its_switch_and_timing(self):
         page = self.client.get(reverse("texts-settings"))
-        self.assertContains(page, "at 5:00 PM the evening before each booked job")
-        self.assertContains(page, "120 minutes after a job is marked completed")
-        self.assertContains(page, "in quiet hours it waits until 10:00 AM")
-        self.assertContains(page, "At most one to a customer in 90 days")
+        self.assertContains(page, "5:00 PM the day before")
+        self.assertContains(page, "2 hours after · once per 90 days")
+        self.assertRegex(page.content.decode(), r'name="review_quiet_hours_time" value="10:00"')
+        self.assertContains(page, "Waits until this time")
         self.assertContains(page, REVIEW_URL)
 
     def post(self, client=None, **changes):
@@ -574,7 +574,7 @@ class SettingsScreenTests(ScheduledTestCase):
         schedule = TextSchedule.get()
         self.assertEqual((schedule.reminder_time, schedule.review_on), (datetime.time(18, 0), False))
         self.assertEqual(schedule.history.first().history_user, self.owner_user)
-        self.assertContains(self.client.get(reverse("texts-settings")), "no review requests are sent")
+        self.assertNotRegex(self.client.get(reverse("texts-settings")).content.decode(), r'name="review_on"[^>]* checked')
 
     def test_a_time_in_quiet_hours_is_refused(self):
         response = self.post(reminder_time="21:00")
@@ -596,10 +596,10 @@ class KeywordReplySwitchTests(ScheduledTestCase):
         schedule = TextSchedule.get()
         self.assertEqual((schedule.help_reply_on, schedule.opt_in_reply_on), (False, False))
         page = self.client.get(reverse("texts-settings"))
-        self.assertContains(page, "the customer gets only the carrier's reply", count=2)
-        self.assertContains(page, "The carrier already sends its own standard reply to HELP.")
-        self.assertContains(page, "The carrier already sends its own standard reply to START and UNSTOP.")
-        self.assertContains(page, "The system never replies: nothing may follow the carrier's opt-out confirmation.")
+        self.assertContains(page, "Carrier’s reply only", count=2)
+        self.assertContains(page, "The carrier itself answers STOP, HELP and START.")
+        self.assertContains(page, "Nothing may follow its answer to STOP.")
+        self.assertContains(page, "The system never replies")
         self.assertContains(page, "<strong>Reply to START</strong>")
 
     def test_a_manager_turns_one_on_without_touching_the_scheduled_texts(self):

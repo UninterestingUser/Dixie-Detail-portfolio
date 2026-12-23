@@ -4,7 +4,7 @@ summary: How to get a control app account, connect to Tailscale, sign in, instal
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, control-app, install, tailscale, sign-in, notifications]
 related: [docs/decisions/0166-the-staff-account-link.md, docs/decisions/0149-call-and-text-buttons-open-quo.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/control-app.md, docs/guides/finding-a-customer.md, docs/architecture/network-and-access.md, docs/decisions/0046-control-app-django-htmx.md, docs/decisions/0052-django-sign-in-over-tailscale.md, docs/decisions/0068-control-app-https-static-and-sign-in.md]
 ---
@@ -52,8 +52,8 @@ The control app can notify you of new appointments and changes to your jobs, new
 
 1. Open the installed app (on the Pixel, from the home screen icon, not a Chrome tab), then tap **More**, then **Notifications**.
 2. Tap **Turn on notifications on this device**, and **Allow** when the phone or browser asks.
-3. The screen says "On: this device gets your notifications.", and the device appears under **Your devices**. Tap **Send a test notification**; it arrives within a few seconds.
-4. Under **What to notify you of**, tick what you want and untick what you don't, then tap **Save**. It applies to all your devices.
+3. The screen says "On: this device gets your notifications.", and the device appears under **Your devices**. Tap **Send a test**; it arrives within a few seconds.
+4. Under **Notify me of**, turn on what you want and off what you don't, then tap **Save**. It applies to all your devices.
 
 | Setting | What it notifies you of | To start |
 | --- | --- | --- |

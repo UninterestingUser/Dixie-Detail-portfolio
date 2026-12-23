@@ -1,0 +1,10 @@
+{# The fields of one closed day or day with different hours. They belong to the form named form_id, outside the settings form they sit in. Known: its date stays. #}
+{% if known %}<input type="hidden" name="date" value="{{ known.date|date:'Y-m-d' }}" form="{{ form.form_id }}">{% else %}{% include "control/_field.html" with field=form.date %}{% endif %}
+<div class="field{% if form.kind.errors %} has-error{% endif %}">
+  <span class="label" id="{{ form.form_id }}-kind">Hours</span>
+  <div class="chips" role="group" aria-labelledby="{{ form.form_id }}-kind">{% for chip in form.kind %}<label class="chip">{{ chip.tag }}{{ chip.choice_label }}</label>{% endfor %}</div>
+  {% for error in form.kind.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
+<div class="three only-hours">{% include "control/_field.html" with field=form.opens_at %}{% include "control/_field.html" with field=form.closes_at %}{% include "control/_field.html" with field=form.latest_start %}</div>
+{% include "control/_field.html" with field=form.reason %}
+{% if known and form.date.errors %}{% for error in form.date.errors %}<p class="error">{{ error }}</p>{% endfor %}{% endif %}

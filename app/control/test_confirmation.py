@@ -105,8 +105,8 @@ class BannerTests(UnconfirmedTestCase):
 
     def test_the_settings_are_on_the_scheduling_settings_screen(self):
         page = self.client.get("/settings/scheduling/")
-        for label in ("Unconfirmed bookings per new number", "Unconfirmed bookings from new customers",
-                      "Show unconfirmed jobs starting within, hours"):
+        for label in ("Unconfirmed jobs one number can hold", "Unconfirmed jobs held at once",
+                      "Hours before the job"):
             self.assertContains(page, label)
 
 

@@ -54,7 +54,7 @@ class AuthorizationScreenTests(JobsTestCase):
         self.client.force_login(self.helper_user)
         self.assertEqual(self.toggle(self.helper, self.full_detail, True).status_code, 403)
         self.assertFalse(ServiceAuthorization.objects.exists())
-        self.assertContains(self.client.get(reverse("staff-member", args=[self.helper.pk])), "Only a manager can change these.")
+        self.assertContains(self.client.get(reverse("staff-member", args=[self.helper.pk])), "Managers only.")
 
 
 class AssignStaffTests(JobsTestCase):

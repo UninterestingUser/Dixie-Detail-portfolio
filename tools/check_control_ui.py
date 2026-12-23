@@ -102,6 +102,8 @@ def lost(baseline, now_screens, now_addresses):
 def words(text):
     """[(kind, count, words)] over the limits in one template."""
     text = re.sub(r"<(script|svg)\b.*?</\1>", "", clean(text), flags=re.S)
+    # A fold's current value, beside its name, isn't part of the heading.
+    text = re.sub(r"<summary\b.*?</summary>", lambda found: re.sub(r'<span class="(?:sub|button)\b(?:{%.*?%}|[^>])*>.*?</span>', "", found[0], flags=re.S), text, flags=re.S)
     over = []
     patterns = (
         ("heading", r"<(h[1-3]|legend|summary)\b[^>]*>(.*?)</\1>"),

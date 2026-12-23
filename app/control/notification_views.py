@@ -17,6 +17,8 @@ from django.views.decorators.http import require_http_methods, require_POST
 from notifications import notify, webpush
 from notifications.models import Preference, Subscription
 
+from .text_views import as_switches
+
 # The settings in the order the screen lists them.
 ORDER = ["bookings", "changes", "action_items", "digest", "job_alerts", "texts"]
 
@@ -31,16 +33,17 @@ class PreferenceForm(forms.ModelForm):
         model = Preference
         fields = [*ORDER, "digest_time"]
         help_texts = {
-            "bookings": "New appointments booked and assigned to me.",
-            "changes": "Changes to jobs assigned to me. Includes service changes, date/time changes and cancellations.",
-            "action_items": "Each new item on Alerts: jobs to confirm, customer requests and texts, customer matches, payments and system problems.",
-            "digest": "Today's jobs, the unconfirmed jobs in the next 48 hours and how many alerts are open.",
-            "job_alerts": "Alerts for jobs assigned to you: time to leave, arrived, completed.",
-            "texts": "Notify me in the app of new text messages from customers, independent of this phone's native text notifications.",
+            "bookings": "New jobs assigned to you",
+            "changes": "Service, date, time or a cancellation",
+            "action_items": "Each new item on Alerts",
+            "digest": "Today’s jobs, what’s unconfirmed, and open alerts",
+            "job_alerts": "Time to leave, arrived, completed",
+            "texts": "Customers’ texts, besides this phone’s own",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        as_switches(self)
         self.fields["digest"].widget.attrs["data-enables"] = "id_digest_time"
         self.fields["digest_time"].widget.attrs["aria-label"] = "Morning digest time"
         if not self["digest"].value():
@@ -77,7 +80,8 @@ def notifications(request):
     return render(request, "control/notifications.html", {
         "form": form, "settings": [form[name] for name in ORDER], "sending_ok": ok, "sending": reading, "devices": devices,
         "endpoints": [device.endpoint for device in devices], "public_key": settings.VAPID_PUBLIC_KEY,
-        "pushes": pushes, "skipped": skipped, "shown": notify.SHOWN,
+        "pushes": pushes, "skipped": skipped,
+        "undelivered": sum(entry.outcome not in ("sent", "queued") for entry in pushes), "shown": notify.SHOWN,
     })
 
 

@@ -65,12 +65,12 @@ The question is `phone_question` in [data/consent-wording.yaml](../../data/conse
 
 ## The automated texts
 
-A manager edits each text's wording in the control app, on **More, Texts**, under **Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
+A manager edits each text's wording in the control app, on **More, Texts**, in **Wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
 
 - Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
 - Every text is made plain the same way again just before it is queued, the filled-in details included, such as a street name from Google with a curly apostrophe. Letters never change: é and ñ, which are in GSM-7, stay, and a name with letters outside it stays as written and the text goes as UCS-2. A real text is never blocked or shortened for its length; it goes in as many parts as it takes. Each text records its parts and encoding, shown in the job's text list.
-- The confirmation request, the booking confirmation, the reminder and the advance reminder end with "Reply STOP to stop texts." ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)); saving refuses the old "Reply STOP to opt out." and names the new line. The replies to HELP and START keep their own words; neither has the STOP-line rule. An unconfirmed job's reminder and advance reminder have "Reply YES to confirm." before it, and the length check counts it.
+- The confirmation request, the booking confirmation, the reminder and the early reminder end with "Reply STOP to stop texts." ([decision 0139](../decisions/0139-reply-stop-to-stop-texts-and-stop-on-needs-you.md)); saving refuses the old "Reply STOP to opt out." and names the new line. The replies to HELP and START keep their own words; neither has the STOP-line rule. An unconfirmed job's reminder and early reminder have "Reply YES to confirm." before it, and the length check counts it.
 - Each text may use only its own placeholders, in braces; the edit screen lists them ([decision 0138](../decisions/0138-the-owners-placeholder-names.md)). Each placeholder has one formatter (`app/messaging/placeholders.py`, [decision 0143](../decisions/0143-one-formatter-per-placeholder.md)). A real text, the **Text wording** preview and the two-part check all use it, so the preview reads exactly as the text will:
 
   | Placeholder | Gives | Format | Example |
@@ -85,7 +85,7 @@ A manager edits each text's wording in the control app, on **More, Texts**, unde
   | `{customer_name}` | The customer's first name | Recased only when all lowercase or all capitals (below). Left out when the record has none: "Hi {customer_name}," reads "Hi," | "Pat" |
   | `{staff_name}` | The first name of whoever tapped On my way | The first word of their name, recased only when all lowercase or all capitals | "Kris" |
   | `{make}`, `{model}`, `{vehicle}` | The job's vehicle (below) | As the catalog writes them, never recased | "Toyota", "RAV4", "2019 Toyota RAV4" |
-  | `{prep}` | The job's preparation notes (the reminder and the advance reminder) | As written on **More, Texts** | "Empty the cup holders." |
+  | `{prep}` | The job's preparation notes (the reminder and the early reminder) | As written on **More, Texts** | "Empty the cup holders." |
   | `{payment_link}` | The job's short pay link (the payment link text, [decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)) | On the business's own domain, never Stripe's Checkout address | "https://api.dixiedetail.com/pay/7KQ4M9XP" |
   | `{method}` | How the job was paid (the receipt) | Each method once, in the customer's words, joined with "and" | "card", "cash and Venmo", "Cash App, PayPal and card" |
   | `{tip}` | The tips on the job (the receipt) | "including a" and the amount with cents; left out, with the comma before it, when there was none | "including a $15.00 tip" |
@@ -129,7 +129,7 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 | Reply to HELP | When a customer texts HELP, only while its switch on **More, Texts** is on (off by default). The carrier already sends its own reply to HELP ([below](#the-carriers-keywords)) | Goes at once |
 | Reply to START | When a customer texts START or UNSTOP, only while its switch on **More, Texts** is on (off by default). The carrier already sends its own reply | Goes at once |
 | Reminder | The evening before each booked job, at 5 PM (a setting), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
-| Advance reminder | 5 days before each booked job that got its date at least 14 days ahead, at 5 PM (settings), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
+| Early reminder | 5 days before each booked job that got its date at least 14 days ahead, at 5 PM (settings), queued by the scheduler ([below](#the-reminder-and-the-review-request)) | Waits; none is queued in quiet hours |
 | Review request | 2 hours after a job is marked completed (a setting), once, at most one to a customer in 90 days ([below](#the-reminder-and-the-review-request)) | Waits until 10 AM (a setting) |
 | On my way | A tap on On my way, from the time-to-leave notification or the job screen (decision 0141); once per job, a second asks first | Go at once |
 | Payment link | A tap on **Text link** on the job's payment screen: "Dixie Detail: Your total today is $250.00. Pay securely here: https://api.dixiedetail.com/pay/7KQ4M9XP", the balance then and the job's short link ([payments.md](payments.md#the-pay-link-and-the-qr-code)) | Goes at once |
@@ -143,7 +143,7 @@ The scheduling rules have an arrival time, not a window, so the texts give the t
 
 ## The reminder and the review request
 
-A scheduler in the calendar worker queues these, and the advance reminder, every 5 minutes ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). The outbox's checks ([below](#how-a-text-is-sent)) still run before each one goes. Each has a key unique to its job in the database, so the scheduler never queues one twice, however often it runs. A manager turns each on or off and sets its timing on **More, Texts**, with change history; the times must be outside quiet hours.
+A scheduler in the calendar worker queues these, and the early reminder, every 5 minutes ([decision 0136](../decisions/0136-the-reminder-and-the-review-request.md)). The outbox's checks ([below](#how-a-text-is-sent)) still run before each one goes. Each has a key unique to its job in the database, so the scheduler never queues one twice, however often it runs. A manager turns each on or off and sets its timing on **More, Texts**, with change history; the times must be outside quiet hours.
 
 **The reminder.**
 - **When:** from 5 PM Eastern (the reminder time) on the evening before, for every booked job the next day.
@@ -154,20 +154,20 @@ A scheduler in the calendar worker queues these, and the advance reminder, every
 - **Quiet hours:** none is queued in quiet hours, and one held past midnight isn't sent, so a reminder never says "tomorrow" on the day itself.
 - **Unconfirmed jobs:** only a job that isn't confirmed yet has "Reply YES to confirm." in its reminder, before the STOP line; a confirmed job's reminder never has it. A YES confirms the job as for the confirmation request ([below](#the-confirmation-request)).
 
-**The advance reminder.** A job booked well ahead also gets a text a few days before, so the customer has time to change it ([decision 0169](../decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md)). The day-before reminder still goes.
+**The early reminder.** A job booked well ahead also gets a text a few days before, so the customer has time to change it ([decision 0169](../decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md)). The day-before reminder still goes.
 - **When:** at the reminder time (5 PM Eastern), 5 days before the job, for every booked job that day whose lead time is at least 14 days. A manager changes the days, the lead time and the switch on **More, Texts**, with change history. The days must be 2 or more, and the lead time more than the days.
 - **Lead time:** from when the job got its date to that date. Booking the job sets its date, and so does moving it to another day; a new time on the same day doesn't. A job booked 30 days ahead gets one; one booked 13 days ahead doesn't; one moved 20 days ahead to a new day gets one. Maintenance series visits count like any other job, each from when the series was booked.
 - **Content:**
   > Dixie Detail: Just a heads-up, your Full Detail is coming up on Monday, Dec 7, arriving at 8:00 AM, at 100 Sample Rd. Need to change it? Call or text (423) 380-9120. Reply STOP to stop texts.
 - **Once per start:** running the scheduler again never queues a second. A job moved to another day is checked again for its new day.
 - **Quiet hours:** none is queued in quiet hours.
-- **Not sent, with the reason on the job's Texts:** when the advance reminder is switched off; when the job is no longer booked or its time has passed; when it was moved after the text was queued; when it is tomorrow or sooner; or when it no longer qualifies, such as a job moved away and back, whose date was set again too recently.
+- **Not sent, with the reason on the job's Texts:** when the early reminder is switched off; when the job is no longer booked or its time has passed; when it was moved after the text was queued; when it is tomorrow or sooner; or when it no longer qualifies, such as a job moved away and back, whose date was set again too recently.
 - **Unconfirmed jobs:** "Reply YES to confirm." goes before the STOP line, and a YES confirms the job.
 
-**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **More, Texts**, under **Text wording**, with a preview of the whole reminder and the change history.
+**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **More, Texts**, in **Wording**, with a preview of the whole reminder and the change history.
 - **The five notes:** Full Detail, which Monthly and Quarterly Maintenance use too; Interior Only; Exterior Only; Paint Correction, for 1-Step and 2-Step; and a general note for every other main service, such as Motorcycle Detail, and any added later. [data/message-templates.yaml](../../data/message-templates.yaml) lists which services each note covers.
 - **Which notes a job gets:** add-ons change nothing. A job with two main services gets both notes.
-- **Checked on save:** a note is checked like wording. Its punctuation is made plain, it can't use braces, and the whole reminder, for an unconfirmed job with long details and this note, must fit in two parts. That leaves a note about 55 characters with the starting wording. Where the advance reminder's wording uses `{prep}`, it must fit in two parts with the note too.
+- **Checked on save:** a note is checked like wording. Its punctuation is made plain, it can't use braces, and the whole reminder, for an unconfirmed job with long details and this note, must fit in two parts. That leaves a note about 55 characters with the starting wording. Where the early reminder's wording uses `{prep}`, it must fit in two parts with the note too.
 - **Starting notes:** placeholders, marked on the screen until replaced.
 
 **The review request.**
@@ -187,7 +187,7 @@ Every outgoing text is first a queued message in the database (the outbox), writ
 1. **The mode,** the setting `TEXTS_MODE`: `off` sends nothing; `test`, the default, sends only to the numbers in `TEST_PHONE_NUMBERS`; `live` sends to every customer who passes the rest. The control app shows the mode on **More, Texts**, and a banner on every screen while it isn't live.
 2. **STOP:** nothing goes to a number that texted STOP (or another opt-out keyword) until it texts START or UNSTOP.
 3. **Consent:** the customer's latest appointment-text answer is yes. The replies to HELP and START need none.
-4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; an advance reminder only for the job's start as queued, before the day before, while it is booked, still qualifies, and advance reminders are on; a review request only while its job is completed, its **Request Google review** is checked, the customer's **Request Google review** is on, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.
+4. **Still wanted:** a confirmation request only while its job is unconfirmed; a booking confirmation or change notice only while its job is booked and still ahead; a cancellation notice only while its job is canceled; a reminder only on the evening before, for the job's time as queued, while it is booked and reminders are on; an early reminder only for the job's start as queued, before the day before, while it is booked, still qualifies, and early reminders are on; a review request only while its job is completed, its **Request Google review** is checked, the customer's **Request Google review** is on, review requests are on, and the customer had none sent in the last 90 days; a payment link only while its job isn't canceled and is owed something.
 5. **No duplicate:** the same kind of text for the same job goes once, unless its details changed.
 6. **Quiet hours,** 8 PM to 8 AM Eastern (the settings `TEXTS_QUIET_START` and `TEXTS_QUIET_END`), by what caused the text and its template's rule ([decision 0142](../decisions/0142-quiet-hours-by-trigger.md), [below](#quiet-hours-by-trigger)).
 
@@ -199,13 +199,13 @@ Each outgoing text records what caused it, its trigger, shown on the job's **Tex
 
 - **The customer, right then:** their website booking, which queues the confirmation request or, for a known customer, the booking confirmation; their YES reply, which queues the booking confirmation; their HELP or START, with that reply's switch on.
 - **Someone in the control app:** a booking, change or cancellation made there, a quote, offline or second-vehicle request a manager books, On my way, and **Resend**.
-- **The scheduler:** the reminder, the advance reminder and the review request.
+- **The scheduler:** the reminder, the early reminder and the review request.
 
 Each template's rule, `quiet_hours` in `data/message-templates.yaml`, is fixed. It decides with the trigger:
 
 | Rule | Texts | In quiet hours |
 | --- | --- | --- |
-| `wait` | Change notice, cancellation notices, reminder, advance reminder, review request, updated estimate | Waits until they end, whatever caused it |
+| `wait` | Change notice, cancellation notices, reminder, early reminder, review request, updated estimate | Waits until they end, whatever caused it |
 | `customer` | Confirmation request, booking confirmation | Goes at once when the customer caused it; otherwise waits |
 | `send` | Reply to HELP, reply to START, On my way, payment link, receipt | Goes at once |
 
@@ -236,7 +236,7 @@ Quo support confirmed on 2026-12-08 that the carrier sends its own automated rep
 | Opt-in (resubscribe) | START, UNSTOP | Its standard resubscribe reply | **Reply to START**, only with its switch on |
 
 - **Only the whole text counts:** exactly one of these words, in any letter case, with only spaces around it. "stop", "Stop" and " STOP " are keywords; "Please stop by at 9", "Stop." and "cancel my appointment" are ordinary texts, which go on **Alerts** as "Customer replied" and change nothing. The system's consent so always matches what the carrier will deliver.
-- **The switches** are on **More, Texts**, under **Replies to HELP, STOP and START**, beside the text wording, and only a manager changes them. Both are off by default, existing installs included, since the carrier already answers: with a switch on, the customer gets two replies. Off, nothing is sent; the record and the **Alerts** item still happen. On, one reply, sent at once. The screen notes that the system never answers an opt-out keyword.
+- **The switches** are on **More, Texts**, in **Timing**, under **Keyword replies**, and only a manager changes them. Both are off by default, existing installs included, since the carrier already answers: with a switch on, the customer gets two replies. Off, nothing is sent; the record and the **Alerts** item still happen. On, one reply, sent at once. The screen notes that the system never answers an opt-out keyword.
 - **Every keyword is saved** on the customer's record and goes on **Alerts**, whatever the switches say and whatever the **SMS text notifications** setting.
 
 Quo's help center gave its opt-out and resubscribe wording as (support.quo.com, "Opt-out", read 2026-11-25):
@@ -284,7 +284,7 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 **Message types to select:** appointment confirmations and reminders, customer care, payment and receipt notices, and review requests. Not promotional.
 
-**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app's **Text wording** screen: only the confirmation request, booking confirmation and reminder carry the STOP line, "Reply STOP to stop texts." (decisions 0133 and 0139). The "time for your next detail" sample is dropped. The confirmation request sample:
+**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app, in **Wording** on **More, Texts**: only the confirmation request, booking confirmation and reminder carry the STOP line, "Reply STOP to stop texts." (decisions 0133 and 0139). The "time for your next detail" sample is dropped. The confirmation request sample:
 
 > Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to stop texts.
 

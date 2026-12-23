@@ -223,7 +223,7 @@ def more_groups(user):
         ]),
         ("Messages", [
             row("Texts", "texts-settings", "sms", texts_summary(),
-                "sms messages quiet hours wording templates reminders advance reminder review request keywords stop help start preparation notes test mode"),
+                "sms messages quiet hours wording templates reminders early reminder advance reminder review request keywords stop help start preparation notes test mode"),
             row("Consent", "customers-consent", "check", consent_summary(), "need text consent permission opt in ask"),
             row("Quo contacts", "quo-contacts", "contacts", quo_contacts_summary(), "contacts in quo sync phone"),
             row("Notifications", "notifications", "notifications", notifications_summary(user), "push devices morning digest alerts phone"),

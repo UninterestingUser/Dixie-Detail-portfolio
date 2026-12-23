@@ -4,7 +4,7 @@ summary: The rules every control app screen follows in V2.0 - Today and the tabs
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, control-app, ui, design]
 related: [docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
 ---
@@ -33,7 +33,7 @@ What's done often gets its own short screen, not a trip through a long form: **M
 
 ## Words
 
-- As few as possible. Title 2 words, heading 3, button 3, help 12. `tools/check_control_ui.py --words` checks the templates.
+- As few as possible. Title 2 words, heading 3, button 3, help 12. `tools/check_control_ui.py --words` checks the templates; a fold's value isn't counted in its heading.
 - Sentence case, US English, no setting names, decision numbers or "(optional)".
 - A button says what it does: "Record payment", "Save price". The message after it uses the same word: "Recorded."
 - A price someone sets is "Custom", not "by hand". Finishing a job is "Completed", not "Departed".
@@ -48,6 +48,8 @@ What's done often gets its own short screen, not a trip through a long form: **M
   Each part has an address (`#price`), and a link to anything inside one opens it. `data-parts`, `data-part` and `data-shows-part` in `app.js` do this; without the script every part shows, in order.
 - **The next step** of a job is one function, `next_step`, with `_step_button.html` and `_rail.html`, on Today and on the job alike.
 - **Folds:** what's rarely changed folds into one line that says its current value. A fold with an error is open.
+- **Settings:** a line or a fold a group, all in one form with one Save (`_fold_summary.html`), and each setting a line with a few words under its name (`_setting.html`). The words go on the form, not in the model's `help_text`. A fold with a mistake says "Check this" and is open; one with a change says "Not saved yet" (`data-fold-value`).
+  A form that has to sit among them gives its controls a `form` attribute, as Closed days does. The "i" is `_info.html`.
 - **Rows:** a list of settings is one line each: name, value, arrow. A list of things is a title and one summary line.
 - **Facts** use an icon in place of a label.
 - **Notices** above a screen are one line each; a tap opens the rest.

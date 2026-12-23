@@ -6,6 +6,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
+from core.formats import DASH, button_clock
 from scheduling.models import CONTROL_APP, WEBSITE, DateException, SchedulingSettings, window_spans, window_text
 
 # The two scheduling windows (decision 0172): (amount field, unit field, channel).
@@ -58,6 +59,11 @@ def check_hours(form, cleaned, needed):
         form.add_error("latest_start", "The latest start is from the Open time to before Close.")
 
 
+def hours_words(opens_at, closes_at, latest_start):
+    """ "8:00–6:00 · latest start 9:00": a day's hours in a list, with no AM or PM."""
+    return f"{button_clock(opens_at)}{DASH}{button_clock(closes_at)} · latest start {button_clock(latest_start)}"
+
+
 def reach(window):
     return "reaches" if window[0] == 1 else "reach"
 
@@ -81,36 +87,84 @@ class SchedulingSettingsForm(forms.ModelForm):
             "website_window": forms.TextInput(attrs=digits),
             "control_app_window": forms.TextInput(attrs=digits),
         }
-        # Short labels in sentence case (docs/guides/control-app-ui.md); the help text says more.
+        # A short name and a few words under it (decision 0183), in place of the
+        # models' longer help, which the Django admin still shows.
         labels = {
             "lead_time": "Lead time",
             "lead_time_unit": "Lead time in",
-            "website_window": "Website scheduling window",
-            "website_window_unit": "Website scheduling window in",
-            "control_app_window": "Control app scheduling window",
-            "control_app_window_unit": "Control app scheduling window in",
-            "setup_minutes_one_person": "Total setup time",
-            "breakdown_minutes_one_person": "Total breakdown time",
-            "time_on_site_rounding_minutes": "Round time on site to",
-            "minimum_gap_minutes": "Minimum buffer between jobs",
-            "round_start_up_to_minutes": "Round a later start up to",
-            "time_off_buffer_minutes": "Buffer around Time Off, minutes",
-            "time_off_check_minutes": "Check Time Off every, minutes",
-            "stale_copy_warning_minutes": "Warn when the Time Off copy is older than, minutes",
-            "leave_buffer_minutes": "Extra time before leaving, minutes",
-            "drive_refresh_time": "Measure today's drives again at",
-            "drive_change_note_minutes": "Note a drive that changes by more than, minutes",
-            "default_staff": "Default staff",
-            "unconfirmed_per_number": "Unconfirmed bookings per new number",
-            "unconfirmed_new_customers": "Unconfirmed bookings from new customers",
-            "unconfirmed_banner_hours": "Show unconfirmed jobs starting within, hours",
+            "website_window": "Website window",
+            "website_window_unit": "Website window in",
+            "control_app_window": "App window",
+            "control_app_window_unit": "App window in",
+            "setup_minutes_one_person": "Setup",
+            "breakdown_minutes_one_person": "Breakdown",
+            "time_on_site_rounding_minutes": "Round to",
+            "minimum_gap_minutes": "Shortest gap",
+            "round_start_up_to_minutes": "Round start to",
+            "time_off_buffer_minutes": "Buffer",
+            "time_off_check_minutes": "Check every",
+            "stale_copy_warning_minutes": "Warn after",
+            "leave_buffer_minutes": "Extra time",
+            "drive_refresh_time": "Recheck drives at",
+            "drive_change_note_minutes": "Note changes over",
+            "default_staff": "Staff",
+            "unconfirmed_per_number": "Per number",
+            "unconfirmed_new_customers": "In all",
+            "unconfirmed_banner_hours": "Alert within",
         }
         help_texts = {
-            "website_window": "How far ahead can a customer book on dixiedetail.com? A month is the same date that many months ahead.",
-            "control_app_window": (
-                "How far ahead can a job be booked in the control app? At least as far as the website. "
-                "A manager can still book past it, with a reason."
-            ),
+            "lead_time": "Minimum notice to book",
+            "lead_time_unit": "",
+            "website_window": "How far ahead customers book",
+            "website_window_unit": "",
+            "control_app_window": "How far ahead you book",
+            "control_app_window_unit": "",
+            "setup_minutes_one_person": "Minutes, split between the crew",
+            "breakdown_minutes_one_person": "Minutes, split between the crew",
+            "time_on_site_rounding_minutes": "Rounds total time on site",
+            "minimum_gap_minutes": "Minutes; a longer drive wins",
+            "round_start_up_to_minutes": "Rounds a second job’s start up",
+            "time_off_buffer_minutes": "Minutes kept clear around Time Off",
+            "time_off_check_minutes": "Minutes between calendar checks",
+            "stale_copy_warning_minutes": "Minutes without a check",
+            "leave_buffer_minutes": "Minutes added to the drive",
+            "drive_refresh_time": "Each morning, with traffic",
+            "drive_change_note_minutes": "Minutes a drive must change",
+            "default_staff": "Assigned to every new job",
+            "unconfirmed_per_number": "Unconfirmed jobs one number can hold",
+            "unconfirmed_new_customers": "Unconfirmed jobs held at once",
+            "unconfirmed_banner_hours": "Hours before the job",
+        }
+
+    # The folds of the screen: each one's name and the fields inside it.
+    FOLDS = {
+        "limits": ("Limits", POLICY_FIELDS),
+        "setup": ("Setup and breakdown", ["setup_minutes_one_person", "breakdown_minutes_one_person", "time_on_site_rounding_minutes"]),
+        "between": ("Between jobs", ["minimum_gap_minutes", "round_start_up_to_minutes"]),
+        "leaving": ("Leaving", ["leave_buffer_minutes", "drive_refresh_time", "drive_change_note_minutes"]),
+        "new_customers": ("New customers", ["unconfirmed_per_number", "unconfirmed_new_customers", "unconfirmed_banner_hours"]),
+        "time_off": ("Time Off", ["time_off_buffer_minutes", "time_off_check_minutes", "stale_copy_warning_minutes"]),
+        "default_staff": ("Default staff", ["default_staff"]),
+    }
+
+    def folds(self):
+        """{fold: its name, its current value in a few words, and whether a
+        mistake is inside it}. After a refused save the values are the ones
+        typed, except where the mistake is."""
+        now = self.instance
+        lead = "hour" if now.lead_time_unit == now.LeadUnit.HOURS else "day"
+        values = {
+            "limits": f"{now.lead_time}-{lead} lead · {window_text(now.website_window, now.website_window_unit)}",
+            "setup": f"{now.setup_minutes_one_person} + {now.breakdown_minutes_one_person} min",
+            "between": f"{now.minimum_gap_minutes} min",
+            "leaving": f"{now.leave_buffer_minutes} min early",
+            "new_customers": f"Hold up to {now.unconfirmed_new_customers}",
+            "time_off": f"Every {now.time_off_check_minutes} min",
+            "default_staff": now.default_staff.name if now.default_staff else "Nobody",
+        }
+        return {
+            fold: {"name": name, "value": values[fold], "wrong": any(field in self.errors for field in fields)}
+            for fold, (name, fields) in self.FOLDS.items()
         }
 
     def __init__(self, *args, **kwargs):
@@ -118,7 +172,7 @@ class SchedulingSettingsForm(forms.ModelForm):
         from staff.models import StaffMember
 
         self.fields["default_staff"].queryset = StaffMember.objects.filter(active=True).order_by("name")
-        self.fields["default_staff"].empty_label = "Nobody: assign the only qualified person, or leave it to you"
+        self.fields["default_staff"].empty_label = "Nobody"
         for name in ("lead_time", "website_window", "control_app_window"):
             self.fields[name].error_messages["invalid"] = "Enter digits only, such as 2."
 
@@ -176,12 +230,20 @@ class WeekdayForm(forms.Form):
             # A closed day's times are grayed out (app.js turns them on with the day).
             if not is_open:
                 self.fields[name].widget.attrs["disabled"] = True
-        self.fields["latest_start"].widget.attrs["aria-describedby"] = "latest-start-help"
 
     def clean(self):
         cleaned = super().clean()
         check_hours(self, cleaned, cleaned.get("is_open"))
         return cleaned
+
+    def summary(self):
+        """The day in a line: "8:00–6:00 · latest start 9:00", or Closed."""
+        if self.errors:
+            return "Check the hours"
+        if not self["is_open"].value():
+            return "Closed"
+        hours = self.cleaned_data if self.is_bound else self.initial
+        return hours_words(hours["opens_at"], hours["closes_at"], hours["latest_start"])
 
 
 class DateExceptionForm(forms.ModelForm):
@@ -192,12 +254,20 @@ class DateExceptionForm(forms.ModelForm):
     class Meta:
         model = DateException
         fields = ["date", "kind", "opens_at", "closes_at", "latest_start", "reason"]
-        widgets = {"date": forms.DateInput(attrs={"type": "date"})}
+        widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "kind": forms.RadioSelect}
         help_texts = {"reason": "Shown on Price & book, such as Thanksgiving."}
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields["latest_start"].help_text = "For different hours: the first job starts every half hour from Open to this time."
+    def __init__(self, *args, form_id="closed-day", **kwargs):
+        """The controls sit in the Closed days fold, inside the settings
+        form, and belong to a form of their own by its id."""
+        super().__init__(*args, auto_id=f"id_{form_id}_%s", **kwargs)
+        self.form_id = form_id
+        self.fields["kind"].choices = DateException.Kind.choices
+        self.fields["kind"].initial = DateException.Kind.CLOSED
+        for name in ("opens_at", "closes_at", "latest_start"):
+            self.fields[name].keep(self.initial.get(name))
+        for field in self.fields.values():
+            field.widget.attrs["form"] = form_id
 
     def clean_date(self):
         date = self.cleaned_data["date"]

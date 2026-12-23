@@ -449,7 +449,7 @@ def each_item(user=None):
     for text in outbox.stuck():
         found.append(Item(
             "text_stuck", text.due_at, "Text stuck",
-            f"{text.get_kind_display()}, due {when_text(text.due_at)}. Check Quo and the calendar worker.",
+            f"{text.kind_words}, due {when_text(text.due_at)}. Check Quo and the calendar worker.",
             reverse("appointment", args=[text.appointment_id]) if text.appointment_id else reverse("texts-settings"),
             text.appointment.is_test if text.appointment else False, who=first_name(text.customer) or format_phone(text.phone),
             appointment_id=text.appointment_id, key=f"text_stuck:{text.pk}", first_name=first_name(text.customer),

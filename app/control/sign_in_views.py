@@ -53,9 +53,8 @@ def sign_in_lockouts(request):
     return render(request, "control/sign_in_lockouts.html", {
         "active": SignInLockout.objects.filter(cleared_at=None, until__gt=now),
         "recent": SignInLockout.objects.exclude(cleared_at=None, until__gt=now)[:20],
-        "settings_failures": settings.SIGN_IN_LOCKOUT_FAILURES,
-        "settings_window": settings.SIGN_IN_LOCKOUT_WINDOW_MINUTES,
-        "settings_minutes": settings.SIGN_IN_LOCKOUT_MINUTES,
+        "rule": f"{settings.SIGN_IN_LOCKOUT_FAILURES} failed sign-ins within {settings.SIGN_IN_LOCKOUT_WINDOW_MINUTES} minutes, for one username "
+                f"or from one address, pause it for {settings.SIGN_IN_LOCKOUT_MINUTES} minutes. Clear lets it sign in at once.",
     })
 
 
