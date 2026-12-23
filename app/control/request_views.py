@@ -33,6 +33,7 @@ from publicapi.photos import path_of
 from staff.authorization import user_is_manager
 
 from .blocked_time import rule_text
+from . import request_view
 from .request_forms import BookTimeForm, DeclineForm, HandPriceForm, OfflineBookForm
 
 
@@ -88,12 +89,20 @@ def contact_links(customer, body=""):
     """What the call and text buttons need for the customer's mobile number:
     the number, how it shows, the text to start with, and whether to offer
     a text, which needs appointment-text consent on record
-    (text-messages.md). _contact.html makes the links for the browser
+    (text-messages.md). The templates make the links for the browser
     showing them (control.phone_links, decision 0149)."""
     if not customer.mobile:
         return None
     return {"phone": customer.mobile, "number": customer.mobile_display, "body": body,
             "can_text": customer.has_consent(Consent.Kind.APPOINTMENT)}
+
+
+def request_page(request, item, kind, title, status, **context):
+    """The screen the three kinds of request share (decision 0182)."""
+    return render(request, "control/request.html", {
+        "item": item, "kind": kind, "title": title, "is_manager": user_is_manager(request.user),
+        "returning": bool((item.intake or {}).get("matched")), "decline_form": DeclineForm(prefix="decline"), **context,
+    }, status=status)
 
 
 def book_form_for(start, form_class=BookTimeForm, data=None):
@@ -140,7 +149,7 @@ def decline_view(request, item, page):
         except decisions.DecisionError as error:
             messages.error(request, str(error))
         else:
-            messages.success(request, "Declined. Let the customer know yourself, by text or call.")
+            messages.success(request, "Declined. The customer wasn't told.")
     else:
         messages.error(request, "Give the reason for declining.")
     return redirect(page, pk=item.pk)
@@ -183,24 +192,19 @@ def quote_request_page(request, item, price_form=None, book_form=None, alert=Non
         # A level priced by hand shows the job at Level 2 beside it (decision 0103).
         job = reference_price(item.service, item.vehicle_class, item.size_variant, add_ons)
         reference = {"job": job, "stay": job.time_on_site} if job else None
-    context = {
-        "item": item,
-        "add_ons": add_ons,
-        "reference": reference,
-        "level_priced_by_hand": level_priced_by_hand(item),
-        "drive": drive_info(item.service_address),
-        "tax": tax_preview(item.service_address),
-        "contact": contact_links(item.customer, price_text(item)),
-        "quote": quote,
-        "quote_lines": list(quote.lines.all()) if quote else [],
-        "price_form": price_form,
-        "book_form": book_form or book_form_for(None),
-        "decline_form": DeclineForm(prefix="decline"),
-        "alert": alert,
-        "is_manager": is_manager,
-        "is_open": item.status in (QuoteRequest.Status.NEW, QuoteRequest.Status.REPLIED) and item.appointment_id is None,
-    }
-    return render(request, "control/quote_request.html", context, status=status)
+    is_open = item.status in (QuoteRequest.Status.NEW, QuoteRequest.Status.REPLIED) and item.appointment_id is None
+    drive, tax = drive_info(item.service_address), tax_preview(item.service_address)
+    return request_page(
+        request, item, "quote", "Quote request", status,
+        facts=request_view.quote_facts(item, add_ons, level_priced_by_hand(item), drive, tax),
+        reference_words=request_view.level_reference(reference, add_ons),
+        contact=contact_links(item.customer, price_text(item)),
+        quote=quote, lines=list(quote.lines.all()) if quote else [],
+        price_form=price_form, can_price=is_open and is_manager,
+        # Pricing comes first; a time posted before it comes back with that problem.
+        book_form=book_form or book_form_for(None), can_book=is_open and bool(quote or (book_form and book_form.errors)),
+        alert=alert, is_open=is_open, sent_at=item.created_at,
+    )
 
 
 def quote_request_object(pk):
@@ -231,7 +235,7 @@ def quote_request_price(request, pk):
         except decisions.DecisionError as error:
             form.add_error(None, str(error))
         else:
-            messages.success(request, "Priced. Send the price to the customer yourself, by text or call.")
+            messages.success(request, "Price saved. Text or call them with it.")
             return redirect("quote-request", pk=item.pk)
     return quote_request_page(request, item, price_form=form, status=422)
 
@@ -277,17 +281,17 @@ def time_request_object(pk):
 
 
 def time_request_page(request, item, book_form=None, alert=None, status=200):
-    return render(request, "control/time_request.html", {
-        "item": item,
-        "lines": list(item.quote.lines.all()) if item.quote else [],
-        "contact": contact_links(item.customer),
-        "drive": drive_info(item.service_address),
-        "book_form": book_form or book_form_for(item.preferred_start, OfflineBookForm),
-        "decline_form": DeclineForm(prefix="decline"),
-        "alert": alert,
-        "is_manager": user_is_manager(request.user),
-        "can_book": item.status == TimeRequest.Status.NEW and item.quote_id is not None and item.service_address_id is not None,
-    }, status=status)
+    address = item.service_address
+    is_open = item.status == TimeRequest.Status.NEW
+    return request_page(
+        request, item, "offline", "Offline request", status,
+        facts=request_view.time_facts(item, drive_info(address), tax_preview(address)),
+        contact=contact_links(item.customer),
+        quote=item.quote, lines=list(item.quote.lines.all()) if item.quote else [],
+        book_form=book_form or book_form_for(item.preferred_start, OfflineBookForm),
+        can_book=is_open and item.quote_id is not None and item.service_address_id is not None,
+        alert=alert, is_open=is_open, sent_at=item.submitted_at,
+    )
 
 
 @require_safe
@@ -326,17 +330,16 @@ def second_vehicle_object(pk):
 
 
 def second_vehicle_page(request, item, book_form=None, alert=None, status=200):
-    return render(request, "control/second_vehicle_request.html", {
-        "item": item,
-        "quote": item.web_quote.quote,
-        "lines": list(item.web_quote.quote.lines.all()),
-        "contact": contact_links(item.customer),
-        "book_form": book_form or book_form_for(item.start),
-        "decline_form": DeclineForm(prefix="decline"),
-        "alert": alert,
-        "is_manager": user_is_manager(request.user),
-        "is_open": item.status == SecondVehicleRequest.Status.NEW,
-    }, status=status)
+    quote, address = item.web_quote.quote, item.service_address
+    is_open = item.status == SecondVehicleRequest.Status.NEW
+    return request_page(
+        request, item, "second", "Booking request", status,
+        facts=request_view.second_vehicle_facts(item, drive_info(address), tax_preview(address)),
+        contact=contact_links(item.customer),
+        quote=quote, lines=list(quote.lines.all()),
+        book_form=book_form or book_form_for(item.start), can_book=is_open,
+        alert=alert, is_open=is_open, sent_at=item.created_at,
+    )
 
 
 @require_safe

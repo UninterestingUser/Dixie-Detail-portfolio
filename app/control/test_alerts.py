@@ -1,5 +1,5 @@
 """Alerts (decision 0156): the action items in groups, most urgent first,
-each with a count and collapsed when empty; one row an item with its one
+a group shown only with something in it; one row an item with its one
 main button; each item clearing itself once resolved elsewhere; "All
 clear." when there is nothing; the tab's badge; and the old names and
 addresses. Every name, number and text is made up."""
@@ -76,9 +76,10 @@ class AlertsTestCase(JobsTestCase):
         return (client or self.client).get(reverse("alerts"))
 
     def group(self, key, page=None):
-        """The group's <details> element, as HTML."""
+        """The group's section, as HTML, or "" when it isn't shown."""
         html = (page or self.page()).content.decode()
-        return re.search(rf'<details class="alert-group" id="alerts-{key}".*?</details>', html, re.S).group(0)
+        found = re.search(rf'<section class="alert-group" id="alerts-{key}".*?</section>', html, re.S)
+        return found.group(0) if found else ""
 
     def kinds(self, key):
         return re.findall(r'data-kind="([a-z_]+)"', self.group(key))
@@ -88,23 +89,25 @@ class AlertsTestCase(JobsTestCase):
 
 
 class EmptyTests(AlertsTestCase):
-    def test_nothing_open_is_all_clear_with_every_group_collapsed_at_0(self):
+    def test_nothing_open_is_all_clear_with_no_group(self):
         page = self.page()
         self.assertContains(page, '<p class="empty all-clear">All clear.</p>')
-        html = page.content.decode()
-        self.assertEqual(re.findall(r'id="alerts-([a-z]+)"', html), GROUPS)
-        for key in GROUPS:
-            with self.subTest(group=key):
-                group = self.group(key, page)
-                self.assertNotIn(" open>", group.split("\n")[0])
-                self.assertIn('aria-label="0 open">0</span>', group)
+        self.assertNotContains(page, 'id="alerts-')
+        for name in ("Requests", "Matches", "Unpaid", "Stripe payments"):
+            self.assertContains(page, f'<strong>{name}</strong><span class="val">None</span>')
         self.assertEqual(self.badge(), 0)
         self.assertContains(page, "data-badge aria-hidden=\"true\" hidden", count=2)
 
 
 @override_settings(PAYMENTS_LIVE=True)
 class GroupTests(AlertsTestCase):
-    def test_each_group_most_urgent_first_with_its_count_and_the_badge_the_total(self):
+    def test_only_a_group_with_something_in_it_is_shown(self):
+        self.match()
+        html = self.page().content.decode()
+        self.assertEqual(re.findall(r'<section class="alert-group" id="alerts-([a-z]+)"', html), ["matches"])
+        self.assertNotIn("All clear.", html)
+
+    def test_each_group_most_urgent_first_and_the_badge_the_total(self):
         self.to_confirm()
         self.quote_request()
         self.text(kind=Message.Kind.OPT_OUT, body="STOP")
@@ -115,11 +118,9 @@ class GroupTests(AlertsTestCase):
         self.assertNotContains(page, "All clear.")
         expected = {"confirm": ["call_to_confirm"], "requests": ["quote_request"], "messages": ["stop_reply"],
                     "matches": ["customer_match"], "payments": ["unmatched_payment"], "system": ["tax_rate"]}
+        self.assertEqual(re.findall(r'<section class="alert-group" id="alerts-([a-z]+)"', page.content.decode()), GROUPS)
         for key, kinds in expected.items():
             with self.subTest(group=key):
-                group = self.group(key, page)
-                self.assertIn(" open>", group.split("\n")[0])
-                self.assertIn('<span class="badge alert-count" aria-label="1 open">1</span>', group)
                 self.assertEqual(self.kinds(key), kinds)
         self.assertEqual(self.badge(), 6)
         self.assertEqual(self.badge(), sum(group["count"] for group in page.context["alerts"]["groups"]))
@@ -215,7 +216,7 @@ class RowTests(AlertsTestCase):
         stop = self.text("Stop please", Message.Kind.OPT_OUT)
         self.assertIn(f'href="{reverse("alert-text", args=[stop.pk])}"', self.row("stop_reply"))
         page = self.client.get(reverse("alert-text", args=[stop.pk]))
-        self.assertContains(page, "<h1>Customer replied STOP</h1>")
+        self.assertContains(page, "<h1>Replied STOP</h1>")
         self.assertContains(page, "Stop please")
         self.assertContains(page, "Pat Example")
         self.assertContains(page, reverse("appointment", args=[job.pk]))
@@ -229,7 +230,7 @@ class RowTests(AlertsTestCase):
         CalendarFlag.objects.create(kind=CalendarFlag.Kind.CLASH, appointment=job, summary="Dentist")
         self.assertEqual(self.kinds("confirm"), ["call_to_confirm"])
         self.assertEqual(self.kinds("system"), [])
-        self.assertIn("also time off over a booked job", self.row("call_to_confirm"))
+        self.assertIn("also time off conflict", self.row("call_to_confirm"))
         self.assertEqual(self.badge(), 1)
 
 
@@ -275,5 +276,5 @@ class NameTests(AlertsTestCase):
         job = self.client.get(f"/review/{flag.appointment_id}/", follow=True)
         self.assertContains(job, "Customer match: Pat Example")
         # The four choices are kept.
-        for label in ("Change the name on the record", "Keep the record&#x27;s name", "Add as a second contact", "Move the booking to a new customer"):
+        for label in ("Change the record", "Keep the record", "Add second contact", "Move to a new customer"):
             self.assertContains(job, label)

@@ -308,12 +308,17 @@ def payment_remove(request, payment_pk):
 # Lists ------------------------------------------------------------------------
 
 
+def stripe_status():
+    """Whether payments are live and when Stripe was last heard from, on top
+    of Stripe payments and of the payment settings."""
+    return {"payments_live": settings.PAYMENTS_LIVE, "last_event": StripeEvent.objects.order_by("-received_at").first()}
+
+
 @require_safe
 def unmatched(request):
     rows = [{"charge": charge, "suggestions": payments.suggestions(charge)}
             for charge in payments.open_charges().order_by("-paid_at")[:100]]
-    return render(request, "control/unmatched_payments.html", {"rows": rows, "payments_live": settings.PAYMENTS_LIVE,
-                                                               "alert_after": payments.UNMATCHED_FOR})
+    return render(request, "control/unmatched_payments.html", {"rows": rows, **stripe_status()})
 
 
 @require_POST
@@ -339,8 +344,8 @@ def payment_summaries():
     """One line on each list the Payments screen opens."""
     unpaid, unmatched = len(payments.unpaid_jobs()), payments.open_charges().count()
     return {
-        "unpaid_summary": f"{unpaid} completed job{'s' if unpaid != 1 else ''} with a balance" if unpaid else "No completed job owes anything",
-        "unmatched_summary": f"{unmatched} not on a job yet" if unmatched else "Every Stripe payment is on a job",
+        "unpaid_summary": f"{unpaid} job{'s' if unpaid != 1 else ''}" if unpaid else "None",
+        "unmatched_summary": f"{unmatched} to match" if unmatched else "None",
     }
 
 
@@ -369,10 +374,8 @@ def payment_settings(request):
             form.save()
             messages.success(request, "Payment settings saved.")
             return redirect("payment-settings")
-    last_event = StripeEvent.objects.order_by("-received_at").first()
     return render(request, "control/payment_settings.html", {
-        "form": form, "is_manager": is_manager, "payments_live": settings.PAYMENTS_LIVE,
-        "last_event": last_event, "history": current.history.select_related("history_user").order_by("-history_date")[:20],
+        "form": form, "is_manager": is_manager, **stripe_status(), "history": current.history.select_related("history_user").order_by("-history_date")[:20],
         **payment_summaries(),
         "pay_link_base": settings.PAY_LINK_BASE,
     })

@@ -125,7 +125,7 @@ class SalesTaxScreenTests(LocationScreensTestCase):
     def test_the_screen_lists_rates_and_waiting_changes(self):
         response = self.client.get(reverse("sales-tax"))
         self.assertContains(response, "Cleveland")
-        self.assertContains(response, "the state shows 7% state + 3% local = 10%")
+        self.assertContains(response, "7% state + 3% local")
         self.assertContains(response, "Georgia")
 
     def test_a_manager_approves_a_change(self):

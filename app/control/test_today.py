@@ -7,6 +7,7 @@ import re
 from decimal import Decimal
 from unittest import mock
 
+from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -34,6 +35,8 @@ def at(moment):
     return mock.patch("django.utils.timezone.now", return_value=moment)
 
 
+# The days these tests go to are up to 3 weeks ahead, past the 2 weeks a sign-in lasts.
+@override_settings(SESSION_COOKIE_AGE=60 * 24 * 60 * 60)
 class TodayTestCase(JobsTestCase):
     def setUp(self):
         super().setUp()

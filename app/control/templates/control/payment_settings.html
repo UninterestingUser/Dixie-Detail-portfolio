@@ -3,26 +3,23 @@
 {% block title %}Payments{% endblock %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Payments" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<dl class="details">
-  <dt>Payments live</dt><dd>{% if payments_live %}<span class="badge state-ok">On</span>{% else %}<span class="badge state-off">Off</span> until the launch{% endif %}</dd>
-  <dt>Pay links</dt><dd>{{ pay_link_base }}/pay/…</dd>
-  <dt>Stripe</dt><dd>{% if last_event %}Last heard from {{ last_event.received_at|short_when }}{% else %}Nothing received yet{% endif %}</dd>
-</dl>
-<p class="help">Payments live and the pay link address are set on the server.</p>
-<ul class="list nav-list">
-  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid" summary=unpaid_summary %}
-  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Stripe payments" summary=unmatched_summary %}
+{# Payments live and the pay link's address are set on the server. #}
+{% include "control/_stripe_status.html" %}
+<p class="help">Pay links: {{ pay_link_base }}/pay/…</p>
+<ul class="group money-list">
+  {% url 'unpaid-jobs' as url %}{% include "control/_set_row.html" with url=url name="Unpaid" icon="receipt" value=unpaid_summary warn=False count=0 keywords="" %}
+  {% url 'unmatched-payments' as url %}{% include "control/_set_row.html" with url=url name="Stripe payments" icon="credit_card" value=unmatched_summary warn=False count=0 keywords="" %}
 </ul>
-<h2>Unpaid jobs</h2>
+<div class="section-head"><h2>Unpaid jobs</h2></div>
 <form method="post" class="stack">
   {% csrf_token %}
   {% include "control/_field.html" with field=form.unpaid_days %}
-  {% if is_manager %}<div class="actions"><button type="submit" class="primary">Save</button></div>{% else %}<p class="help">Only a manager can change this.</p>{% endif %}
+  {% if is_manager %}<div class="actions"><button type="submit" class="primary">Save</button></div>{% else %}<p class="help">Managers only.</p>{% endif %}
 </form>
 {% if history %}
-<details class="panel">
-  <summary>Changes</summary>
-  <ul class="list">{% for record in history %}<li class="card">{{ record.unpaid_days }} days<span class="sub">{{ record.history_user|default:"Set up" }}, {{ record.history_date|short_when }}</span></li>{% endfor %}</ul>
+<details class="fold">
+  <summary>Changes<span class="sub">{{ history|length }}</span></summary>
+  <ul class="log-list">{% for record in history %}<li>{{ record.unpaid_days }} days<span class="sub">{{ record.history_user|default:"Set up" }}, {{ record.history_date|short_when }}</span></li>{% endfor %}</ul>
 </details>
 {% endif %}
 {% endblock %}

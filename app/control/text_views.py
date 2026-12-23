@@ -167,8 +167,8 @@ def alert_text(request, pk):
     title, detail = {
         Message.Kind.REPLY: lambda: ("Customer replied", ""),
         Message.Kind.OPT_OUT: lambda: (action_items.stop_title(message), action_items.stop_detail(message)),
-        Message.Kind.OPT_IN: lambda: ("Customer replied START", action_items.start_detail(message)),
-        Message.Kind.HELP: lambda: ("Customer replied HELP", action_items.HELP_DETAIL),
+        Message.Kind.OPT_IN: lambda: (action_items.start_title(message), action_items.START_DETAIL),
+        Message.Kind.HELP: lambda: ("Replied HELP", action_items.HELP_DETAIL),
         Message.Kind.CONSENT_YES: lambda: (action_items.CONSENT_YES_TITLE, action_items.CONSENT_YES_DETAIL),
     }[message.kind]()
     return render(request, "control/alert_text.html", {

@@ -1,0 +1,15 @@
+{# A request's price: the lines of its quote, with the tax, or beside the price the customer saw while the server was offline. #}
+{% load control %}
+<div class="card">
+  <table class="lines">
+    {% for line in lines %}<tr><td>{{ line.description }}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
+    {% if kind == "offline" %}
+    <tr class="total"><td>Today, before tax</td><td class="amount">{{ quote.total_before_tax|money }}</td></tr>
+    <tr><td>The customer saw</td><td class="amount">{{ item.shown_total|money }}</td></tr>
+    {% else %}
+    <tr><td>Sales tax, {{ quote.tax_rate|percent }}%</td><td class="amount">{{ quote.sales_tax|money }}</td></tr>
+    <tr class="total"><td>Total</td><td class="amount">{{ quote.total|money }}</td></tr>
+    {% endif %}
+  </table>
+  <span class="sub">{% if kind == "offline" %}Booked at the prices of the day you pick.{% else %}{{ quote.time_on_site_minutes|duration }} on site · {% if quote.crew_size == 1 %}1 person{% else %}{{ quote.crew_size }} people{% endif %}{% if item.priced_at %} · priced {{ item.priced_at|short_when }}{% if item.priced_by %} by {{ item.priced_by }}{% endif %}{% endif %}{% endif %}</span>
+</div>

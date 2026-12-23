@@ -1,66 +1,54 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Quo contact match{% endblock %}
-{% block head %}{% url 'alerts' as back %}{% include "control/_head.html" with title="Quo contact match" back=back back_label="Alerts" %}{% endblock %}
+{% block title %}Quo match{% endblock %}
+{% block head %}{% url 'customer-matches' as back %}{% include "control/_head.html" with title="Quo match" back=back back_label="Matches" %}{% endblock %}
 {% block content %}
-{% if customer %}<p><a href="{% url 'customer' customer.pk %}">{{ customer }}</a></p>{% endif %}
+{# A customer held back from Quo's contacts until a manager chooses (decision 0174). Nothing is sent for them until then. #}
+{% if customer %}<a class="row match-who" href="{% url 'customer' customer.pk %}"><strong>{{ customer }}</strong><span class="sub">{% if match.is_open %}Not in Quo until you choose{% else %}Chosen{% endif %}</span></a>{% endif %}
 
 {% if match.kind == "shared" %}
-<p class="help">These records here have the same number. A Quo contact shows a number once, so pick the one whose contact holds it. The others still go to Quo, without the number. Nothing is sent for any of them until you pick.</p>
-{% if match.is_open and is_manager %}<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="choice" value="shows_number">{% endif %}
-<div class="side-by-side">
-  {% for side in records %}
-  <div class="card">
-    <h3>{{ side.kind }}</h3>
-    <p><strong>{{ side.name }}</strong>{% if side.company %}<br>{{ side.company }}{% endif %}</p>
-    <p>{% for number in side.numbers %}{{ number|phone }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No number</span>{% endfor %}</p>
-    <p>{% for email in side.emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No email</span>{% endfor %}</p>
-    {% if match.is_open and is_manager %}<button type="submit" name="key" value="{{ side.key }}">Quo shows this one</button>
-    {% elif not match.is_open and match.chosen_key == side.key %}<p><span class="badge state-ok">Quo shows this one</span></p>{% endif %}
+<section class="card review-flag" aria-labelledby="match-heading">
+  <h2 id="match-heading">Shared number</h2>
+  <p class="help">Quo shows a number once. The others go without it.</p>
+  {% if match.is_open and is_manager %}<form method="post" class="stack">{% csrf_token %}<input type="hidden" name="choice" value="shows_number">{% endif %}
+  <div class="side-by-side">
+    {% for side in records %}
+    <div>
+      <h3>{{ side.kind }}</h3>
+      {% include "control/_quo_side.html" %}
+      {% if match.is_open and is_manager %}<button type="submit" name="key" value="{{ side.key }}">Show this one</button>
+      {% elif not match.is_open and match.chosen_key == side.key %}<p><span class="badge state-ok">Quo shows this one</span></p>{% endif %}
+    </div>
+    {% endfor %}
   </div>
-  {% endfor %}
-</div>
-{% if match.is_open and is_manager %}</form>{% endif %}
-
+  {% if match.is_open and is_manager %}</form>{% endif %}
 {% else %}
-<p class="help">Before {{ customer|default:"this customer" }} went to Quo, Quo already had a contact the system didn't make with the same {{ match.matched_on }}. Nothing is sent for this record until you choose.{% if match.read_only %} Quo keeps that contact read-only, because it comes from Google or another integration, so it can't be linked.{% endif %}</p>
-<div class="side-by-side">
-  {% for side in records %}
-  <div class="card">
-    <h3>Here: {{ side.kind|lower }}</h3>
-    <p><strong>{{ side.name }}</strong>{% if side.company %}<br>{{ side.company }}{% endif %}</p>
-    <p>{% for number in side.numbers %}{{ number|phone }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No number</span>{% endfor %}</p>
-    <p>{% for email in side.emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No email</span>{% endfor %}</p>
+<section class="card review-flag" aria-labelledby="match-heading">
+  <h2 id="match-heading">Same {{ match.matched_on }}</h2>
+  <div class="side-by-side">
+    {% for side in records %}
+    <div><h3>Here: {{ side.kind|lower }}</h3>{% include "control/_quo_side.html" %}</div>
+    {% empty %}
+    <div><h3>Here</h3><p class="muted">No longer on record.</p></div>
+    {% endfor %}
+    <div><h3>In Quo{% if theirs.source %} ({{ theirs.source }}){% endif %}</h3>
+      {% if match.is_open %}{% include "control/_quo_side.html" with side=theirs %}{% else %}<p class="muted">Not kept once decided.</p>{% endif %}</div>
   </div>
-  {% empty %}
-  <div class="card"><p class="muted">The record is no longer here.</p></div>
-  {% endfor %}
-  <div class="card">
-    <h3>In Quo{% if theirs.source %} <span class="muted">({{ theirs.source }})</span>{% endif %}</h3>
-    {% if match.is_open %}
-    <p><strong>{{ theirs.name|default:"No name" }}</strong>{% if theirs.company %}<br>{{ theirs.company }}{% endif %}</p>
-    <p>{% for number in theirs.numbers %}{{ number|phone }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No number</span>{% endfor %}</p>
-    <p>{% for email in theirs.emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No email</span>{% endfor %}</p>
-    {% else %}<p class="muted">Its details aren't kept once you've decided.</p>{% endif %}
-  </div>
-</div>
-{% if match.is_open %}
-  {% if is_manager %}
-  <form method="post" class="stack">
+  {% if match.is_open and is_manager %}
+  <form method="post" class="choice-lines">
     {% csrf_token %}
-    <div class="button-row">{% for value, label in choices %}<button type="submit" name="choice" value="{{ value }}">{{ label }}</button>{% endfor %}</div>
+    {% for value, label in choices %}
+    <div><button type="submit" name="choice" value="{{ value }}">{{ label }}</button>
+      <p class="help">{% if value == "link" %}Fills in the name, company and our details. The rest stays.{% elif value == "separate" %}Quo then has two contacts with this {{ match.matched_on }}.{% else %}Nothing about them or their second contacts is sent.{% endif %}</p></div>
+    {% endfor %}
   </form>
-  <ul class="help">
-    {% if not match.read_only %}<li><strong>Link and update</strong>: the system takes over that Quo contact and fills in the name, company and the details it manages. Everything else on it, such as numbers, emails, properties and notes added in Quo, stays.</li>{% endif %}
-    <li><strong>Create a separate contact</strong>: Quo then holds two contacts with this {{ match.matched_on }}.</li>
-    <li><strong>Keep out of Quo</strong>: turns on Keep out of Quo on the customer page; nothing about the customer or their second contacts is sent until it's turned off.</li>
-  </ul>
-  {% else %}<p class="help">Only a manager can decide.</p>{% endif %}
+  {% if match.read_only %}<p class="help">It's read-only in Quo, so it can't be linked.</p>{% endif %}
+  {% endif %}
 {% endif %}
-{% endif %}
-
-{% if not match.is_open %}
-<p><strong>{% if match.kind == "shared" %}Quo shows the number on the record picked above{% else %}{{ match.get_choice_display }}{% endif %}</strong>{% if match.choice == "separate" %}: Quo holds two contacts with this {{ match.matched_on }}{% endif %}.</p>
-<p class="sub">{{ match.decided_by|default:"Someone no longer here" }}, {{ match.decided_at|short_when }}</p>
-{% endif %}
+  {% if match.is_open and not is_manager %}<p class="help">Only a manager can decide.</p>{% endif %}
+  {% if not match.is_open %}
+  <p class="ok">{% if match.kind == "shared" %}Quo shows the number on the one picked{% else %}{{ match.get_choice_display }}{% endif %}{% if match.choice == "separate" %}: Quo holds two contacts with this {{ match.matched_on }}{% endif %}.</p>
+  <p class="sub">{{ match.decided_by|default:"Someone no longer here" }}, {{ match.decided_at|short_when }}</p>
+  {% endif %}
+</section>
 {% endblock %}

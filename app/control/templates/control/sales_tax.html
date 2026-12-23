@@ -3,78 +3,79 @@
 {% block title %}Sales tax{% endblock %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Sales tax" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<p class="help">Rates come from the Tennessee Department of Revenue, checked every morning. A changed rate waits here and isn't used until you approve it.</p>
-
-<section aria-labelledby="pending">
-  <h2 id="pending">Waiting for approval</h2>
-  {% if pending %}
+{# Rates come from the Tennessee Department of Revenue every morning; a changed one isn't used until a manager approves it. #}
+<div class="cols">
+<div>
+  <section aria-labelledby="pending">
+    <div class="section-head"><h2 id="pending">To approve</h2></div>
+    {% if pending %}
     <ul class="list">
       {% for item in pending %}
-        <li class="card">
-          <strong>{{ item.rate.jurisdiction }}</strong>
-          <span class="sub">Now {% if item.current %}{{ item.current.combined_rate|percent }}%{% else %}no rate{% endif %}; the state shows {{ item.rate.state_rate|percent }}% state + {{ item.rate.local_rate|percent }}% local = {{ item.rate.combined_rate|percent }}%, found {{ item.rate.found_at|long_date }}.</span>
-          {% if can_edit %}
-            <form method="post" action="{% url 'rate-approve' item.rate.pk %}" class="inline-form" novalidate>
-              {% csrf_token %}
-              {% include "control/_field.html" with field=item.form.effective_from %}
-              <button type="submit">Approve</button>
-            </form>
-            <form method="post" action="{% url 'rate-reject' item.rate.pk %}">
-              {% csrf_token %}
-              <button type="submit">Reject</button>
-            </form>
-          {% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="empty">No rate is waiting for approval.</p>
-  {% endif %}
-</section>
-
-<section aria-labelledby="flagged">
-  <h2 id="flagged">Addresses to check</h2>
-  <p class="help">These matched no rate boundary, so they take their county's rate or have none. Check them before the invoice goes out.</p>
-  {% if flagged %}
-    <ul class="list">
-      {% for address in flagged %}
-        <li><a class="row" href="{% url 'address-edit' address.pk %}"><strong>{{ address.customer }}</strong><span class="sub">{{ address }}</span><span class="sub warn">{{ address.tax_note }}</span></a></li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="empty">No address needs checking.</p>
-  {% endif %}
-</section>
-
-<section aria-labelledby="area-rates">
-  <h2 id="area-rates">Rates in the service area</h2>
-  {% include "control/_tax_rate_table.html" with rows=service_area_rows %}
-</section>
-
-<section aria-labelledby="state-rates">
-  <h2 id="state-rates">Other states</h2>
-  <p class="help">For approved addresses outside Tennessee. Georgia's rate stays 0% until the accountant says otherwise.</p>
-  {% for row in state_rows %}
-    <div class="card">
-      <strong>{{ row.jurisdiction.name }}</strong>
-      <span class="sub">{% if row.rate %}{{ row.rate.combined_rate|percent }}% from {{ row.rate.effective_from|long_date }}{% else %}No rate{% endif %}</span>
-      {% if can_edit %}
-        <form method="post" action="{% url 'state-rate' row.jurisdiction.pk %}" class="inline-form" novalidate>
+      <li class="card">
+        <div class="card-head"><strong>{{ item.rate.jurisdiction }}</strong><strong>{% if item.current %}{{ item.current.combined_rate|percent }}%{% else %}No rate{% endif %} → {{ item.rate.combined_rate|percent }}%</strong></div>
+        <span class="sub">{{ item.rate.state_rate|percent }}% state + {{ item.rate.local_rate|percent }}% local · found {{ item.rate.found_at|short_date }}</span>
+        {% if can_edit %}
+        <form method="post" action="{% url 'rate-approve' item.rate.pk %}" id="approve-{{ item.rate.pk }}" class="inline-form" novalidate>
           {% csrf_token %}
+          {% include "control/_field.html" with field=item.form.effective_from %}
+        </form>
+        <form method="post" action="{% url 'rate-reject' item.rate.pk %}" class="two rate-buttons">
+          {% csrf_token %}
+          <button type="submit" class="danger">Reject</button>
+          <button type="submit" form="approve-{{ item.rate.pk }}">Approve</button>
+        </form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="help">Not used until approved.{% if not can_edit %} Managers only.{% endif %}</p>
+    {% else %}<p class="empty">None. Checked every morning.</p>{% endif %}
+  </section>
+
+  {% if flagged %}
+  <section aria-labelledby="flagged">
+    <div class="section-head"><h2 id="flagged">Addresses to check</h2></div>
+    <ul class="group">
+      {% for address in flagged %}
+      <li><a class="row" href="{% url 'address-edit' address.pk %}"><strong>{{ address.customer }}</strong><span class="sub">{{ address }}</span><span class="sub warn">{{ address.tax_note }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="area-rates">
+    <div class="section-head"><h2 id="area-rates">Service area</h2></div>
+    {% include "control/_tax_rate_table.html" with rows=service_area_rows %}
+  </section>
+</div>
+<div>
+  <section aria-labelledby="state-rates">
+    <div class="section-head"><h2 id="state-rates">Other states</h2></div>
+    {% for row in state_rows %}
+    <details class="fold">
+      <summary>{{ row.jurisdiction.name }}<span class="sub">{% if row.rate %}{{ row.rate.combined_rate|percent }}% from {{ row.rate.effective_from|short_date }}{% else %}No rate{% endif %}</span></summary>
+      {% if can_edit %}
+      <form method="post" action="{% url 'state-rate' row.jurisdiction.pk %}" class="stack" novalidate>
+        {% csrf_token %}
+        <div class="two">
           {% include "control/_field.html" with field=state_form.percent %}
           {% include "control/_field.html" with field=state_form.effective_from %}
-          <button type="submit">Set rate</button>
-        </form>
-      {% endif %}
-    </div>
-  {% empty %}
-    <p class="empty">No other state's rate yet.</p>
-  {% endfor %}
-</section>
-
-<details class="panel">
-  <summary>Other Tennessee counties ({{ other_rows|length }})</summary>
-  <p class="help">County rates only, with no boundaries: an approved out-of-area address in one of these takes its county's rate and is flagged.</p>
-  {% include "control/_tax_rate_table.html" with rows=other_rows %}
-</details>
+        </div>
+        <button type="submit">Set rate</button>
+      </form>
+      {% else %}<p class="help">Managers only.</p>{% endif %}
+    </details>
+    {% empty %}<p class="empty">None yet.</p>{% endfor %}
+    <p class="help">Georgia stays 0% until the accountant says otherwise.</p>
+  </section>
+  <section aria-labelledby="other-rates">
+    <div class="section-head"><h2 id="other-rates">Other counties</h2></div>
+    <details class="fold">
+      <summary>Tennessee<span class="sub">{{ other_rows|length }}</span></summary>
+      <p class="help">Used for approved addresses outside the area, then flagged.</p>
+      {% include "control/_tax_rate_table.html" with rows=other_rows %}
+    </details>
+  </section>
+</div>
+</div>
 {% endblock %}

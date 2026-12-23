@@ -33,7 +33,7 @@ from staff.authorization import user_is_manager
 from .forms import PhoneInput
 from .payment_views import MONEY, context_for, job_of, screen
 
-STATES = {"open": "With a balance", "used": "Used up", "voided": "Voided", "": "All"}
+STATES = {"open": "Open", "used": "Used", "voided": "Voided", "": "All"}
 
 
 def business():
@@ -44,18 +44,18 @@ def business():
 
 
 class SellForm(forms.Form):
-    amount = forms.DecimalField(label="Amount", help_text="Sales tax included. None is charged at the sale.",
+    amount = forms.DecimalField(label="Amount", help_text="Tax included.",
                                 **{**MONEY, "min_value": gift_cards.SMALLEST, "max_value": gift_cards.LARGEST})
     buyer = forms.ModelChoiceField(queryset=Customer.objects.all(), required=False, widget=forms.HiddenInput)
     first_name = forms.CharField(label="Buyer's first name", required=False, max_length=100)
     last_name = forms.CharField(label="Buyer's last name", required=False, max_length=100)
     mobile = forms.CharField(label="Buyer's mobile", required=False, max_length=30, widget=PhoneInput(),
-                             help_text="A number on record is that customer. No texts go to it without consent.")
+                             help_text="A number on record is that customer.")
     recipient_name = forms.CharField(label="Recipient", required=False, max_length=150,
-                                     help_text="Optional: who it is for. The recipient isn't texted.")
+                                     help_text="Optional. They aren't texted.")
     paid_by = forms.ChoiceField(label="Paid by", widget=forms.RadioSelect)
     reference = forms.CharField(label="Reference", required=False, max_length=200,
-                                help_text="The check number, or the Venmo, PayPal or Cash App note.")
+                                help_text="Check number or payment note.")
     notes = forms.CharField(label="Notes", required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, owner=False, charges=(), **kwargs):
@@ -88,7 +88,7 @@ class VoidForm(forms.Form):
     reason = forms.CharField(label="Reason", max_length=500)
     given_back = forms.ChoiceField(label="The balance went back by", required=False)
     reference = forms.CharField(label="Reference", required=False, max_length=200,
-                                help_text="The Stripe refund, check number or note, if any.")
+                                help_text="Stripe refund or check number, if any.")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -154,7 +154,9 @@ def sell(request):
                 messages.success(request, f"Sold gift card {card.code} for {payments.dollars(card.amount)}.{note}")
                 return redirect("gift-card", pk=card.pk)
         buyer = form.cleaned_data.get("buyer") or buyer
-    return render(request, "control/gift_card_sell.html", {"form": form, "buyer": buyer, "owner": owner,
+    # Closed, the fold hides nothing: it is open with a note filled in or a problem.
+    more_open = any(form.errors.get(name) or form[name].value() for name in ("reference", "notes"))
+    return render(request, "control/gift_card_sell.html", {"form": form, "buyer": buyer, "more_open": more_open, "owner": owner,
                                                            "has_charges": bool(charges)},
                   status=400 if request.method == "POST" else 200)
 

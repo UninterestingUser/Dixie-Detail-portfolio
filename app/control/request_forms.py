@@ -18,7 +18,7 @@ class BookTimeForm(forms.Form):
     time = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time", "step": 900}))
     override_reason = forms.CharField(
         label="Reason for booking off hours", required=False, max_length=300,
-        help_text="Only when the time breaks a scheduling rule. Managers only; it's logged with the job.",
+        help_text="Kept with the job.",
     )
 
     def start(self):
@@ -31,7 +31,7 @@ class OfflineBookForm(BookTimeForm):
 
 
 class DeclineForm(forms.Form):
-    reason = forms.CharField(label="Reason", max_length=300, help_text="Kept with the request. Tell the customer yourself.")
+    reason = forms.CharField(label="Reason", max_length=300, help_text="Kept with the request.")
 
 
 def hours_and_minutes(minutes):
@@ -49,17 +49,16 @@ class HandPriceForm(forms.Form):
     people checked under Crew are assigned when it is booked, and their
     number is the crew size."""
 
-    service = forms.ModelChoiceField(queryset=None, help_text="What the price is for.")
-    vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.all(), label="Vehicle class")
-    amount = forms.DecimalField(label="Price before tax", min_value=Decimal("0.01"), max_digits=8, decimal_places=2,
+    service = forms.ModelChoiceField(queryset=None)
+    vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.all(), label="Class")
+    amount = forms.DecimalField(label="Price", help_text="Before tax.", min_value=Decimal("0.01"), max_digits=8, decimal_places=2,
                                 widget=forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}))
     time_on_site_minutes = forms.TypedChoiceField(
-        label="Time on site", coerce=int, choices=TIME_ON_SITE_CHOICES,
-        help_text="Hours and minutes, setup and breakdown included. This is what the availability check uses.",
+        label="On site", coerce=int, choices=TIME_ON_SITE_CHOICES,
     )
     crew = forms.ModelMultipleChoiceField(
         queryset=None, label="Crew", widget=forms.CheckboxSelectMultiple,
-        help_text="Assigned when it's booked. One person or two: the number checked is the crew size.",
+        help_text="One or two, assigned when it's booked.",
     )
 
     def __init__(self, *args, **kwargs):

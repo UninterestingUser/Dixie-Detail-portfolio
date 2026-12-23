@@ -113,7 +113,7 @@ class BannerTests(UnconfirmedTestCase):
 class ConfirmGroupTests(UnconfirmedTestCase):
     def confirm_group(self):
         page = self.client.get(reverse("alerts")).content.decode()
-        return page.split('id="alerts-confirm"')[1].split("</details>")[0]
+        return page.split('id="alerts-confirm"')[1].split("</section>")[0]
 
     def test_a_job_with_no_text_consent_is_call_to_confirm(self):
         job = self.unconfirmed(self.book())

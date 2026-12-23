@@ -162,12 +162,11 @@ def problems(now=None):
     found = []
     reading = sending(now, status)
     if status.sending_checked_at is not None and not reading.ok and (status.has_key or now - status.sending_checked_at > STALE):
-        found.append(Problem("texts_sending", status.sending_checked_at, "Texts can't be sent", reading.text))
+        found.append(Problem("texts_sending", status.sending_checked_at, "Texts failing", reading.text))
     overdue = webhook_overdue(now, status)
     if overdue:
         found.append(Problem(
-            "texts_webhook", overdue + STALE, "No delivery updates from Quo",
-            f"A text sent {when(overdue, now)} has no verified webhook delivery since. {webhook(now, status).text}"
-            " Replies and STOP may not be arriving either.",
+            "texts_webhook", overdue + STALE, "Quo silent",
+            f"No update since a text sent {when(overdue, now)}. {webhook(now, status).text} Replies and STOP may be missing too.",
         ))
     return found

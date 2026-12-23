@@ -470,9 +470,6 @@ dialog.popup:not([open]) { display: none; }
 .flag-actions button, .flag-actions .button { width: 100%; }
 .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .photo-grid img { width: 100%; height: auto; border-radius: 6px; display: block; }
-dl.facts { grid-template-columns: max-content 1fr; }
-dl.facts dt { font-weight: 600; }
-dl.facts dd { margin: 0; }
 .text-body { margin: 0 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review-flag { display: grid; gap: 10px; margin-bottom: 14px; }
 .review-flag h2 { margin: 0; }
@@ -498,8 +495,6 @@ dl.facts dd { margin: 0; }
 .gift-card { text-align: center; padding: 24px 16px; }
 .gift-card .gift-code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: clamp(1.6rem, 8vw, 2.4rem); letter-spacing: 0.08em; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
 .gift-card .gift-amount { font-size: 2rem; font-weight: 700; margin: 0; }
-.gift-states { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
-.gift-states a[aria-current] { font-weight: 700; text-decoration: none; }
 @media print {
   .top, .tabbar, .messages, .texts-mode, .no-print { display: none !important; }
   body.printing-card main > :not(.gift-card) { display: none !important; }
@@ -698,14 +693,38 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
 form:has(input[name="all_vehicles"]:checked) .rule-vehicles { display: none; }
 
 /* Alerts: what, who, when, and one button. */
-.alert-group > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
-.alert-group > summary::-webkit-details-marker { display: none; }
-.alert-group > summary h2 { margin: 0; }
 .alert-list { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; gap: 0; }
 .alert-list > li + li { border-top: 1px solid var(--line); }
 .alert-row { display: flex; align-items: center; gap: 0; padding-right: 10px; }
 .alert-row .row { border: 0; border-radius: 0; background: none; flex: 1; min-width: 0; }
 .alert-row .alert-button { flex: none; min-height: 44px; min-width: 84px; padding: 0 14px; font-size: 0.95rem; }
+
+/* A website request: the customer's buttons beside their name, then the photos. */
+.nowrap { white-space: nowrap; }
+.fact-buttons { flex: none; display: flex; gap: 8px; } .fact-buttons .button { min-height: 44px; padding: 4px 14px; }
+.request-photos { margin-top: 12px; } .request-photos .photo-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } .request-photos img { aspect-ratio: 1; object-fit: cover; }
+.request .reference { margin: 0 0 10px; } #price > .fold, #price > .card + form { margin-top: 12px; }
+/* A popup its link opens on the page without the script. */
+dialog.popup:target:not([open]) { display: grid; position: static; margin: 16px 0 0; border: 1px solid var(--line); }
+/* A match: one difference a card, booked beside on record, its choices under them. */
+.match-who { margin-bottom: 12px; } .match-who + .help { margin: 0 0 12px; }
+.review-flag .side-by-side, .card .side-by-side { grid-template-columns: 1fr 1fr; } .side-by-side h3 { text-transform: none; letter-spacing: 0; }
+.side-by-side > div { min-width: 0; } .side-by-side > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
+.review-flag > h2, .card > h2:first-child { margin-top: 0; }
+.choice-buttons { display: grid; gap: 8px; margin: 0; }
+.choice-lines { display: grid; gap: 14px; margin: 0; } .choice-lines button { width: 100%; }
+.move-booking { margin: 16px 0 0; } .move-booking .button { width: 100%; }
+/* Money: what is owed on top, then the lists. */
+.money-list { margin: 12px 0; } .row > .card-head { font-size: 1rem; } .due .lines { margin-top: 14px; text-align: left; } .due .lines .amount { text-align: right; }
+.stripe-status { margin-bottom: 12px; }
+.match-jobs { list-style: none; margin: 10px 0; padding: 0; } .match-jobs li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); } .match-jobs li > span { flex: 1; min-width: 0; } .match-jobs form { margin: 0; } .match-jobs button { min-height: 44px; }
+.fold > .button + form { margin-top: 12px; } .find-card { margin-top: 14px; } .card-buttons { margin-top: 12px; } .rate-buttons { margin-top: 10px; }
+.gift-card ~ .fold, form + .fold { margin-top: 16px; } .card > .help + .fold { margin-top: 10px; }
+@media (min-width: 1000px) {
+  .choice-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .choice-lines > div { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 14px; align-items: center; } .choice-lines .help { margin: 0; }
+  .move-booking .button { width: auto; } .gift-card { max-width: 40rem; } .card-buttons { max-width: 40rem; }
+}
 
 /* Settings: one line each, saying its value; tap to change it. */
 .set-row { display: flex; align-items: center; gap: 12px; padding: 8px 14px; min-height: 52px; }

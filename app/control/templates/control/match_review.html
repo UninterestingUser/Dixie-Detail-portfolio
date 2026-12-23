@@ -3,56 +3,69 @@
 {% block title %}Customer match: {{ appointment.customer }}{% endblock %}
 {% block head %}{% url 'customer-matches' as back %}{% include "control/_head.html" with title="Customer match" back=back back_label="Matches" %}{% endblock %}
 {% block content %}
-<p>{{ appointment.customer }} · <a href="{% url 'appointment' appointment.pk %}">The job</a></p>
+{# What a website booking has that differs from the record it matched (decision 0156): one card a difference. The job keeps its own address and vehicle whatever is chosen. #}
 {% if appointment.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
-<p class="help">Booked {{ appointment.created_at|short_when }}{% if appointment.reference %} as {{ appointment.reference }}{% endif %}, matched by the mobile number {{ intake.mobile|phone }}{% if intake.contact_id %}, a second contact's{% endif %}. The job uses the address and vehicle as booked whatever you choose, so its price, tax and drive time stay right.</p>
+<a class="row match-who" href="{% url 'appointment' appointment.pk %}"><strong>{{ appointment.customer }}</strong><span class="sub">Job {{ appointment.scheduled_start|short_when }}{% if appointment.reference %} · {{ appointment.reference }}{% endif %}</span><span class="sub">Matched by {% if intake.contact_id %}a second contact's number{% else %}mobile number{% endif %}{% if intake.mobile %}, {{ intake.mobile|phone }}{% endif %}</span></a>
+{% if open_flag %}<p class="help">The job keeps what was booked, whatever you choose.</p>{% endif %}
 
+<div class="match-cards">
 {% for row in rows %}
 {% with flag=row.flag %}
 <section class="card review-flag" aria-labelledby="flag-{{ flag.pk }}">
-  <h2 id="flag-{{ flag.pk }}">{% if flag.identical_vehicles %}Which vehicle?{% else %}{{ flag.get_field_display }} differs{% endif %}</h2>
+  <h2 id="flag-{{ flag.pk }}">{% if flag.identical_vehicles %}Which vehicle?{% else %}{{ flag.get_field_display }}{% endif %}</h2>
   <div class="side-by-side">
-    <div><h3>Booked</h3><p class="prewrap">{{ flag.booked_value }}{% if flag.field == 'vehicle' and intake.color %}{% if flag.identical_vehicles %} (color given: {{ intake.color }}){% endif %}{% elif flag.field == 'vehicle' and flag.identical_vehicles %} (no color given){% endif %}</p></div>
-    <div><h3>On the record</h3>{% for line in row.record %}<p>{{ line }}</p>{% empty %}<p class="muted">Nothing</p>{% endfor %}</div>
+    <div><h3>Booked</h3><p class="prewrap">{{ flag.booked_value }}{% if flag.field == 'vehicle' and flag.identical_vehicles %}{% if intake.color %} (color given: {{ intake.color }}){% else %} (no color given){% endif %}{% endif %}</p></div>
+    <div><h3>On record</h3>{% for line in row.record %}<p>{{ line }}</p>{% empty %}<p class="muted">Nothing</p>{% endfor %}</div>
   </div>
-  {% if flag.identical_vehicles %}<p class="help">The customer has more than one vehicle with this make, model and year, and the color didn't pick one (decision 0067).</p>{% endif %}
   {% if flag.is_open %}
     <form method="post" action="{% url 'customer-match-resolve' flag.pk %}" class="stack">
       {% csrf_token %}
-      {% if row.choices|length > 1 or flag.identical_vehicles %}
-      <fieldset><legend>{% if flag.identical_vehicles %}It was{% else %}It replaces (for "It replaces this vehicle"){% endif %}</legend>
-        {% for vehicle in row.choices %}<label class="choice"><input type="radio" name="choice" value="{{ vehicle.pk }}"> {{ vehicle }}</label>{% endfor %}
-      </fieldset>
+      {% if row.needs_pick %}
+      <div class="field"><span class="label" id="pick-{{ flag.pk }}">{% if flag.identical_vehicles %}It was{% else %}Replaces{% endif %}</span>
+        <div class="chips" role="radiogroup" aria-labelledby="pick-{{ flag.pk }}">{% for vehicle in row.choices %}<label class="chip"><input type="radio" name="choice" value="{{ vehicle.pk }}">{{ vehicle }}</label>{% endfor %}</div></div>
       {% endif %}
-      <div class="button-row">
-        {% for value, label, needs_pick in row.actions %}<button type="submit" name="resolution" value="{{ value }}"{% if value == 'move_to_new_customer' %} class="danger"{% endif %}>{{ label }}</button>{% endfor %}
+      <div class="choice-buttons">
+        {% for value, label, needs_pick in row.actions %}<button type="submit" name="resolution" value="{{ value }}">{{ label }}</button>{% endfor %}
       </div>
-      <p class="help">Move the booking to a new customer when someone else shares this number: the job, and the address, vehicle and consent answers it brought, go to a new customer named {{ intake.first_name }} {{ intake.last_name }}.</p>
     </form>
   {% else %}
-    <p><strong>{{ flag.get_resolution_display }}</strong>: {{ flag.resolution_note }}</p>
-    <p class="sub">{{ flag.resolved_by|default:"Someone no longer here" }}, {{ flag.resolved_at|date:"M j, Y, g:i A" }}</p>
+    <p class="ok">{{ flag.resolution_note }}</p>
+    <p class="sub">{{ flag.resolved_by|default:"Someone no longer here" }}, {{ flag.resolved_at|short_when }}</p>
   {% endif %}
 </section>
 {% endwith %}
 {% empty %}
-<p class="muted">This booking matched the record exactly.</p>
+<p class="empty">Nothing differs.</p>
 {% endfor %}
+</div>
 
 {% if pricing %}
 <section class="card" aria-labelledby="pricing-heading">
   <h2 id="pricing-heading">Customer pricing</h2>
-  {% if pricing.same %}
-  <p>The customer's pricing doesn't change this job's price ({{ pricing.old|money }} before tax).</p>
+  {% if pricing.same %}<p>No change: {{ pricing.old|money }} before tax.</p>
   {% else %}
-  <p>The customer has their own pricing: {{ pricing.old|money }} as booked on the website, {{ pricing.new|money }} with it, before tax.</p>
+  <div class="side-by-side"><div><h3>Booked</h3><p class="mid">{{ pricing.old|money }}</p></div><div><h3>Their pricing</h3><p class="mid">{{ pricing.new|money }}</p></div></div>
   {% endif %}
-  <form method="post" action="{% url 'customer-match-pricing' appointment.pk %}" class="button-row">
+  <form method="post" action="{% url 'customer-match-pricing' appointment.pk %}" class="choice-buttons">
     {% csrf_token %}
     {% if not pricing.same %}<button type="submit" name="choice" value="apply" class="primary">Apply customer pricing</button>{% endif %}
-    <button type="submit" name="choice" value="keep">Keep the website price</button>
+    <button type="submit" name="choice" value="keep">Keep website price</button>
   </form>
-  <p class="help">Nothing is texted to the customer.</p>
+  <p class="help">Before tax. Nothing is texted.</p>
 </section>
+{% endif %}
+
+{% if open_flag %}
+{# Someone else with the same number: the whole booking moves, so it is asked once for the job, and once more in the popup. Without the script, the link's address shows it on the page (app.css). #}
+<p class="move-booking"><a class="button danger" href="#move-booking" data-opens="move-booking">Move to a new customer</a></p>
+<dialog id="move-booking" class="popup" aria-labelledby="move-title">
+  <form method="post" action="{% url 'customer-match-resolve' open_flag.pk %}" class="stack">
+    {% csrf_token %}
+    <h2 id="move-title">Move this booking?</h2>
+    <p>A new customer, <strong>{{ new_name }}</strong>, gets the job with its address, vehicle and consent.</p>
+    <button type="submit" name="resolution" value="move_to_new_customer" class="danger">Move booking</button>
+    <button type="button" data-closes>Keep it here</button>
+  </form>
+</dialog>
 {% endif %}
 {% endblock %}

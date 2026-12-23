@@ -1,7 +1,8 @@
 """Customer matches, the differences quiet matching found
 (returning-customers.md, decision 0156; the review queue before): each
-difference between a website booking and the customer record it matched,
-both versions side by side, with the four actions. Every choice is logged
+difference between a website booking and the customer record it matched on
+a card, booked beside on record, with its choices; and moving the whole
+booking to a new customer, which asks once more. Every choice is logged
 on the flag, with who and when (customers.matching.resolve)."""
 
 from django.contrib import messages
@@ -11,6 +12,7 @@ from django.views.decorators.http import require_POST, require_safe
 
 from appointments.models import Appointment, MatchFlag
 from customers import matching
+from customers.models import Customer
 
 
 @require_safe
@@ -22,17 +24,24 @@ def match_reviews(request):
     )
     from contacts.models import QuoMatch
 
-    return render(request, "control/match_reviews.html", {"jobs": jobs, "quo_matches": QuoMatch.objects.filter(choice="")})
+    matches = list(QuoMatch.objects.filter(choice=""))
+    customers = Customer.objects.in_bulk([match.customer_id for match in matches])
+    return render(request, "control/match_reviews.html", {
+        "jobs": jobs, "quo_matches": [(match, customers.get(match.customer_id)) for match in matches],
+    })
 
 
 def flag_rows(appointment):
     rows = []
     for flag in appointment.match_flags.select_related("booked_address", "booked_vehicle", "resolved_by").order_by("created_at", "id"):
+        # Move to a new customer is for the whole booking, under the cards.
+        actions = [action for action in matching.actions_for(flag) if action[0] != MatchFlag.Resolution.MOVE_TO_NEW_CUSTOMER]
         rows.append({
             "flag": flag,
             "record": [str(item) for item in matching.choices_of(flag)] if flag.record_choices else flag.record_value.splitlines(),
             "choices": matching.choices_of(flag) if flag.field == MatchFlag.Field.VEHICLE else [],
-            "actions": matching.actions_for(flag),
+            "actions": actions,
+            "needs_pick": any(needs_pick for _, _, needs_pick in actions),
         })
     return rows
 
@@ -40,10 +49,13 @@ def flag_rows(appointment):
 @require_safe
 def match_review(request, pk):
     appointment = get_object_or_404(Appointment.objects.select_related("customer", "vehicle", "service_address"), pk=pk)
+    rows, intake = flag_rows(appointment), appointment.intake or {}
     return render(request, "control/match_review.html", {
         "appointment": appointment,
-        "rows": flag_rows(appointment),
-        "intake": appointment.intake or {},
+        "rows": rows,
+        "open_flag": next((row["flag"] for row in rows if row["flag"].is_open), None),
+        "new_name": " ".join(filter(None, [intake.get("first_name") or appointment.customer.first_name, intake.get("last_name")])),
+        "intake": intake,
         "pricing": pricing_offer(appointment),
     })
 

@@ -4,7 +4,7 @@ summary: How a website booking or request is matched to a customer by mobile num
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [customers, booking, matching, privacy]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/reference/pricing.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/guides/handling-website-bookings.md, docs/reference/control-app.md, docs/reference/public-api.md, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/reference/booking-flow.md, docs/architecture/data-model.md]
 ---
@@ -55,12 +55,12 @@ Some customers have two vehicles with the same make, model and year, such as two
 
 ## How the owner resolves a flagged difference
 
-Each flag offers four actions under Customer matches, the review queue before decision 0156 (**More → Matches**, the job's page, or its row on **Alerts**):
+Each flag offers these choices under Matches, the review queue before decision 0156 (**More → Matches**, the job's page, or its row on **Alerts**):
 
-- **Update the record** with the new name, address or vehicle. A new address becomes the customer's address and the old one is marked inactive; a new vehicle replaces the one the owner picks, which is marked as no longer the customer's. For a flag about identical vehicles, pick the vehicle it was: the job moves to it, and it takes the color the booking gave.
+- **Change the record** (**Replace the address** or **vehicle**) with the new name, address or vehicle. A new address becomes the customer's address and the old one is marked inactive; a new vehicle replaces the one the owner picks, which is marked as no longer the customer's. For a flag about identical vehicles, pick the vehicle it was: the job moves to it, and it takes the color the booking gave.
 - **Keep the record** as it is. The booked address or vehicle stays on the job only. For identical vehicles, pick the vehicle it was, and its record is left unchanged.
-- **Add alongside:** a second address, another vehicle, or the booked name as a second contact.
-- **Move the booking to a new customer,** when a different person shares the phone number. The job, and the address, vehicle and consent answers the booking brought, go to a new customer with the booking's name and number; every open flag on the job closes.
+- **Add** alongside: a second address, another vehicle, or the booked name as a second contact.
+- **Move to a new customer,** once for the whole booking, asked twice, when a different person shares the phone number. The job, and the address, vehicle and consent answers the booking brought, go to a new customer with the booking's name and number; every open flag on the job closes.
 
 Every choice is logged on its flag with who made it, when and what it did, and every record change is kept in that record's change history.
 

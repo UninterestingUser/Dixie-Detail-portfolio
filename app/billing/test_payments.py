@@ -381,7 +381,7 @@ class StripeQuietTests(PaymentsTestCase):
         self.assertIsNotNone(link.returned_at)
         self.assertIsNone(payments.stripe_problem(link.returned_at + datetime.timedelta(minutes=29)))
         problem = payments.stripe_problem(link.returned_at + datetime.timedelta(minutes=31))
-        self.assertEqual(problem.title, "No payment updates from Stripe")
+        self.assertEqual(problem.title, "Stripe silent")
         PayLink.objects.filter(pk=link.pk).update(returned_at=timezone.now() - datetime.timedelta(minutes=31))
         [item] = [item for item in action_items.items() if item.kind == "stripe_quiet"]
         self.assertEqual((item.group, item.url), ("system", reverse("payment-settings")))

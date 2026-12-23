@@ -214,9 +214,9 @@ class ActionItemTests(PushTestCase):
         self.collect()
         self.deliver(self.after_window())
         [payload] = self.payloads()
-        self.assertEqual((payload["title"], payload["body"]), ("Customer replied STOP", "Pat"))
+        self.assertEqual((payload["title"], payload["body"]), ("Replied STOP", "Pat"))
         self.assertEqual(payload["url"], reverse("alert-text", args=[Message.objects.get(kind=Message.Kind.OPT_OUT).pk]))
-        self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "sent", "")])
+        self.assertEqual(self.logged(self.owner_user), [("Replied STOP", "sent", "")])
 
     def test_a_test_record_notifies_marked_test(self):
         """The bug of 2026-12-02: a test booking's "Call to confirm" queued nothing."""
@@ -241,7 +241,7 @@ class ActionItemTests(PushTestCase):
         [payload] = self.payloads()
         self.assertEqual(payload["title"], "10 action items")
         lines = payload["body"].split("\n")
-        self.assertEqual(lines[0], "Customer replied STOP: Name0")
+        self.assertEqual(lines[0], "Replied STOP: Name0")
         self.assertEqual(len(lines), notify.LINES + 1)
         self.assertEqual(lines[-1], "and 6 more")
         # Every one an action item: the notification opens Alerts.
@@ -265,7 +265,7 @@ class ActionItemTests(PushTestCase):
         self.deliver(self.after_window())
         self.assertEqual(self.service.pushes, [])
         self.assertFalse(Pending.objects.exists())
-        self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "not_sent", "Handled before it went")])
+        self.assertEqual(self.logged(self.owner_user), [("Replied STOP", "not_sent", "Handled before it went")])
 
     def test_an_item_that_comes_back_is_announced_again(self):
         self.device(self.owner_user)
@@ -334,12 +334,12 @@ class WhoIsNotifiedTests(PushTestCase):
         self.deliver(self.after_window())
         [payload] = self.payloads()
         self.assertEqual(payload["title"], "New appointment")
-        self.assertIn(("Customer replied STOP", "not_sent", "New action items is off"), self.logged(self.owner_user))
+        self.assertIn(("Replied STOP", "not_sent", "New action items is off"), self.logged(self.owner_user))
 
     def test_no_device_no_push(self):
         self.stop()
         self.assertEqual(self.collect().queued, 0)
-        self.assertEqual(self.logged(self.owner_user), [("Customer replied STOP", "not_sent", "No device turned on")])
+        self.assertEqual(self.logged(self.owner_user), [("Replied STOP", "not_sent", "No device turned on")])
 
     def test_a_signed_out_for_good_person_gets_none(self):
         self.device(self.helper_user)
@@ -764,7 +764,7 @@ class ScreenTests(PushTestCase):
         self.assertContains(page, "Your last notifications")
         self.assertContains(page, "Test notification")
         self.assertContains(page, "sent to 1 device")
-        self.assertContains(page, "Customer replied STOP")
+        self.assertContains(page, "Replied STOP")
         self.assertContains(page, "New action items is off")
         self.assertContains(page, "Nobody is assigned to the job and there is no default staff member")
         # Only this person's.
