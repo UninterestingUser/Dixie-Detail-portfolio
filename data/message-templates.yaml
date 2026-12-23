@@ -40,7 +40,7 @@ templates:
     placeholders: [service, date, time, street, price, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: wait
-    sent: When the date, time, services or address of a booked job change in the control app, unless "Don't text the customer about this change" is ticked
+    sent: When the date, time, services or address of a booked job change in the control app, unless "Don't text customer" is ticked
     text: "Dixie Detail: Your appointment has changed. It is now a {service} on {date}, arriving at {time}, at {street}. Estimate {price}. Questions? Call or text {phone}."
   - key: cancellation_notice
     placeholders: [service, date, phone, make, model, vehicle, customer_name]
@@ -92,7 +92,7 @@ templates:
     placeholders: [eta, phone, make, model, vehicle, customer_name]
     consent: appointment
     quiet_hours: send
-    sent: "On my way, when the setting On my way gives the first name is off (More, Texts), or the person who tapped has no name on record (decision 0141)."
+    sent: "On my way, when the setting Staff name is off (More, Texts), or the person who tapped has no name on record (decision 0141)."
     text: "Dixie Detail: We're on the way and should arrive around {eta}."
   - key: payment_link
     placeholders: [price, payment_link, phone, make, model, vehicle, customer_name]

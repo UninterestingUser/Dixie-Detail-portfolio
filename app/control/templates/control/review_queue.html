@@ -15,7 +15,7 @@
 <form method="post" action="{% url 'review-act' %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ here }}">
-  {% if can_edit %}<label class="pick-row"><input type="checkbox" class="pick-all"> Pick all on this page</label>{% endif %}
+  {% if can_edit %}<label class="pick-row"><input type="checkbox" class="pick-all"> Pick all</label>{% endif %}
   <ul class="list">
     {% for item in items %}
       {% with found=item.found %}

@@ -23,7 +23,7 @@
       <div class="notice" role="alert">
         <p><strong>Not authorized:</strong> no one on this crew is authorized for {{ staff_warning.gaps|join:", " }}.</p>
         {% if staff_warning.is_manager %}
-          <label for="training_reason"><strong>Reason</strong>, such as training</label>
+          <label for="training_reason"><strong>Reason</strong></label>
           <input id="training_reason" name="training_reason" value="{{ staff_warning.reason }}" maxlength="200">
           {% if staff_warning.needs_reason %}<p class="error">Give the reason.</p>{% endif %}
           <input type="hidden" name="confirm" value="yes">

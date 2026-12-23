@@ -218,7 +218,7 @@ class OverrideTests(AvailabilityTestCase):
         self.assertIsNone(page.context["form"].initial["time"])
         # Without a reason, nothing is booked.
         refused = self.client.post(link, self.booking_data(sunday))
-        self.assertContains(refused, "Give the reason for booking off hours.")
+        self.assertContains(refused, "Give a reason, or pick another time.")
         self.assertFalse(Appointment.objects.exists())
         self.client.post(link, self.booking_data(sunday, override_reason="Invented reason: a favor for a regular"))
         job = Appointment.objects.get()

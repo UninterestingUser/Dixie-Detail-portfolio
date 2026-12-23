@@ -66,10 +66,10 @@ def staff_start_point(request, pk):
     try:
         match = census.geocode(data["line1"], data["city"], data["state"].upper(), data["zip_code"])
     except http.FetchError:
-        messages.error(request, "The Census geocoder could not be reached. Try again later.")
+        messages.error(request, "Can't check the address right now. Try again later.")
         return redirect("staff-member", pk=pk)
     if match is None:
-        messages.error(request, "The Census geocoder did not find that address. Check it and try again.")
+        messages.error(request, "Address not found. Check it and try again.")
         return redirect("staff-member", pk=pk)
     member.starting_address = f"{data['line1']}, {data['city']}, {data['state'].upper()} {data['zip_code']}"
     member.start_latitude = Decimal(str(round(match["latitude"], 6)))

@@ -253,8 +253,7 @@ def review(key, text):
         return Review(text, changes, problems, warnings)
     if MAKE_NEXT_TO_MODEL.search(text):
         warnings.append(
-            "{make} and {model} are next to each other: use {vehicle} instead. It gives the year, make and model "
-            'from what is known, where {make} {model} reads "vehicle vehicle" when neither is known.'
+            'Better to use {vehicle} instead: {make} {model} reads "vehicle vehicle" when neither is known.'
         )
     # The longest it can be: an unconfirmed job's, with the longest note.
     shown = Template(rules, text).render(unconfirmed=True, **sample_for(key))
@@ -268,8 +267,8 @@ def measured(checked, shown, what):
     others = sms.not_gsm(shown)
     if others:
         checked.warnings.append(
-            f"{' '.join(others)} {'is' if len(others) == 1 else 'are'} outside the standard text alphabet, so the whole "
-            f"text is sent as UCS-2, {sms.UCS2_PART} characters a part instead of {sms.GSM_PART}."
+            f"{' '.join(others)} {'is' if len(others) == 1 else 'are'} outside the standard text alphabet: "
+            f"{sms.UCS2_PART} characters a part, not {sms.GSM_PART}."
         )
     if counted.count > MOST_PARTS:
         checked.problems.append(f"{what} this is {counted.describe()}; keep it to {MOST_PARTS} parts.")

@@ -1,6 +1,6 @@
 {% load control %}{# The optional On my way text (decisions 0141 and 0178). A second one asks first. #}
 <details class="fold" id="on-my-way">
-  <summary>Text “On my way”<span class="sub{% if on_my_way_sent.status == 'failed' or on_my_way_sent.status == 'blocked' %} warn{% endif %}">{% if not on_my_way_sent %}Optional{% elif on_my_way_sent.status == 'failed' or on_my_way_sent.status == 'blocked' %}Not sent{% else %}Texted {{ on_my_way_sent.created_at|local_time }}{% endif %}</span></summary>
+  <summary>On my way<span class="sub{% if on_my_way_sent.status == 'failed' or on_my_way_sent.status == 'blocked' %} warn{% endif %}">{% if not on_my_way_sent %}Optional{% elif on_my_way_sent.status == 'failed' or on_my_way_sent.status == 'blocked' %}Not sent{% else %}Texted {{ on_my_way_sent.created_at|local_time }}{% endif %}</span></summary>
   {% if on_my_way_sent %}<p>Texted {{ on_my_way_sent.created_at|short_when }} · {{ on_my_way_sent.get_status_display }}{% if on_my_way_sent.reason %}: {{ on_my_way_sent.reason }}{% endif %}</p>{% endif %}
   {% if appointment.status == 'booked' %}
   <form method="post" action="{% url 'appointment-day-of' appointment.pk 'on_my_way' %}" class="stack">

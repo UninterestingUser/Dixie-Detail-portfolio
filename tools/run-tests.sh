@@ -19,8 +19,9 @@
 # (tools/test-host-setup.sh), and the launch check (tools/test-launch-check.sh,
 # which needs jq), all with fakes. Then the control app's script
 # (tools/test-app-js.mjs, which needs node), and the check that its screens
-# still have every working part V1 had (tools/check_control_ui.py, with its
-# own tests in tools/test-check-control-ui.py; decision 0176).
+# still have every working part V1 had and keep to the word limits
+# (tools/check_control_ui.py, with its own tests in
+# tools/test-check-control-ui.py; decisions 0176 and 0185).
 #
 # Usage, from anywhere in the repository:  tools/run-tests.sh [pytest arguments]
 #   tools/run-tests.sh --ops-only   runs only the ops-script tests, with no
@@ -80,6 +81,8 @@ node --test "$repo/tools/test-app-js.mjs" >/dev/null 2>&1 || { node --test "$rep
 echo "run-tests: checking the control app's screens lost nothing (tools/check_control_ui.py)"
 "$repo/tools/test-check-control-ui.py" >/dev/null 2>&1 || { "$repo/tools/test-check-control-ui.py"; exit 1; }
 "$repo/tools/check_control_ui.py"
+echo "run-tests: checking the screens' wording (tools/check_control_ui.py --words)"
+"$repo/tools/check_control_ui.py" --words
 
 # The test image must use the production image's base (Dependabot updates
 # both in one pull request, decision 0118).

@@ -147,7 +147,7 @@ class AppointmentForm(forms.Form):
         help_text="Your price for the whole job, add-ons included.",
     )
     hand_minutes = forms.IntegerField(
-        label="Time on site, in minutes", min_value=45, max_value=24 * 60, required=False,
+        label="Minutes on site", min_value=45, max_value=24 * 60, required=False,
         widget=forms.NumberInput(attrs={"step": 15}),
         help_text="Setup and breakdown included, in steps of 15 minutes.",
     )
@@ -160,25 +160,25 @@ class AppointmentForm(forms.Form):
     repeat = forms.ChoiceField(choices=REPEAT_CHOICES, required=False, help_text="Maintenance plans only.")
     visits = forms.IntegerField(min_value=2, max_value=24, initial=12, required=False, help_text="How many visits in the series, the first included.")
     notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
-    reason = forms.CharField(required=False, max_length=200, label="Reason for changing the services",
+    reason = forms.CharField(required=False, max_length=200, label="Reason for change",
                              help_text="Needed when you change what a booked job is priced from.")
     # Changing a booked job's date, time, services or address texts the
     # customer a change notice unless this is ticked (decision 0133).
-    no_text = forms.BooleanField(required=False, label="Don't text the customer about this change")
+    no_text = forms.BooleanField(required=False, label="Don't text customer")
     # A manager booking off hours gives a reason, shown only while the
     # choice breaks a scheduling rule (decisions 0056 and 0096).
-    override_reason = forms.CharField(required=False, max_length=500, label="Reason for booking off hours",
+    override_reason = forms.CharField(required=False, max_length=500, label="Off-hours reason",
                                       widget=forms.Textarea(attrs={"rows": 2, "required": True}))
     # A manager adding an add-on that doesn't go with the service gives a
     # reason, logged with the job (decision 0106).
     add_on_reason = forms.CharField(
-        required=False, max_length=500, label="Reason for an add-on outside the rules", widget=forms.Textarea(attrs={"rows": 2}),
-        help_text="Only for an add-on that doesn't go with the service, such as Seat Extraction with Exterior Only.",
+        required=False, max_length=500, label="Add-on reason", widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="For an add-on that doesn't usually go with the service.",
     )
     # A manager can price the job without the customer's own pricing rules,
     # with a reason logged on the job (decision 0171).
-    no_customer_pricing = forms.BooleanField(required=False, label="Don't use customer pricing for this job")
-    no_customer_pricing_reason = forms.CharField(required=False, max_length=300, label="Reason for not using customer pricing")
+    no_customer_pricing = forms.BooleanField(required=False, label="Skip customer pricing")
+    no_customer_pricing_reason = forms.CharField(required=False, max_length=300, label="Reason to skip")
 
     def __init__(self, *args, customer, editing=False, is_manager=False, **kwargs):
         super().__init__(*args, **kwargs)
@@ -251,7 +251,7 @@ class AppointmentForm(forms.Form):
             self.add_error("no_customer_pricing_reason", "Give the reason for not using the customer's pricing.")
         service, vehicle_class, size = cleaned.get("service"), cleaned.get("vehicle_class"), cleaned.get("size_variant")
         if size and vehicle_class and size.vehicle_class_id != vehicle_class.pk:
-            self.add_error("size_variant", "Pick a size of the vehicle class above, or leave it blank.")
+            self.add_error("size_variant", "Pick a size that goes with the class.")
         if service and not vehicle_class:
             self.add_error("vehicle_class", "Pick the vehicle class to price the service.")
         self.check_condition(cleaned, service)
@@ -284,7 +284,7 @@ class AppointmentForm(forms.Form):
             return
         words = "; ".join(add_on_rule_text(add_on, service) for add_on in unfit)
         if not self.is_manager:
-            self.add_error("add_ons", f"{words}. Pick another, or ask a manager to add it with a reason.")
+            self.add_error("add_ons", f"{words}. A manager can add it, with a reason.")
             return
         if not cleaned.get("add_on_reason", "").strip():
             self.add_error("add_on_reason", f"{words}: give the reason for adding it.")
@@ -504,7 +504,7 @@ class AddressForm(forms.ModelForm):
     location from Google Maps."""
 
     by_hand = forms.BooleanField(
-        required=False, label="Set the location by hand",
+        required=False, label="Location by hand",
         help_text="For an address the Census and Google can't find.",
     )
     location = forms.CharField(
@@ -529,7 +529,7 @@ class AddressForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if not can_approve:
             self.fields["approved_out_of_area"].disabled = True
-            self.fields["approved_out_of_area"].help_text = "Only a manager can approve an address outside the service area."
+            self.fields["approved_out_of_area"].help_text = "Managers only."
         if self.instance.verification == Address.Verification.BY_HAND:
             point = self.instance.point
             self.initial.update(by_hand=True, hand_county=self.instance.county,
@@ -591,11 +591,11 @@ class LocationSettingsForm(forms.ModelForm):
     # The folds of the screen, each with its fields and the longer explanation behind its "i".
     GROUPS = (
         ("Home base", ("home_line1", "home_city", "home_state", "home_zip_code", "home_latitude", "home_longitude"),
-         "Where drive times start. It's kept only here, never in the repository or the docs."),
+         "Where drive times start. Kept only here."),
         ("Google's daily caps", ("place_details_daily_cap", "place_details_public_daily_cap", "text_search_daily_cap", "routes_daily_cap"),
-         "Keep each below its limit in Google Cloud, so the fallbacks start before Google refuses."),
+         "Keep each below its limit in Google Cloud."),
         ("Drive-time estimates", ("estimate_road_factor", "estimate_speed_mph", "drive_time_cache_days"),
-         "The first two are used when Google can't be reached or a cap is reached."),
+         "The first two: for when Google is down or capped."),
         ("Sales tax", ("tax_sourcing",), ""),
     )
 
@@ -617,7 +617,7 @@ class LocationSettingsForm(forms.ModelForm):
         cleaned = super().clean()
         share, cap = cleaned.get("place_details_public_daily_cap"), cleaned.get("place_details_daily_cap")
         if share is not None and cap is not None and share > cap:
-            self.add_error("place_details_public_daily_cap", "The public share is part of the Place Details cap, so it can't be larger.")
+            self.add_error("place_details_public_daily_cap", "The website’s share can't be more than Place Details.")
         if (cleaned.get("home_latitude") is None) != (cleaned.get("home_longitude") is None):
             self.add_error("home_longitude", "Give both coordinates, or neither.")
         return cleaned
@@ -657,6 +657,7 @@ class ReviewForm(forms.ModelForm):
             "text": forms.Textarea(attrs={"rows": 6}),
             "shown": forms.CheckboxInput(attrs={"class": "switch", "role": "switch"}),
         }
+        labels = {"reviewed_on": "Date", "google_url": "Google link", "shown": "On the website"}
 
     def clean_name(self):
         return " ".join(self.cleaned_data["name"].split())

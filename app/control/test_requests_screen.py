@@ -223,7 +223,7 @@ class MatchChoiceTests(bookings.ControlTestCase):
             self.assertLess(card.index("<h3>Booked</h3>"), card.index("<h3>On record</h3>"))
             self.assertEqual(card.count('name="resolution"'), 3)
             self.assertNotIn("<select", card)
-            self.assertNotIn("Move to a new customer", card)
+            self.assertNotIn("Make new customer", card)
 
     def test_each_button_settles_its_difference(self):
         labels = {

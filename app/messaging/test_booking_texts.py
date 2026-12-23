@@ -74,7 +74,7 @@ class ControlAppTests(JobsTestCase):
     def test_the_box_sends_no_change_notice(self):
         job = self.booked_job()
         page = self.client.get(reverse("appointment-edit", args=[job.pk]))
-        self.assertContains(page, "Don&#x27;t text the customer about this change")
+        self.assertContains(page, "Don&#x27;t text customer")
         self.change(job, time="09:00", no_text="on")
         self.assertEqual(texts(), [])
 

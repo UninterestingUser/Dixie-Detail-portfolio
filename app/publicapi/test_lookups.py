@@ -55,7 +55,7 @@ class LookupSessionTests(ApiTestCase):
         owner = get_user_model().objects.create_user("owner", password="an-invented-password-1")
         tailnet = TailnetClient()
         tailnet.force_login(owner)
-        self.assertContains(tailnet.get("/schedule/"), "The website's address lookups for today ran out")
+        self.assertContains(tailnet.get("/schedule/"), "The website takes typed addresses as requests")
         # The control app keeps the reserve.
         from geo.google import place_details
 

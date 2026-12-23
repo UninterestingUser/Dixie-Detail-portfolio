@@ -125,7 +125,7 @@ def run_booking(request, form, book):
     except booking.RulesBroken as error:
         alert = {"broken": [(start, [rule_text(r.text, is_manager) for r in reasons]) for start, reasons in error.broken], "is_manager": is_manager}
         if is_manager and not reason.strip():
-            form.add_error("override_reason", "Give the reason for booking off hours, or pick another time.")
+            form.add_error("override_reason", "Give a reason, or pick another time.")
         return None, alert
     except (decisions.DecisionError, booking.BookingError, PricingError) as error:
         form.add_error(None, str(error))
@@ -136,7 +136,7 @@ def run_booking(request, form, book):
     elif appointment.status == appointment.Status.BOOKED:
         messages.info(request, "No staff assigned: pick the crew on the job.")
     if appointment.match_flags.filter(resolution="").exists():
-        messages.warning(request, "The request differs from the customer's record. Check the differences from the job.")
+        messages.warning(request, "The request differs from the customer's record. Check it on the job.")
     return appointment, None
 
 

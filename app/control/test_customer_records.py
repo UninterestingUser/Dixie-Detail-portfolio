@@ -209,7 +209,7 @@ class AddressSuggestionTests(RecordsTestCase):
         page = self.client.get(reverse("address-new", args=[self.customer.pk]))
         self.assertContains(page, "Address suggestions are unavailable. Type the address.")
         self.assertNotContains(page, "control/places.js")
-        self.assertContains(page, "Set the location by hand")
+        self.assertContains(page, "Location by hand")
         self.client.post(reverse("address-new", args=[self.customer.pk]), self.address_data())
         self.assertEqual(self.customer.addresses.get(line1="100 Example St NW").verification, "census")
 
@@ -227,7 +227,7 @@ class AddressSuggestionTests(RecordsTestCase):
 
     def test_editing_an_address_with_past_jobs_says_what_saving_does(self):
         url = reverse("address-edit", args=[self.address.pk])
-        warning = "Jobs at this address show whatever you save here. If the customer moved, mark this address Previous and add a new one."
+        warning = "Its jobs show changes made here. Moved? Add a new address instead."
         self.assertNotContains(self.client.get(url), warning)
         self.book()  # A booked job ahead is not a past job.
         self.assertNotContains(self.client.get(url), warning)
@@ -303,7 +303,7 @@ class VehicleCatalogTests(RecordsTestCase):
 
     def test_a_model_year_in_the_review_queue_leaves_the_class_to_pick(self):
         page = self.part(year=2019, make="Honda", model="Element")
-        self.assertContains(page, "This model year waits in the catalog&#x27;s review queue, so pick the class and size by hand.")
+        self.assertContains(page, "This model year waits to be classified. Pick the class and size.")
         self.assertContains(page, '<option value="" selected>---------</option>', count=2)
         self.new(make="Honda", model="Element")
         element = self.added("Element")
@@ -314,14 +314,14 @@ class VehicleCatalogTests(RecordsTestCase):
 
     def test_a_year_before_the_catalog_is_typed_and_its_class_picked_by_hand(self):
         page = self.part(year=1979, make="Ford", model="Bronco", typed="1")
-        self.assertContains(page, "The catalog starts with 1984 models, so pick the class and size by hand.")
+        self.assertContains(page, "The catalog starts with 1984 models. Pick the class and size.")
         self.new(year=1979, make="Ford", model="Bronco", typed="1", vehicle_class=self.large.pk)
         bronco = self.added("Bronco")
         self.assertEqual((bronco.year, bronco.vehicle_class, bronco.vehicle_model), (1979, self.large, None))
 
     def test_a_vehicle_not_in_the_list_is_typed(self):
         page = self.part(year=2019, make="Toyota", model="RAV4", typed="1")
-        self.assertContains(page, "Not in the catalog&#x27;s lists, so pick the class and size by hand.")
+        self.assertContains(page, "Not in the catalog. Pick the class and size.")
         self.assertContains(page, '<input id="id_model" name="model" value="RAV4"', html=False)
         self.assertContains(page, "Use the lists")
         # Typing doesn't draw the part again, so a save after typing is not refused.
@@ -331,7 +331,7 @@ class VehicleCatalogTests(RecordsTestCase):
     def test_a_manager_gives_another_class_as_the_vehicles_own_with_a_note(self):
         three_rows = self.crossover.size_variants.get(value=3)
         page = self.part(year=2019, make="Toyota", model="RAV4", own_class="on")
-        self.assertContains(page, "Why it has its own class")
+        self.assertContains(page, "Reason</label>")
         response = self.new(make="Toyota", model="RAV4", own_class="on", vehicle_class=self.large.pk, size_variant=self.large.size_variants.get(value=3).pk)
         self.assertContains(response, "Say why it has its own class, such as lifted.")
         self.assertFalse(self.customer.vehicles.filter(model="RAV4", color="white").exists())
@@ -347,7 +347,7 @@ class VehicleCatalogTests(RecordsTestCase):
     def test_for_anyone_else_the_catalogs_class_is_read_only(self):
         self.client.force_login(self.helper_user)
         page = self.part(year=2019, make="Toyota", model="RAV4")
-        self.assertContains(page, "Only a manager can give a vehicle another class than the catalog's.")
+        self.assertContains(page, "Another class: managers only.")
         self.assertNotContains(page, 'name="own_class"')
         self.assertNotContains(page, 'name="vehicle_class"')
         self.new(make="Toyota", model="RAV4", own_class="on", vehicle_class=self.large.pk, override_note="lifted")
@@ -359,7 +359,7 @@ class VehicleCatalogTests(RecordsTestCase):
         prices = list(job.lines.values_list("description", "amount"))
         url = reverse("vehicle-edit", args=[self.vehicle.pk])
         page = self.part(url, year=2019, make="Toyota", model="Highlander", shown_for="listed|2019|Toyota|RAV4")
-        self.assertContains(page, "Saved now as Medium, two rows. Saving changes it to Large. Booked jobs keep their quoted prices.")
+        self.assertContains(page, "Medium, two rows until saved. Booked jobs keep their prices.")
         response = self.client.post(url, {"year": 2019, "make": "Toyota", "model": "Highlander", "size_answer": "2", "color": "blue", "active": "on",
                                           "shown_for": "listed|2019|Toyota|Highlander"}, follow=True)
         self.assertContains(response, "Its class is now Large, two rows; booked jobs keep their quoted prices.")

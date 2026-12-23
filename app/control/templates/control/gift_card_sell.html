@@ -22,7 +22,8 @@
     {% include "control/_field.html" with field=form.recipient_name label="For" %}
   </div>
   {% include "control/_chips_field.html" with field=form.paid_by %}
-  <p class="help">{% if has_charges %}By card: pick its Tap to Pay payment.{% else %}By card: take it in Stripe's app first, without a tip.{% endif %}{% if not owner %} Check: the owner only.{% endif %}</p>
+  <p class="help">{% if has_charges %}By card: pick its Tap to Pay payment.{% else %}By card: take it in Stripe's app first, without a tip.{% endif %}</p>
+  {% if not owner %}<p class="help">Check: the owner only.</p>{% endif %}
   <details class="fold"{% if more_open %} open{% endif %}>
     <summary>Reference, notes</summary>
     <div class="stack">

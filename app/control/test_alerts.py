@@ -276,5 +276,5 @@ class NameTests(AlertsTestCase):
         job = self.client.get(f"/review/{flag.appointment_id}/", follow=True)
         self.assertContains(job, "Customer match: Pat Example")
         # The four choices are kept.
-        for label in ("Change the record", "Keep the record", "Add second contact", "Move to a new customer"):
+        for label in ("Change the record", "Keep the record", "Add second contact", "Make new customer"):
             self.assertContains(job, label)

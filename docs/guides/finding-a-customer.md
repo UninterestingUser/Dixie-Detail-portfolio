@@ -69,7 +69,7 @@ Everyone sees a customer's pricing rules; only a manager adds, changes or ends o
 
 When the rule covers the same service and vehicle as another of the customer's rules on overlapping dates, a warning says so, such as "Overlaps 'Friends & Family' on Monthly Maintenance for the 2019 Chevrolet Tahoe. The lower price is used." The rule is saved anyway.
 
-Saving, changing or ending a rule then lists the customer's booked jobs, not paid in full, whose price would change, each with its price now and with customer pricing, all ticked. Untick any to keep as booked and tap **Update selected.** Each ticked job is re-quoted, with "Customer pricing: <name>" in its **Changes** list, and any payments on it are split again. Nothing is texted to the customer.
+Saving, changing or ending a rule then lists the customer's booked jobs, not paid in full, whose price would change, each with its price now and with customer pricing, all ticked. Untick any to keep as booked and tap **Update selected.** Each ticked job is re-quoted, with "Customer pricing: <name>" in its **Log**, and any payments on it are split again. Nothing is texted to the customer.
 
 **End rule** keeps the rule on the record, applying to jobs up to today. A rule used on a job can't be deleted; one never used can.
 
@@ -83,7 +83,7 @@ Every change records who made it and when.
 
 ## Current and Previous
 
-Each address and vehicle on the customer screen has a switch, like the Open and Closed switch on Business hours. Flipping it saves at once, with the change in the record's history.
+Each address and vehicle on the customer screen has a switch, like the Open and Closed switch on Booking rules. Flipping it saves at once, with the change in the record's history.
 
 - An address is **Current** or **Previous.** Mark one Previous when the customer no longer has jobs there, such as after they move. It is kept for the jobs done there, grayed out below the current ones, and left out of booking and customer matching.
 - A vehicle is **Current** or **Retired.** Mark one Retired when the customer no longer has it. It is kept for its jobs, grayed out below the current ones, and left out of matching and the booking form.
@@ -96,12 +96,12 @@ The edit screens have the same switch. Every other field can still be changed wh
 
 1. On the customer screen, under **Details,** tap **Add** beside Addresses, or tap an address.
 2. Start typing the street. After 3 letters, Google's suggestions appear under it; pick one and the street, city, state and ZIP code fill in, already verified as that Google place, with the county and tax rate shown. You can still add a unit or apartment. Changing the street, city, state or ZIP code after picking makes it a typed address again.
-3. Or type the whole address. Saving checks it with the Census geocoder, then Google, as before. For an address neither finds, open **More** and tick **Set the location by hand**.
+3. Or type the whole address. Saving checks it with the Census geocoder, then Google, as before. For an address neither finds, open **More** and turn on **Location by hand**.
 4. Tap **Save**.
 
 When suggestions can't be offered, the screen says "Address suggestions are unavailable" and the address is typed. That happens until the control app's Google key is set, when Google can't be reached, and once the day's Google limit is reached.
 
-Editing an address where jobs were already done shows: "Jobs at this address show whatever you save here. If the customer moved, mark this address Previous and add a new one." Fix a typo here; for a move, add a new address instead, so the old jobs keep the place they were done.
+Editing an address where jobs were already done shows: "Its jobs show changes made here. Moved? Add a new address instead." Fix a typo here; for a move, add a new address instead, so the old jobs keep the place they were done.
 
 ## Add or edit a vehicle
 
@@ -111,7 +111,7 @@ Editing an address where jobs were already done shows: "Jobs at this address sho
 4. When the catalog has no class, the screen says why (the model year waits in the review queue, it goes to the photo cards, the year is before the catalog starts, or the vehicle was typed) and you pick the class and size yourself. Leave them blank if you are not sure.
 5. Tap **Save**.
 
-The class the catalog fills in can't be changed, except by a manager: switch on **Give it its own class**, pick the class and size, and say why, such as "lifted". The vehicle keeps that class over the catalog's. Switch it off to go back to the catalog's class.
+The class the catalog fills in can't be changed, except by a manager: switch on **Own class**, pick the class and size, and say why, such as "lifted". The vehicle keeps that class over the catalog's. Switch it off to go back to the catalog's class.
 
 Changing the year, make or model classifies the vehicle again, and before you save the screen shows the class it has now beside the new one. A vehicle whose year, make and model don't change keeps its class; a catalog change reaches it through the Differences screen. Entering the year of a vehicle marked "confirm the year" clears that mark.
 

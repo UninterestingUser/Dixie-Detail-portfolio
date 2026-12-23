@@ -112,7 +112,7 @@ def find_place(street, zip_code, purpose):
     except geo_http.FetchError as error:
         raise VerificationError(f"The Census geocoder can't be reached, so {purpose}.") from error
     if match is None:
-        raise VerificationError("That address wasn't found. Check the street and ZIP code, or leave it out.")
+        raise VerificationError("Address not found. Check the street and ZIP, or leave it out.")
     return float(match["latitude"]), float(match["longitude"]), match.get("county", "")
 
 

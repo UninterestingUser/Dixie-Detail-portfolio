@@ -349,7 +349,7 @@ class NoticeTests(TodayTestCase):
                 with self.subTest(name=name):
                     page = self.client.get(reverse(name))
                     self.assertContains(page, "<summary>Google calendars not connected.</summary>")
-                    self.assertContains(page, "<summary>Website address lookups used up today.</summary>")
+                    self.assertContains(page, "<summary>Lookups used up</summary>")
         for name in ("today", "schedule"):
             self.assertNotContains(self.client.get(reverse(name)), "data-lookups-used-up")
 

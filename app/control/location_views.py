@@ -154,11 +154,10 @@ def verify_form(request, form, address):
         try:
             outcome = verify_typed(address)
         except http.FetchError:
-            form.add_error(None, "The Census geocoder could not be reached. Try again in a minute, or set the location by hand.")
+            form.add_error(None, "Can't check the address. Try again, or set the location by hand.")
         else:
             if not outcome.matched:
-                form.add_error(None, f"Neither the Census geocoder nor Google found this address ({outcome.reason}). "
-                                     "Check the street, city and ZIP code, or set the location by hand.")
+                form.add_error(None, f"Address not found ({outcome.reason}). Check it, or set the location by hand.")
     return "Saved in the control app"
 
 
@@ -235,10 +234,10 @@ def location_settings(request):
                 match = census.geocode(settings.home_line1, settings.home_city, settings.home_state, settings.home_zip_code)
             except http.FetchError:
                 match = None
-                form.add_error(None, "The Census geocoder could not be reached. Try again, or give the coordinates.")
+                form.add_error(None, "Can't check the address. Try again, or give the coordinates.")
             else:
                 if match is None:
-                    form.add_error(None, "The Census geocoder did not find the home base. Check it, or give the coordinates.")
+                    form.add_error(None, "Address not found. Check it, or give the coordinates.")
                 else:
                     settings.home_latitude = Decimal(str(round(match["latitude"], 6)))
                     settings.home_longitude = Decimal(str(round(match["longitude"], 6)))
@@ -291,7 +290,7 @@ def rate_approve(request, pk):
     messages.success(
         request,
         f"Approved {percent(rate.combined_rate)}% for {rate.jurisdiction} from {rate.effective_from:%B %-d, %Y}."
-        + (f" {booked} booked job(s) there on or after that day will be taxed at the new rate; their price before tax does not change." if booked else ""),
+        + (f" It taxes {booked} booked job{'s' if booked != 1 else ''} from then on." if booked else ""),
     )
     return redirect("sales-tax")
 
@@ -315,7 +314,7 @@ def state_rate(request, pk):
     jurisdiction = get_object_or_404(TaxJurisdiction, pk=pk)
     form = StateRateForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Give a rate from 0 to 20 percent and the date it takes effect.")
+        messages.error(request, "Give a rate from 0 to 20 percent and its date.")
         return redirect("sales-tax")
     try:
         rate = tax_rates.set_state_rate(jurisdiction, form.cleaned_data["percent"], form.cleaned_data["effective_from"], request.user)

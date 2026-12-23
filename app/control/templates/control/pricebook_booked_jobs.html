@@ -6,7 +6,7 @@
 {% if jobs %}
 <form method="post" class="stack">
   {% csrf_token %}
-  <div class="section-head"><h2>{{ jobs|length }} to decide</h2>{% include "control/_info.html" with words="Each keeps its price until you choose. A custom amount is the total before tax. A new time changes the job and its calendar event, never its price. Completed jobs never change." %}</div>
+  <div class="section-head"><h2>{{ jobs|length }} to decide</h2>{% include "control/_info.html" with words="Each keeps its price until you choose. Custom is the total before tax. A new time changes the job and its calendar event, never its price. Completed jobs never change." %}</div>
   <p class="sub">Priced or timed differently by <a href="{% url 'pricebook-version' version.number %}">version {{ version.number }}</a>, from {{ version.effective_date|short_date }}</p>
   <fieldset class="bare stack"{% if not can_edit %} disabled{% endif %}>
   {% include "control/_affected_series.html" %}

@@ -62,7 +62,7 @@ class TextScheduleForm(forms.ModelForm):
             "advance_on": "Early reminder", "advance_days_before": "Days before", "advance_min_lead_days": "Booked at least",
             "review_on": "Review request", "review_delay_minutes": "Send after", "review_quiet_hours_time": "In quiet hours",
             "review_once_in_days": "Once per",
-            "on_my_way_names_staff": "Name on “On my way”",
+            "on_my_way_names_staff": "Staff name",
         }
         help_texts = {
             "reminder_time": "The evening before, outside quiet hours",
@@ -117,7 +117,7 @@ class KeywordRepliesForm(forms.ModelForm):
 
 # Which form a POST to the Texts screen is for, by its "form" field.
 FORMS = {
-    "schedule": (TextScheduleForm, "Saved. The scheduler uses the new settings from its next run, within 5 minutes.", "#timing"),
+    "schedule": (TextScheduleForm, "Saved. Used from the next run, within 5 minutes.", "#timing"),
     "keywords": (KeywordRepliesForm, "Saved. Keywords texted from now on use the new settings.", "#keyword-replies"),
 }
 
@@ -411,7 +411,7 @@ def appointment_review_switch(request, pk):
         job.save(update_fields=["no_review_request"])
     if off:
         stopped = scheduled.stop_review_request(job)
-        messages.success(request, "No review request for this job." + (" The one queued won't be sent." if stopped else ""))
+        messages.success(request, "No review request for this job." + (" The queued one won't go." if stopped else ""))
     else:
         messages.success(request, "A review request can be sent for this job.")
     return redirect(back)
@@ -434,8 +434,8 @@ def customer_review_switch(request, pk):
         customer._change_reason = "Request Google review: " + ("on" if on else "off")
         customer.save(update_fields=["request_google_review"])
     if on:
-        messages.success(request, "Review requests can be sent to this customer again, at most one in 90 days.")
+        messages.success(request, "They can get review requests again, one in 90 days.")
     else:
         stopped = scheduled.stop_customer_review_requests(customer)
-        messages.success(request, "No more review requests for this customer." + (" The one queued won't be sent." if stopped else ""))
+        messages.success(request, "No more review requests for them." + (" The queued one won't go." if stopped else ""))
     return customer_part(pk, "texts")

@@ -55,7 +55,7 @@ def do(job, act, user, how, latitude=None, longitude=None, again=False):
         result = day_of.on_my_way(job, user, again=again)
         if result is None:
             sent = day_of.on_my_way_sent(job)
-            return f"On my way was already sent at {clock(sent.created_at)}. Send it again from the job screen.", job_url(job, "on-my-way")
+            return f"On my way was already sent at {clock(sent.created_at)}. Send it again from the job.", job_url(job, "on-my-way")
         message, arrival = result
         if message is None:
             return "No mobile number on record, so no text. Call them.", job_url(job)

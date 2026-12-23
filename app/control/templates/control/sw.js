@@ -1,5 +1,5 @@
 {% load static %}// The control app's service worker: it lets Chrome install the app and shows
-// a "can't reach the control app" page when the server is out of reach, such
+// a "Can't connect" page when the server is out of reach, such
 // as when Tailscale is off. It keeps no customer data: only the offline page
 // is cached, and every other page always comes from the server.
 //
@@ -9,7 +9,7 @@
 // post, posts to it (a signed link: decision 0141) and shows the answer,
 // opening the screen the answer names. The calendar worker sends them,
 // already cut to what a lock screen may show.
-const CACHE = "dixie-offline-v1";
+const CACHE = "dixie-offline-v2";
 const OFFLINE = "{% url 'offline' %}";
 const ICON = "{% static 'control/icons/icon-192.png' %}";
 

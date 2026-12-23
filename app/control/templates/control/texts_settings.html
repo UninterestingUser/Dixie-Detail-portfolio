@@ -58,7 +58,7 @@
           </details>
           {{ schedule_form.review_on }}
         </li>
-        <li><label class="set-row"><span>Name on “On my way”<span class="sub">{% if schedule.on_my_way_names_staff %}“Kris is on the way”{% else %}“We’re on the way”{% endif %}</span></span>{{ schedule_form.on_my_way_names_staff }}</label></li>
+        <li><label class="set-row"><span>Staff name<span class="sub">{% if schedule.on_my_way_names_staff %}“Kris is on the way”{% else %}“We’re on the way”{% endif %}</span></span>{{ schedule_form.on_my_way_names_staff }}</label></li>
       </ul>
       </fieldset>
       {% if is_manager %}<div class="actions"><button type="submit" class="primary">Save</button></div>{% endif %}

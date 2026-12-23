@@ -122,7 +122,7 @@ class RecordConsentTests(JobsTestCase):
 
     def test_a_yes_does_not_clear_a_stop_reply(self):
         OptOut.objects.create(phone="4235550101", keyword="STOP", changed_at=timezone.now())
-        self.assertContains(self.client.get(self.url()), "until the customer replies START")
+        self.assertContains(self.client.get(self.url()), "until they reply START")
         self.answer("yes")
         self.assertTrue(OptOut.objects.get(phone="4235550101").active)
 

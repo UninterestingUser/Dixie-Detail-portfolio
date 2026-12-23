@@ -751,7 +751,7 @@ def review_act(request):
         if choice and choice != "ask":
             size = vehicle_class.size_variants.filter(pk=parse_int(choice)).first() if vehicle_class else None
             if size is None:
-                messages.error(request, "Pick a size of the vehicle class you chose, or leave the size to the facts.")
+                messages.error(request, "Pick a size that goes with the class.")
                 return redirect(back)
         if vehicle_class is None:
             messages.error(request, "Pick a vehicle class.")

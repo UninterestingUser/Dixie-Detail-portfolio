@@ -14,7 +14,7 @@
   {% for warning in review.warnings %}<p class="notice warn-notice after-card">{{ warning }}</p>{% endfor %}
 </section>
 {% endif %}
-<div class="section-head"><h2>Wording</h2>{% if row.rules.stop_line %}{% include "control/_info.html" with words='Must start with "Dixie Detail:" and end with "Reply STOP to stop texts.", in 2 text parts at most. Keep the meaning: the carrier registration quotes it. An emoji makes parts shorter.' %}{% else %}{% include "control/_info.html" with words='Must start with "Dixie Detail:", in 2 text parts at most. Keep the meaning: the carrier registration quotes it. An emoji makes parts shorter.' %}{% endif %}</div>
+<div class="section-head"><h2>Wording</h2>{% if row.rules.stop_line %}{% include "control/_info.html" with words='Starts with "Dixie Detail:", ends with "Reply STOP to stop texts.", and fits 2 text parts. Keep the meaning: the carrier registration quotes it. An emoji makes parts shorter.' %}{% else %}{% include "control/_info.html" with words='Starts with "Dixie Detail:" and fits 2 text parts. Keep the meaning: the carrier registration quotes it. An emoji makes parts shorter.' %}{% endif %}</div>
 {% if is_manager %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}

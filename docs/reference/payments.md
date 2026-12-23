@@ -106,7 +106,7 @@ When a job is paid in full, the customer gets one text: "Dixie Detail: Thank you
 
 **More, Unpaid** lists the completed jobs with a balance, oldest first, with what is owed in all.
 
-- **Alerts:** one unpaid 3 days after it was completed goes on **Alerts**, under **Payments**. The days are the setting **Days before an unpaid job is an alert**, changed by a manager on **More, Payments**, with change history.
+- **Alerts:** one unpaid 3 days after it was completed goes on **Alerts**, under **Payments**. The days are the setting **Alert after**, changed by a manager on **More, Payments**, with change history.
 - **Not sent to the books:** receivables live in the control app only. The export sends a job to the books only once it is paid.
 - **Imported jobs are left out:** their payments are in the old books.
 

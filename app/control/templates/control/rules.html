@@ -3,7 +3,7 @@
 {% block title %}Classification rules{% endblock %}
 {% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Rules" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-<div class="section-head"><h2>Tried in order</h2>{% include "control/_info.html" with words="A model year takes the class of the first active rule whose conditions all hold. An override beats them. A change shows its preview, and applies only when you confirm it." %}</div>
+<div class="section-head"><h2>Tried in order</h2>{% include "control/_info.html" with words="A model year takes the first active rule whose conditions all hold. An override beats them. A change shows its preview, and applies only when you confirm it." %}</div>
 {% if not can_edit %}<p class="help">Managers only.</p>{% endif %}
 <ol class="list">
   {% for row in rows %}

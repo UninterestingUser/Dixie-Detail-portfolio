@@ -196,7 +196,7 @@ def log_overrides(request, appointments, broken, reason, action):
         if reasons:
             booking.log_override(appointment, reasons, reason, request.user, action)
     if broken:
-        messages.warning(request, "Booked off hours. The reason is logged with the job.")
+        messages.warning(request, "Booked off hours. Reason logged.")
 
 
 def log_add_on_overrides(request, appointments, breaks, reason):
@@ -209,7 +209,7 @@ def log_add_on_overrides(request, appointments, breaks, reason):
             appointment=appointment, action=RuleOverride.Action.ADD_ONS, start=appointment.scheduled_start,
             rules_broken=breaks, reason=reason.strip(), made_by=request.user,
         )
-    messages.warning(request, "Booked with an add-on outside the rules. The reason is logged with the job.")
+    messages.warning(request, "Booked with an add-on outside the rules. Reason logged.")
 
 
 def warn_overlaps(request, appointment):

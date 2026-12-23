@@ -716,7 +716,7 @@ class ScreenTests(PushTestCase):
 
     def test_a_test_notification_goes_at_once(self):
         self.device(self.owner_user)
-        self.assertContains(self.client.post(reverse("notification-test"), follow=True), "within a few seconds")
+        self.assertContains(self.client.post(reverse("notification-test"), follow=True), "on its way to your")
         self.deliver()
         [payload] = self.payloads()
         self.assertEqual((payload["title"], payload["url"]), ("Test notification", reverse("notifications")))

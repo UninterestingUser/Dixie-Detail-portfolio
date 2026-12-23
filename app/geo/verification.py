@@ -259,7 +259,7 @@ def parse_location(text):
     except (InvalidOperation, ValueError) as error:
         raise VerificationError("Those are not coordinates.") from error
     if not (17 <= latitude <= 72 and -180 <= longitude <= -64):
-        raise VerificationError("That point is not in the United States. Paste the latitude first, then the longitude, as Google Maps copies them.")
+        raise VerificationError("That point is not in the United States. Latitude first, then longitude.")
     return latitude, longitude
 
 

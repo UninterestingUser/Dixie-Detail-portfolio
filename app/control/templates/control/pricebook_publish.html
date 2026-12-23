@@ -13,7 +13,7 @@
   {% csrf_token %}
   <input type="hidden" name="effective_date" value="{{ form.cleaned_data.effective_date|date:'Y-m-d' }}">
   {% if jobs %}
-    <div class="section-head"><h2>{{ jobs|length }} booked job{{ jobs|length|pluralize }}</h2>{% include "control/_info.html" with words="Booked jobs change only as you pick. A custom amount is the total before tax. A new time changes the job and its calendar event, never its price. Completed jobs never change." %}</div>
+    <div class="section-head"><h2>{{ jobs|length }} booked job{{ jobs|length|pluralize }}</h2>{% include "control/_info.html" with words="Booked jobs change only as you pick. Custom is the total before tax. A new time changes the job and its calendar event, never its price. Completed jobs never change." %}</div>
     <p class="sub">On or after {{ form.cleaned_data.effective_date|short_date }}</p>
     {% include "control/_affected_series.html" %}
     <ul class="affected list">{% for job in jobs %}{% include "control/_affected_booking.html" with can_edit=True %}{% endfor %}</ul>

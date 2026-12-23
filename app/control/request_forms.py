@@ -17,7 +17,7 @@ class BookTimeForm(forms.Form):
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     time = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time", "step": 900}))
     override_reason = forms.CharField(
-        label="Reason for booking off hours", required=False, max_length=300,
+        label="Off-hours reason", required=False, max_length=300,
         help_text="Kept with the job.",
     )
 
@@ -27,7 +27,7 @@ class BookTimeForm(forms.Form):
 
 
 class OfflineBookForm(BookTimeForm):
-    honor_shown = forms.BooleanField(label="Honor the price the customer saw", required=False)
+    honor_shown = forms.BooleanField(label="Honor shown price", required=False)
 
 
 class DeclineForm(forms.Form):

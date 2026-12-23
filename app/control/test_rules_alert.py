@@ -38,7 +38,7 @@ class LiveAlertTests(JobsTestCase):
         self.assertIn("Sunday is a closed day", alert)
         self.assertIn(ALLOWED, alert)
         self.assertIn('name="override_reason"', alert)
-        self.assertNotIn("Give the reason for booking off hours.", alert)  # not until the form is sent
+        self.assertNotIn("Give a reason, or pick another time.", alert)  # not until the form is sent
 
     def test_the_alert_goes_away_when_the_choice_fits(self):
         alert = self.alert(self.live(open_day(10)))
@@ -142,7 +142,7 @@ class SubmitTests(JobsTestCase):
         page = self.book(next_sunday())
         self.assertContains(page, "Sunday is a closed day")
         self.assertContains(page, ALLOWED)
-        self.assertContains(page, "Give the reason for booking off hours.")
+        self.assertContains(page, "Give a reason, or pick another time.")
         self.assertFalse(Appointment.objects.exists())
         self.book(next_sunday(), override_reason="   ")
         self.assertFalse(Appointment.objects.exists())
@@ -168,7 +168,7 @@ class SubmitTests(JobsTestCase):
         page = self.book(day)
         self.assertContains(page, "notice rules-alert")
         self.assertContains(page, ALLOWED)
-        self.assertContains(page, "Give the reason for booking off hours.")
+        self.assertContains(page, "Give a reason, or pick another time.")
         self.assertEqual(Appointment.objects.count(), 1)
 
     def test_changing_a_job_uses_the_same_alert(self):
@@ -178,7 +178,7 @@ class SubmitTests(JobsTestCase):
         live = self.client.post(reverse("appointment-price", args=[job.pk]), self.booking_data(next_sunday(), crew_size="1"))
         self.assertContains(live, "Sunday is a closed day")
         page = self.client.post(url, self.booking_data(next_sunday(), crew_size="1"))
-        self.assertContains(page, "Give the reason for booking off hours.")
+        self.assertContains(page, "Give a reason, or pick another time.")
         self.client.post(url, self.booking_data(next_sunday(), crew_size="1", override_reason="Only day the customer is home"))
         job.refresh_from_db()
         self.assertEqual(timezone.localtime(job.scheduled_start).date(), next_sunday())

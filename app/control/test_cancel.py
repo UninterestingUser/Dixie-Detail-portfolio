@@ -38,7 +38,7 @@ class CancelButtonTests(CancelTestCase):
         self.assertContains(page, 'data-opens="cancel-dialog">Cancel job</button>')
         for label in ("Customer canceled", "Dixie Detail canceled", "Created by mistake", "Keep the job"):
             self.assertContains(page, label)
-        self.assertContains(page, "Remove this job for good? This can't be undone.")
+        self.assertContains(page, "Remove for good? This can't be undone.")
         self.assertNotContains(page, "This visit only")  # not a series
         self.client.force_login(self.helper_user)
         self.assertNotContains(self.client.get(reverse("appointment", args=[self.job.pk])), "Cancel job")
@@ -67,7 +67,7 @@ class CancelButtonTests(CancelTestCase):
 
     def test_created_by_mistake_asks_once_more(self):
         page = self.press(cancel="mistake")
-        self.assertContains(page, "Remove this job for good?")
+        self.assertContains(page, "Remove for good?")
         self.assertContains(page, "This can't be undone.")
         self.assertTrue(Appointment.objects.filter(pk=self.job.pk).exists())
         response = self.press(remove="yes")
@@ -98,7 +98,7 @@ class CancelButtonTests(CancelTestCase):
         self.assertRedirects(response, reverse("appointment", args=[self.job.pk]), fetch_redirect_response=False)
         self.assertTrue(Appointment.objects.filter(pk=self.job.pk).exists())
         page = self.client.get(reverse("appointment", args=[self.job.pk]))
-        self.assertContains(page, "This job has a payment recorded, so it can&#x27;t be removed. Cancel it instead.")
+        self.assertContains(page, "A payment is recorded, so it can&#x27;t be removed. Cancel it instead.")
 
 
 class SeriesTests(CancelTestCase):

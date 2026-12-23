@@ -172,7 +172,7 @@ def record(job, method, amount=None, *, tip=ZERO, received=None, user=None, paid
         if received is not None:
             amount, tip = split(received, owed)
         elif amount > owed:
-            raise PaymentError(f"That's more than the balance of {dollars(owed)}. Enter the rest as the tip.")
+            raise PaymentError(f"More than the {dollars(owed)} balance. Enter the rest as the tip.")
         payment = Payment.objects.create(
             appointment=job, method=method, amount=amount, tip=tip, paid_at=paid_at or timezone.now(),
             reference=reference.strip()[:200], goods_description=goods.strip(), notes=notes.strip(), recorded_by=user,
@@ -473,7 +473,7 @@ def record_charge_on(job, charge, user=None, trigger=None):
 
 def dismiss(charge, user, reason):
     if not charge.is_open:
-        raise PaymentError("That payment is already on a job or a gift card, or set aside.")
+        raise PaymentError("That payment is already used or set aside.")
     if not (reason or "").strip():
         raise PaymentError("Say what it was for, such as a job booked through Setmore.")
     charge.dismissed_at, charge.dismissed_by, charge.dismissed_reason = timezone.now(), user, reason.strip()[:200]

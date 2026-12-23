@@ -6,12 +6,12 @@
 {# The payment screen (decisions 0144 and 0179): the balance, a card now, or a payment recorded by hand. #}
 {% if take_off %}
 <section id="take-off" class="card" aria-labelledby="take-off-heading">
-  <h2 id="take-off-heading">Take {{ take_off.amount|money }} off the price?</h2>
+  <h2 id="take-off-heading">Take off {{ take_off.amount|money }}?</h2>
   <p class="help">If the customer won't pay the rest. The balance becomes $0.00.</p>
   <form method="post" action="{% url 'payment-take-off' appointment.pk %}" class="stack">
     {% csrf_token %}
     {% include "control/_field.html" with field=take_off_form.reason %}
-    <button type="submit">Take {{ take_off.amount|money }} off the price</button>
+    <button type="submit">Take off {{ take_off.amount|money }}</button>
   </form>
 </section>
 {% endif %}

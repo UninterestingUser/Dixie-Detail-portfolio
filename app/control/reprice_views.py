@@ -302,7 +302,7 @@ def rules_alert(request, state, submitted=False):
     is_manager = user_is_manager(request.user)
     form = OverrideForm({"override_reason": state.get("override_reason")})
     if submitted and is_manager and not state.get("override_reason").strip():
-        form.add_error("override_reason", "Give the reason for booking off hours.")
+        form.add_error("override_reason", "Give a reason, or pick another time.")
     return {"form": form, "alert": {
         "broken": [(start, [rule_text(reason.text, is_manager) for reason in reasons]) for start, reasons in broken],
         "dated": False, "is_manager": is_manager,

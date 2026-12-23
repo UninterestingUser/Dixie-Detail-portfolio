@@ -57,7 +57,7 @@
 
 {% if open_flag %}
 {# Someone else with the same number: the whole booking moves, so it is asked once for the job, and once more in the popup. Without the script, the link's address shows it on the page (app.css). #}
-<p class="move-booking"><a class="button danger" href="#move-booking" data-opens="move-booking">Move to a new customer</a></p>
+<p class="move-booking"><a class="button danger" href="#move-booking" data-opens="move-booking">Make new customer</a></p>
 <dialog id="move-booking" class="popup" aria-labelledby="move-title">
   <form method="post" action="{% url 'customer-match-resolve' open_flag.pk %}" class="stack">
     {% csrf_token %}

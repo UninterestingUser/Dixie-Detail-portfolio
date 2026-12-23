@@ -1,5 +1,5 @@
 {# Year, make and model, then the class and size from the catalog or picked by hand (control/vehicle_class_part.py, decision 0168). #}
-{# Drawn again (htmx, without saving) when a list, the size question or "Give it its own class" changes. part: a ClassPart. #}
+{# Drawn again (htmx, without saving) when a list, the size question or "Own class" changes. part: a ClassPart. #}
 {% load control %}
 <div class="stack" data-vehicle-part hx-post="{{ request.get_full_path }}" hx-vals='{"part": "1"}' hx-include="closest form" hx-trigger="change[target.matches('select, [type=checkbox]:not([data-switch])')]" hx-target="this" hx-swap="outerHTML">
   <input type="hidden" name="shown_for" value="{{ part.key }}">
@@ -9,20 +9,20 @@
   {% if part.stale %}<p class="error" role="alert">The year, make or model changed. Check the vehicle class, then save again.</p>{% endif %}
   {% if part.manual %}
     <p class="help">{{ part.reason }}</p>
-    {% if vehicle.class_overridden %}<p class="help">It has its own class, set by {{ vehicle.class_override_by|default:"someone" }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}.</p>{% endif %}
+    {% if vehicle.class_overridden %}<p class="help">Own class, set by {{ vehicle.class_override_by|default:"someone" }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}.</p>{% endif %}
     {% include "control/_field.html" with field=class_form.vehicle_class %}
     {% include "control/_field.html" with field=class_form.size_variant %}
   {% else %}
     {% if part.question %}{% include "control/_field.html" with field=class_form.size_answer %}{% endif %}
     <div class="card">
       <p><strong>Vehicle class: {{ part.shown }}</strong>{% if part.keeps_override %} (its own class){% elif part.fills %} (from the catalog){% endif %}</p>
-      {% if part.was %}<p class="warn">Saved now as {{ part.was }}. Saving changes it to {{ part.shown }}. Booked jobs keep their quoted prices.</p>{% endif %}
-      {% if part.differs_from_catalog %}<p class="help">The catalog now gives {{ part.catalog_class }}. The vehicle keeps its class until the change is accepted on the Differences screen.</p>{% endif %}
-      {% if vehicle.class_overridden %}<p class="help">Its own class was set by {{ vehicle.class_override_by|default:"someone" }} on {{ vehicle.class_override_at|long_date }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}. It beats the catalog's {{ part.catalog_class }}.</p>{% endif %}
-      {% if not part.is_manager %}<p class="help">Only a manager can give a vehicle another class than the catalog's.</p>{% endif %}
+      {% if part.was %}<p class="warn">{{ part.was }} until saved. Booked jobs keep their prices.</p>{% endif %}
+      {% if part.differs_from_catalog %}<p class="help">The catalog now gives {{ part.catalog_class }}. Settle it under Differences.</p>{% endif %}
+      {% if vehicle.class_overridden %}<p class="help">Set by {{ vehicle.class_override_by|default:"someone" }}, {{ vehicle.class_override_at|long_date }}{% if vehicle.class_override_note %}: {{ vehicle.class_override_note }}{% endif %}. Catalog: {{ part.catalog_class }}.</p>{% endif %}
+      {% if not part.is_manager %}<p class="help">Another class: managers only.</p>{% endif %}
     </div>
     {% if part.is_manager %}
-      <div class="card flush"><label class="set-row"><span>Give it its own class<span class="sub">Such as a lifted truck. It beats the catalog's.</span></span><input class="switch" type="checkbox" role="switch" name="own_class" id="id_own_class"{% if part.own_class %} checked{% endif %}></label></div>
+      <div class="card flush"><label class="set-row"><span>Own class<span class="sub">Such as a lifted truck. It beats the catalog's.</span></span><input class="switch" type="checkbox" role="switch" name="own_class" id="id_own_class"{% if part.own_class %} checked{% endif %}></label></div>
       {% if part.own_class %}
         {% include "control/_field.html" with field=class_form.vehicle_class %}
         {% include "control/_field.html" with field=class_form.size_variant %}

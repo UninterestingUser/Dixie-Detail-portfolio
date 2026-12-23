@@ -60,7 +60,7 @@ Each flag offers these choices under Matches, the review queue before decision 0
 - **Change the record** (**Replace the address** or **vehicle**) with the new name, address or vehicle. A new address becomes the customer's address and the old one is marked inactive; a new vehicle replaces the one the owner picks, which is marked as no longer the customer's. For a flag about identical vehicles, pick the vehicle it was: the job moves to it, and it takes the color the booking gave.
 - **Keep the record** as it is. The booked address or vehicle stays on the job only. For identical vehicles, pick the vehicle it was, and its record is left unchanged.
 - **Add** alongside: a second address, another vehicle, or the booked name as a second contact.
-- **Move to a new customer,** once for the whole booking, asked twice, when a different person shares the phone number. The job, and the address, vehicle and consent answers the booking brought, go to a new customer with the booking's name and number; every open flag on the job closes.
+- **Make new customer,** once for the whole booking, asked twice, when a different person shares the phone number. The job, and the address, vehicle and consent answers the booking brought, go to a new customer with the booking's name and number; every open flag on the job closes.
 
 Every choice is logged on its flag with who made it, when and what it did, and every record change is kept in that record's change history.
 

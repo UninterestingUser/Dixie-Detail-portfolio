@@ -99,7 +99,7 @@ class TimeRequestKeptTests(TimeRequestTests):
         self.assertContains(tailnet.get("/alerts/"), "Sent while offline · check it")
         page = tailnet.get(f"/requests/offline/{item.pk}/")
         self.assertContains(page, "Mobile number: couldn&#x27;t be read as sent")
-        self.assertContains(page, "The request as it arrived")
+        self.assertContains(page, "As sent")
 
 
 class OfflineQuoteRequestKeptTests(OfflineQuoteRequestTests):

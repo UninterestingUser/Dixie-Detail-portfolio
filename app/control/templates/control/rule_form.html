@@ -22,13 +22,13 @@
           </select>
         </div>
         <div class="field values">
-          <label for="values-{{ forloop.counter0 }}">Values, one per line</label>
+          <label for="values-{{ forloop.counter0 }}">Values</label>
           <textarea id="values-{{ forloop.counter0 }}" name="values-{{ forloop.counter0 }}" rows="3">{{ row.values }}</textarea>
-          <p class="help">Any one matches. “none”: no source gives a value.</p>
+          <p class="help">One a line; any one matches. “none”: no source has it.</p>
         </div>
         <div class="two bounds">
-          <div class="field"><label for="low-{{ forloop.counter0 }}">Over, or from year</label><input id="low-{{ forloop.counter0 }}" name="low-{{ forloop.counter0 }}" value="{{ row.low }}" inputmode="decimal"></div>
-          <div class="field"><label for="high-{{ forloop.counter0 }}">Up to, or to year</label><input id="high-{{ forloop.counter0 }}" name="high-{{ forloop.counter0 }}" value="{{ row.high }}" inputmode="decimal"></div>
+          <div class="field"><label for="low-{{ forloop.counter0 }}">Over / from</label><input id="low-{{ forloop.counter0 }}" name="low-{{ forloop.counter0 }}" value="{{ row.low }}" inputmode="decimal"></div>
+          <div class="field"><label for="high-{{ forloop.counter0 }}">Up to</label><input id="high-{{ forloop.counter0 }}" name="high-{{ forloop.counter0 }}" value="{{ row.high }}" inputmode="decimal"></div>
         </div>
       </div>
     {% endfor %}

@@ -73,7 +73,7 @@ def keep_out_of_quo(request, pk):
         customer.keep_out_of_quo = on
         customer._change_reason = "Keep out of Quo: " + ("on" if on else "off")
         customer.save(update_fields=["keep_out_of_quo"])
-    messages.success(request, "Nothing about this customer is sent to Quo until you turn it off." if on
+    messages.success(request, "This customer's contacts no longer go to Quo." if on
                      else "This customer's contacts go to Quo again.")
     return customer_part(pk, "details")
 
