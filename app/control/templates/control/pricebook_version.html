@@ -1,103 +1,112 @@
 {% extends "control/base.html" %}
-{% load control %}
+{% load control static %}
 {% block title %}Pricebook version {{ version.number }}{% endblock %}
-{% block head %}{% url 'settings' as back %}{% with number=version.number|stringformat:'d' %}{% with title='Pricebook version '|add:number %}{% include "control/_head.html" with title=title back=back back_label="More" %}{% endwith %}{% endwith %}{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Pricebook" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<div class="heading">
-  <p>
-    {% if version.is_published %}
-      <span class="badge status-booked">Published</span> in effect from {{ version.effective_date|short_date }}{% if current and current.pk == version.pk %} <span class="badge">In effect today</span>{% endif %}
-    {% else %}
-      <span class="badge status-requested">Draft</span> not yet published
+{# The pricebook (decision 0184): the chips pick the service, and every service's table is on the page, so a draft's one form sends every price. #}
+<details class="versions" id="versions">
+  <summary><span class="sub">Version {{ version.number }} {% if not version.is_published %}<span class="badge status-requested">Draft</span>{% elif current.pk == version.pk %}<span class="badge state-ok">In effect</span>{% else %}<span class="badge">From {{ version.effective_date|short_date }}</span>{% endif %}</span><span class="link">Versions</span></summary>
+  <ul class="group">
+    {% for other in versions %}
+    <li><a class="row nav-row line" href="{% url 'pricebook-version' other.number %}"{% if other.pk == version.pk %} aria-current="page"{% endif %}><strong>Version {{ other.number }}</strong><span class="val">{% if not other.is_published %}Draft{% elif current.pk == other.pk %}In effect from {{ other.effective_date|short_date }}{% else %}From {{ other.effective_date|short_date }}{% endif %}</span><svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a></li>
+    {% endfor %}
+  </ul>
+</details>
+{% if version.notes and not editing %}<p class="sub">{{ version.notes }}</p>{% endif %}
+{% if undecided %}<p class="notice"><a href="{% url 'pricebook-booked-jobs' version.number %}">{{ undecided }} booked job{{ undecided|pluralize }}</a> {{ undecided|pluralize:"waits,wait" }} for your choice. Prices stay as booked until then.</p>{% endif %}
+{% if wrong %}<div class="notice warn-notice" role="alert"><p>Nothing saved.</p><ul>{% for words in wrong %}<li>{{ words }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if editing %}
+<form method="post" action="{% url 'pricebook-save' version.number %}" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="part" value="" data-shown-part>
+{% endif %}
+<div class="pick-one" data-parts="{{ first_part }}">
+  <nav class="chips" aria-label="Service">
+    {% for part in services %}<a class="chip{% if part.wrong %} is-wrong{% endif %}" href="#{{ part.id }}" data-shows-part="{{ part.id }}">{{ part.service|short_service }}</a>{% endfor %}
+    {% if add_ons %}<a class="chip{% if add_ons_wrong %} is-wrong{% endif %}" href="#add-ons" data-shows-part="add-ons">Add-ons</a>{% endif %}
+    <a class="chip{% if rules_wrong %} is-wrong{% endif %}" href="#rules" data-shows-part="rules">Rules</a>
+  </nav>
+
+  {% for part in services %}
+  <section id="{{ part.id }}" data-part="{{ part.id }}" aria-labelledby="{{ part.id }}-heading">
+    <h2 id="{{ part.id }}-heading" class="part-name">{{ part.service }}</h2>
+    {% include "control/_price_table.html" %}
+    {% if part.rule %}<p class="help">{{ part.rule.percent|percent }}% of {{ part.rule.base_service|short_service }}. Set under <a href="#rules">Rules</a>.</p>{% endif %}
+  </section>
+  {% endfor %}
+
+  {% if add_ons %}
+  <section id="add-ons" data-part="add-ons" aria-label="Add-ons">
+    {% for part in add_ons %}
+    <div class="section-head"><h2 id="{{ part.id }}">{{ part.service }}</h2>{% if forloop.first %}{% include "control/_info.html" with words="An add-on is never booked on its own. A manager can add it to another service with a reason. Which services take it comes from the data files." %}{% endif %}</div>
+    {% if part.fits %}<p class="sub">With {% for service in part.fits %}{% if not forloop.first %}{% if forloop.last %} or {% else %}, {% endif %}{% endif %}{{ service }}{% endfor %}</p>{% endif %}
+    {% include "control/_price_table.html" %}
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section id="rules" data-part="rules" aria-label="Rules">
+    {% if derived %}
+    <div class="section-head"><h2 id="rules-heading">Maintenance</h2>{% include "control/_info.html" with words="A maintenance plan's price and hours are worked out from another service's, so they follow its changes." %}</div>
+    <ul class="group">
+      {% for rule in derived %}
+      <li class="setting-line{% if rule.percent_wrong %} has-error{% endif %}">
+        <div class="set-row"><div>{{ rule.service|short_service }} price<span class="sub">Of {{ rule.base_service|short_service }}</span></div>{% if editing %}<span class="percent-box"><input name="derived-{{ rule.pk }}" value="{{ rule.percent_box }}" inputmode="decimal" autocomplete="off" aria-label="{{ rule.service }}, percent of the price">%</span>{% else %}<span class="val">{{ rule.percent|percent }}%</span>{% endif %}</div>
+        {% if rule.percent_wrong %}<p class="error">Enter a number.</p>{% endif %}
+      </li>
+      <li class="setting-line{% if rule.hours_wrong %} has-error{% endif %}">
+        <div class="set-row"><div>{{ rule.service|short_service }} hours<span class="sub">Of {{ rule.base_service|short_service }}</span></div>{% if editing %}<span class="percent-box"><input name="derived-hours-{{ rule.pk }}" value="{{ rule.hours_box }}" inputmode="decimal" autocomplete="off" aria-label="{{ rule.service }}, percent of the hours">%</span>{% else %}<span class="val">{{ rule.hours_percent|percent }}%</span>{% endif %}</div>
+        {% if rule.hours_wrong %}<p class="error">Enter a number.</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
     {% endif %}
-  </p>
+    <div class="section-head"><h2 id="condition-heading">Condition</h2>{% include "control/_info.html" with words="Each level adds to the price and the service time. A level by quote has no price: the website asks for a quote, and you price the job." %}</div>
+    <p class="sub">{% for service in condition_services %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ service }}{% empty %}No service{% endfor %} only</p>
+    <ul class="group">
+      {% for level in conditions %}
+      {% if level.booked_by_quote %}<li class="set-row"><span>Level {{ level.level }}{% if level.label %}<span class="sub">{{ level.label }}</span>{% endif %}</span><span class="val">By quote</span></li>
+      {% else %}<li class="setting-line{% if level.percent_wrong %} has-error{% endif %}">
+        <div class="set-row"><div>Level {{ level.level }}<span class="sub">{{ level.label }}</span></div>{% if editing %}<span class="percent-box"><input name="condition-{{ level.pk }}" value="{{ level.percent_box }}" inputmode="decimal" autocomplete="off" aria-label="Condition level {{ level.level }}, percent added">%</span>{% else %}<span class="val">{{ level.adjustment_percent|percent }}%</span>{% endif %}</div>
+        {% if level.percent_wrong %}<p class="error">Enter a number.</p>{% endif %}
+      </li>{% endif %}
+      {% endfor %}
+    </ul>
+    {% if rules %}
+    <div class="section-head"><h2 id="crew-heading">Crew</h2></div>
+    <ul class="group">
+      <li class="set-row"><span>Two people<span class="sub">Of one person’s time, to the nearest {{ rules.service_time_rounding_minutes }} min</span></span><span class="val">{% widthratio rules.two_person_time_factor 1 100 %}%</span></li>
+      <li class="set-row"><span>Full day<span class="sub">One person on site, or longer</span></span><span class="val">{{ rules.full_day_time_on_site_hours|hours_duration }}</span></li>
+    </ul>
+    {% endif %}
+  </section>
 </div>
 
-<nav aria-label="Versions" class="button-row">
-  {% for other in versions %}{% if other.pk != version.pk %}<a class="button" href="{% url 'pricebook-version' other.number %}">Version {{ other.number }}{% if not other.is_published %} (draft){% endif %}</a>{% endif %}{% endfor %}
-</nav>
-{% if version.notes %}<p class="muted">{{ version.notes }}</p>{% endif %}
-{% if undecided %}<p class="notice"><a href="{% url 'pricebook-booked-jobs' version.number %}">{{ undecided }} booked job{{ undecided|pluralize }} this version prices differently {{ undecided|pluralize:"waits,wait" }} for your choice</a>; each keeps its quoted price until you choose.</p>{% endif %}
-
-{% if not version.is_published and can_edit %}
-<form method="post" action="{% url 'pricebook-save' version.number %}" class="stack" novalidate>
-  {% csrf_token %}
-  <p class="help">A draft is a copy of the latest published prices. Change any price or service time, then save. Nothing changes for customers until the draft is published.</p>
-{% endif %}
-
-{% for service, prices in groups %}
-  <section aria-labelledby="service-{{ service.pk }}">
-    <h2 id="service-{{ service.pk }}">{{ service }}</h2>
-    {% with first=prices.0 %}{% if first.rule %}<p class="help">{{ first.rule.percent.normalize }}% of {{ first.rule.base_service }}, set by the rule below; change {{ first.rule.base_service }} or the percentage.</p>{% endif %}{% endwith %}
-    <div class="table-scroll"><table class="matrix">
-      <thead><tr><th>Vehicle class and size</th><th class="num">Hours</th><th class="num">Price</th>{% if not version.is_published and can_edit %}<th><span class="visually-hidden">Remove</span>✕</th>{% endif %}</tr></thead>
-      <tbody>
-      {% for price in prices %}
-        <tr>
-          <td>{{ price.vehicle_class }}<span class="sub">{% if price.size_variant %}{{ price.size_variant.value }}: {{ price.size_variant.label }}{% else %}Any size{% endif %}</span></td>
-          {% if price.rule %}
-            <td class="num">{{ price.one_person_service_hours.normalize }}</td>
-            <td class="num">{{ price.price|money }}</td>
-            {% if not version.is_published and can_edit %}<td class="muted">Rule</td>{% endif %}
-          {% elif not version.is_published and can_edit %}
-            <td class="num hours"><input name="hours-{{ price.pk }}" value="{{ price.one_person_service_hours.normalize }}" inputmode="decimal" aria-label="{{ service }}, {{ price.vehicle_class }}{% if price.size_variant %}, size {{ price.size_variant.value }}{% endif %}: hours"></td>
-            <td class="num money"><input name="price-{{ price.pk }}" value="{{ price.price }}" inputmode="decimal" aria-label="{{ service }}, {{ price.vehicle_class }}{% if price.size_variant %}, size {{ price.size_variant.value }}{% endif %}: price"></td>
-            <td><input type="checkbox" name="remove-{{ price.pk }}" aria-label="Remove this price"></td>
-          {% else %}
-            <td class="num">{{ price.one_person_service_hours.normalize }}</td>
-            <td class="num">{{ price.price|money }}</td>
-          {% endif %}
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table></div>
-  </section>
-{% endfor %}
-
-<section aria-labelledby="rules-heading">
-  <h2 id="rules-heading">Rules</h2>
-  <ul class="list">
-    {% for rule in derived %}
-      <li class="card"><strong>{{ rule.service }}</strong>:
-        {% if not version.is_published and can_edit %}<input class="short" name="derived-{{ rule.pk }}" value="{{ rule.percent.normalize }}" inputmode="decimal" aria-label="{{ rule.service }} percentage">{% else %}{{ rule.percent.normalize }}{% endif %}% of the {{ rule.base_service }} price, with
-        {% if not version.is_published and can_edit %}<input class="short" name="derived-hours-{{ rule.pk }}" value="{{ rule.hours_percent.normalize }}" inputmode="decimal" aria-label="{{ rule.service }} hours percentage">{% else %}{{ rule.hours_percent.normalize }}{% endif %}% of its service hours</li>
-    {% endfor %}
-    <li class="card"><strong>Condition levels</strong> apply only to {% for service in condition_services %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ service }}{% empty %}no service{% endfor %}. Every other service has none.</li>
-    {% for level in conditions %}
-      {% if level.booked_by_quote %}
-      <li class="card"><strong>Condition level {{ level.level }}</strong>{% if level.label %} ({{ level.label }}){% endif %}: booked by quote, with no price or time. The website asks for a quote, and you price the job by hand.</li>
-      {% else %}
-      <li class="card"><strong>Condition level {{ level.level }}</strong>{% if level.label %} ({{ level.label }}){% endif %}: adds
-        {% if not version.is_published and can_edit %}<input class="short" name="condition-{{ level.pk }}" value="{{ level.adjustment_percent.normalize }}" inputmode="decimal" aria-label="Condition level {{ level.level }} percentage">{% else %}{{ level.adjustment_percent.normalize }}{% endif %}% to the price and service time</li>
-      {% endif %}
-    {% endfor %}
-    {% for add_on, services in add_on_rules %}
-      <li class="card"><strong>{{ add_on }}</strong> is an add-on to {% for service in services %}{% if not forloop.first %}{% if forloop.last %} or {% else %}, {% endif %}{% endif %}{{ service }}{% endfor %}, never booked on its own. A manager can add it to another service with a reason.</li>
-    {% endfor %}
-    {% if rules %}<li class="card">Two people take {% widthratio rules.two_person_time_factor 1 100 %}% of the one-person service time, rounded to {{ rules.service_time_rounding_minutes }} minutes. A job of {{ rules.full_day_time_on_site_hours|hours_duration }} or more on site for one person is a full day.</li>{% endif %}
-  </ul>
-</section>
-
-{% if not version.is_published and can_edit %}
-  <div class="field"><label for="notes">Notes on this draft</label><textarea id="notes" name="notes" rows="2">{{ version.notes }}</textarea></div>
+{% if editing %}
+  <div class="field draft-notes"><label for="notes">Notes</label><textarea id="notes" name="notes" rows="2">{{ notes }}</textarea></div>
+  <button type="submit" form="discard-draft" class="danger">Discard draft</button>
   <div class="actions">
-    <button type="submit" class="primary">Save draft</button>
     <a class="button" href="{% url 'pricebook-publish' version.number %}">Publish…</a>
+    <button type="submit" class="primary">Save draft</button>
   </div>
 </form>
-<form method="post" action="{% url 'pricebook-discard' version.number %}" class="inline-form discard-draft">{% csrf_token %}<button type="submit" class="danger">Discard this draft</button></form>
+<form method="post" action="{% url 'pricebook-discard' version.number %}" id="discard-draft">{% csrf_token %}</form>
 {% endif %}
 
 {% if decisions %}
-<section aria-labelledby="log-heading">
-  <h2 id="log-heading">Booked jobs decided when this version was published</h2>
-  <ul class="list">
+<details class="fold log-choices">
+  <summary id="log-heading">Booked-job choices<span class="sub">{{ decisions|length }}</span></summary>
+  <ul class="group">
     {% for decision in decisions %}
-      <li class="card"><a href="{% url 'appointment' decision.appointment.pk %}">{{ decision.appointment.customer }}, {{ decision.appointment.scheduled_start|short_date }}</a>
-        <span class="sub">{{ decision.get_choice_display }}: {{ decision.old_amount|money }} to {{ decision.new_amount|money }}{% if decision.time_choice %}; {{ decision.get_time_choice_display|lower }}: {{ decision.old_time_on_site_minutes|duration }} to {{ decision.new_time_on_site_minutes|duration }} on site{% endif %}, by {{ decision.decided_by|default:"unknown" }} on {{ decision.decided_at|short_date }}</span></li>
+      <li><a class="row" href="{% url 'appointment' decision.appointment.pk %}"><strong>{{ decision.appointment.customer }}, {{ decision.appointment.scheduled_start|short_date }}</strong>
+        <span class="sub">{{ decision.get_choice_display }}: {{ decision.old_amount|money }} to {{ decision.new_amount|money }}{% if decision.time_choice %}; {{ decision.get_time_choice_display|lower }}: {{ decision.old_time_on_site_minutes|duration }} to {{ decision.new_time_on_site_minutes|duration }} on site{% endif %}, by {{ decision.decided_by|default:"unknown" }} on {{ decision.decided_at|short_date }}</span></a></li>
     {% endfor %}
   </ul>
-</section>
+</details>
 {% endif %}
-{% if can_edit and not draft %}<form method="post" action="{% url 'pricebook-new-draft' %}" class="actions">{% csrf_token %}<button type="submit" class="primary">Start a draft</button></form>{% endif %}
+{% if can_edit and version.is_published %}
+{% if draft %}<div class="actions"><a class="button primary" href="{% url 'pricebook-version' draft.number %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#edit"/></svg>Edit draft</a></div>
+{% else %}<form method="post" action="{% url 'pricebook-new-draft' %}" class="actions">{% csrf_token %}<input type="hidden" name="part" value="" data-shown-part><button type="submit" class="primary"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#edit"/></svg>Edit prices</button></form>{% endif %}
+{% endif %}
 {% endblock %}

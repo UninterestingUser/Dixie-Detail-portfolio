@@ -5,7 +5,7 @@
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for field in form %}{% include "control/_field.html" %}{% endfor %}
-  <p class="help">A change to what the size variant measures, or to online booking, shows its preview first. Size variants and retiring a class are in the Django admin.</p>
+  <div class="fold-info"><span class="sub">What applies when</span>{% include "control/_info.html" with words="A change to what the size measures, or to booking, shows its preview first. Sizes and retiring a class are in the Django admin." %}</div>
   <div class="actions">
     <button type="submit" class="primary">Save</button>
   </div>

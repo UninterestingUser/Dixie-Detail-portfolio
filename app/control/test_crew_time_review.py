@@ -95,17 +95,17 @@ class CrewTimeReviewTests(JobsTestCase):
 
     def test_the_review_screen(self):
         page = self.client.get(self.url, {"effective_date": self.today})
-        self.assertContains(page, "4 booked jobs on or after")
+        self.assertContains(page, "4 booked jobs")
         self.assertContains(page, "Service time 2 hours 30 min → 2 hours 15 min; time on site 3 hours → 2 hours 45 min (2 people)")
-        self.assertContains(page, "Take new time (2 hours 45 min)")
+        self.assertContains(page, "New 2 hours 45 min")
         self.assertContains(page, "One-person service time changes from 4 hours to 3 hours")
         self.assertNotRegex(page.content.decode(), r"\d\.\d+ hour")
-        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), "A job of 8 hours or more on site for one person is a full day.")
-        self.assertContains(page, "Keep booked time (3 hours)")
+        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), 'One person on site, or longer</span></span><span class="val">8 hours')
+        self.assertContains(page, "Keep 3 hours")
         self.assertContains(page, "With the new time: Closing time")
         self.assertContains(page, "The price stays $125.00.")
-        self.assertContains(page, "Take new time for all and publish")
-        self.assertNotContains(page, "Use new prices for all")
+        self.assertContains(page, "Publish, new times")
+        self.assertNotContains(page, "Publish, new prices")
 
     def test_publish_takes_the_new_time_by_default_and_keeps_it_where_asked(self):
         lines = [(line.amount, line.one_person_service_hours) for line in self.monthly_job.lines.all()]

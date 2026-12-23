@@ -97,3 +97,10 @@ def format_job_hours(hours):
     """Hours as the pricebook stores them, such as 4.875, in the same words,
     to the nearest minute: "4 hours 53 min". For showing only."""
     return format_minutes(round_to_nearest(Decimal(hours) * 60, 1))
+
+
+def format_table_hours(hours):
+    """Stored hours in a table or its boxes, to the nearest minute: 6.5 as
+    "6:30", 4.875 as "4:53" (decision 0184). For showing only."""
+    whole, rest = divmod(round_to_nearest(Decimal(hours) * 60, 1), 60)
+    return f"{whole}:{rest:02d}"

@@ -182,7 +182,7 @@ class WhatARefreshHoldsTests(HoldTestCase):
         self.client.force_login(get_user_model().objects.create_user("staff"))
         response = self.client.get(reverse("review-queue"), {"reason": Kind.HELD})
         self.assertContains(response, "2019 Acme Driven")
-        self.assertContains(response, "Live meanwhile: Medium (two rows)")
+        self.assertContains(response, "now Medium (two rows)")
         self.assertContains(response, "Suggested: <strong>Large (two rows)</strong>")
 
 
@@ -273,17 +273,14 @@ class HomeScreenTests(TestCase):
             started_at=started, finished_at=started, result="succeeded", models_added=12, models_changed=340, sent_to_queue=7, held=3
         )
         response = self.client.get(reverse("catalog"))
-        self.assertContains(
-            response,
-            "Last vehicle data refresh: Sun, Nov 1, 4:21 AM, succeeded: 12 models added, 340 changed,"
-            " 7 model years sent to the review queue (3 class changes held).",
-        )
+        self.assertContains(response, "Nov 1 – Sun, 4:21 AM: succeeded")
+        self.assertContains(response, "12 models added, 340 changed, 7 model years sent to the review queue (3 class changes held)")
 
     def test_a_failed_refresh_says_why(self):
         now = timezone.now()
         VehicleDataRefresh.objects.create(started_at=now, finished_at=now, result="failed", message="NHTSA vPIC failed: timed out")
         response = self.client.get(reverse("catalog"))
-        self.assertContains(response, "failed (NHTSA vPIC failed: timed out)")
+        self.assertContains(response, "failed. NHTSA vPIC failed: timed out")
 
     def test_nothing_shows_before_the_first_refresh(self):
-        self.assertNotContains(self.client.get(reverse("catalog")), "vehicle data refresh")
+        self.assertNotContains(self.client.get(reverse("catalog")), "Data refresh")

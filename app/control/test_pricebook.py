@@ -1,5 +1,6 @@
 import csv
 import datetime
+import re
 from decimal import Decimal
 
 from django.conf import settings
@@ -13,6 +14,7 @@ from pricebook.models import Price, PricebookVersion
 from vehicles.models import Vehicle, VehicleClass
 
 from .fixtures import JobsTestCase, local
+from .service_names import SHORT_NAMES
 
 
 def matrix_rows():
@@ -46,23 +48,27 @@ class PriceMatrixTests(PricebookTestCase):
     def test_prices_are_laid_out_like_the_price_matrix(self):
         page = self.client.get(reverse("pricebook"), follow=True)
         self.assertContains(page, "Pricebook version 1")
-        self.assertContains(page, "In effect today")
+        self.assertContains(page, "In effect</span>")
         text = page.content.decode()
         for row in matrix_rows():
             with self.subTest(row=row):
-                self.assertIn(f"${Decimal(row['price_usd']):,.2f}", text)
-        # Services in the file's order, and the file's first row first.
+                self.assertIn(f"${Decimal(row['price_usd']):,.0f}</td>", text)
+        # Services in the chips' order, then the add-ons, and the file's first row first.
         first = matrix_rows()[0]
-        services = list(dict.fromkeys(row["service"] for row in matrix_rows()))
+        services = [name for name in SHORT_NAMES if name in {row["service"] for row in matrix_rows()}]
         positions = [text.index(f">{name}</h2>") for name in services]
         self.assertEqual(positions, sorted(positions))
         self.assertLess(text.index(first["vehicle_class"].replace("&", "&amp;")), text.index(services[1] + "</h2>"))
-        self.assertContains(page, "Monthly Maintenance</strong>:")
+        self.assertContains(page, "Monthly price")
+        # A class's sizes are together, smallest class first.
+        table = text[text.index('data-part="service-'):]
+        rows = re.findall(r"<td>([^<]+) <span class=\"muted\">([^<]+)</span></td>", table)[:5]
+        self.assertEqual(rows, [("Small", "1 row"), ("Small", "2 rows"), ("Medium", "2 rows"), ("Medium", "3 rows"), ("Large", "2 rows")])
 
     def test_a_published_version_has_no_inputs(self):
         page = self.client.get(reverse("pricebook-version", args=[1]))
         self.assertNotContains(page, 'name="price-')
-        self.assertContains(page, "Start a draft")
+        self.assertContains(page, "Edit prices")
 
 
 class DraftTests(PricebookTestCase):
@@ -132,12 +138,12 @@ class ThreeBookedJobs(PricebookTestCase):
 class PublishTests(ThreeBookedJobs):
     def test_the_affected_jobs_screen(self):
         page = self.client.get(self.url, {"effective_date": self.today})
-        self.assertContains(page, "3 booked jobs on or after")
+        self.assertContains(page, "3 booked jobs")
         self.assertContains(page, "Price changes from $250.00 to $300.00")
-        self.assertContains(page, "Keep booked price ($250.00)")
-        self.assertContains(page, "Use new price ($300.00)")
+        self.assertContains(page, "Keep $250.00")
+        self.assertContains(page, "New $300.00")
         later = self.client.get(self.url, {"effective_date": (self.day + datetime.timedelta(days=3)).isoformat()})
-        self.assertContains(later, "No booked job on or after that date changes.")
+        self.assertContains(later, "No booked job from then on changes.")
 
     def test_publish_with_a_choice_for_each_job_and_every_choice_logged(self):
         self.client.post(self.url, {
@@ -209,10 +215,10 @@ class BookedJobReviewTests(ThreeBookedJobs):
 
     def test_every_booked_job_keeps_its_quoted_price_until_the_owner_chooses(self):
         self.assertEqual([job.total_before_tax for job in (self.first, self.second, self.third)], [Decimal("250.00")] * 3)
-        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), "3 booked jobs this version prices differently wait for your choice")
+        self.assertContains(self.client.get(reverse("pricebook-version", args=[2])), "3 booked jobs</a> wait for your choice")
         page = self.client.get(self.review)
-        self.assertContains(page, "Keep quoted price ($250.00)")
-        self.assertContains(page, "Use new price ($300.00)")
+        self.assertContains(page, "Keep $250.00")
+        self.assertContains(page, "New $300.00")
         self.client.post(self.review, {f"choice-{self.first.pk}": "use_new", f"choice-{self.second.pk}": "keep", f"choice-{self.third.pk}": "keep"})
         self.first.refresh_from_db()
         self.assertEqual(self.first.total_before_tax, Decimal("300.00"))
@@ -253,7 +259,7 @@ class PublishWithJobsToCheckByHandTests(PricebookTestCase):
         self.assertContains(page, "no vehicle or class: check by hand", count=3)
         for appointment in self.jobs:
             self.assertContains(page, f"Appointment {appointment.pk}")
-        self.assertNotContains(page, "Use new price (")
+        self.assertNotRegex(page.content.decode(), r'name="choice-\d+" value="use_new"')
 
     def test_publishing_keeps_their_quoted_price(self):
         response = self.client.post(self.url, {"effective_date": self.today, "publish": "yes"})

@@ -7,7 +7,7 @@ from control.service_names import short_name
 from core import formats
 from core.fields import format_phone
 from control import blocked_time, phone_links
-from core.scheduling import format_job_hours, format_minutes
+from core.scheduling import format_job_hours, format_minutes, format_table_hours
 
 register = template.Library()
 
@@ -20,6 +20,13 @@ def money(value):
     amount = Decimal(value)
     sign = "-" if amount < 0 else ""
     return f"{sign}${abs(amount):,.2f}"
+
+
+@register.filter
+def dollars(value):
+    """A pricebook price in whole dollars, $330, or with its cents when it
+    has any, $330.50 (decision 0184). Jobs and payments use money."""
+    return money(value).removesuffix(".00")
 
 
 @register.filter
@@ -42,6 +49,28 @@ def hours_duration(hours):
     if hours is None or hours == "":
         return ""
     return format_job_hours(hours)
+
+
+@register.filter
+def table_hours(hours):
+    """Stored hours in the pricebook's tables: 6.5 as "6:30"."""
+    if hours is None or hours == "":
+        return ""
+    return format_table_hours(hours)
+
+
+# A size in the pricebook's tables, "2 rows", where every table is about seats
+# or cabs; anything else keeps its own words.
+ROW_MEASURES = ("seats", "seat rows", "cab style")
+
+
+@register.filter
+def table_size(size):
+    if size is None:
+        return ""
+    if size.vehicle_class.size_variant_measures in ROW_MEASURES:
+        return f"{size.value} row{'' if size.value == 1 else 's'}"
+    return size.label
 
 
 @register.filter

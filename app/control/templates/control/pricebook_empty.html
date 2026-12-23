@@ -2,5 +2,5 @@
 {% block title %}Pricebook{% endblock %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Pricebook" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<p class="hint">No pricebook is loaded yet. It is loaded once on the server with <code>python manage.py load_pricebook</code>; see the deploying guide.</p>
+<p class="empty">No prices yet. On the server, run <code>python manage.py load_pricebook</code>.</p>
 {% endblock %}

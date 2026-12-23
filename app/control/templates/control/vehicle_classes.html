@@ -1,20 +1,24 @@
 {% extends "control/base.html" %}
 {% block title %}Vehicle classes{% endblock %}
-{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Vehicle classes" back=back back_label="Vehicles" %}{% endblock %}
+{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Classes" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-<p class="help">Each class's settings: what its size variant measures, whether customers book it online, and its photo card, with its example models and its photo. A card shows a placeholder until its photo is added. Prices are on the pricebook screen.</p>
-<ul class="list">
+{% if not can_edit %}<p class="help">Managers only.</p>{% endif %}
+<div class="folds">
   {% for row in rows %}
     {% with vehicle_class=row.vehicle_class %}
-    <li class="card{% if not vehicle_class.active %} faded{% endif %}">
-      <strong>{{ vehicle_class }}</strong>{% if not vehicle_class.active %} <span class="badge">Retired</span>{% elif vehicle_class.pending %} <span class="badge">Waiting for apply_size_classes</span>{% endif %}
-      <span class="sub">Size measures: {{ vehicle_class.get_size_variant_measures_display }}{% for size in vehicle_class.size_variants.all %}{% if forloop.first %} ({% endif %}{{ size.value }}: {{ size.label }}{% if forloop.last %}){% else %}; {% endif %}{% endfor %}</span>
-      <span class="sub">{{ vehicle_class.get_booking_display }} · Photo card: {{ vehicle_class.photo_card|default:"(the class name)" }}{% if vehicle_class.photo_card_examples %} · Such as {{ vehicle_class.photo_card_examples|join:", " }}{% endif %} · {% if vehicle_class.photo %}Photo: {{ vehicle_class.photo }}{% else %}<span class="muted">Photo: placeholder until one is added</span>{% endif %}</span>
-      <span class="sub">{{ row.model_years }} model year{{ row.model_years|pluralize }} in the catalog</span>
-      {% if can_edit %}<a class="card-action" href="{% url 'vehicle-class' vehicle_class.pk %}">Edit</a>{% endif %}
-    </li>
+    <details class="fold{% if not vehicle_class.active %} faded{% endif %}">
+      <summary>{{ vehicle_class }}<span class="sub">{% if not vehicle_class.active %}Retired{% elif vehicle_class.pending %}Waiting{% else %}{{ row.model_years }} model year{{ row.model_years|pluralize }}{% endif %}</span></summary>
+      {% if vehicle_class.pending %}<p class="sub warn">Waiting for apply_size_classes.</p>{% endif %}
+      <dl class="details">
+        <dt>Size</dt><dd>{{ vehicle_class.get_size_variant_measures_display }}{% for size in vehicle_class.size_variants.all %}<span class="sub">{{ size.value }}: {{ size.label }}</span>{% endfor %}</dd>
+        <dt>Booking</dt><dd>{{ vehicle_class.get_booking_display }}</dd>
+        <dt>Photo card</dt><dd>{{ vehicle_class.photo_card|default:"The class name" }}{% if vehicle_class.photo_card_examples %}<span class="sub">Such as {{ vehicle_class.photo_card_examples|join:", " }}</span>{% endif %}</dd>
+        <dt>Photo</dt><dd>{{ vehicle_class.photo|default:"A placeholder" }}</dd>
+        {% if not vehicle_class.active %}<dt>Model years</dt><dd>{{ row.model_years }}</dd>{% endif %}
+      </dl>
+      {% if can_edit %}<a class="button" href="{% url 'vehicle-class' vehicle_class.pk %}">Edit</a>{% endif %}
+    </details>
     {% endwith %}
   {% endfor %}
-</ul>
-{% if not can_edit %}<p class="help">Only a manager can change class settings.</p>{% endif %}
+</div>
 {% endblock %}
