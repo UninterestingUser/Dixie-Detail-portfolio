@@ -206,7 +206,7 @@ Every view of the control app's Schedule screen (Schedule, Day, 3 Days, Week and
 - **A date closed in the control app** is a "Closed" bar with its reason. A weekday that is always closed, such as Sunday, is only shaded.
 - **An event added to the Jobs calendar by hand** shows like Time Off, because it blocks booking too.
 - **Titles are for managers.** Anyone else sees "Time off", here and everywhere else in the control app: a job's page, Alerts and the off-hours alert included. The Google calendars have their own sharing.
-- **Tapping a block** opens a read-only screen with the title, times, source ("Dixie Detail Time Off calendar") and **Open in Google Calendar**. The app never edits the Time Off calendar.
+- **Tapping a block** opens a read-only screen with the title, times, source ("Dixie Detail Time Off calendar") and **Open Google Calendar**. The app never edits the Time Off calendar.
 - **A booked job under Time Off** shows beside it, marked "Time Off clash", or "Time Off clash, kept" once a manager keeps it.
 - **Past Time Off stays** as it was last copied. Each check asks Google only for events from yesterday on.
 
@@ -235,7 +235,7 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
 **On my way**, from the time-to-leave notification or the job screen, texts the customer "Dixie Detail: Kris is on the way and should arrive around 8:05." ([text-messages.md](text-messages.md)).
 
 - The time is now plus the job's current drive, rounded up to 5 minutes.
-- The name is the first name of whoever tapped. With the setting **On my way gives the first name** off (**More, Texts**), it reads "Dixie Detail: We're on the way and should arrive around 8:05."
+- The name is the first name of whoever tapped. With the setting **Staff name** off (**More, Texts**, in **Timing**), it reads "Dixie Detail: We're on the way and should arrive around 8:05."
 - Once per job. A second tap says when it went; the job screen offers **Send it again**.
 - The texts mode and consent apply; quiet hours don't, since someone tapped it. It is the only text sent on the day of a job.
 

@@ -216,7 +216,7 @@ class BookingTests(RulesTestCase):
 
     def test_only_a_manager_sees_the_switch(self):
         self.rule(SET, "200", [self.full_detail])
-        self.assertContains(self.client.get(reverse("appointment-new", args=[self.customer.pk])), "Don&#x27;t use customer pricing for this job")
+        self.assertContains(self.client.get(reverse("appointment-new", args=[self.customer.pk])), "Skip customer pricing")
         self.client.force_login(self.helper_user)
         page = self.client.get(reverse("appointment-new", args=[self.customer.pk]))
         if page.status_code == 200:

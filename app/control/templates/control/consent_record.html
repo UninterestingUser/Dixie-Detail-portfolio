@@ -5,8 +5,8 @@
 {% block content %}
 {# Text consent recorded in the control app (consent_views.py, text-messages.md, decision 0165). #}
 <ul class="facts-list"><li><span class="fact"><strong>{{ customer }}</strong><span class="sub">{% if customer.mobile %}<a href="{% call_url customer.mobile %}">{{ customer.mobile|phone }}</a>{% else %}No mobile number{% endif %} · {% if has_consent %}Agreed to appointment texts{% else %}<span class="warn">No text consent</span>{% endif %}</span></span></li></ul>
-{% if opted_out %}<p class="notice warn-notice">This number replied STOP. No text goes to it until the customer replies START.</p>{% endif %}
-{% if alert %}<p class="notice">They replied “{{ alert.body }}” on {{ alert.created_at|short_when }} with no text consent on file. If it answers this question, save a yes.</p>{% endif %}
+{% if opted_out %}<p class="notice warn-notice">They replied STOP. No text goes until they reply START.</p>{% endif %}
+{% if alert %}<p class="notice">They replied “{{ alert.body }}” on {{ alert.created_at|short_when }} with no consent on file. If that answers this, save a yes.</p>{% endif %}
 {% if customer.mobile %}
 <section aria-labelledby="question-heading">
   <div class="section-head"><h2 id="question-heading">Ask this</h2><button type="button" class="link" data-copy="{{ question.words }}">Copy wording</button></div>

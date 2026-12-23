@@ -13,7 +13,7 @@ related: [docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, d
 
 Every control app screen follows these rules. The screens are listed in [control-app.md](../reference/control-app.md).
 
-This is V2.0 ([decision 0176](../decisions/0176-control-app-v2.md)), built a few screens at a time. Until its turn comes, a screen has the new bars and colors around its earlier layout and words. The "i" buttons are planned.
+This is version 2.0 ([decision 0176](../decisions/0176-control-app-v2.md), [decision 0185](../decisions/0185-version-2-0-and-its-checks.md)). **More**, under **You**, shows the version; change it there with the next one.
 
 ## Where things live
 
@@ -29,11 +29,15 @@ The bell opens **Alerts** from every screen, with its count. On a wide screen th
 
 A new screen goes under the group a person would look in, not the phase that built it. At most two levels below a tab.
 
-What's done often gets its own short screen, not a trip through a long form: **Move** shows open times, **Reprice** shows was and now. Aim for three taps.
+What's done often gets its own short screen, not a trip through a long form: **Move** shows open times, **Reprice** shows was and now.
+
+Every screen is three taps from Today at most. `app/control/test_three_taps.py` follows the links and names any that is further, or that no link reaches. The two that take four are listed there with the reason.
 
 ## Words
 
-- As few as possible. Title 2 words, heading 3, button 3, help 12. `tools/check_control_ui.py --words` checks the templates; a fold's value isn't counted in its heading.
+- As few as possible. Title 2 words, heading 3, button 3, help 12, behind an "i" 30. `tools/check_control_ui.py --words` checks the templates, and `tools/run-tests.sh` runs it; a fold's value isn't counted in its heading.
+- Form labels, help set on a form, alert titles and the messages after a save aren't counted. Hold them to the same limits by eye: a label is 3 words, a message 12.
+- Say "Managers only" once on a screen. Leave out what the screen already shows, and "All times are Eastern".
 - Sentence case, US English, no setting names, decision numbers or "(optional)".
 - A button says what it does: "Record payment", "Save price". The message after it uses the same word: "Recorded."
 - A price someone sets is "Custom", not "by hand". Finishing a job is "Completed", not "Departed".
@@ -46,6 +50,7 @@ What's done often gets its own short screen, not a trip through a long form: **M
 - **One main button,** in the bar above the tabs on a phone. Navy. Anything else is outlined or a link.
 - **Parts:** a screen with a lot on it splits into two to four parts under its title. All of them are on the page; one shows at a time on a phone, all at once on a wide screen.
   Each part has an address (`#price`), and a link to anything inside one opens it. `data-parts`, `data-part` and `data-shows-part` in `app.js` do this; without the script every part shows, in order.
+- **The day of a job** has three steps: Arrived, Completed, Paid. On my way is an optional text, never a step. Completed is the only way to finish a job, because it records the time.
 - **The next step** of a job is one function, `next_step`, with `_step_button.html` and `_rail.html`, on Today and on the job alike.
 - **Folds:** what's rarely changed folds into one line that says its current value. A fold with an error is open.
 - **Settings:** a line or a fold a group, all in one form with one Save (`_fold_summary.html`), and each setting a line with a few words under its name (`_setting.html`). The words go on the form, not in the model's `help_text`. A fold with a mistake says "Check this" and is open; one with a change says "Not saved yet" (`data-fold-value`).
@@ -107,3 +112,5 @@ A length of time shows minutes, never decimals: "7 hours", "7 hours 30 min", "25
 ## Old addresses
 
 Every address since Phase 1 still opens its screen. Add a redirect when one moves; never delete one.
+
+`tools/check_control_ui.py` also compares every screen with a list of the forms, fields, buttons and hooks it had before version 2.0, and fails when one is gone. To drop one on purpose, add it to `retired` in `tools/control-ui-baseline.json` with the reason.

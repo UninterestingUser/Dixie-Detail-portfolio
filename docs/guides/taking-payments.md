@@ -33,7 +33,7 @@ The customer pays by card, Apple Pay, Google Pay or Cash App Pay. The payment re
 
 Under **Record**, tap the method and type what you **Received**: everything the customer handed over, tip included. It starts at the balance. Under it, the screen shows how it splits, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip". Add a reference if there is one (a check number, or the Venmo or PayPal note), and tap **Record payment**.
 
-**Paid less than the balance?** The rest stays owed, and the screen offers **Take $80.30 off the price**. Use it when the customer won't pay the rest: it sets the on-site adjustment so the balance is $0.00 with tax. Keep or change the reason ("Customer paid $200.00; rest taken off") and tap the button.
+**Paid less than the balance?** The rest stays owed, and the screen offers **Take off $80.30**. Use it when the customer won't pay the rest: it sets the on-site adjustment so the balance is $0.00 with tax. Keep or change the reason ("Customer paid $200.00; rest taken off") and tap the button.
 
 - **Cash App** here is a payment straight to the $cashtag. Cash App Pay through the pay link records itself.
 - **Bitcoin** is recorded by hand.
@@ -70,7 +70,7 @@ A refund doesn't put the job back on the unpaid list. A refund of a gift-card pa
 
 ## Unpaid jobs
 
-**More, Unpaid** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on **Alerts**; a manager changes the 3 days on **More, Payments**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
+**More, Unpaid** lists completed jobs with a balance. One still unpaid 3 days after it was completed goes on **Alerts**; a manager changes the 3 days on **More, Payments**, in **Alert after**. Open the job's payment screen and text the pay link again, or record the payment when it comes.
 
 ## Payments from before the launch
 

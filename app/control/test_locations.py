@@ -55,7 +55,7 @@ class AddressFormTests(LocationScreensTestCase):
     def test_an_address_neither_finds_is_not_saved_until_its_location_is_set_by_hand(self):
         data = self.address_data(line1="412 Newbuild Way NE", zip_code="37312")
         response = self.post(data)
-        self.assertContains(response, "Neither the Census geocoder nor Google found this address "
+        self.assertContains(response, "Address not found "
                                       "(Google&#x27;s best match has a different house number)")
         self.assertFalse(self.customer.addresses.filter(line1="412 Newbuild Way NE").exists())
         response = self.post({**data, "by_hand": "on"})

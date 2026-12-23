@@ -124,7 +124,7 @@ Saving refuses wording that breaks any of these. The carrier registration quotes
 | --- | --- | --- |
 | Confirmation request | At booking, for a new customer's website booking with text consent ([below](#the-confirmation-request)) | Goes at once: the customer caused it |
 | Booking confirmation | At booking for a known customer's website booking; after a new customer replies YES; for every booking made in the control app (one for a whole series) | Goes at once from a website booking or a YES; waits from the control app |
-| Change notice | When a booked job's date, time, services or address change in the control app, unless Text customer is off (Move, Reprice) or "Don't text the customer about this change" is ticked (Edit) | Waits |
+| Change notice | When a booked job's date, time, services or address change in the control app, unless Text customer is off (Move, Reprice) or "Don't text customer" is ticked (Edit) | Waits |
 | Cancellation notice | When a job is canceled as "Customer canceled" or "Dixie Detail canceled"; one text for a series visit canceled with the visits after it. Nothing for "Created by mistake" | Waits |
 | Reply to HELP | When a customer texts HELP, only while its switch on **More, Texts** is on (off by default). The carrier already sends its own reply to HELP ([below](#the-carriers-keywords)) | Goes at once |
 | Reply to START | When a customer texts START or UNSTOP, only while its switch on **More, Texts** is on (off by default). The carrier already sends its own reply | Goes at once |

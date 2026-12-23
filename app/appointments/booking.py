@@ -431,7 +431,7 @@ def reprice(appointment, inputs, reason, version=None, on=None):
     the job's new date when it is moving too, for the customer pricing rules
     in effect then (decision 0171)."""
     if appointment.status != Appointment.Status.BOOKED:
-        raise BookingError("Only a booked job can be re-priced; completed and canceled jobs keep their prices.")
+        raise BookingError("Only a booked job can be re-priced.")
     if not reason.strip():
         raise BookingError("Give a reason for changing the job's services.")
     quote = inputs.quote(on=on or local_date(appointment.scheduled_start), version=version, address=appointment.service_address)
@@ -696,13 +696,13 @@ def removal_refused(jobs):
     """Why these jobs can't be removed for good, or None."""
     for job in jobs:
         if job.payments.exists():
-            return "This job has a payment recorded, so it can't be removed. Cancel it instead." if len(jobs) == 1 else (
-                f"The {local_date(job.scheduled_start):%b %-d} visit has a payment recorded, so these visits can't be removed. Cancel them instead."
+            return "A payment is recorded, so it can't be removed. Cancel it instead." if len(jobs) == 1 else (
+                f"The {local_date(job.scheduled_start):%b %-d} visit has a payment recorded. Cancel these visits instead."
             )
         if hasattr(job, "invoice"):
-            return "This job has an invoice, so it can't be removed. Cancel it instead."
+            return "It has an invoice, so it can't be removed. Cancel it instead."
         if job.assignments.filter(payout__isnull=False).exists():
-            return "A staff member was paid for this job, so it can't be removed. Cancel it instead."
+            return "Someone was paid for this job. Cancel it instead of removing it."
     return None
 
 

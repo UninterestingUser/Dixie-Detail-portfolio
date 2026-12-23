@@ -117,7 +117,7 @@ def notification_unsubscribe(request):
 @require_POST
 def notification_device_remove(request, pk):
     get_object_or_404(Subscription, pk=pk, user=request.user).delete()
-    messages.success(request, "Removed. That device gets no more notifications until it is turned on again there.")
+    messages.success(request, "Removed. That device gets no more notifications.")
     return redirect("notifications")
 
 
@@ -128,5 +128,5 @@ def notification_test(request):
         messages.error(request, "Turn notifications on for a device first.")
         return redirect("notifications")
     notify.queue_test(request.user)
-    messages.success(request, f"A test notification goes to your {count} device{'' if count == 1 else 's'} within a few seconds.")
+    messages.success(request, f"Test on its way to your {count} device{'' if count == 1 else 's'}.")
     return redirect("notifications")

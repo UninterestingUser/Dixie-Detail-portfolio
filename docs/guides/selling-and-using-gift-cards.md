@@ -63,7 +63,7 @@ A manager voids a card sold by mistake, or one the buyer wants the money back fo
 
 1. For a card bought by Tap to Pay, refund it in Stripe's Dashboard first. Give back cash or the other methods by hand.
 2. On the card screen, open **Void card**.
-3. Enter the **Reason**, pick how **The balance went back** (or **Not given back**), and add a reference if there is one.
+3. Enter the **Reason**, pick **Given back by** (or **Not given back**), and add a reference if there is one.
 4. Tap **Void card**.
 
 The card can't be used again. What it already paid stays on its jobs.

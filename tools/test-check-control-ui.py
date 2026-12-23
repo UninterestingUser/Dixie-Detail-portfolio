@@ -147,6 +147,15 @@ class WordsTests(CheckTestCase):
         self.assertEqual(code, 1)
         self.assertIn("sample.html: button, 5 words: Save this job right now", said)
 
+    def test_it_counts_the_words_behind_an_i(self):
+        info = """{% include "control/_info.html" with words='SAID' %}"""
+        self.screen.write_text(SCREEN + info.replace("SAID", "word " * 30))
+        self.assertEqual(self.run_checker("--words")[0], 0)
+        self.screen.write_text(SCREEN + info.replace("SAID", 'the "word" ' * 16))
+        code, said = self.run_checker("--words")
+        self.assertEqual(code, 1)
+        self.assertIn("sample.html: info, 32 words", said)
+
 
 if __name__ == "__main__":
     unittest.main()

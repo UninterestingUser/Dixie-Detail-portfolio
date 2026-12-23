@@ -57,7 +57,7 @@ If the customer you picked doesn't have that vehicle on record, the booking says
 
 1. Tap a time on **Price & book**, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book job** on their page: Price & book opens with their newest current vehicle and address, and a time goes straight to the booking. **Blank booking** there opens the booking form with nothing chosen.
 2. **At the top** are the customer, the vehicle and the service. Tap **Change** to change one. The vehicle's class and size come from its record; change them if they are wrong.
-   - **Condition 3: Custom** has no set price: type your price before tax for the whole job, add-ons included, and the time on site in steps of 15 minutes, setup and breakdown included. The Level 2 price shows for reference, and your price is kept as the job's quote.
+   - **Condition 3: Custom** has no set price: type your price before tax for the whole job, add-ons included, and the **Minutes on site** in steps of 15, setup and breakdown included. The Level 2 price shows for reference, and your price is kept as the job's quote.
    - **Add-ons** each go only with some services (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)).
    - **Crew** goes to the new service's default when you pick another service; change it only if you know otherwise.
 3. **Date, time, address and notes.** Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)). **Repeat** shows for the maintenance services.
@@ -80,7 +80,7 @@ When the choice breaks a rule, such as a closed day, a time not in the day's sta
 2. Then "Outside the rules. Reason needed."
 3. Then a **Reason** box. Type why, such as "Customer works weekdays".
 
-Pick a time that fits and the alert and the box go away; nothing is logged. While the alert shows, the reason is required: **Book** brings the form back with "Give the reason for booking off hours." until you type one. The server checks again when you tap **Book**, so if the time was taken while you filled in the form, or the connection was slow, the form comes back with the alert and the box showing.
+Pick a time that fits and the alert and the box go away; nothing is logged. While the alert shows, the reason is required: **Book** brings the form back with "Give a reason, or pick another time." until you type one. The server checks again when you tap **Book**, so if the time was taken while you filled in the form, or the connection was slow, the form comes back with the alert and the box showing.
 
 Only a manager can book off hours. Anyone else sees "Only a manager can book off hours. Pick another time." The website never books off hours.
 
@@ -90,13 +90,13 @@ The job page lists each time the job was booked or moved off hours under **Booke
 
 Each add-on goes only with some services ([pricing.md](../reference/pricing.md#which-add-ons-go-with-which-service)): Carpet and Seat Extraction with Full Detail or Interior Only, and Headlight Restoration with Full Detail, Exterior Only or a paint correction. Tick one with another service and the Price box says so, such as "Seat Extraction doesn't go with Exterior Only".
 
-A manager can book it anyway: type why in **Reason for an add-on outside the rules**, such as "Customer's dog got into the back seat", and tap **Book**. Without a reason, **Book** brings the form back with "give the reason for adding it." The reason is logged with the job and listed under **Booked outside the rules** on the job page. Anyone else sees "Pick another, or ask a manager to add it with a reason." Changing such a job later keeps its add-ons without asking again, unless you change its service or add-ons.
+A manager can book it anyway: type why in **Add-on reason**, such as "Customer's dog got into the back seat", and tap **Book**. Without a reason, **Book** brings the form back with "give the reason for adding it." The reason is logged with the job and listed under **Booked outside the rules** on the job page. Anyone else sees "A manager can add it, with a reason." Changing such a job later keeps its add-ons without asking again, unless you change its service or add-ons.
 
 ## Customer pricing on a job
 
 When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)), it is used on its own: the Price box shows the rule's line under the regular price, such as a "Grandfathered price" line taking $65.00 off, and the sales tax is on the lower price. It counts the job's date, so each visit of a series, and a job moved into or out of a rule's dates, gets the right price. A job priced by hand never changes.
 
-A manager can tick **Don't use customer pricing for this job** and give the reason, such as "Price for a new vehicle". The reason is logged in the job's **Changes** list and shown on the job page. The box shows only when the customer has pricing rules.
+A manager can tick **Skip customer pricing** and give the reason, such as "Price for a new vehicle". The reason is kept in the job's **Log**. The box shows only when the customer has pricing rules.
 
 ## Book a maintenance plan
 
@@ -140,7 +140,7 @@ It is the booking form, with the vehicle and service at the top under **Change**
 
 - **Vehicle, address or notes,** the vehicle's class and size, the crew, or everything at once: change them and tap **Save**. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking. A job listed after a scheduling settings change is marked rescheduled when you move it, here or with **Move**.
 - **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price and says the job will be re-priced. Give a reason, such as "Customer added seat extraction", and tap **Save**. Completed and canceled jobs keep their prices.
-- **Texting the customer:** a new date, time, services or address texts the customer a change notice, if they agreed to texts. Tick **Don't text the customer about this change** first if you have already told them, or the change is only a correction. Notes and the vehicle never send a text.
+- **Texting the customer:** a new date, time, services or address texts the customer a change notice, if they agreed to texts. Tick **Don't text customer** first if you have already told them, or the change is only a correction. Notes and the vehicle never send a text.
 
 ## Mark it completed
 
@@ -162,7 +162,7 @@ Only a manager can cancel a job. Open the booked job and tap **Cancel job**. A p
 
 - **Customer canceled** or **Dixie Detail canceled:** the job is marked canceled at once. It leaves every schedule view, and its time is free again for the website and for you. The job keeps its record: the job page and the customer's page say who canceled, when, who pressed the button, and how much notice was given, such as "2 days, 3 hours' notice". The customer's page lists it under **Canceled**, below their past jobs. A canceled job stays canceled; book a new job if it is back on.
 - Either way the customer is texted a cancellation notice, if they agreed to texts; canceling a series visit with the ones after it sends one text for them all.
-- **Created by mistake:** asks once more, "Remove this job for good? This can't be undone." **Remove for good** deletes the job with its lines, staff, flags and change history, as if it never existed. A job booked from a website request sends the request back to **Alerts**, a quote request with its price, to book again. A job with a payment recorded can't be removed; the message says so, and you can cancel it instead.
+- **Created by mistake:** asks once more, "Remove for good? This can't be undone." **Remove for good** deletes the job with its lines, staff, flags and change history, as if it never existed. A job booked from a website request sends the request back to **Alerts**, a quote request with its price, to book again. A job with a payment recorded can't be removed; the message says so, and you can cancel it instead.
 - **Keep the job** closes the popup without changing anything.
 
 For a visit of a repeating series, the popup also asks **This visit only** or **This and later visits**; the button you tap applies to that choice. A series with no booked visits left stops repeating.

@@ -444,7 +444,7 @@ class StopLineTests(JobsTestCase):
                     self.assertNotIn("Reply STOP to opt out.", rules.default_text)
 
     def test_the_edit_screen_says_it(self):
-        self.assertContains(self.client.get(reverse("text-template", args=["reminder"])), 'end with "Reply STOP to stop texts."')
+        self.assertContains(self.client.get(reverse("text-template", args=["reminder"])), 'ends with "Reply STOP to stop texts."')
 
     def test_the_migration_rewrites_saved_wording_with_history_and_back(self):
         import importlib

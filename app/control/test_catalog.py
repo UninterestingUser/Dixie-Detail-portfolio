@@ -359,7 +359,7 @@ class OverrideScreenTests(CatalogTestCase):
         url = reverse("vehicle-edit", args=[self.vehicle.pk])
         page = self.client.get(url)
         self.assertContains(page, "Vehicle class: Medium, two rows")
-        self.assertContains(page, "Give it its own class")
+        self.assertContains(page, "Own class")
         data = {"year": 2019, "make": "Toyota", "model": "RAV4", "color": "blue", "active": "on"}
         three_rows = self.midsize.size_variants.get(value=3)
         self.client.post(url, {**data, "own_class": "on", "vehicle_class": self.midsize.pk, "size_variant": three_rows.pk, "override_note": "Lifted"})

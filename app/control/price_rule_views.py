@@ -30,8 +30,8 @@ class RuleForm(forms.ModelForm):
         model = CustomerPriceRule
         fields = ["name", "kind", "value", "services", "all_vehicles", "vehicles", "starts_on", "ends_on", "note"]
         labels = {
-            "name": "Name", "kind": "Kind", "value": "Value", "all_vehicles": "All of the customer's vehicles, and any added later",
-            "vehicles": "Or only these vehicles", "starts_on": "Starts on", "ends_on": "Ends on",
+            "name": "Name", "kind": "Kind", "value": "Value", "all_vehicles": "All vehicles",
+            "vehicles": "Only these vehicles", "starts_on": "Starts on", "ends_on": "Ends on",
         }
         help_texts = {
             "name": "Shown on the job's line, such as \"Grandfathered price\".",
@@ -67,7 +67,7 @@ class RuleForm(forms.ModelForm):
         if kind == CustomerPriceRule.Kind.SET_PRICE and len(services) != 1:
             self.add_error("services", "A set price is for exactly one service.")
         if not cleaned.get("all_vehicles") and not cleaned.get("vehicles"):
-            self.add_error("vehicles", "Pick the vehicles, or tick all of the customer's vehicles.")
+            self.add_error("vehicles", "Pick the vehicles, or turn on All vehicles.")
         starts, ends = cleaned.get("starts_on"), cleaned.get("ends_on")
         if starts and ends and ends < starts:
             self.add_error("ends_on", "The end can't be before the start.")
@@ -129,7 +129,7 @@ def rule_delete(request, pk):
     require_manager(request)
     rule = get_object_or_404(CustomerPriceRule, pk=pk)
     if rule.is_used:
-        messages.error(request, f"{rule.name} is on a job, so it can't be deleted. End it instead.")
+        messages.error(request, f"{rule.name} is on a job. End it instead of deleting it.")
         return customer_part(rule.customer_id, "pricing")
     customer = rule.customer
     name = rule.name

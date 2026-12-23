@@ -7,8 +7,9 @@ Two checks, from the templates and urls.py alone (no Django, no database):
    script hook V1 had must still be on some screen. A thing may move to
    another screen; it may not vanish. V1's list is in
    tools/control-ui-baseline.json.
-2. Few words. Headings, buttons and help text stay within the limits in
-   docs/guides/control-app-ui.md.
+2. Few words. Headings, buttons, help text and the words behind an "i" stay
+   within the limits in docs/guides/control-app-ui.md. tools/run-tests.sh
+   runs this one too.
 
     tools/check_control_ui.py            check for anything lost (exit 1 if so)
     tools/check_control_ui.py --moved    also list what left each screen
@@ -28,8 +29,8 @@ REPO = Path(__file__).resolve().parent.parent
 TEMPLATES = REPO / "app/control/templates/control"
 URLS = REPO / "app/control/urls.py"
 BASELINE = REPO / "tools/control-ui-baseline.json"
-# Words allowed: heading, button or link styled as one, help text.
-LIMITS = {"heading": 3, "button": 3, "help": 12}
+# Words allowed: heading, button or link styled as one, help text, behind an "i".
+LIMITS = {"heading": 3, "button": 3, "help": 12, "info": 30}
 
 COMMENT = re.compile(r"{#.*?#}|{%\s*comment.*?endcomment\s*%}", re.S)
 TAG = re.compile(r"<(form|button|input|select|textarea|a|dialog|details)\b((?:{%.*?%}|{{.*?}}|[^>])*)>", re.S)
@@ -110,6 +111,7 @@ def words(text):
         ("button", r"<(button)\b(?:{%.*?%}|{{.*?}}|[^>])*>(.*?)</\1>"),
         ("button", r'<(a) class="button[^"]*"(?:{%.*?%}|{{.*?}}|[^>])*>(.*?)</\1>'),
         ("help", r'<(p) class="(?:help|hint)[^"]*"(?:{%.*?%}|{{.*?}}|[^>])*>(.*?)</\1>'),
+        ("info", r"""{% include "control/_info\.html" with words=(["'])(.*?)\1 %}"""),
     )
     for kind, pattern in patterns:
         for _, inside in re.findall(pattern, text, re.S):

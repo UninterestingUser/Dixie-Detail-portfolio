@@ -34,17 +34,17 @@ The "to settle" line at the top of the Schedule screen opens the unconfirmed job
 
 A returning customer's booking goes on their record even when the name, address or vehicle differs. It shows on **Alerts**, under **Matches**; **Review** opens the differences, one a card, with what was booked beside what is on record. The job keeps the address and vehicle as booked whatever you choose, so its price, tax and drive time never change. For each difference, tap one:
 
-- **Change the record,** or **Replace the address** or **vehicle.** The new name replaces the old one. A new address becomes the customer's address, and the old one is marked inactive. A new vehicle replaces the vehicle you pick, which is marked as no longer theirs.
+- **Change the record,** or **Replace the address** or **vehicle.** The new name replaces the old one. A new address becomes the customer's address, and the old one is marked Previous. A new vehicle replaces the vehicle you pick, which is marked Retired.
 - **Keep the record.** Nothing on the record changes; the booked address or vehicle stays on this job only.
 - **Add an address,** **a vehicle** or **a second contact.** A second address, another vehicle, or the booked name as a second contact, so the next booking under it matches without a difference.
 
-**Move to a new customer,** below the cards, is for when someone else shares the phone number, such as a family member. It asks once more, then settles every difference at once: the job, with the address, vehicle and text consent answers the booking gave, goes to a new customer with the name it gave.
+**Make new customer,** below the cards, is for when someone else shares the phone number, such as a family member. It asks once more, then settles every difference at once: the job, with the address, vehicle and text consent answers the booking gave, goes to a new customer with the name it gave.
 
 **Which vehicle?** means the customer has two vehicles with the same make, model and year, and the color they typed didn't pick one. Pick the vehicle it was, then tap **Save the color**, which saves the color they gave on that vehicle so it picks itself next time, or **Keep the record**. If it was really a third vehicle, tap **Add a vehicle**.
 
 **Customer pricing.** When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)) and the booking had a difference, the job keeps the website price for now. Once every difference is settled, the match screen and **Alerts** offer **Apply customer pricing**, which re-prices the job with the customer's rules, or **Keep website price.** Neither texts the customer. A booking with no difference gets the customer's price at once, and its confirmation text carries it; the job page shows "Website price $165.00; customer pricing applied." ([returning-customers.md](../reference/returning-customers.md#customer-pricing-on-a-website-booking)).
 
-Every choice is logged with your name and the time. **More → Matches**, under **Lists**, lists every booking with a difference still open. It was the review queue; its old address still opens it.
+Every choice is logged with your name and the time. **More → Matches** lists every booking with a difference still open. It was the review queue; its old address still opens it.
 
 ## The request screens
 
@@ -63,7 +63,7 @@ If you booked the job by mistake, remove it with **Cancel job → Created by mis
 
 ## Offline requests
 
-An offline request was sent while the server was down, or while Google's address suggestions were, or once the day's website address lookups ran out, so nothing is booked. Every one is kept, even when part of it couldn't be read, such as a phone number with missing digits: the screen lists what to check, and **The request as it arrived** shows exactly what the customer sent, so you can call or text them ([decision 0114](../decisions/0114-offline-requests-kept-whatever-they-hold.md)). A request with a number that couldn't be read isn't matched to a returning customer and has no text consent. When the customer typed the address, the screen says it wasn't checked: check it with them before booking. The screen shows today's price beside the price the customer saw, and says when they differ. Enter the date and time, which start at the time the customer wanted, and tap **Book**. The job is priced for that day. Tick **Honor the price the customer saw** to book it at their price instead. Or decline it with a reason.
+An offline request was sent while the server was down, or while Google's address suggestions were, or once the day's website address lookups ran out, so nothing is booked. Every one is kept, even when part of it couldn't be read, such as a phone number with missing digits: the screen lists what to check, and **As sent** shows exactly what the customer sent, so you can call or text them ([decision 0114](../decisions/0114-offline-requests-kept-whatever-they-hold.md)). A request with a number that couldn't be read isn't matched to a returning customer and has no text consent. When the customer typed the address, the screen says it wasn't checked: check it with them before booking. The screen shows today's price beside the price the customer saw, and says when they differ. Enter the date and time, which start at the time the customer wanted, and tap **Book**. The job is priced for that day. Tick **Honor shown price** to book it at their price instead. Or decline it with a reason.
 
 ## Booking requests
 

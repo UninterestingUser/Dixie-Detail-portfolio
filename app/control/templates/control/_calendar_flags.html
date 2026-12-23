@@ -22,7 +22,7 @@
         {% elif flag.kind == 'by_hand' %}
           <strong>Added to the Jobs calendar by hand{% if is_manager %}: {{ flag.summary }}{% endif %}</strong>
           {% if flag.starts_at %}<span class="sub">{{ flag.starts_at|date:"D, M j" }}{% if flag.starts_at|local_time != "12:00 AM" %}, {{ flag.starts_at|local_time }}{% endif %}</span>{% endif %}
-          <span class="sub">It counts as busy time. Move it to the Time Off calendar, or delete it; this note goes away when it is gone from Jobs.</span>
+          <span class="sub">Counts as busy. Move it to Time Off, or delete it, in Google.</span>
         {% else %}
           <strong>Put back on the Jobs calendar: {{ flag.summary }}</strong>
           <span class="sub">{{ flag.detail }}{% if flag.appointment %} <a href="{% url 'appointment' flag.appointment.pk %}">Open the job</a>.{% endif %} Change jobs here, not in Google.</span>

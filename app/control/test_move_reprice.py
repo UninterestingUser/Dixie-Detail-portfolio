@@ -453,7 +453,7 @@ class RepriceTests(ScreensTestCase):
         page = self.tap(job, "hand-minutes", **longer)
         self.assertContains(page, "Outside the rules. Reason needed.")
         page = self.save(job, **longer)
-        self.assertContains(page, "Give the reason for booking off hours.", status_code=400)
+        self.assertContains(page, "Give a reason, or pick another time.", status_code=400)
         self.assertEqual(job.total_before_tax, D("250.00"))
         self.client.force_login(self.helper_user)
         self.assertContains(self.save(job, **longer, override_reason="Trying anyway"), "Only a manager can book off hours.", status_code=400)

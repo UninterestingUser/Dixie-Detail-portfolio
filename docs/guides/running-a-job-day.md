@@ -11,7 +11,7 @@ related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.m
 
 # Running a job day
 
-On the day of a job the control app tells you when to leave, texts the customer that you're on the way when you tap it, and records when you arrive and finish ([decision 0141](../decisions/0141-the-day-of-a-job.md), [decision 0178](../decisions/0178-today-and-completed.md)). Turn notifications on first, on the phone you take to jobs ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)), and leave **Today's job alerts** ticked. The alerts go to whoever is assigned to the job ([assigning-staff.md](assigning-staff.md)), or to the default staff member when nobody is.
+On the day of a job the control app tells you when to leave, texts the customer that you're on the way when you tap it, and records when you arrive and finish ([decision 0141](../decisions/0141-the-day-of-a-job.md), [decision 0178](../decisions/0178-today-and-completed.md)). Turn notifications on first, on the phone you take to jobs ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)), and leave **Today's job alerts** on. The alerts go to whoever is assigned to the job ([assigning-staff.md](assigning-staff.md)), or to the default staff member when nobody is.
 
 ## Today
 
@@ -48,11 +48,11 @@ Tapping the notification itself opens the job.
 
 ## On my way
 
-Tap **On my way** on the notification, on Today, or on the job screen under **Text “On my way”**. The customer gets "Dixie Detail: Kris is on the way and should arrive around 8:05.", with your first name and the time now plus the drive, rounded up to 5 minutes. A short notification confirms it, such as "On my way: texting Sam you'll arrive around 8:05 AM."
+Tap **On my way** on the notification, on Today, or on the job screen under **On my way**. The customer gets "Dixie Detail: Kris is on the way and should arrive around 8:05.", with your first name and the time now plus the drive, rounded up to 5 minutes. A short notification confirms it, such as "On my way: texting Sam you'll arrive around 8:05 AM."
 
-- It goes once per job. Tapped again on the notification, it says when it went. To send another (you were held up), tap **On my way** on Today, then **Send again**; or, on the job screen, open **Text “On my way”** and tap **Send it again**. It gives a new time.
+- It goes once per job. Tapped again on the notification, it says when it went. To send another (you were held up), tap **On my way** on Today, then **Send again**; or, on the job screen, open **On my way** there and tap **Send it again**. It gives a new time.
 - It goes at any hour, since you tapped it, but only to a customer who agreed to texts, and only while texts are live. The job screen shows whether it was sent, or why not.
-- To send "We're on the way" without a name, a manager turns off **On my way gives the first name** on **More, Texts**.
+- To send "We're on the way" without a name, a manager turns off **Staff name** on **More, Texts**, in **Timing**.
 
 ## Arrived and Completed
 

@@ -2,7 +2,8 @@
 {% load control %}
 {% if unconfirmed_soon.jobs %}
 <section class="unconfirmed-banner" aria-labelledby="unconfirmed-heading">
-  <h2 id="unconfirmed-heading">Not confirmed, starting within {{ unconfirmed_soon.hours }} hours</h2>
+  <h2 id="unconfirmed-heading">Unconfirmed</h2>
+  <p class="sub">Starting within {{ unconfirmed_soon.hours }} hours</p>
   <ul class="list">
     {% for appointment, contact in unconfirmed_soon.jobs %}
       <li class="card unconfirmed">

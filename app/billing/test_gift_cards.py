@@ -105,7 +105,7 @@ class SaleTests(GiftCardsTestCase):
                          (PaymentMethod.CARD, stored.charge_id, stored.fee, stored.net))
         # It is no longer unmatched, offered to a job, or for another card.
         self.assertNotIn(stored, payments.open_charges())
-        with self.assertRaisesMessage(PaymentError, "already on a job or a gift card"):
+        with self.assertRaisesMessage(PaymentError, "already used or set aside"):
             gift_cards.sell(amount=Decimal("100.00"), buyer=self.customer, charge=stored, user=self.owner_user)
         with self.assertRaisesMessage(PaymentError, "paid for a gift card"):
             payments.record_charge_on(self.job, stored, user=self.owner_user)

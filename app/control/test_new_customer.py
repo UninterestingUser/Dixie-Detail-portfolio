@@ -186,7 +186,7 @@ class NewCustomerTests(AvailabilityTestCase):
         for wrong, said in (
             ({"first_name": "", "last_name": ""}, "This field is required."),
             ({"mobile": "555-01"}, "10-digit"),
-            ({"line1": "999 Nowhere Ln"}, "Neither the Census geocoder nor Google found this address"),
+            ({"line1": "999 Nowhere Ln"}, "Address not found"),
             ({"city": ""}, "This field is required."),
             ({"vehicle-color": "x" * 41}, "at most 40 characters"),
         ):

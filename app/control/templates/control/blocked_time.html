@@ -19,7 +19,7 @@
 <p class="help">Closed dates are changed in Booking rules.</p>
 <p><a class="button" href="{% url 'scheduling-settings' %}">Booking rules</a></p>
 {% else %}
-<p class="help">This is changed in Google Calendar, not here. A change there shows here after the next check.</p>
-{% if event.link %}<p><a class="button" href="{{ event.link }}" target="_blank" rel="noopener">Open in Google Calendar</a></p>{% endif %}
+<p class="help">Change it in Google Calendar. It shows here after the next check.</p>
+{% if event.link %}<p><a class="button" href="{{ event.link }}" target="_blank" rel="noopener">Open Google Calendar</a></p>{% endif %}
 {% endif %}
 {% endblock %}

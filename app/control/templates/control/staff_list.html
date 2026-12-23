@@ -11,7 +11,7 @@
       <span class="sub">{% include "control/_staff_account.html" %}</span>
     </span><svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a></li>
   {% empty %}
-    <li class="empty">No staff yet. They're added in the Django admin, or by the import.</li>
+    <li class="empty">None yet. Add them in the Django admin.</li>
   {% endfor %}
 </ul>
 <div class="section-head"><h2>Services</h2>{% include "control/_info.html" with words="Tap one for who can do it. Managers can do them all." %}</div>

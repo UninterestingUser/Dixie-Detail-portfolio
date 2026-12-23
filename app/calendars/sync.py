@@ -503,14 +503,14 @@ def time_off_warning(now=None):
     trust, or None."""
     now = now or timezone.now()
     if not google.connected():
-        return "The Google calendars are not connected, so Time Off is not being copied and jobs are not on the Jobs calendar."
+        return "Google calendars not connected: no Time Off here, no jobs there."
     state = SyncState.get()
     limit = datetime.timedelta(minutes=SchedulingSettings.get().stale_copy_warning_minutes)
     if state.time_off_copied_at is None:
-        return "The Time Off calendar has not been copied yet, so days off in Google don't block bookings."
+        return "The Time Off calendar has not been copied yet. Days off don't block bookings."
     age = now - state.time_off_copied_at
     if age > limit:
         why = f" Last error: {state.time_off_error}." if state.time_off_error else ""
-        return (f"The Time Off calendar was last copied {copied_ago(age)}. Time off added in Google since then "
-                f"doesn't block bookings yet.{why}")
+        return (f"The Time Off calendar was last copied {copied_ago(age)}. "
+                f"Later changes don't block bookings.{why}")
     return None

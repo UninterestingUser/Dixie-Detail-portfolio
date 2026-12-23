@@ -72,7 +72,7 @@ class SellForm(forms.Form):
     def clean(self):
         data = super().clean()
         if not data.get("buyer") and not (data.get("first_name", "").strip() and data.get("mobile")):
-            raise forms.ValidationError("Give the buyer's first name and mobile number, or start from the customer's page.")
+            raise forms.ValidationError("Give the buyer's first name and mobile number.")
         return data
 
 
@@ -86,7 +86,7 @@ def charge_label(charge):
 
 class VoidForm(forms.Form):
     reason = forms.CharField(label="Reason", max_length=500)
-    given_back = forms.ChoiceField(label="The balance went back by", required=False)
+    given_back = forms.ChoiceField(label="Given back by", required=False)
     reference = forms.CharField(label="Reference", required=False, max_length=200,
                                 help_text="Stripe refund or check number, if any.")
 
@@ -114,7 +114,7 @@ def gift_card_list(request):
 def gift_card_find(request):
     card = gift_cards.find(request.POST.get("code", ""))
     if card is None:
-        messages.error(request, "No gift card has that code. Check it against the card, letter by letter.")
+        messages.error(request, "No gift card has that code. Check it letter by letter.")
         return redirect("gift-cards")
     return redirect("gift-card", pk=card.pk)
 
@@ -213,7 +213,7 @@ def payment_gift_card(request, pk):
     # Check balance only looks the card up, whatever else the form holds.
     if card is None:
         context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
-        context.update(gift_card_code=code, gift_card_error="No gift card has that code. Check it against the card, letter by letter.")
+        context.update(gift_card_code=code, gift_card_error="No gift card has that code. Check it letter by letter.")
         # htmx draws only an answer that is OK.
         return render(request, "control/payments.html", context, status=200 if request.headers.get("HX-Request") else 400)
     if request.POST.get("apply") == "yes" and not request.POST.get("check"):
@@ -226,9 +226,8 @@ def payment_gift_card(request, pk):
             return render(request, "control/payments.html", context, status=400)
         job.refresh_from_db()
         card.refresh_from_db()
-        messages.success(request, f"Took {payments.dollars(payment.amount)} from gift card {card.code}; "
-                         f"{payments.dollars(card.balance)} is left on it."
-                         + (" The job is paid in full." if job.paid_at else f" {payments.dollars(payments.balance(job))} still owed: take it another way."))
+        messages.success(request, f"Took {payments.dollars(payment.amount)} from {card.code}. {payments.dollars(card.balance)} left."
+                         + (" The job is paid in full." if job.paid_at else f" {payments.dollars(payments.balance(job))} still owed."))
         return redirect(screen(job))
     context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
     context.update(gift_card=card, gift_card_code=card.code, **amounts(card, job))

@@ -47,11 +47,11 @@ class VehicleClassForm(forms.Form):
     catalog's answer and who is signed in."""
 
     size_answer = forms.ChoiceField(required=False)
-    own_class = forms.BooleanField(required=False, label="Give it its own class")
+    own_class = forms.BooleanField(required=False, label="Own class")
     vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.none(), required=False, label="Vehicle class")
     size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
     override_note = forms.CharField(
-        required=False, max_length=500, label="Why it has its own class",
+        required=False, max_length=500, label="Reason",
         widget=forms.Textarea(attrs={"rows": 2}), help_text="Such as lifted, or a long-bed conversion.",
     )
 
@@ -138,15 +138,15 @@ class ClassPart:
         picker = self.picker
         if picker.typed:
             if picker.year and picker.year < first_catalog_year():
-                return f"The catalog starts with {first_catalog_year()} models, so pick the class and size by hand."
+                return f"The catalog starts with {first_catalog_year()} models. Pick the class and size."
             if picker.year or picker.make or picker.model:
-                return "Not in the catalog's lists, so pick the class and size by hand."
+                return "Not in the catalog. Pick the class and size."
             return "Pick the class and size by hand."
         if self.result is None:
-            return "Pick the year, make and model and the catalog fills in the class, or pick it by hand."
+            return "The catalog fills in the class, or pick it by hand."
         if self.result.in_review:
-            return "This model year waits in the catalog's review queue, so pick the class and size by hand."
-        return "The catalog has no class for this model (it goes to the photo cards), so pick the class and size by hand."
+            return "This model year waits to be classified. Pick the class and size."
+        return "The catalog has no class for it. Pick the class and size."
 
     # The fields.
 
@@ -212,7 +212,7 @@ class ClassPart:
         if self.manual:
             chosen_class, chosen_size = cleaned.get("vehicle_class"), cleaned.get("size_variant")
             if chosen_size and chosen_size.vehicle_class_id != getattr(chosen_class, "pk", None):
-                form.add_error("size_variant", "Pick a size of the vehicle class above, or leave it blank.")
+                form.add_error("size_variant", "Pick a size that goes with the class.")
                 return False
             self.vehicle_class, self.size_variant = chosen_class, chosen_size
             return True
@@ -226,7 +226,7 @@ class ClassPart:
                 form.add_error("vehicle_class", "Pick the vehicle's own class.")
                 return False
             if chosen_size and chosen_size.vehicle_class_id != chosen_class.pk:
-                form.add_error("size_variant", "Pick a size of the vehicle class above, or leave it blank.")
+                form.add_error("size_variant", "Pick a size that goes with the class.")
                 return False
             if (chosen_class, chosen_size) != (self.catalog_class, catalog_size):
                 note = cleaned.get("override_note", "").strip()

@@ -85,7 +85,7 @@ def method_chips(form, picked=""):
 
 
 class TakeOffForm(forms.Form):
-    reason = forms.CharField(label="Reason for the on-site adjustment", max_length=500)
+    reason = forms.CharField(label="Reason", max_length=500)
 
 
 class RefundForm(forms.Form):
@@ -197,7 +197,7 @@ def payment_text_link(request, pk):
     except payments.PaymentError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, "Payment link queued to text. The job's texts show when it goes, or why not."
+        messages.success(request, "Payment link queued. The job's Texts show when it goes."
                          if message else "No mobile number on record.")
     return redirect(screen(job))
 
@@ -230,8 +230,7 @@ def payment_tap_to_pay(request, pk):
     except payments.PaymentError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, f"Take {payments.dollars(wait.balance)} or more in Stripe's app. This screen offers the "
-                         "payment when it arrives; nothing is matched until you confirm.")
+        messages.success(request, f"Take {payments.dollars(wait.balance)} or more in Stripe's app, then confirm it here.")
     return redirect(screen(job))
 
 
@@ -250,7 +249,7 @@ def charge_match(request, charge_pk, job_pk):
     charge = get_object_or_404(StripeCharge, pk=charge_pk)
     job = job_of(job_pk)
     if not payments.may_match(job, charge):
-        messages.error(request, "This payment can't go on that job: it was taken before the launch, and the job is imported.")
+        messages.error(request, "That job is imported, and this payment is from before the launch.")
         return redirect(screen(job))
     try:
         payment = payments.record_charge_on(job, charge, user=request.user)
@@ -354,6 +353,9 @@ class PaymentSettingsForm(forms.ModelForm):
         model = PaymentSettings
         fields = ["unpaid_days"]
         widgets = {"unpaid_days": forms.NumberInput(attrs={"min": 1, "max": 60})}
+        # Short, on the form only: the model keeps its own words.
+        labels = {"unpaid_days": "Alert after"}
+        help_texts = {"unpaid_days": "Days since the job was completed, with a balance."}
 
     def clean_unpaid_days(self):
         days = self.cleaned_data["unpaid_days"]

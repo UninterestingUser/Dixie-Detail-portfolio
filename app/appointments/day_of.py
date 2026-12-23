@@ -34,7 +34,7 @@ from .models import Appointment, DayOfState, Recorded, VisitTimeEdit
 METERS_PER_MILE = 1609.344
 
 
-# What each tap is called where it shows (V2.md): the field, the address, the
+# What each tap is called where it shows (decision 0178): the field, the address, the
 # stored choice and the history entry keep the old word, departed.
 WORDS = {"arrived": "Arrived", "departed": "Completed"}
 

@@ -26,7 +26,7 @@
       <a class="button" href="{% url 'gift-card-sell' %}?charge={{ charge.pk }}">Sell gift card</a>
       <form method="post" action="{% url 'charge-dismiss' charge.pk %}" class="stack">
         {% csrf_token %}
-        <div class="field"><label for="reason-{{ charge.pk }}">What was it for?</label><input id="reason-{{ charge.pk }}" name="reason" maxlength="200" required placeholder="A job booked through Setmore"></div>
+        <div class="field"><label for="reason-{{ charge.pk }}">Used for</label><input id="reason-{{ charge.pk }}" name="reason" maxlength="200" required placeholder="A job booked through Setmore"></div>
         <button type="submit">Set aside</button>
       </form>
     </details>

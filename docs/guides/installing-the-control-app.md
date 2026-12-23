@@ -51,7 +51,7 @@ Open the control app's address in Chrome and sign in with your username and pass
 The control app can notify you of new appointments and changes to your jobs, new action items, a morning digest, your day's jobs and, if you want, customers' texts ([decisions 0140](../decisions/0140-push-notifications-in-the-control-app.md) and [0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)). Each person turns them on on each of their own devices.
 
 1. Open the installed app (on the Pixel, from the home screen icon, not a Chrome tab), then tap **More**, then **Notifications**.
-2. Tap **Turn on notifications on this device**, and **Allow** when the phone or browser asks.
+2. Tap **Turn on here**, and **Allow** when the phone or browser asks.
 3. The screen says "On: this device gets your notifications.", and the device appears under **Your devices**. Tap **Send a test**; it arrives within a few seconds.
 4. Under **Notify me of**, turn on what you want and off what you don't, then tap **Save**. It applies to all your devices.
 
@@ -60,7 +60,7 @@ The control app can notify you of new appointments and changes to your jobs, new
 | **New appointments** | Each job booked and assigned to you, on the website, in the app or from a request, and being added to a job's crew | On |
 | **Appointment changes** | A change to a job assigned to you: its date and time, its services, or a cancellation, old value then new, such as "Tue Dec 8, 8:00 AM → Wed Dec 9, 8:30 AM" or "Booked → Canceled" | On |
 | **New action items** | Each new action item on **Alerts**: a job to call and confirm, a request, a STOP or HELP reply, a customer match, a payment to follow up, or a system problem such as a stuck text | On |
-| **Morning digest at** | Today's jobs, the unconfirmed jobs in the next 48 hours and how many alerts are open, at the time you pick, from 1:00 to 10:00 in the morning; "No jobs today" on a day without any | On, 7:00 |
+| **Morning digest** | Today's jobs, the unconfirmed jobs in the next 48 hours and how many alerts are open, at its **Digest time**, from 1:00 to 10:00 in the morning; "No jobs today" on a day without any | On, 7:00 |
 | **Today's job alerts** | Time to leave, Arrived and Completed for your jobs ([running-a-job-day.md](running-a-job-day.md)), and a Tap to Pay payment you're waiting for | On |
 | **SMS text notifications** | Each ordinary text from a customer, separate from the phone's own text notifications. Off, customers' texts aren't on your **Alerts** either; they are still saved on the customer's record | Off |
 
@@ -70,7 +70,7 @@ You're never notified of a job you booked or changed yourself. A job with nobody
 
 Notifications show a customer's first name, the service and the date (and the times, for a change or a job alert), never a phone number, an address or a text's words, since they appear on the lock screen. Several within a minute come as one, such as "1 new appointment, 3 action items", which opens the app's first screen (**Alerts**, when every one is an action item); a single one opens its own screen. Tapping one opens the app, so Tailscale must be on to see the screen, though the notification itself arrives without it.
 
-To stop them on a device, tap **Turn off on this device** there, or **Remove** next to it under **Your devices** from any of your devices.
+To stop them on a device, tap **Turn off here** there, or **Remove** next to it under **Your devices** from any of your devices.
 
 **Before the first device (the owner, once):** the server needs its key pair.
 
@@ -89,12 +89,12 @@ The bar along the bottom of the phone screen has the tabs: **Today**, **Schedule
 
 ## When it will not open or sign in
 
-- **"Can't reach the control app"** in the installed app, or Chrome saying the site cannot be reached: Tailscale is off or not connected, or there is no signal. Connect Tailscale and tap **Try again**. If the server itself is down, see [../operations/monitoring.md](../operations/monitoring.md).
+- **"Can't connect"** in the installed app, or Chrome saying the site cannot be reached: Tailscale is off or not connected, or there is no signal. Connect Tailscale and tap **Try again**. If the server itself is down, see [../operations/monitoring.md](../operations/monitoring.md).
 - **"Bad Request (400)":** the address typed is not one the app accepts. Use the tailnet address exactly; see [../operations/troubleshooting.md](../operations/troubleshooting.md).
 - **"Forbidden (403)" after tapping Sign in:** the page was opened by an address other than the tailnet address, or it was left open so long that its form expired. Open the tailnet address again and sign in from a freshly loaded page.
-- **"Your username or password is not right":** check the username and password, or ask the owner to reset the password as in Step 1.
+- **"Wrong username or password":** check the username and password, or ask the owner to reset the password as in Step 1.
 - **No "Install" option in Chrome:** the page was not opened over `https://` at the tailnet address. Only that address can be installed.
 - **"Notifications are blocked for this app":** the permission was refused once. On the Pixel, long-press the app icon, tap **App info**, then **Notifications**, and allow them; in Chrome on a computer, click the icon left of the address and allow **Notifications**. Then open **More, Notifications** again.
 - **"Notifications aren't set up on the server yet (VAPID_PUBLIC_KEY)":** the owner hasn't made the key pair yet (Step 5).
 - **A notification you expected never came:** look under **Not sent** at the bottom of **More, Notifications**; it says why, such as a setting that is off or no device turned on. One under **Your last notifications** marked "not delivered" names the device's refusal.
-- **The test notification never arrives:** check **Sending** at the top of **More, Notifications**. "Not sending" names what is wrong. "It may be stopped" means the calendar worker isn't running ([../operations/troubleshooting.md](../operations/troubleshooting.md)). A device showing "last refused" was turned down by its push service: tap **Turn off on this device**, then turn it on again. On the Pixel, also check that battery saver isn't holding back Chrome.
+- **The test notification never arrives:** check **Sending** at the top of **More, Notifications**. "Not sending" names what is wrong. "It may be stopped" means the calendar worker isn't running ([../operations/troubleshooting.md](../operations/troubleshooting.md)). A device showing "last refused" was turned down by its push service: tap **Turn off here**, then turn it on again. On the Pixel, also check that battery saver isn't holding back Chrome.

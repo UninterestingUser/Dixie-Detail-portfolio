@@ -24,15 +24,15 @@ The reviews on the website's homepage and reviews page are kept in the control a
 3. Fill in:
    - **Reviewer's name:** first name and last initial, as on Google, such as "Pat Q.".
    - **Review:** the text, as written.
-   - **Date of the review.**
+   - **Date** of the review.
    - **Star rating** (optional): 1 to 5, or **No rating**.
-   - **Link to the Google review** (optional): the review's share link, starting with https://.
-   - **Shown on the website:** on to show it.
+   - **Google link** (optional): the review's share link, starting with https://.
+   - **On the website:** on to show it.
 4. Tap **Save**. A new review goes to the end of the list; move it up to show it sooner.
 
 ## Stop asking a customer who already reviewed
 
-When you add a review from a customer, open their page in the control app and turn off **Request Google review** under **Texts**, then tap **Save**. None of their jobs gets the automated review request text again, and one already queued isn't sent ([decision 0163](../decisions/0163-request-google-review-per-customer.md)). Only a manager can change it.
+When you add a review from a customer, open their page in the control app and turn off **Request Google review** under **Texts**. It saves at once. None of their jobs gets the automated review request text again, and one already queued isn't sent ([decision 0163](../decisions/0163-request-google-review-per-customer.md)). Only a manager can change it.
 
 ## Change the order, hide or delete
 

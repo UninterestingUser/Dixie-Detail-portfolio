@@ -128,7 +128,7 @@ class ScreenTests(SplitTestCase):
                              fetch_redirect_response=False)
         page = self.page(take_off="1")
         self.assertContains(page, f"{payments.dollars(rest)} still owed")
-        self.assertContains(page, f"Take {payments.dollars(rest)} off the price")
+        self.assertContains(page, f"Take off {payments.dollars(rest)}")
         self.assertContains(page, 'value="Customer paid $200.00; rest taken off"')
         response = self.client.post(reverse("payment-take-off", args=[self.job.pk]),
                                     {"reason": "Customer paid $200.00; rest taken off"}, follow=True)

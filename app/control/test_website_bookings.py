@@ -70,7 +70,7 @@ class ReviewQueueTests(ControlTestCase):
         self.assertContains(page, "Jordan Sample")
         self.assertContains(page, "9 Elsewhere Road")
         self.assertContains(page, "100 Example St NW")
-        for label in ("Change the record", "Keep the record", "Add second contact", "Move to a new customer"):
+        for label in ("Change the record", "Keep the record", "Add second contact", "Make new customer"):
             self.assertContains(page, label)
         self.assertContains(self.tailnet.get(reverse("customer-matches")), "2 differences")
         self.assertContains(self.tailnet.get(f"/appointments/{appointment.pk}/"), "2 differences from the record")
@@ -345,7 +345,7 @@ class OfflineRequestScreenTests(ControlTestCase):
         self.assertContains(page, "Today, before tax")
         self.assertContains(page, "The customer saw")
         self.assertContains(page, "$100.00")
-        self.assertContains(page, "Honor the price the customer saw")
+        self.assertContains(page, "Honor shown price")
 
     def test_book_at_todays_price(self):
         item = self.send()
@@ -374,7 +374,7 @@ class OfflineRequestScreenTests(ControlTestCase):
         sunday += datetime.timedelta(days=(6 - sunday.weekday()) % 7)
         response = self.book(item, eastern(sunday, 8))
         self.assertEqual(response.status_code, 422)
-        self.assertContains(response, "Give the reason for booking off hours", status_code=422)
+        self.assertContains(response, "Give a reason, or pick another time", status_code=422)
         response = self.book(item, eastern(sunday, 8), **{"book-override_reason": "Customer's only free day."})
         self.assertEqual(response.status_code, 302)
         item.refresh_from_db()

@@ -591,7 +591,7 @@ def decide(match, choice, user, chosen_key=""):
         row = match.contact
         if choice == Choice.LINK:
             if row.quo_id and row.quo_id != match.quo_id:
-                raise ChoiceError("This record is already in Quo as its own contact. Create a separate contact, or keep it out.")
+                raise ChoiceError("Already in Quo as its own contact. Keep it separate or out.")
             if QuoContact.objects.filter(quo_id=match.quo_id).exclude(pk=row.pk).exists():
                 raise ChoiceError("That Quo contact is already linked to another record.")
             theirs = match.theirs or {}

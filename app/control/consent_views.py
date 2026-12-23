@@ -170,7 +170,7 @@ def consent_mistake(request, pk):
     latest = latest_answer(customer)
     reason = request.POST.get("reason", "").strip()[:200]
     if not can_mark_mistake(latest):
-        messages.error(request, "Only an answer recorded in the control app can be marked recorded by mistake.")
+        messages.error(request, "Only an answer recorded here can be marked a mistake.")
     elif not reason:
         messages.error(request, "Say why it was recorded by mistake.")
     else:
@@ -179,7 +179,7 @@ def consent_mistake(request, pk):
             customer=customer, kind=latest.kind, granted=False, phone=latest.phone, source=Consent.Source.MISTAKE,
             recorded_at=now, agreed_at=now, note=reason, recorded_by=request.user,
         )
-        messages.success(request, "Marked recorded by mistake: no answer is recorded for this customer now.")
+        messages.success(request, "Marked recorded by mistake. They have no answer on file now.")
     return customer_part(pk, "texts")
 
 

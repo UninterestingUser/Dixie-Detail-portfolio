@@ -251,6 +251,12 @@ class MoreTests(JobsTestCase):
             "Requests", "Matches", "Reviews", "Texts", "Consent", "Quo contacts", "Notifications",
             "Booking rules", "Locations", "Time on site", "Staff", "Lockouts", "owner", "Opens on", "Sign out"])
 
+    def test_the_version_is_under_you(self):
+        page = self.client.get(reverse("settings")).content.decode()
+        self.assertIn("Version 2.0", page.split('id="group-you"')[1])
+        self.client.force_login(self.helper_user)
+        self.assertContains(self.client.get(reverse("settings")), "Version 2.0", count=1)
+
     @override_settings(TEXTS_MODE="test", PAYMENTS_LIVE=False)
     def test_each_row_says_its_value(self):
         rows = self.rows()

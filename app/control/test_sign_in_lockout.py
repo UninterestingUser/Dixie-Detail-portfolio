@@ -44,12 +44,12 @@ class LockoutTests(LockoutTestCase):
     def test_five_failures_for_a_username_lock_it_with_a_plain_message(self):
         answers = self.fail(4)
         self.assertTrue(all(a.status_code == 200 for a in answers))
-        self.assertContains(answers[-1], "Your username or password is not right.")
+        self.assertContains(answers[-1], "Wrong username or password.")
         with self.assertLogs("control.signin", "WARNING") as logged:
             fifth = self.fail(1)[0]
         self.assertEqual(fifth.status_code, 429)
-        self.assertNotContains(fifth, "Your username or password is not right.", status_code=429)
-        self.assertContains(fifth, "Too many failed sign-ins. Signing in is paused for 15 minutes.", status_code=429)
+        self.assertNotContains(fifth, "Wrong username or password.", status_code=429)
+        self.assertContains(fifth, "Too many tries. Wait 15 minutes, or ask a manager to clear it.", status_code=429)
         self.assertIn("Sign-in lockout: username pat after 5 failed sign-ins", logged.output[0])
         # The right password is refused too, from another address, without being checked.
         with mock.patch("django.contrib.auth.forms.authenticate") as checked:
@@ -93,7 +93,7 @@ class LockoutTests(LockoutTestCase):
     @override_settings(SIGN_IN_LOCKOUT_FAILURES=3, SIGN_IN_LOCKOUT_MINUTES=60)
     def test_the_numbers_are_settings(self):
         third = self.fail(3)[-1]
-        self.assertContains(third, "paused for 60 minutes", status_code=429)
+        self.assertContains(third, "Wait 60 minutes", status_code=429)
         lock = SignInLockout.objects.get(kind="username")
         self.assertEqual(lock.until - lock.started_at, datetime.timedelta(minutes=60))
 

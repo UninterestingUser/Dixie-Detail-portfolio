@@ -194,4 +194,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0182](0182-alerts-requests-and-money.md) | 2026-12-23 | control-app | Alerts with only what is open, one request screen, one difference a card, and the money screens | accepted |
 | [0183](0183-settings-in-folds.md) | 2026-12-23 | control-app | Settings in one line each, opening to edit, and Texts in four parts | accepted |
 | [0184](0184-one-service-at-a-time-and-a-vehicle-in-folds.md) | 2026-12-23 | control-app | One service at a time in the pricebook, and a vehicle's class before its folds | accepted |
+| [0185](0185-version-2-0-and-its-checks.md) | 2026-12-23 | control-app | Version 2.0 is finished, and the test run keeps its limits | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

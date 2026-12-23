@@ -83,7 +83,7 @@ class BannerTests(UnconfirmedTestCase):
         later = self.unconfirmed(self.book(open_day(20)), Appointment.UnconfirmedReason.TEXT_REPLY)
         Appointment.objects.filter(pk=later.pk).update(scheduled_start=now + datetime.timedelta(hours=60))
         page = self.client.get(reverse("schedule"), {"view": "month"})
-        self.assertContains(page, "Not confirmed, starting within 48 hours")
+        self.assertContains(page, "Starting within 48 hours")
         banner = page.content.decode().split('class="unconfirmed-banner"')[1].split("</section>")[0]
         self.assertIn(reverse("appointment", args=[soon.pk]), banner)
         self.assertNotIn(reverse("appointment", args=[later.pk]), banner)
@@ -96,7 +96,7 @@ class BannerTests(UnconfirmedTestCase):
         Appointment.objects.filter(pk=later.pk).update(scheduled_start=now + datetime.timedelta(hours=60))
         SchedulingSettings.objects.filter(pk=1).update(unconfirmed_banner_hours=72)
         page = self.client.get(reverse("schedule"))
-        self.assertContains(page, "Not confirmed, starting within 72 hours")
+        self.assertContains(page, "Starting within 72 hours")
         self.assertContains(page, "Waiting for a text reply")
 
     def test_no_banner_without_unconfirmed_jobs(self):

@@ -240,7 +240,7 @@ class AddressTests(PriceTabTestCase):
 
     def test_an_address_not_found_says_so_and_is_not_asked_for_again_by_the_batches(self):
         page = self.check(street="999 Nowhere Ln", zip="37311")
-        self.assertContains(page, "That address wasn&#x27;t found.")
+        self.assertContains(page, "Address not found.")
         self.assertContains(page, "day-row")
         self.assertContains(page, '<details class="fold" open>')
         self.more(self.more(page))

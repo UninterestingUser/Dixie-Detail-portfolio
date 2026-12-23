@@ -94,12 +94,6 @@ register.filter("change_words", day_of.change_words)
 
 
 @register.filter
-def visit_word(edit):
-    """The word for the time a VisitTimeEdit changed: Arrived or Completed."""
-    return day_of.WORDS.get(edit.which, edit.get_which_display())
-
-
-@register.filter
 def push_kind(entry):
     """A notification's kind, "Completed?" where the stored choice says Departed?."""
     return day_of.push_words(entry.get_category_display())

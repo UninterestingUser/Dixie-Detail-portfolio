@@ -23,7 +23,7 @@ class NextStep:
 
 
 def steps_of(job):
-    """Arrived, Completed, Paid (V2.md): On my way is never one of them."""
+    """Arrived, Completed, Paid (decision 0178): On my way is never one of them."""
     is_completed = job.status == Appointment.Status.COMPLETED
     steps = [Step("Arrived", when=job.arrived_at), Step("Completed", when=job.departed_at), Step("Paid", when=job.paid_at)]
     done = [job.arrived_at is not None, is_completed, job.paid_at is not None]

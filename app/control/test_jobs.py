@@ -67,7 +67,7 @@ class BookingTests(JobsTestCase):
         self.assertContains(page, "Sunday is a closed day")
         self.assertContains(page, "Too soon")
         self.assertContains(page, "Outside the rules. Reason needed.")
-        self.assertContains(page, "Give the reason for booking off hours.")
+        self.assertContains(page, "Give a reason, or pick another time.")
         self.assertFalse(Appointment.objects.exists())
         self.client.post(reverse("appointment-new", args=[self.customer.pk]), {**data, "override_reason": "Entered late"})
         appointment = Appointment.objects.get()
@@ -267,7 +267,7 @@ class AddOnRuleTests(JobsTestCase):
         self.helper.authorizations.create(service=self.exterior)
         self.client.force_login(self.helper_user)
         page = self.post(add_on_reason="Trying anyway")
-        self.assertContains(page, "Pick another, or ask a manager to add it with a reason.")
+        self.assertContains(page, "A manager can add it, with a reason.")
         self.assertNotContains(page, 'name="add_on_reason"')
         self.assertFalse(Appointment.objects.exists())
 

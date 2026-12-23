@@ -124,7 +124,7 @@ def sell(*, amount, buyer, method=None, charge=None, user=None, recipient_name="
         raise PaymentError("Say how the buyer paid.")
     if method is not None:
         if method not in SALE_METHODS:
-            raise PaymentError("A gift card is sold for money: not a trade, a card payment by hand or another gift card.")
+            raise PaymentError("Gift cards are sold for money, not by trade or another card.")
         if method in OWNER_ONLY_METHODS and user is not None and not owner_only_allowed(user):
             raise PaymentError("Only the owner takes a check.")
     with transaction.atomic():
@@ -132,10 +132,10 @@ def sell(*, amount, buyer, method=None, charge=None, user=None, recipient_name="
         if charge is not None:
             charge = StripeCharge.objects.select_for_update().get(pk=charge.pk)
             if not charge.is_open:
-                raise PaymentError("That Stripe payment is already on a job or a gift card, or set aside.")
+                raise PaymentError("That Stripe payment is already used or set aside.")
             if charge.amount != amount:
-                raise PaymentError(f"That Stripe payment is {dollars(charge.amount)}, and the card is {dollars(amount)}. "
-                                   "A gift card takes no tip: make the card the same amount.")
+                raise PaymentError(f"That Stripe payment is {dollars(charge.amount)}, the card {dollars(amount)}. "
+                                   "Make them the same amount.")
             fields = {"sale_method": charge.method, "sale_reference": charge.charge_id, "sold_at": sold_at or charge.paid_at,
                       "processor_fee": charge.fee, "net_amount": charge.net}
         else:

@@ -131,7 +131,7 @@ class EveryViewTests(BlockedTimeTestCase):
         detail = self.client.get(url)
         self.assertContains(detail, "Holiday")
         self.assertContains(detail, "Closed in the control app")
-        self.assertNotContains(detail, "Open in Google Calendar")
+        self.assertNotContains(detail, "Open Google Calendar")
 
     def test_no_view_calls_google(self):
         self.add(all_day(self.day, summary="Beach"))
@@ -243,7 +243,7 @@ class DetailTests(BlockedTimeTestCase):
         url = reverse("schedule-time-off", args=[event.pk])
         self.assertContains(self.get("day"), f'href="{url}?date={self.day.isoformat()}"')
         page = self.client.get(url, {"date": self.day.isoformat()})
-        for text in ("Dentist", "2:00 PM", "3:00 PM", "Dixie Detail Time Off calendar", "Open in Google Calendar"):
+        for text in ("Dentist", "2:00 PM", "3:00 PM", "Dixie Detail Time Off calendar", "Open Google Calendar"):
             self.assertContains(page, text)
         self.assertContains(page, f'href="https://www.google.com/calendar/event?eid={event_id}"')
         self.assertContains(page, f'href="{reverse("schedule")}?date={self.day.isoformat()}"')
@@ -254,7 +254,7 @@ class DetailTests(BlockedTimeTestCase):
         self.add(all_day(self.day, summary="Off", htmlLink="javascript:alert(1)"))
         event = TimeOffEvent.objects.get()
         self.assertEqual(event.link, "")
-        self.assertNotContains(self.client.get(reverse("schedule-time-off", args=[event.pk])), "Open in Google Calendar")
+        self.assertNotContains(self.client.get(reverse("schedule-time-off", args=[event.pk])), "Open Google Calendar")
 
     def test_an_event_added_to_jobs_by_hand_says_so(self):
         self.google.add_by_hand("jobs", timed(local(self.day, 14), local(self.day, 15), summary="By hand"))
