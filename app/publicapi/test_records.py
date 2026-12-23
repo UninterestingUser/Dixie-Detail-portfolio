@@ -2,18 +2,22 @@
 api_smoke_test or from a number in TEST_PHONE_NUMBERS, with their
 appointments, quote requests with their photos and quotes, offline
 requests, second vehicle requests, the quotes their jobs and requests were
-priced from, vehicles, addresses and consents; their texts, queued and sent;
+priced from or that are for one of their addresses, vehicles, addresses and
+consents; their texts, queued and sent;
 the pushes about them; the payments on their jobs with refunds and Stripe
 charges; the gift cards they bought, with the Stripe charge a card was sold
 by; and the change history of each. Real records are never touched: only a
 record marked test, or one belonging to a test customer, is deleted. A
 gift card a test customer bought that paid for a real customer's job is
-kept, and so is its buyer."""
+kept, and so is its buyer. A test customer something else still refers to
+is kept whole, with their vehicles and addresses, and the report says what
+(decision 0187)."""
 
 from dataclasses import dataclass, field
+from functools import partial
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import ProtectedError, Q, RestrictedError
 from django.urls import reverse
 
 from appointments import booking
@@ -27,7 +31,7 @@ from vehicles.models import Vehicle
 from . import photos
 from pricebook.models import Quote
 
-from .models import QuoteRequest, SecondVehicleRequest, TimeRequest
+from .models import QuotePhoto, QuoteRequest, SecondVehicleRequest, TimeRequest
 
 
 @dataclass
@@ -59,12 +63,14 @@ class Deleted:
 
 
 def priced_from(customer_ids, appointments, requests, offline, second):
-    """The quotes the test customers' jobs and requests were priced from."""
+    """The quotes the test customers' jobs and requests were priced from,
+    and every quote for one of their addresses: pricing a request again makes
+    a new quote, and the request keeps only the newest."""
     ids = set(Appointment.history.filter(customer_id__in=customer_ids, quote__isnull=False).values_list("quote_id", flat=True))
     ids |= set(requests.filter(quote__isnull=False).values_list("quote_id", flat=True))
     ids |= set(offline.filter(quote__isnull=False).values_list("quote_id", flat=True))
     ids |= set(second.values_list("web_quote__quote_id", flat=True))
-    return ids & set(Quote.objects.filter(pk__in=ids).values_list("pk", flat=True))
+    return set(Quote.objects.filter(Q(pk__in=ids) | Q(service_address__customer_id__in=customer_ids)).values_list("pk", flat=True))
 
 
 def pushes(appointment_ids, customer_ids):
@@ -89,10 +95,37 @@ def money(ids, appointments):
     return payments, Refund.objects.filter(payment__in=payments), charges, cards
 
 
+def delete_customer(customer):
+    """Delete a customer with their vehicles, addresses and change history.
+    When something still refers to any of it, keep all of it and return what
+    does, by its kind and number only."""
+    pk, blockers = customer.pk, set()
+    with transaction.atomic():
+        for records in (Vehicle.objects.filter(customer_id=pk), Address.objects.filter(customer_id=pk), Customer.objects.filter(pk=pk)):
+            try:
+                records.delete()
+            except ProtectedError as error:
+                found = error.protected_objects
+            except RestrictedError as error:
+                found = error.restricted_objects
+            else:
+                continue
+            # A vehicle or address of their own that couldn't go isn't the reason.
+            blockers |= {(record._meta.verbose_name, record.pk) for record in found if not isinstance(record, (Vehicle, Address))}
+        if blockers:
+            transaction.set_rollback(True)
+        else:
+            Vehicle.history.filter(customer_id=pk).delete()
+            Address.history.filter(customer_id=pk).delete()
+            Customer.history.filter(id=pk).delete()
+    return [f"{name} {number}" for name, number in sorted(blockers)]
+
+
 @transaction.atomic
 def delete(customers=None, dry_run=False):
     """Delete the test customers given (every test customer by default) and
-    everything of theirs, or with dry_run count it only."""
+    everything of theirs. With dry_run, do the same and undo it, so the
+    counts and what would be kept are what the real run gives."""
     customers = list(customers if customers is not None else Customer.objects.filter(is_test=True))
     customers = [customer for customer in customers if customer.is_test]
     ids = [customer.pk for customer in customers]
@@ -105,16 +138,6 @@ def delete(customers=None, dry_run=False):
     texts = Message.objects.filter(Q(customer_id__in=ids) | Q(appointment__in=appointments))
     queued, logged = pushes(list(appointments.values_list("pk", flat=True)), ids)
     payments, refunds, charges, cards = money(ids, appointments)
-    if dry_run:
-        deleted.texts, deleted.pushes = texts.count(), queued.count() + logged.count()
-        deleted.payments, deleted.refunds = payments.count(), refunds.count()
-        deleted.stripe_charges, deleted.gift_cards = charges.count(), cards.count()
-        deleted.quotes = len(quote_ids)
-        deleted.second_vehicle_requests = second.count()
-        deleted.customers, deleted.appointments = len(ids), appointments.count()
-        deleted.quote_requests, deleted.time_requests = requests.count(), offline.count()
-        deleted.photos = sum(request.photos.count() for request in requests)
-        return deleted
     quotes_before = len(quote_ids)
     # Texts and pushes first: a queued one is never sent.
     deleted.texts = texts.delete()[1].get(Message._meta.label, 0)
@@ -131,8 +154,13 @@ def delete(customers=None, dry_run=False):
         except booking.BookingError as error:
             deleted.kept.append(f"appointment {appointment.pk}: {error}")
     # Then the requests, which free their quotes; then the quotes.
-    for request in requests:
-        deleted.photos += photos.delete_photos(request.photos.all())
+    # A photo's file goes only once all of this is saved, so a crash leaves
+    # every record with its file. One that can't be deleted then is logged
+    # and left to clean_public_api.
+    pictures = QuotePhoto.objects.filter(request__in=requests)
+    for name in pictures.values_list("file_name", flat=True):
+        transaction.on_commit(partial(photos.delete_file, name), robust=True)
+    deleted.photos = pictures.delete()[1].get(QuotePhoto._meta.label, 0)
     deleted.quote_requests = requests.delete()[1].get(QuoteRequest._meta.label, 0)
     deleted.time_requests = offline.delete()[1].get(TimeRequest._meta.label, 0)
     deleted.second_vehicle_requests = second.delete()[1].get(SecondVehicleRequest._meta.label, 0)
@@ -147,11 +175,10 @@ def delete(customers=None, dry_run=False):
         if customer.gift_cards_bought.exists() or customer.gift_cards_received.exists():
             deleted.kept.append(f"customer {customer.pk} bought or was given a gift card that is kept")
             continue
-        Vehicle.objects.filter(customer=customer).delete()
-        Address.objects.filter(customer=customer).delete()
-        customer.delete()
-        Customer.history.filter(id=customer.pk).delete()
+        if blockers := delete_customer(customer):
+            deleted.kept.append(f"customer {customer.pk}: still used by {', '.join(blockers)}")
+            continue
         deleted.customers += 1
-    Vehicle.history.filter(customer_id__in=ids).delete()
-    Address.history.filter(customer_id__in=ids).delete()
+    if dry_run:
+        transaction.set_rollback(True)
     return deleted

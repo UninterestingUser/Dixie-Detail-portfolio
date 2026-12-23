@@ -55,10 +55,10 @@ printf '%s\n' "${FAKE_TEST_RECORDS-$(records 0 0)}"
 FAKE
 chmod +x "$work/bin/"*
 
-# records CUSTOMERS JOBS [TEXTS]: delete_test_records --dry-run --json.
+# records CUSTOMERS JOBS [TEXTS] [KEPT]: delete_test_records --dry-run --json.
 records() {
-	printf '{"customers": %s, "appointments": %s, "quote_requests": 0, "photos": 0, "time_requests": 0, "second_vehicle_requests": 0, "quotes": 0, "texts": %s, "pushes": 0, "payments": 0, "refunds": 0, "stripe_charges": 0, "gift_cards": 0, "kept": []}' \
-		"$1" "$2" "${3:-0}"
+	printf '{"customers": %s, "appointments": %s, "quote_requests": 0, "photos": 0, "time_requests": 0, "second_vehicle_requests": 0, "quotes": 0, "texts": %s, "pushes": 0, "payments": 0, "refunds": 0, "stripe_charges": 0, "gift_cards": 0, "kept": [%s]}' \
+		"$1" "$2" "${3:-0}" "${4:-}"
 }
 export -f records
 
@@ -191,6 +191,13 @@ says '^CORS origins: https://dixie-detail.pages.dev +CHECK$' &&
 says '^Allowed hosts: server.example.ts.net +CHECK$' &&
 	pass "allowed hosts without the API host" || fail "allowed hosts"
 says '^PAYMENTS_LIVE: 1 +OK$' && pass "PAYMENTS_LIVE=1 is on" || fail "PAYMENTS_LIVE=1"
+
+echo "test-launch-check: a test customer it would keep is CHECK"
+env_file live true
+launched
+FAKE_TEST_RECORDS=$(records 0 0 0 '"customer 5: still used by quote 7"') run
+says '^Test records left: 0 customers, 0 jobs, 1 it would keep +CHECK$' &&
+	pass "kept records are CHECK" || fail "kept records"
 
 echo "test-launch-check: a count it can't read is CHECK, not an error"
 env_file live true

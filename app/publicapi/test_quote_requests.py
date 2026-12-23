@@ -356,7 +356,8 @@ class TestRecordTests(QuoteRequestTestCase):
         self.assertEqual(Customer.objects.filter(is_test=True).count(), 1)
         self.assertTrue(Appointment.objects.get().is_test)
         output = io.StringIO()
-        call_command("delete_test_records", stdout=output)
+        with self.captureOnCommitCallbacks(execute=True):
+            call_command("delete_test_records", stdout=output)
         self.assertIn("Deleted 1 test customer(s), 1 appointment(s), 1 quote request(s) with 1 photo(s)", output.getvalue())
         self.assertEqual(list(Customer.objects.all()), [real])
         self.assertFalse(Appointment.objects.exists())
@@ -387,7 +388,7 @@ class SmokeTestTests(ApiTestCase):
             return response.status_code, response.json()
 
         output = io.StringIO()
-        with mock.patch("publicapi.management.commands.api_smoke_test.Api.call", call):
+        with mock.patch("publicapi.management.commands.api_smoke_test.Api.call", call), self.captureOnCommitCallbacks(execute=True):
             call_command("api_smoke_test", place_id=CLEVELAND, stdout=output)
         text = output.getvalue()
         self.assertIn("api-smoke-test: booked", text)

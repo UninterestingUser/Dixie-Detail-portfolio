@@ -171,26 +171,29 @@ line "$(verdict test "$result" = success)" \
 	"Last backup run: ${result:-unknown}"
 
 # The test records left, as delete_test_records --dry-run counts them: one
-# line of JSON, every count a whole number. Anything else, such as a banner
+# line of JSON, every count a whole number, and what it would keep because
+# something still refers to it, which is left too. Anything else, such as a banner
 # or a traceback, is CHECK with the first line of what came back.
 counts=$("${manage[@]}" delete_test_records --dry-run --json 2>/dev/null)
 if summary=$(jq -er 'select(type == "object" and (.customers | type) == "number"
 		and (.appointments | type) == "number"
 		and ([to_entries[] | select(.key != "kept") | .value | type == "number"
 			and . >= 0 and . == floor] | all))
-	| [.customers, .appointments,
+	| [.customers, .appointments, (.kept // [] | length),
 	   ([to_entries[] | select(.key != "kept" and .key != "customers"
 		and .key != "appointments") | .value] | add // 0),
 	   ([to_entries[] | select(.key != "kept" and .key != "customers"
 		and .key != "appointments" and .value > 0)
 		| "\(.key | gsub("_"; " ")) \(.value)"] | join(", "))]
 	| @tsv' <<<"$counts" 2>/dev/null) &&
-	IFS=$'\t' read -r customers jobs others detail <<<"$summary" &&
-	[[ $customers =~ ^[0-9]+$ && $jobs =~ ^[0-9]+$ && $others =~ ^[0-9]+$ ]]
+	IFS=$'\t' read -r customers jobs kept others detail <<<"$summary" &&
+	[[ $customers =~ ^[0-9]+$ && $jobs =~ ^[0-9]+$ && $kept =~ ^[0-9]+$ &&
+		$others =~ ^[0-9]+$ ]]
 then
 	text="Test records left: $customers customers, $jobs jobs"
 	((others == 0)) || text+=", $others other ($detail)"
-	line "$(verdict test "$((customers + jobs + others))" -eq 0)" "$text"
+	((kept == 0)) || text+=", $kept it would keep"
+	line "$(verdict test "$((customers + jobs + kept + others))" -eq 0)" "$text"
 else
 	first=${counts%%$'\n'*}
 	line CHECK "Test records left: no count from delete_test_records${first:+ (got: ${first:0:60})}"
