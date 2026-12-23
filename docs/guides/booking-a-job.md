@@ -114,7 +114,7 @@ Open the job, or its **Payment** screen, and tap **Reprice**.
 - **Service, Condition and Add-ons:** tap what changed. Beside or below, **Was** and **Now** show the price, the total with tax and the time on site. **3: Custom** asks for your price for the whole job and the minutes on site.
 - **Price:** type over it to set your own, for a discount or extra work. The difference shows as one "On-site adjustment" line on the job, with the reason. Tapping another service, condition or add-on works the price out again.
 - **Before tax or After tax:** pick **After tax** to type what the customer pays, such as 400. The total comes to exactly that. Switching converts the number shown. A job with no address has no tax yet, so there is no switch.
-- **Reason:** Condition, Customer asked, Discount, or Other to type one. Condition picks itself when only the condition changed. The reason is kept in the job's **Changes** list.
+- **Reason:** Condition, Customer asked, Discount, or Other to type one. Condition picks itself when only the condition changed. The reason is kept in the job's **Log**.
 - **Text customer** shows when the services change. A new price alone never sends a text.
 
 If the longer job no longer fits its day, the rules show with a box for a manager's reason, as when booking. An on-site adjustment already on the job stays when you change its services; type a price to replace it.
@@ -131,11 +131,11 @@ Open the job and tap **Edit**.
 
 ## Mark it completed
 
-On the day, tapping **Completed** marks the job completed ([running-a-job-day.md](running-a-job-day.md)). Otherwise, under **Status**, tap **Mark completed**, or **Mark booked** to undo it.
+On the day, tapping **Completed** marks the job completed ([running-a-job-day.md](running-a-job-day.md)). It is the only way to finish a job, because it records the time. If you forgot, tap it late and correct the time under **Times**. On a completed job, **Mark booked** undoes it and clears the Completed time.
 
 Two hours after you mark it completed, the customer is texted a request for a Google review, if they agreed to texts. It goes once per job, and not at all if the customer was asked in the last 90 days; one that would fall at night waits until 10 AM. Marking the job booked again stops it.
 
-**Request Google review.** If a job went badly, or the customer shouldn't be asked, a manager unchecks **Request Google review** under the job's **Texts** and taps **Save**, before or after marking it completed. A request already queued is stopped. For a customer who already left a Google review, turn off **Request Google review** on the customer's page instead, so none of their jobs asks again; the job's box is then grayed out.
+**Ask for a review.** If a job went badly, or the customer shouldn't be asked, a manager turns off **Ask for a review** under the job's **Texts**, before or after it is completed. It saves at once. A request already queued is stopped. For a customer who already left a Google review, turn off **Request Google review** on the customer's page instead, so none of their jobs asks again; the job's switch is then grayed out.
 
 ## Preparation notes and scheduled texts
 

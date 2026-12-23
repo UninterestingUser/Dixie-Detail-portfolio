@@ -208,16 +208,18 @@ def payment_gift_card(request, pk):
     job = job_of(pk)
     code = request.POST.get("code", "")
     card = gift_cards.find(code)
+    # Check balance only looks the card up, whatever else the form holds.
     if card is None:
-        context = context_for(request, job)
+        context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
         context.update(gift_card_code=code, gift_card_error="No gift card has that code. Check it against the card, letter by letter.")
-        return render(request, "control/payments.html", context, status=400)
-    if request.POST.get("apply") == "yes":
+        # htmx draws only an answer that is OK.
+        return render(request, "control/payments.html", context, status=200 if request.headers.get("HX-Request") else 400)
+    if request.POST.get("apply") == "yes" and not request.POST.get("check"):
         try:
             payment = gift_cards.redeem(job, card, request.POST.get("amount") or None, user=request.user)
         except (payments.PaymentError, ArithmeticError, ValueError) as error:
             message = str(error) if isinstance(error, payments.PaymentError) else "Enter the amount in dollars and cents."
-            context = context_for(request, job)
+            context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
             context.update(gift_card=card, gift_card_code=card.code, gift_card_error=message, **amounts(card, job))
             return render(request, "control/payments.html", context, status=400)
         job.refresh_from_db()
@@ -226,6 +228,6 @@ def payment_gift_card(request, pk):
                          f"{payments.dollars(card.balance)} is left on it."
                          + (" The job is paid in full." if job.paid_at else f" {payments.dollars(payments.balance(job))} still owed: take it another way."))
         return redirect(screen(job))
-    context = context_for(request, job)
+    context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
     context.update(gift_card=card, gift_card_code=card.code, **amounts(card, job))
     return render(request, "control/payments.html", context)

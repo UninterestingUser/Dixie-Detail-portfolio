@@ -605,7 +605,7 @@ class DepartedTests(PaymentsTestCase):
         response = self.client.post(reverse("appointment-day-of", args=[self.job.pk, "departed"]))
         self.assertRedirects(response, reverse("appointment-payments", args=[self.job.pk]))
         page = self.client.get(reverse("appointment-payments", args=[self.job.pk]))
-        for words in ("Card by Tap to Pay", "Text payment link", "Show QR code", "Record a payment"):
+        for words in ("Tap to Pay", "Text link", "QR code", "Record payment"):
             self.assertContains(page, words)
 
 

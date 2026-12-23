@@ -1,0 +1,1 @@
+{% load control %}<ol class="rail" aria-label="Progress">{% for step in steps %}<li class="{{ step.state }}">{{ step.label }}{% if step.state == 'done' and step.when %}<small>{{ step.when|local_time }}</small>{% endif %}</li>{% endfor %}</ol>

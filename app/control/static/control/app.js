@@ -113,17 +113,62 @@ document.addEventListener("DOMContentLoaded", () => {
   if (dialog && dialog.showModal) dialog.showModal();
 });
 
-// A link to a part inside a closed fold, such as an alert's link to the
-// schedule's calendar flags, opens the fold first.
-function openLinkedPart() {
-  const part = window.location.hash.length > 1 && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
-  const fold = part && part.closest("details:not([open])");
-  if (!fold) return;
-  fold.open = true;
-  part.scrollIntoView();
+// The parts of one screen (Job, Price, Texts, Log): all are on the page and,
+// on a phone, one shows at a time. A part's folds marked to open with it do.
+function showPart(name) {
+  const screen = document.querySelector("[data-parts]");
+  if (!screen) return;
+  screen.dataset.shown = name;
+  screen.querySelectorAll("[data-part]").forEach((part) => {
+    const shown = part.dataset.part.split(" ").includes(name);
+    part.classList.toggle("is-shown", shown);
+    if (shown && window.matchMedia("(max-width: 999px)").matches) {
+      part.querySelectorAll("[data-opens-with-part]").forEach((fold) => { fold.open = true; });
+    }
+  });
+  screen.querySelectorAll("[data-shows-part]").forEach((link) => {
+    if (link.dataset.showsPart === name) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  });
 }
-document.addEventListener("DOMContentLoaded", openLinkedPart);
+
+// Something inside a part or a closed fold: show the part, open the fold,
+// then go to it.
+function reveal(target) {
+  const part = target.closest("[data-part]");
+  const fold = target.closest("details:not([open])");
+  if (part) showPart(part.dataset.part.split(" ")[0]);
+  if (fold) fold.open = true;
+  if (fold || (part && part !== target)) target.scrollIntoView();
+}
+
+// A link to a part, or to something inside one or in a closed fold, such as
+// an alert's link to the schedule's calendar flags.
+function openLinkedPart() {
+  const linked = window.location.hash.length > 1 && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+  if (linked) reveal(linked);
+}
+document.addEventListener("DOMContentLoaded", () => {
+  const screen = document.querySelector("[data-parts]");
+  if (screen) showPart(screen.dataset.parts);
+  openLinkedPart();
+  // A form that came back with an error opens the part that holds it.
+  const wrong = screen && screen.querySelector('[data-part] .error, [data-part] [role="alert"]');
+  if (wrong) reveal(wrong);
+});
 window.addEventListener("hashchange", openLinkedPart);
+// Picking a part changes the address without a jump or a step in the history.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest('[data-parts] a[href^="#"]');
+  if (!link) return;
+  event.preventDefault();
+  window.history.replaceState(null, "", link.getAttribute("href"));
+  openLinkedPart();
+});
+
+// A switch that saves as soon as it is tapped.
+document.addEventListener("change", (event) => {
+  if (event.target.matches && event.target.matches("[data-saves]")) event.target.form.requestSubmit();
+});
 
 // Today: the time on site counts up, and a page left open is asked for
 // again when the app comes back into view, so it is never yesterday's.

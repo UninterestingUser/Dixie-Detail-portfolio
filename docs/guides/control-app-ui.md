@@ -45,6 +45,8 @@ What's done often gets its own short screen, not a trip through a long form: **M
 - **Top bar:** back arrow below a tab, the title, search, the bell.
 - **One main button,** in the bar above the tabs on a phone. Navy. Anything else is outlined or a link.
 - **Parts:** a screen with a lot on it splits into two to four parts under its title. All of them are on the page; one shows at a time on a phone, all at once on a wide screen.
+  Each part has an address (`#price`), and a link to anything inside one opens it. `data-parts`, `data-part` and `data-shows-part` in `app.js` do this; without the script every part shows, in order.
+- **The next step** of a job is one function, `next_step`, with `_step_button.html` and `_rail.html`, on Today and on the job alike.
 - **Folds:** what's rarely changed folds into one line that says its current value. A fold with an error is open.
 - **Rows:** a list of settings is one line each: name, value, arrow. A list of things is a title and one summary line.
 - **Facts** use an icon in place of a label.

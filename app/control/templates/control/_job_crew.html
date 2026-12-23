@@ -1,0 +1,39 @@
+{% load control %}{# Who does the job: one or two people, with the warning and a manager's reason for someone not yet authorized (decision 0061). Open while it warns. #}
+<details class="fold" id="crew"{% if staff_warning %} open{% endif %}>
+  <summary>Crew<span class="sub{% if staff_warning %} warn{% endif %}">{% if staff_warning %}Not authorized{% else %}{{ crew|join:", "|default:"No one assigned" }}{% endif %}</span></summary>
+  <form method="post" action="{% url 'appointment-staff' appointment.pk %}" class="stack">
+    {% csrf_token %}
+    <ul class="choice-list">
+      {% for choice in staff_choices %}
+        <li>
+          <label class="choice{% if not choice.qualified %} unqualified{% endif %}">
+            <input type="checkbox" name="staff" value="{{ choice.member.pk }}"{% if staff_warning %}{% if choice.member in staff_warning.members %} checked{% endif %}{% elif choice.member.pk in assigned %} checked{% endif %}>
+            <span><strong>{{ choice.member }}</strong>{% if choice.member.is_manager %} <span class="badge">Manager</span>{% endif %}
+              {% if choice.qualified %}<span class="sub ok">Qualified</span>{% else %}<span class="sub">Not authorized for: {{ choice.missing|join:", " }}</span>{% endif %}
+              {% with assignment=assigned|get_item:choice.member.pk %}{% if assignment.training_reason %}<span class="sub">Assigned for training: {{ assignment.training_reason }}</span>{% endif %}{% endwith %}
+            </span>
+          </label>
+        </li>
+      {% empty %}
+        <li class="muted">No active staff members.</li>
+      {% endfor %}
+    </ul>
+    <p class="help">One or two people. Crew size changes the time on site.</p>
+    {% if staff_warning %}
+      <div class="notice" role="alert">
+        <p><strong>Not authorized:</strong> no one on this crew is authorized for {{ staff_warning.gaps|join:", " }}.</p>
+        {% if staff_warning.is_manager %}
+          <label for="training_reason"><strong>Reason</strong>, such as training</label>
+          <input id="training_reason" name="training_reason" value="{{ staff_warning.reason }}" maxlength="200">
+          {% if staff_warning.needs_reason %}<p class="error">Give the reason.</p>{% endif %}
+          <input type="hidden" name="confirm" value="yes">
+          <p><button type="submit" class="primary">Assign anyway</button></p>
+        {% else %}
+          <p>Only a manager can assign someone not yet authorized.</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <button type="submit">Save crew</button>
+    {% endif %}
+  </form>
+</details>

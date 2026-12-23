@@ -359,7 +359,7 @@ class ReviewRequestTests(ScheduledTestCase):
         self.complete(self.job, self.done)
         self.run_scheduler(self.done)
         response = self.client.post(reverse("appointment-review-switch", args=[self.job.pk]), {})
-        self.assertRedirects(response, reverse("appointment", args=[self.job.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("appointment", args=[self.job.pk]) + "#texts", fetch_redirect_response=False)
         [review] = self.reviews()
         self.assertEqual((review.status, review.reason), (Message.Status.BLOCKED, '"Request Google review" was turned off for this job.'))
         self.job.refresh_from_db()

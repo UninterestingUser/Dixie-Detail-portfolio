@@ -28,11 +28,8 @@
     {% if hand.is_waiting and hand.contact.can_text %}<form method="post" action="{% url 'appointment-day-of' job.pk 'on_my_way' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit"{% if hand.state == 'sent' %} data-opens="again-dialog"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#send"/></svg>On my way</button></form>{% endif %}{% endif %}
   </div>
   {% endif %}
-  {% if hand.is_waiting or hand.state == 'on_site' %}
-  <form method="post" action="{% if hand.is_waiting %}{% url 'appointment-day-of' job.pk 'arrived' %}{% else %}{% url 'appointment-day-of' job.pk 'departed' %}{% endif %}" data-locate>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="latitude"><input type="hidden" name="longitude"><button type="submit" class="primary">{% if hand.is_waiting %}Arrived{% else %}Completed{% endif %}</button></form>
-  {% elif hand.state == 'owed' %}<a class="button primary" href="{% url 'appointment-payments' job.pk %}">Take payment</a>
+  {% if hand.step %}{% include "control/_step_button.html" with step=hand.step back=request.get_full_path %}{% include "control/_rail.html" with steps=hand.step.steps %}
   {% else %}<a class="button primary" href="{% url 'appointment' job.pk %}">Open job</a>{% endif %}
-  {% if hand.steps %}<ol class="rail" aria-label="Progress">{% for step in hand.steps %}<li class="{{ step.state }}">{{ step.label }}{% if step.state == 'done' and step.when %}<small>{{ step.when|local_time }}</small>{% endif %}</li>{% endfor %}</ol>{% endif %}
 </section>
 {% if hand.state == 'sent' and hand.contact.can_text %}
 {# Sending On my way again asks first, here as on the job. #}

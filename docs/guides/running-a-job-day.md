@@ -39,7 +39,7 @@ At 6 AM the app measures each of today's drives again with the morning's traffic
 
 A drive that changed by more than 10 minutes says so on the job, such as "Drive 38 min from the previous job on Dec 3 at 6:00 AM, was 25 min." The **Drive to job** block on the Jobs calendar moves with it.
 
-At the leave time, the drive plus 10 minutes before the arrival time, your phone shows **Time to leave**: "Leave by 7:25 for Sam's Full Detail at 8:00 (25 min)". The same time is on the job screen under **Day of the job**, as **Leave by**.
+At the leave time, the drive plus 10 minutes before the arrival time, your phone shows **Time to leave**: "Leave by 7:25 for Sam's Full Detail at 8:00 (25 min)". The same time is on the job screen, beside the drive.
 
 - **Directions** opens Google Maps with directions to the job's address.
 - **On my way** texts the customer at once (below).
@@ -48,15 +48,15 @@ Tapping the notification itself opens the job.
 
 ## On my way
 
-Tap **On my way** on the notification, on Today, or on the job screen under **Day of the job**. The customer gets "Dixie Detail: Kris is on the way and should arrive around 8:05.", with your first name and the time now plus the drive, rounded up to 5 minutes. A short notification confirms it, such as "On my way: texting Sam you'll arrive around 8:05 AM."
+Tap **On my way** on the notification, on Today, or on the job screen under **Text “On my way”**. The customer gets "Dixie Detail: Kris is on the way and should arrive around 8:05.", with your first name and the time now plus the drive, rounded up to 5 minutes. A short notification confirms it, such as "On my way: texting Sam you'll arrive around 8:05 AM."
 
-- It goes once per job. Tapped again on the notification, it says when it went. To send another (you were held up), tap **On my way** on Today, then **Send again**; or, on the job screen, open **Send On my way again** and tap **Yes, send it again**. It gives a new time.
+- It goes once per job. Tapped again on the notification, it says when it went. To send another (you were held up), tap **On my way** on Today, then **Send again**; or, on the job screen, open **Text “On my way”** and tap **Send it again**. It gives a new time.
 - It goes at any hour, since you tapped it, but only to a customer who agreed to texts, and only while texts are live. The job screen shows whether it was sent, or why not.
 - To send "We're on the way" without a name, a manager turns off **On my way gives the first name** on **More, Texts**.
 
 ## Arrived and Completed
 
-At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expected end it asks **Completed?**; tap **Completed**. Or use the same buttons on Today or on the job screen.
+At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expected end it asks **Completed?**; tap **Completed**. Or use the same button on Today or on the job screen, where the next step is always the main button.
 
 - From the notification only the time is recorded.
 - On Today and the job screen the phone may ask to use your location, once. If you allow it, the app keeps only how far you were from the job's address, such as "40 m from the address", never where you were. If you don't, only the time is recorded.
@@ -66,7 +66,11 @@ At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expect
 
 ## Correcting the times
 
-Forgot to tap, or tapped late? A manager opens the job, then **Change Arrived or Completed**, sets the times and taps **Save times**. Each change is listed under **Changes to the times**, with the time before and after, who and when. A time can also be cleared. Completed can't be before Arrived.
+**Completed** is the only way to finish a job, because it records the time ([decision 0179](../decisions/0179-the-job-and-payment-screens.md)). Forgot it? Tap it late, then correct the time. Forgot **Arrived** too? Open **Times** on the job and tap **Completed** there.
+
+To correct a time, a manager opens the job, then **Times**, sets the times and taps **Save times**. Each change is listed under **Log**, with the time before and after, who and when. A time can also be cleared. Completed can't be before Arrived.
+
+Completed the wrong job? Open it and tap **Mark booked**. Its Completed time is cleared, and **Completed** can finish it again.
 
 ## Checking the pricebook's hours
 

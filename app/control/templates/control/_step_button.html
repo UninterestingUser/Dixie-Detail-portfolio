@@ -1,0 +1,3 @@
+{# A job's one main button (next_step.NextStep): Arrived, Completed (posted as departed) or Take payment. back: where a tap comes back to, if not the job. #}
+{% if step.act == 'payment' %}<a class="button primary" href="{% url 'appointment-payments' job.pk %}">Take payment</a>
+{% elif step.act %}<form method="post" action="{% url 'appointment-day-of' job.pk step.act %}" data-locate>{% csrf_token %}{% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}<input type="hidden" name="latitude"><input type="hidden" name="longitude"><button type="submit" class="primary">{{ step.label }}</button></form>{% endif %}

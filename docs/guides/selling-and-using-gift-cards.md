@@ -38,10 +38,10 @@ The system never texts the card to anyone. The recipient hasn't agreed to texts.
 
 ## Taking a gift card on a job
 
-1. On the job's payment screen, under **Gift card**, type the code. Capitals, spaces and dashes don't matter.
-2. Tap **Check balance**. The screen shows what is left on the card.
-3. **Take from the card** starts at the most the card can pay: its balance or the job's balance, whichever is less. Change it to take less.
-4. Tap **Apply gift card**.
+1. On the job's payment screen, under **Record**, tap **Gift card** and type the code. Capitals, spaces and dashes don't matter.
+2. Tap **Check balance** to see what is left on the card. You can skip this: the card then pays as much as it can.
+3. **From the card** starts at the most the card can pay: its balance or the job's balance, whichever is less. Change it to take less.
+4. Tap **Record payment**.
 
 When the card doesn't cover the bill, take the rest another way, such as by Tap to Pay or cash, as a second payment. Whatever is left on the card stays for a later job. A tip can't come from the card. When the job is paid in full, the customer's receipt text says "by gift card".
 

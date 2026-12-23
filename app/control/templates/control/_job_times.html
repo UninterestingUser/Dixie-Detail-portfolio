@@ -1,0 +1,22 @@
+{% load control %}{# Arrived and Completed (stored as departed): how each was recorded, and a manager's correction (decisions 0141 and 0179). #}
+<details class="fold" id="times">
+  <summary>Times<span class="sub">{% if appointment.departed_at %}Completed {{ appointment.departed_at|local_time }}{% elif appointment.arrived_at %}Arrived {{ appointment.arrived_at|local_time }}{% else %}Not recorded{% endif %}</span></summary>
+  <div class="stack">
+    <dl class="details">
+      <dt>Arrived</dt><dd>{% if appointment.arrived_at %}{{ appointment.arrived_at|short_when }} <span class="muted">· {{ appointment.get_arrived_how_display|lower }}{% if appointment.arrived_distance_meters is not None %}, {{ appointment.arrived_distance_meters }} m from the address{% endif %}</span>{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+      <dt>Completed</dt><dd>{% if appointment.departed_at %}{{ appointment.departed_at|short_when }} <span class="muted">· {{ appointment.get_departed_how_display|lower }}{% if appointment.departed_distance_meters is not None %}, {{ appointment.departed_distance_meters }} m from the address{% endif %}</span>{% else %}<span class="muted">Not recorded</span>{% endif %}</dd>
+      {% if appointment.minutes_on_site is not None %}<dt>On site</dt><dd>{{ appointment.minutes_on_site|duration }}{% if stay %} <span class="muted">· estimated {{ stay.total_minutes|duration }}</span>{% endif %}</dd>{% endif %}
+    </dl>
+    {% if step.act == 'arrived' %}
+    <form method="post" action="{% url 'appointment-day-of' appointment.pk 'departed' %}" data-locate>{% csrf_token %}<input type="hidden" name="latitude"><input type="hidden" name="longitude"><button type="submit">Completed</button><p class="help">Forgot Arrived? This finishes the job without it.</p></form>
+    {% endif %}
+    {% if can_edit_times %}
+    <form method="post" action="{% url 'appointment-visit-edit' appointment.pk %}" class="stack">
+      {% csrf_token %}
+      {% include "control/_field.html" with field=visit_form.arrived_at %}
+      {% include "control/_field.html" with field=visit_form.departed_at %}
+      <button type="submit">Save times</button>
+    </form>
+    {% endif %}
+  </div>
+</details>

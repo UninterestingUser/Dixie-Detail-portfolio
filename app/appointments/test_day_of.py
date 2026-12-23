@@ -14,6 +14,7 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from core import formats
 from appointments import booking, day_of
 from appointments.models import Appointment, Recorded, VisitTimeEdit
 from calendars.events import drive_event
@@ -347,7 +348,7 @@ class OnMyWayTests(DayOfTestCase):
             outbox.send_due(local(self.day, 7, 30))
         page = self.tap(local(self.day, 7, 33))
         self.assertContains(page, "On my way was already sent at 7:30 AM")
-        self.assertContains(page, "Yes, send it again")
+        self.assertContains(page, "Send it again</button>")
         self.assertEqual(len(self.texts()), 1)
         self.tap(local(self.day, 7, 33), again=True)
         with at(local(self.day, 7, 33)):
@@ -361,7 +362,7 @@ class OnMyWayTests(DayOfTestCase):
             first = self.client.post(url).json()
             second = self.client.post(url).json()
         self.assertEqual(first["message"], "On my way: texting Pat you'll arrive around 7:55 AM.")
-        self.assertEqual(second["open"], reverse("appointment", args=[self.job.pk]) + "#day-of")
+        self.assertEqual(second["open"], reverse("appointment", args=[self.job.pk]) + "#on-my-way")
         self.assertEqual(len(self.texts()), 1)
 
     def test_without_consent_it_isnt_sent(self):
@@ -444,7 +445,7 @@ class EditTests(DayOfTestCase):
         self.assertEqual((arrived.before, arrived.before_how, arrived.after, arrived.edited_by),
                          (local(self.day, 8, 30), Recorded.NOTIFICATION, local(self.day, 8, 5), self.owner_user))
         self.assertTrue(VisitTimeEdit.objects.filter(which="departed", before=None).exists())
-        self.assertContains(self.client.get(reverse("appointment", args=[job.pk])), "Changes to the times")
+        self.assertContains(self.client.get(reverse("appointment", args=[job.pk])), f"Arrived: {formats.short_when(local(self.day, 8, 30))} to {formats.short_when(local(self.day, 8, 5))}")
 
     def test_departed_before_arrived_is_refused(self):
         self.assertContains(self.edit(arrived_at=f"{self.day}T09:00", departed_at=f"{self.day}T08:00"), "Completed can&#x27;t be before Arrived.")

@@ -192,7 +192,7 @@ class RedeemTests(GiftCardsTestCase):
             gift_cards.redeem(self.job, card, user=self.owner_user)
         page = self.client.post(reverse("payment-gift-card", args=[self.job.pk]), {"code": card.code})
         self.assertContains(page, "Used up. Take the")
-        self.assertNotContains(page, "Apply gift card")
+        self.assertNotContains(page, "From the card")
 
     def test_a_wrong_code_on_the_payment_screen_says_so_and_records_nothing(self):
         self.sell("50.00")
@@ -207,7 +207,8 @@ class RedeemTests(GiftCardsTestCase):
         card = self.sell("60.00")
         page = self.client.post(reverse("payment-gift-card", args=[self.job.pk]), {"code": card.code.lower()})
         self.assertContains(page, "$60.00 left")
-        self.assertContains(page, "Apply gift card")
+        self.assertContains(page, "From the card")
+        self.assertContains(page, "Record payment")
         self.assertContains(page, f"The other {payments.dollars(self.owed() - Decimal('60.00'))} is paid another way")
         response = self.client.post(reverse("payment-gift-card", args=[self.job.pk]),
                                     {"code": card.code, "apply": "yes", "amount": "60.00"})

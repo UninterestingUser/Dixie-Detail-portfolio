@@ -48,12 +48,10 @@ def job_of(pk):
 
 class RecordForm(forms.Form):
     method = forms.ChoiceField(label="Method")
-    amount = forms.DecimalField(label="Amount received", help_text="Anything over the balance is the tip, never taxed.",
+    amount = forms.DecimalField(label="Received",
                                 widget=forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}), **MONEY)
-    reference = forms.CharField(label="Reference", required=False, max_length=200,
-                                help_text="The check number, or the Venmo, PayPal or Cash App note.")
-    goods = forms.CharField(label="What was received", required=False, widget=forms.Textarea(attrs={"rows": 2}),
-                            help_text="For a trade: the goods and their value.")
+    reference = forms.CharField(label="Reference", required=False, max_length=200)
+    goods = forms.CharField(label="Goods", required=False, widget=forms.Textarea(attrs={"rows": 2}), help_text="What was received, and its value.")
 
     def __init__(self, *args, owner=False, job=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -61,11 +59,29 @@ class RecordForm(forms.Form):
             # The split shows under the amount as it is typed.
             self.fields["amount"].widget.attrs.update({
                 "hx-get": reverse("payment-split", args=[job.pk]), "hx-trigger": "input changed delay:300ms",
-                "hx-target": "#payment-split", "aria-describedby": "id_amount_helptext payment-split",
+                "hx-target": "#payment-split", "aria-describedby": "payment-split",
             })
         self.fields["method"].choices = [
             (method.value, method.label) for method in payments.BY_HAND if owner or method not in OWNER_ONLY_METHODS
         ]
+
+
+# The method chips (decision 0179), to show only: what is stored, and what a
+# payment is called once recorded, stay as they are. Gift card has a form of
+# its own, for the code, under the same chips.
+METHOD_CHIPS = {
+    PaymentMethod.CASH: "Cash", PaymentMethod.VENMO: "Venmo", PaymentMethod.PAYPAL: "PayPal", PaymentMethod.CASH_APP_DIRECT: "Cash App",
+    PaymentMethod.GIFT_CARD: "Gift card", PaymentMethod.CHECK: "Check", PaymentMethod.TRADE: "Trade", PaymentMethod.BITCOIN: "Bitcoin",
+}
+
+
+def method_chips(form, picked=""):
+    """The methods this person can record, with the one picked, or Cash."""
+    offered = {value for value, _ in form.fields["method"].choices} | {PaymentMethod.GIFT_CARD.value}
+    picked = picked or form["method"].value()
+    if picked not in offered:
+        picked = PaymentMethod.CASH.value
+    return [{"value": method.value, "label": label, "picked": method.value == picked} for method, label in METHOD_CHIPS.items() if method.value in offered]
 
 
 class TakeOffForm(forms.Form):
@@ -77,7 +93,7 @@ class RefundForm(forms.Form):
     reason = forms.CharField(label="Reason", max_length=500)
 
 
-def context_for(request, job, record_form=None):
+def context_for(request, job, record_form=None, method=""):
     bill = payments.bill(job)
     owner = user_is_manager(request.user)
     wait = payments.active_wait(job)
@@ -94,7 +110,7 @@ def context_for(request, job, record_form=None):
     form = record_form or RecordForm(owner=owner, job=job, initial={"amount": bill.balance})
     return {
         "appointment": job, "bill": bill, "rows": rows, "owner": owner, "is_manager": owner,
-        "record_form": form, "split_words": payments.preview(job, typed_amount(form["amount"].value())) if bill.balance > 0 else "",
+        "record_form": form, "methods": method_chips(form, method), "split_words": payments.preview(job, typed_amount(form["amount"].value())) if bill.balance > 0 else "",
         "take_off": take_off, "take_off_form": TakeOffForm(initial={"reason": take_off["reason"]}) if take_off else None,
         "wait": wait, "offer": payments.offer(wait), "offer_text": offer_text(wait, job), "pay_link": link, "pay_url": payments.pay_url(link) if link else "",
         "refund_form": RefundForm(), "open_charges": today_open, "payments_live": settings.PAYMENTS_LIVE,

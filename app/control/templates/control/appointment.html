@@ -1,163 +1,92 @@
 {% extends "control/base.html" %}
-{% load control %}
+{% load control static %}
 {% block title %}{{ appointment.customer }}, {{ appointment.scheduled_start|date:"M j" }}{% endblock %}
 {% block head %}{% url 'schedule' as schedule_url %}{% with day=appointment.scheduled_start|date:'Y-m-d' %}{% include "control/_head.html" with title=appointment.customer back=schedule_url|add:"?date="|add:day back_label="Schedule" %}{% endwith %}{% endblock %}
 {% block content %}
-<div class="heading{% if appointment.is_unconfirmed %} unconfirmed{% endif %}">
-  <h2>{{ appointment.scheduled_start|date:"D, M j, Y" }}, {{ appointment.scheduled_start|local_time }}</h2>
-  <p><span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>{% if appointment.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed: {{ appointment.get_unconfirmed_reason_display|lower }}</span>{% endif %}{% if appointment.series %} <span class="badge">{{ appointment.series.get_frequency_display }} series, {{ series_count }} visits</span>{% endif %}</p>
-</div>
-{% if appointment.is_unconfirmed %}
-<section class="card unconfirmed" aria-labelledby="confirm-heading">
-  <h2 id="confirm-heading">Not confirmed yet</h2>
-  <p class="sub">{% if appointment.unconfirmed_reason == 'text_reply' %}A new customer. We asked them by text to reply YES; the time is held until then.{% else %}A new customer with no text consent. Call them to confirm; the time is held until then.{% endif %}</p>
-  {% url 'appointment-confirm' appointment.pk as confirm_url %}
-  {% include "control/_confirm_actions.html" %}
+{# A job (decision 0179). Every part is in the page: app.js shows one at a time on a phone, a wide screen shows them all, and without the script they follow in order. #}
+<div class="job-screen" data-parts="job">
+<section class="head-card{% if appointment.is_unconfirmed %} unconfirmed{% endif %}">
+  <div><span class="big">{% if appointment.ends_at %}{% time_span appointment.scheduled_start appointment.ends_at %}{% else %}{{ appointment.scheduled_start|local_time }}{% endif %}</span>
+    <span class="sub">{{ appointment.scheduled_start|long_date }} <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>{% if appointment.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed: {{ appointment.get_unconfirmed_reason_display|lower }}</span>{% endif %}{% if appointment.series %} <span class="badge">{{ appointment.series.get_frequency_display }} series, {{ series_count }} visits</span>{% endif %}{% if appointment.is_test %} <span class="badge">Test</span>{% endif %}</span></div>
+  {% if step.act %}<div class="only-wide">{% include "control/_step_button.html" with job=appointment %}</div>{% endif %}
+  <div class="quick">
+    {% if contact %}<a class="button" href="{% call_url contact.phone %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#call"/></svg>Call</a>
+    {% if contact.can_text %}<a class="button" href="{% text_url contact.phone contact.body %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sms"/></svg>Text</a>{% endif %}{% endif %}
+    {% if appointment.service_address %}<a class="button" href="{% url 'appointment-directions' appointment.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#directions"/></svg>Directions</a>{% endif %}
+    {% if appointment.status == 'booked' %}<a class="button" href="{% url 'appointment-move' appointment.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#event_move"/></svg>Move</a>{% endif %}
+  </div>
 </section>
-{% elif appointment.confirmed_how %}
-<p class="sub">Confirmed: {{ appointment.get_confirmed_how_display|lower }}{% if appointment.confirmed_at %}, {{ appointment.confirmed_at|date:"D, M j, Y, g:i A" }}{% endif %}{% if appointment.confirmed_by %}, by {{ appointment.confirmed_by }}{% endif %}.{% if appointment.confirmation_note %} Note: {{ appointment.confirmation_note }}{% endif %}</p>
-{% endif %}
+<nav class="seg" aria-label="Parts"><a href="#job" data-shows-part="job">Job</a><a href="#price" data-shows-part="price">Price</a><a href="#texts" data-shows-part="texts">Texts</a><a href="#log" data-shows-part="log">Log</a></nav>
 
-<dl class="details">
-  <dt>Customer</dt><dd><a href="{% url 'customer' appointment.customer.pk %}">{{ appointment.customer }}</a>{% if appointment.customer.mobile %} · <a href="{% call_url appointment.customer.mobile %}">{{ appointment.customer.mobile|phone }}</a>{% endif %}</dd>
-  <dt>Vehicle</dt><dd>{{ appointment.vehicle|default:"None recorded" }}</dd>
-  <dt>Address</dt><dd>{{ appointment.service_address|default:"None recorded" }}{% if area and not area.in_area %} <span class="badge">{{ area.reason }}</span>{% endif %}</dd>
-  {% if appointment.drive_minutes is not None %}<dt>Drive from {{ appointment.drive_from|default:"home base" }}</dt><dd>{{ appointment.drive_minutes|duration }}{% if appointment.drive_estimated %} <span class="badge">Estimated</span>{% endif %}{% if appointment.drive_checked_at %} <span class="muted">· measured {{ appointment.drive_checked_at|date:"M j, g:i A" }}</span>{% endif %}{% if appointment.drive_note %}<br><span class="warn">{{ appointment.drive_note }}</span>{% endif %}</dd>{% endif %}
-  <dt>On site</dt><dd>{% if appointment.ends_at %}{{ appointment.scheduled_start|local_time }} to {{ appointment.ends_at|local_time }}{% else %}<span class="muted">No times recorded</span>{% endif %}</dd>
-  {% if stay %}
-  <dt>Service time</dt><dd>{{ stay.service_minutes|duration }} for {{ appointment.crew_size }} {% if appointment.crew_size == 1 %}person{% else %}people{% endif %}</dd>
-  <dt>Time on site</dt><dd>{{ stay.total_minutes|duration }}</dd>
+<div class="job-main" id="job" data-part="job">
+  {% if appointment.status == 'canceled' %}
+  <p class="notice">{% if appointment.canceled_by %}<strong>{{ appointment.get_canceled_by_display }}</strong>{% if appointment.canceled_at %}, {{ appointment.canceled_at|short_when }}{% endif %}{% if appointment.canceled_by_user %}, by {{ appointment.canceled_by_user }}{% endif %}.{% if appointment.cancel_notice is not None %} <span class="sub">{{ appointment.cancel_notice|notice_given }}</span>{% endif %}{% else %}<strong>Canceled.</strong>{% endif %}</p>
   {% endif %}
-</dl>
-{% if appointment.status == 'canceled' %}
-<p class="notice">{% if appointment.canceled_by %}<strong>{{ appointment.get_canceled_by_display }}</strong>{% if appointment.canceled_at %}, {{ appointment.canceled_at|date:"D, M j, Y, g:i A" }}{% endif %}{% if appointment.canceled_by_user %}, by {{ appointment.canceled_by_user }}{% endif %}.{% if appointment.cancel_notice is not None %} <span class="sub">{{ appointment.cancel_notice|notice_given }}</span>{% endif %}{% else %}<strong>Canceled.</strong>{% endif %}</p>
-{% endif %}
+  {% if appointment.is_unconfirmed %}
+  <section class="card unconfirmed" aria-labelledby="confirm-heading">
+    <h2 id="confirm-heading">Not confirmed yet</h2>
+    <p class="sub">{% if appointment.unconfirmed_reason == 'text_reply' %}Asked by text to reply YES. The time is held.{% else %}No text consent. Call to confirm; the time is held.{% endif %}</p>
+    {% url 'appointment-confirm' appointment.pk as confirm_url %}
+    {% include "control/_confirm_actions.html" %}
+  </section>
+  {% endif %}
+  {% if open_flags %}<p class="notice notice-row"><strong>{{ open_flags }} difference{{ open_flags|pluralize }} from the record</strong><a class="button" href="{% url 'customer-match' appointment.pk %}">Check</a></p>{% endif %}
+  {% for flag in clashes %}<p class="notice warn-notice notice-row"><span>Time Off clash{% if is_manager %}: {{ flag.summary }}{% endif %}</span><a class="button" href="{% url 'schedule' %}#calendar-flags-heading">Settle</a></p>{% endfor %}
+  {% if overrides %}<p class="notice notice-row"><strong>Booked outside the rules</strong><a class="button" href="#log">Log</a></p>{% endif %}
+
+  <section id="day-of" aria-label="Day of the job">{% if step %}<div class="card">{% include "control/_rail.html" with steps=step.steps %}</div>{% endif %}</section>
+
+  <ul class="facts-list">
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#brush"/></svg><span class="fact"><strong>{{ appointment|services|default:"No service" }}</strong><span class="sub">{{ condition }}{% if stay %}{% if condition %} · {% endif %}{{ stay.service_minutes|duration }} service{% endif %}</span></span>{% if appointment.status == 'booked' or appointment.status == 'completed' %}<a href="{% url 'appointment-reprice' appointment.pk %}">Reprice</a>{% endif %}</li>
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#directions_car"/></svg><span class="fact"><strong>{{ appointment.vehicle|default:"No vehicle" }}</strong>{% if appointment.vehicle.vehicle_class %}<span class="sub">{{ appointment.vehicle.vehicle_class }}{% if appointment.vehicle.size_variant %} · {{ appointment.vehicle.size_variant.label }}{% endif %}</span>{% endif %}</span></li>
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#place"/></svg><span class="fact"><strong>{{ appointment.service_address|default:"No address" }}</strong>{% if area and not area.in_area %} <span class="badge">{{ area.reason }}</span>{% endif %}
+      {% if appointment.drive_minutes is not None %}<span class="sub">{{ appointment.drive_minutes|duration }} from {{ appointment.drive_from|default:"home base" }}{% if leave_at and appointment.status == 'booked' %} · leave by {{ leave_at|local_time }}{% endif %}{% if appointment.drive_estimated %} <span class="badge">Estimated</span>{% endif %}</span>
+      {% if appointment.drive_checked_at %}<span class="sub">Measured {{ appointment.drive_checked_at|short_when }}</span>{% endif %}{% if appointment.drive_note %}<span class="sub warn">{{ appointment.drive_note }}</span>{% endif %}{% endif %}</span></li>
+    {% if appointment.notes %}<li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#note"/></svg><span class="fact prewrap"><strong>{{ appointment.notes }}</strong></span></li>{% endif %}
+    {% for request_item in quote_requests %}<li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#camera"/></svg><div class="fact"><strong>From quote request <a href="{% url 'quote-request' request_item.pk %}">{{ request_item.reference }}</a></strong><span class="sub prewrap">{{ request_item.description }}</span>{% include "control/_quote_photos.html" with item=request_item %}</div></li>{% endfor %}
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#badge"/></svg><span class="fact">{% if crew %}<strong>{{ crew|join:", " }}</strong>{% else %}<strong class="{% if appointment.status == 'booked' %}warn{% endif %}">No one assigned</strong>{% endif %}<span class="sub">{{ appointment.crew_size }} {% if appointment.crew_size == 1 %}person{% else %}people{% endif %}{% if stay %} · {{ stay.total_minutes|duration }} on site{% endif %}</span></span><a href="#crew">Change</a></li>
+    {% if appointment.reference or resolved_flags %}<li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#language"/></svg><span class="fact"><strong>Website{% if appointment.reference %}, {{ appointment.reference }}{% endif %}</strong>{% if appointment.intake %}<span class="sub">{% if appointment.intake.matched %}Returning customer{% if appointment.intake.contact_id %}, matched by a second contact's number{% endif %}{% else %}New customer{% endif %}</span>{% endif %}</span>{% if resolved_flags and not open_flags %}<a href="{% url 'customer-match' appointment.pk %}">Resolved</a>{% endif %}</li>{% endif %}
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#person"/></svg><span class="fact"><strong>{{ appointment.customer }}</strong><span class="sub">{% if contact %}{{ contact.number }}{% if not contact.can_text %} · no text consent{% endif %}{% else %}No mobile number{% endif %}</span></span><a href="{% url 'customer' appointment.customer.pk %}">Open</a></li>
+    {% if appointment.confirmed_how and not appointment.is_unconfirmed %}<li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#check"/></svg><span class="fact">Confirmed: {{ appointment.get_confirmed_how_display|lower }}<span class="sub">{% if appointment.confirmed_at %}{{ appointment.confirmed_at|short_when }}{% endif %}{% if appointment.confirmed_by %}, by {{ appointment.confirmed_by }}{% endif %}{% if appointment.confirmation_note %}. Note: {{ appointment.confirmation_note }}{% endif %}</span></span></li>{% endif %}
+  </ul>
+
+  <div class="folds">
+    {% include "control/_job_crew.html" %}
+    {% if appointment.status == 'booked' or appointment.status == 'completed' %}{% include "control/_job_times.html" %}{% endif %}
+    {% if appointment.status == 'booked' or on_my_way_sent %}{% include "control/_job_on_my_way.html" %}{% endif %}
+  </div>
+</div>
+
 {% if appointment.status == 'booked' or appointment.status == 'completed' %}
-<p class="button-row">{% if appointment.status == 'booked' %}<a class="button" href="{% url 'appointment-move' appointment.pk %}">Move</a>{% endif %}<a class="button" href="{% url 'appointment-reprice' appointment.pk %}">Reprice</a><a class="button" href="{% url 'appointment-edit' appointment.pk %}">Edit</a></p>
-{% include "control/_day_of.html" %}
+<div class="job-foot foot-buttons" data-part="job">
+  <a class="button" href="{% url 'appointment-edit' appointment.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#edit"/></svg>Edit</a>
+  {% if appointment.status == 'completed' %}<form method="post" action="{% url 'appointment-status' appointment.pk %}">{% csrf_token %}<button type="submit" name="status" value="booked">Mark booked</button></form>
+  {% elif is_manager %}<button type="button" class="danger" data-opens="cancel-dialog">Cancel job</button>{% endif %}
+</div>
 {% endif %}
 
-{% if appointment.reference or open_flags or resolved_flags %}
-<section aria-labelledby="website-heading">
-  <h2 id="website-heading">Website booking</h2>
-  <div class="card">
-    {% if appointment.reference %}<span>Reference <strong>{{ appointment.reference }}</strong>{% if appointment.is_test %} <span class="badge">Test</span>{% endif %}</span>{% endif %}
-    {% if appointment.intake %}<span class="sub">{% if appointment.intake.matched %}Matched to this returning customer by mobile number{% if appointment.intake.contact_id %}, a second contact's{% endif %}.{% else %}A new customer.{% endif %}</span>{% endif %}
-    {% if open_flags %}<p><a class="button primary" href="{% url 'customer-match' appointment.pk %}">Check {{ open_flags }} difference{{ open_flags|pluralize }} from the record</a></p>
-    {% elif resolved_flags %}<span class="sub"><a href="{% url 'customer-match' appointment.pk %}">Differences from the record: all resolved</a></span>{% endif %}
-  </div>
-</section>
-{% endif %}
-
-{% for request_item in quote_requests %}
-<section aria-labelledby="quote-request-heading-{{ request_item.pk }}">
-  <h2 id="quote-request-heading-{{ request_item.pk }}">From quote request <a href="{% url 'quote-request' request_item.pk %}">{{ request_item.reference }}</a></h2>
-  <p class="prewrap">{{ request_item.description }}</p>
-  {% include "control/_quote_photos.html" with item=request_item %}
-</section>
-{% endfor %}
-
-{% if calendar_flags %}
-<section aria-labelledby="calendar-heading">
-  <h2 id="calendar-heading">Calendar</h2>
-  <ul class="list">
-    {% for flag in calendar_flags %}
-      <li class="card">
-        {% if flag.kind == 'clash' %}<strong>{% if is_manager %}Time Off: {{ flag.summary }}{% else %}Time off{% endif %}</strong>
-          <span class="sub">{% if flag.outcome == 'kept' %}Kept by {{ flag.closed_by|default:"someone no longer here" }}, {{ flag.closed_at|date:"M j, Y" }}.{% elif flag.outcome == 'cleared' %}No longer covers the job.{% else %}Covers this booked job. Keep it, reschedule it or cancel it.{% endif %}</span>
-        {% else %}<strong>Jobs calendar</strong>
-          <span class="sub">{{ flag.detail }}</span>
-        {% endif %}
-        <span class="sub">{{ flag.created_at|date:"M j, Y, g:i A" }}</span>
-      </li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
-
-{% if overrides %}
-<section aria-labelledby="overrides-heading">
-  <h2 id="overrides-heading">Booked outside the rules</h2>
-  <ul class="list">
-    {% for override in overrides %}
-      <li class="card">
-        <strong>{{ override.get_action_display }}{% if override.start %} for {{ override.start|date:"D, M j, Y" }}, {{ override.start|local_time }}{% endif %}</strong>
-        <ul class="reasons">{% for rule in override.rules_broken %}<li>{{ rule|rule_text:is_manager }}</li>{% endfor %}</ul>
-        <span class="sub">Reason: {{ override.reason }}</span>
-        <span class="sub">{{ override.made_by|default:"Someone no longer here" }}, {{ override.made_at|date:"M j, Y, g:i A" }}</span>
-      </li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
-
-<section aria-labelledby="price-heading">
-  <h2 id="price-heading">Price</h2>
-  <div class="card">
-    <table class="lines">
-      {% for line in lines %}<tr><td>{{ line.description }}{% if line.reason %}<span class="sub">{{ line.reason }}</span>{% endif %}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
-      <tr class="total"><td>Total before tax</td><td class="amount">{{ total|money }}</td></tr>
-      {% if tax %}{% include "control/_tax_rows.html" %}{% endif %}
-    </table>
-    {% if tax %}<span class="sub">Sales tax at the rate in effect on the day of service.</span>{% else %}<span class="sub">No service address, so no sales tax yet.</span>{% endif %}
-    {% if appointment.website_quote %}<span class="sub">Website price {{ appointment.website_quote.total|money }}; customer pricing applied.</span>{% endif %}
-    {% if appointment.no_customer_pricing %}<span class="sub">Customer pricing not used for this job: {{ appointment.no_customer_pricing_reason }}</span>{% endif %}
-    {% if appointment.customer_pricing_pending %}<span class="sub warn">The customer has their own pricing. It can be applied once the customer match is settled.</span>{% endif %}
-    {% for payment in payments %}<span class="sub">Paid {{ payment.amount|money }} by {{ payment.get_method_display }}{% if payment.tip %}, tip {{ payment.tip|money }}{% endif %}, {{ payment.paid_at|date:"M j, Y" }}</span>{% endfor %}
-    {% if appointment.paid_at %}<span class="sub"><span class="badge">Paid in full</span> {{ appointment.paid_at|date:"M j, Y" }}</span>{% elif appointment.status != 'canceled' %}<span class="sub">Balance {{ balance|money }}</span>{% endif %}
-  </div>
-  {% if appointment.status != 'canceled' or payments %}<p><a class="button{% if appointment.status == 'completed' and not appointment.paid_at %} primary{% endif %}" href="{% url 'appointment-payments' appointment.pk %}">Payment</a></p>{% endif %}
-</section>
-
-<section aria-labelledby="staff-heading">
-  <h2 id="staff-heading">Staff</h2>
-  <form method="post" action="{% url 'appointment-staff' appointment.pk %}" class="stack">
-    {% csrf_token %}
-    <ul class="choice-list">
-      {% for choice in staff_choices %}
-        <li>
-          <label class="choice{% if not choice.qualified %} unqualified{% endif %}">
-            <input type="checkbox" name="staff" value="{{ choice.member.pk }}"{% if staff_warning %}{% if choice.member in staff_warning.members %} checked{% endif %}{% elif choice.member.pk in assigned %} checked{% endif %}>
-            <span><strong>{{ choice.member }}</strong>{% if choice.member.is_manager %} <span class="badge">Manager</span>{% endif %}
-              {% if choice.qualified %}<span class="sub ok">Qualified</span>{% else %}<span class="sub">Not authorized for: {{ choice.missing|join:", " }}</span>{% endif %}
-              {% with assignment=assigned|get_item:choice.member.pk %}{% if assignment.training_reason %}<span class="sub">Assigned for training: {{ assignment.training_reason }}</span>{% endif %}{% endwith %}
-            </span>
-          </label>
-        </li>
-      {% empty %}
-        <li class="muted">No active staff members.</li>
-      {% endfor %}
-    </ul>
-    <p class="help">One or two people. Together they must be authorized for every service on the job. A crew of a different size recalculates the time on site.</p>
-    {% if staff_warning %}
-      <div class="notice" role="alert">
-        <p><strong>Not authorized:</strong> no one on this crew is authorized for {{ staff_warning.gaps|join:", " }}.</p>
-        {% if staff_warning.is_manager %}
-          <label for="training_reason"><strong>Reason</strong>, such as training</label>
-          <input id="training_reason" name="training_reason" value="{{ staff_warning.reason }}" maxlength="200">
-          {% if staff_warning.needs_reason %}<p class="error">Give the reason.</p>{% endif %}
-          <input type="hidden" name="confirm" value="yes">
-          <p><button type="submit" class="primary">Assign anyway</button></p>
-        {% else %}
-          <p>Only a manager can assign someone not yet authorized.</p>
-        {% endif %}
-      </div>
-    {% else %}
-      <button type="submit">Save staff</button>
+<div class="job-side">
+  <section id="price" data-part="price" aria-labelledby="price-heading">{% include "control/_job_price.html" %}</section>
+  <section id="texts" data-part="texts" aria-labelledby="texts-heading">
+    <div class="section-head only-wide"><h2 id="texts-heading">Texts</h2></div>
+    {% if appointment.status != 'canceled' %}
+    {# Saves as soon as it is tapped (app.js); the button is for a browser without the script. #}
+    <form method="post" action="{% url 'appointment-review-switch' appointment.pk %}" class="card flush">
+      {% csrf_token %}
+      <label class="set-row"><span>Ask for a review<span class="sub">{{ review_box.text }}{% if not is_manager %} Managers only.{% endif %}</span></span><input class="switch" type="checkbox" role="switch" data-saves name="request_google_review" value="on"{% if review_box.checked %} checked{% endif %}{% if review_box.locked or not is_manager %} disabled{% endif %}></label>
+      {% if is_manager and not review_box.locked %}<noscript><button type="submit">Save</button></noscript>{% endif %}
+    </form>
     {% endif %}
-  </form>
-</section>
+    {% if texts %}<ul class="group">{% for text in texts %}{% include "control/_text_row.html" with brief=True back_part="#texts" %}{% endfor %}</ul>
+    {% else %}<p class="empty">No texts.</p>{% endif %}
+  </section>
+</div>
 
-{% if appointment.status != 'canceled' %}
-<section aria-labelledby="status-heading">
-  <h2 id="status-heading">Status</h2>
-  <form method="post" action="{% url 'appointment-status' appointment.pk %}" class="button-row">
-    {% csrf_token %}
-    {% if appointment.status != 'completed' %}<button type="submit" name="status" value="completed">Mark completed</button>{% endif %}
-    {% if appointment.status != 'booked' %}<button type="submit" name="status" value="booked">Mark booked</button>{% endif %}
-    {% if appointment.status == 'booked' and is_manager %}<button type="button" class="danger" data-opens="cancel-dialog">Cancel job</button>{% endif %}
-  </form>
-</section>
+<section class="job-log" id="log" data-part="log" aria-label="Log">{% include "control/_job_log.html" %}</section>
+
+{# The next step, above the tab bar on a phone. Price has its own buttons. #}
+{% if step.act %}<div class="actions only-phone" data-part="job texts log">{% include "control/_step_button.html" with job=appointment %}</div>{% endif %}
+</div>
 {% if appointment.status == 'booked' and is_manager %}
 {# The Cancel job popup (decision 0095). Created by mistake asks once more in a second popup. #}
 <dialog id="cancel-dialog" class="popup" aria-labelledby="cancel-title">
@@ -177,42 +106,11 @@
     <button type="button" data-closes>Keep the job</button>
     <dialog id="remove-dialog" class="popup" aria-labelledby="remove-title">
       <p id="remove-title"><strong>Remove this job for good? This can't be undone.</strong></p>
-      <p class="help">It goes with its lines, staff, flags and change history, as if it never existed.</p>
+      <p class="help">Its lines, crew, flags and history go too.</p>
       <button type="submit" name="remove" value="yes" class="danger">Remove for good</button>
       <button type="button" data-closes>Keep the job</button>
     </dialog>
   </form>
 </dialog>
 {% endif %}
-{% endif %}
-
-<section aria-labelledby="texts-heading">
-  <h2 id="texts-heading">Texts</h2>
-  {% if appointment.status != 'canceled' %}
-  <form method="post" action="{% url 'appointment-review-switch' appointment.pk %}" class="button-row">
-    {% csrf_token %}
-    <label class="choice{% if review_box.locked or not is_manager %} muted{% endif %}"><input type="checkbox" name="request_google_review" value="on"{% if review_box.checked %} checked{% endif %}{% if review_box.locked or not is_manager %} disabled{% endif %}> <span>Request Google review <span class="sub">{{ review_box.text }}</span></span></label>
-    {% if is_manager and not review_box.locked %}<button type="submit">Save</button>{% endif %}
-  </form>
-  {% if not is_manager %}<p class="help">Only a manager can change it.</p>{% endif %}
-  {% endif %}
-  {% if texts %}
-    <ul class="list">{% for text in texts %}{% include "control/_text_row.html" %}{% endfor %}</ul>
-  {% else %}
-    <p class="muted">No texts for this job.</p>
-  {% endif %}
-</section>
-
-{% if appointment.notes %}
-<section aria-labelledby="notes-heading"><h2 id="notes-heading">Notes</h2><div class="card">{{ appointment.notes|linebreaks }}</div></section>
-{% endif %}
-
-<section aria-labelledby="history-heading">
-  <h2 id="history-heading">Changes</h2>
-  <ul class="list">
-    {% for record in history %}
-      <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub">{{ record.history_change_reason|change_words|default:record.get_history_type_display }}</span></li>
-    {% endfor %}
-  </ul>
-</section>
 {% endblock %}

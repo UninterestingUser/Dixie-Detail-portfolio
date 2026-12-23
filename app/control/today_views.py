@@ -23,6 +23,7 @@ from scheduling.availability import local_midnight
 from staff.authorization import user_is_manager
 
 from . import action_items, blocked_time, schedule_views
+from .next_step import NextStep, next_step
 from .request_views import contact_links
 from .templatetags.control import money
 
@@ -75,25 +76,18 @@ def owed_today(user, today):
 
 
 @dataclass
-class Step:
-    label: str
-    state: str = ""  # done, next or neither
-    when: object = None
-
-
-@dataclass
 class AtHand:
     """The job at hand: its state, the time that matters and its label, two
-    lines beside it, and how far along it is. The template picks the state's
-    one button."""
+    lines beside it, and its next step (next_step), which a job on a later
+    day doesn't have yet."""
 
     job: Appointment
-    state: str  # before, sent, on_site, again, owed or next
+    state: str  # before, sent, on_site, owed or next
     label: str
     big: str
     small: str = ""
     beside: list = field(default_factory=list)
-    steps: list = field(default_factory=list)
+    step: NextStep = None
     contact: dict = None
 
     @property
@@ -111,17 +105,6 @@ def clock_parts(moment):
     return tuple(formats.clock(moment).split(" "))
 
 
-def steps_of(job):
-    """Arrived, Completed, Paid (V2.md): On my way is never one of them."""
-    steps = [Step("Arrived", when=job.arrived_at), Step("Completed", when=job.departed_at), Step("Paid", when=job.paid_at)]
-    is_completed = job.status == Appointment.Status.COMPLETED
-    done = [job.arrived_at is not None, is_completed, job.paid_at is not None]
-    waiting = next((place for place, is_done in enumerate(done) if not is_done and not any(done[place:])), None)
-    for place, step in enumerate(steps):
-        step.state = "done" if done[place] else "next" if place == waiting else ""
-    return steps
-
-
 def at_hand(job, now, owed=None):
     """What Today shows for the job at hand, by how far along it is."""
     start, end = job.scheduled_start, job.ends_at
@@ -129,27 +112,24 @@ def at_hand(job, now, owed=None):
     today = timezone.localdate(now)
     if owed is not None:
         done_at = job.departed_at or job.completed_at
-        return AtHand(job, "owed", "Balance", money(owed), beside=[f"Completed {formats.clock(done_at)}"], steps=steps_of(job), contact=contact)
+        return AtHand(job, "owed", "Balance", money(owed), beside=[f"Completed {formats.clock(done_at)}"], step=next_step(job, owed), contact=contact)
     if timezone.localdate(start) > today:
         day = timezone.localdate(start)
         return AtHand(job, "next", "Next job", f"{day:%b} {day.day}", beside=[f"{day:%a}, {formats.clock(start)}"], contact=contact)
-    if job.arrived_at is not None or job.departed_at is not None:
-        # Booked again after it was completed: its times are fixed on the job.
-        state = "on_site" if job.departed_at is None else "again"
-        label, (big, small) = ("Done by", clock_parts(end)) if end else ("Arrived", clock_parts(job.arrived_at or start))
-        beside = []
-        if state == "on_site":
-            beside = [f"On site {format_running(max(int((now - job.arrived_at).total_seconds() // 60), 0))}"]
-        return AtHand(job, state, label, big, small, beside, steps_of(job), contact)
+    step = next_step(job)
+    if job.arrived_at is not None:
+        label, (big, small) = ("Done by", clock_parts(end)) if end else ("Arrived", clock_parts(job.arrived_at))
+        beside = [f"On site {format_running(max(int((now - job.arrived_at).total_seconds() // 60), 0))}"]
+        return AtHand(job, "on_site", label, big, small, beside, step, contact)
     times = formats.time_span(start, end) if end else ""
     sent = day_of.on_my_way_sent(job)
     if sent is not None:
         words = "Text not sent" if sent.status in UNSENT else f"Texted {formats.clock(sent.created_at)}"
-        return AtHand(job, "sent", "Arrive", *clock_parts(start), [words, times], steps_of(job), contact)
+        return AtHand(job, "sent", "Arrive", *clock_parts(start), [words, times], step, contact)
     leave = day_of.leave_at(job)
     if leave is None:
-        return AtHand(job, "before", "Starts", *clock_parts(start), [times], steps_of(job), contact)
-    return AtHand(job, "before", "Leave by", *clock_parts(leave), [f"{format_minutes(job.drive_minutes)} drive", times], steps_of(job), contact)
+        return AtHand(job, "before", "Starts", *clock_parts(start), [times], step, contact)
+    return AtHand(job, "before", "Leave by", *clock_parts(leave), [f"{format_minutes(job.drive_minutes)} drive", times], step, contact)
 
 
 def off_today(today, is_manager):

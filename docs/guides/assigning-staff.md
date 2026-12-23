@@ -26,13 +26,13 @@ Staff members are added in the Django admin, under **Staff members**, until a st
 
 ## Assign staff to a job
 
-1. Open the job from the schedule. The **Staff** section lists every active staff member: qualified people first, then the rest, grayed out, with the services they are not authorized for.
-2. Tick one or two people and tap **Save staff**.
+1. Open the job from the schedule and tap **Change** beside the crew, or open **Crew**. It lists every active staff member: qualified people first, then the rest, grayed out, with the services they are not authorized for.
+2. Tick one or two people and tap **Save crew**.
 
 - **Two people** are fine when together they are authorized for every service on the job; neither needs all of them. A helper who does interiors can join a Full Detail with the owner.
-- **Someone not yet authorized**, for training: tick them and tap **Save staff**. A warning names the services no one on the crew is authorized for. Type the reason, such as "Training on carpet extraction", and tap **Assign anyway**. The reason is kept on that person's assignment and shown on the job. Only a manager sees **Assign anyway**.
+- **Someone not yet authorized**, for training: tick them and tap **Save crew**. A warning names the services no one on the crew is authorized for. Type the reason, such as "Training on carpet extraction", and tap **Assign anyway**. The reason is kept on that person's assignment and shown on the job. Only a manager sees **Assign anyway**.
 - **A different crew size** than the job was booked with recalculates its service time and time on site with the rules in effect on the job's date: two people take 75% of the one-person service time and half the setup and breakdown. The price does not change. A warning appears if the job now overlaps another that day.
-- To take everyone off a job, untick them all and tap **Save staff**.
+- To take everyone off a job, untick them all and tap **Save crew**.
 
 ## The default staff on every new booking
 

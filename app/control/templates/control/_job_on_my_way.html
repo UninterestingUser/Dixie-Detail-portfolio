@@ -1,0 +1,15 @@
+{% load control %}{# The optional On my way text (decisions 0141 and 0178). A second one asks first. #}
+<details class="fold" id="on-my-way">
+  <summary>Text “On my way”<span class="sub{% if on_my_way_sent.status == 'failed' or on_my_way_sent.status == 'blocked' %} warn{% endif %}">{% if not on_my_way_sent %}Optional{% elif on_my_way_sent.status == 'failed' or on_my_way_sent.status == 'blocked' %}Not sent{% else %}Texted {{ on_my_way_sent.created_at|local_time }}{% endif %}</span></summary>
+  {% if on_my_way_sent %}<p>Texted {{ on_my_way_sent.created_at|short_when }} · {{ on_my_way_sent.get_status_display }}{% if on_my_way_sent.reason %}: {{ on_my_way_sent.reason }}{% endif %}</p>{% endif %}
+  {% if appointment.status == 'booked' %}
+  <form method="post" action="{% url 'appointment-day-of' appointment.pk 'on_my_way' %}" class="stack">
+    {% csrf_token %}
+    {% if on_my_way_sent %}<input type="hidden" name="again" value="yes">
+    <p class="help">Already sent. Send another, with a new arrival time?</p>
+    <button type="submit">Send it again</button>
+    {% else %}<p class="help">{% if not contact %}No mobile number, so no text goes.{% elif not contact.can_text %}No text consent, so no text goes.{% else %}Texts the customer when you'll arrive.{% endif %}</p>
+    <button type="submit">On my way</button>{% endif %}
+  </form>
+  {% endif %}
+</details>

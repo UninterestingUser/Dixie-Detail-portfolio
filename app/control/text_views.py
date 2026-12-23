@@ -361,12 +361,13 @@ def appointment_review_switch(request, pk):
     from appointments.models import Appointment
 
     job = get_object_or_404(Appointment.objects.select_related("customer"), pk=pk)
+    back = reverse("appointment", args=[pk]) + "#texts"
     if not user_is_manager(request.user):
-        messages.error(request, "Only a manager can change \"Request Google review\".")
-        return redirect("appointment", pk=pk)
+        messages.error(request, "Only a manager can change \"Ask for a review\".")
+        return redirect(back)
     if scheduled.review_box(job)["locked"]:
         messages.error(request, "This job's review request can't be changed: " + scheduled.review_box(job)["text"])
-        return redirect("appointment", pk=pk)
+        return redirect(back)
     off = request.POST.get("request_google_review") != "on"
     if job.no_review_request != off:
         job.no_review_request = off
@@ -377,7 +378,7 @@ def appointment_review_switch(request, pk):
         messages.success(request, "No review request for this job." + (" The one queued won't be sent." if stopped else ""))
     else:
         messages.success(request, "A review request can be sent for this job.")
-    return redirect("appointment", pk=pk)
+    return redirect(back)
 
 
 @require_POST

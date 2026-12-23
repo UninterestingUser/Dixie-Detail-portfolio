@@ -115,7 +115,7 @@ class StateTests(TodayTestCase):
         self.assertContains(page, "Send it again?")
         self.assertEqual(Message.objects.filter(kind=Message.Kind.ON_MY_WAY).count(), 1)
         # Without the dialog (no script), the tap opens the job, which asks.
-        self.assertRedirects(self.tap("on_my_way", 7, 31), reverse("appointment", args=[self.job.pk]) + "#day-of", fetch_redirect_response=False)
+        self.assertRedirects(self.tap("on_my_way", 7, 31), reverse("appointment", args=[self.job.pk]) + "#on-my-way", fetch_redirect_response=False)
         self.assertEqual(Message.objects.filter(kind=Message.Kind.ON_MY_WAY).count(), 1)
         self.assertRedirects(self.tap("on_my_way", 7, 32, again="yes"), reverse("today"), fetch_redirect_response=False)
         self.assertEqual(Message.objects.filter(kind=Message.Kind.ON_MY_WAY).count(), 2)
@@ -163,14 +163,14 @@ class StateTests(TodayTestCase):
         self.assertIsNone(page.context["hand"])
         self.assertContains(page, "Next job")
 
-    def test_a_completed_job_booked_again_opens_the_job(self):
+    def test_a_completed_job_booked_again_offers_completed_again(self):
         self.tap("arrived", 8)
         self.tap("departed", 13)
         self.job.refresh_from_db()
         booking.set_status(self.job, Appointment.Status.BOOKED)
         page = self.today(13, 30)
-        self.assertEqual(page.context["hand"].state, "again")
-        self.assertEqual(self.main_button(page), ["Open job"])
+        self.assertEqual(page.context["hand"].state, "on_site")
+        self.assertEqual(self.main_button(page), ["Completed"])
 
     def test_no_job_today_shows_the_next_one(self):
         page = self.today(day=self.day - DAY)
