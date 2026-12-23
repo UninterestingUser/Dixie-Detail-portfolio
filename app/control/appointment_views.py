@@ -21,6 +21,7 @@ from geo import service_area
 from messaging import booking_texts, scheduled
 from messaging.models import Message
 from notifications import notify
+from pricebook.models import PricebookVersion
 from pricebook.pricing import PricingError, hand_description, price_job, reference_price
 from scheduling import changes as scheduling_changes
 from scheduling.models import DateException, OpenWeekday, RuleOverride, SchedulingSettings
@@ -33,6 +34,8 @@ from .forms import AppointmentForm, FinalPriceForm
 from .job_changes import JobChange, log_add_on_overrides, log_overrides, same_inputs, set_pricing_off, warn_overlaps
 from .next_step import next_step
 from .request_views import contact_links
+from .service_names import short_name
+from .templatetags.control import duration
 
 
 def parse_date(text, default=None):
@@ -64,7 +67,7 @@ def initial_for_vehicle(vehicle):
 
 def checked_vehicle(customer, params):
     """The customer's own vehicle record for the year, make and model
-    checked on Check availability, or None."""
+    checked on Price & book, or None."""
     year, make, model = params.get("year", ""), params.get("make", "").strip(), params.get("model", "").strip()
     if not (year.isdigit() and make and model):
         return None
@@ -72,7 +75,7 @@ def checked_vehicle(customer, params):
 
 
 def checked_job(params):
-    """The job as checked on Check availability (decision 0153), as booking
+    """The job as checked on Price & book (decision 0180), as booking
     form values: the services, class, size, condition and crew, and the time,
     left to pick for a manager's override."""
     found = {}
@@ -101,11 +104,13 @@ def appointment_new(request, customer_pk):
         "date": parse_date(request.GET.get("date"), default=first_bookable_date()),
         "time": datetime.time(8, 0),
         "vehicle": vehicle,
-        "address": customer.addresses.filter(active=True).first(),
+        # Price & book's own address of theirs, or the first.
+        "address": (customer.addresses.filter(active=True, pk=request.GET["address"]).first() if request.GET.get("address", "").isdigit() else None)
+        or customer.addresses.filter(active=True).first(),
         **initial_for_vehicle(vehicle),
         **checked_job(request.GET),
     }
-    # A vehicle checked on Check availability that the customer doesn't have
+    # A vehicle checked on Price & book that the customer doesn't have
     # on record yet, to add before booking.
     missing_vehicle = None
     if request.method == "GET" and request.GET.get("model") and checked is None and not request.GET.get("vehicle"):
@@ -149,9 +154,52 @@ def appointment_new(request, customer_pk):
             return redirect("appointment", pk=appointments[0].pk)
     context = {"form": form, "customer": customer, "appointment": None, "alert": alert,
                "time_off_warning": calendar_sync.time_off_warning(), "missing_vehicle": missing_vehicle,
-               "checked_query": request.GET.urlencode() if request.GET.get("service") else "",
-               "override": bool(request.GET.get("override"))}
+               "checked_query": request.GET.urlencode() if request.GET.get("vehicle_class") else "",
+               "override": bool(request.GET.get("override")), "facts": booking_facts(form)}
     return render(request, "control/appointment_form.html", context)
+
+
+# The fields inside each fold on top of the booking form.
+CAR_FIELDS = ("vehicle", "vehicle_class", "size_variant")
+SERVICE_FIELDS = ("service", "condition_level", "add_ons", "add_on_reason", "crew_size", "hand_price", "hand_minutes", "no_customer_pricing",
+                  "no_customer_pricing_reason")
+
+
+def booking_facts(form, minutes=None):
+    """The vehicle and the service as the folds on top of the booking form
+    say them, from what the form holds now. A fold is open while something
+    in it is still to pick, or wrong."""
+    def picked(name):
+        value = form[name].value()
+        value = getattr(value, "pk", value)
+        return form.fields[name].queryset.filter(pk=value).first() if str(value or "").isdigit() else None
+
+    vehicle, vehicle_class, size, service = (picked(name) for name in (*CAR_FIELDS, "service"))
+    size = size if size is not None and vehicle_class is not None and size.vehicle_class_id == vehicle_class.pk else None
+    level = str(form["condition_level"].value() or "")
+    version = PricebookVersion.current()
+    said = [f"Level {level}"] if level and service is not None and version is not None and version.takes_condition_level(service) else []
+    chosen = {str(value) for value in form["add_ons"].value() or []}
+    said += [label for value, label in form.fields["add_ons"].widget.choices if str(value) in chosen]
+    crew = str(form["crew_size"].value() or "")
+    said += [label for value, label in form.fields["crew_size"].choices if str(value) == crew and service is not None]
+    if minutes:
+        said.append(f"{duration(minutes)} on site")
+    wrong = set(form.errors) if form.is_bound else set()
+    return {
+        "car": vehicle or "Pick the vehicle", "car_words": " · ".join(str(part) for part in (vehicle_class or "No class", getattr(size, "label", "")) if part),
+        "car_open": vehicle is None or vehicle_class is None or bool(wrong & set(CAR_FIELDS)),
+        "service": short_name(service) if service else "Pick the service", "service_words": " · ".join(said),
+        # Open for a price to type, too.
+        "service_open": service is None or bool(wrong & set(SERVICE_FIELDS)) or needs_price(form, version, service, level),
+    }
+
+
+def needs_price(form, version, service, level):
+    """Whether the condition picked is priced by hand and has no price yet."""
+    if service is None or version is None or not level.isdigit() or not version.takes_condition_level(service):
+        return False
+    return version.condition_levels.filter(level=level, booked_by_quote=True).exists() and not (form["hand_price"].value() and form["hand_minutes"].value())
 
 
 def rules_broken(form, appointment=None):
@@ -271,7 +319,7 @@ def appointment_edit(request, pk):
         else:
             return redirect("appointment", pk=appointment.pk)
     context = {"form": form, "customer": appointment.customer, "appointment": appointment, "alert": alert,
-               "time_off_warning": calendar_sync.time_off_warning()}
+               "time_off_warning": calendar_sync.time_off_warning(), "facts": booking_facts(form)}
     return render(request, "control/appointment_form.html", context)
 
 
@@ -361,7 +409,8 @@ def appointment_price(request, customer_pk=None, pk=None):
     if broken is not None:
         context["alert"] = rules_alert(request, form, broken)
         context["alert_known"] = True
-    context["form"] = form
+    minutes = context["hand"]["minutes"] if context.get("hand") else context["stay"].total_minutes if context.get("stay") else None
+    context.update(form=form, live_facts=booking_facts(form, minutes))
     return render(request, "control/_live_price.html", context)
 
 

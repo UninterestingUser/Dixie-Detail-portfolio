@@ -15,7 +15,7 @@ related: [docs/guides/control-app-ui.md, docs/reference/control-app.md, docs/gui
 
 # 0157: Shared form controls: condition, crew, phone, vehicle and the customer step
 
-**Status:** superseded in part by [0176](0176-control-app-v2.md): Scheduling settings is titled Booking rules, and the condition reads "1: Regular", "2: +10%" and "3: Custom" as its screens are rebuilt; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): Scheduling settings is titled Booking rules, and the condition reads "1: Regular", "2: +10%" and "3: Custom" as its screens are rebuilt; and by [0180](0180-one-screen-for-price-and-open-times.md): the condition and crew are chips, and the customer step is titled Customer; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

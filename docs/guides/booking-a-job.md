@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-22
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0180-one-screen-for-price-and-open-times.md, docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
@@ -25,32 +25,43 @@ A yellow line such as "2 to settle" counts the unconfirmed jobs starting soon an
 
 Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the previous and next day, days, week or month; on a phone you can also swipe left or right. Tap a job to open it. A booked job is dark blue; a completed job is light green. A booked job with no one on it says "No staff assigned". Canceled jobs are on none of the views.
 
-## Quick price check
+## Price & book
 
-To answer "how much?" on a call, open **More**, then **Price check**. It asks what the website asks: the year, make and model (the size question only when needed), then the service, the condition level for Full Detail and Interior Only, and the add-ons. It shows each line, the price before tax and the time on site for one person and for two. Add the street and ZIP code for the price with sales tax. It prices from the pricebook in effect today, exactly as the website does, and saves nothing. **Check availability**, under the price, opens the screen below with the same choices.
+**Book**, in the bar at the bottom or at the left on a computer, opens **Price & book**. So does **Check availability** on the Schedule screen. It answers "how much?" and "when?" on a call, before you pick the customer. It uses the website's vehicle list, prices and rules, and saves nothing until you book.
 
-## Check availability
+1. **Vehicle:** the year, the make, then the model. If the size depends on the vehicle, it asks, such as "How many rows of seats?". For one not in the lists, tap **Not listed?** and pick the vehicle class.
+2. **Service:** only those priced for that vehicle. Then the **Condition** for Full Detail and Interior Only ("1: Regular", "2: +10%" or "3: Custom"), the **Add-ons** that go with the service, and the **Crew**, already at the service's default.
+3. **Address:** open it and type the street. After 3 letters, Google's suggestions appear; pick one and the ZIP fills in, with the county and tax rate under it. Or type the street and ZIP. The address adds the sales tax and counts the drive to or from a job already booked that day. Without it, the days use the 60-minute minimum buffer.
 
-**Book**, in the bar at the bottom, opens **Check availability**, and so does the button at the bottom of the Schedule screen. It finds the open times for a job before you pick the customer. It asks what the website asks, from the same vehicle catalog and pricing engine:
+The **price** shows each line, the total before tax, the time on site for one person and for two, and the total with tax once there is an address. On a phone, the price and service stay at the top while you scroll the days. On a computer, they stay with the **Open days** heading.
 
-1. **Vehicle:** the year, then the make, then the model, each list narrowed by the one before, the same lists as everywhere in the app. When the catalog can't settle the size, it asks, such as "How many rows of seats?". A vehicle not in the lists: tap **Not listed? Pick the vehicle class**.
-2. **Service:** only the services priced for that vehicle. Then the **Condition**, for Full Detail and Interior Only, already at "1: regular price" (the others are "2: 10% surcharge" and "3: price manually"), and the add-ons that go with the service. **Crew** is already at the service's default, "1 person" or "2 people", and goes back to the new default when you pick another service; change it only if you know otherwise.
-3. **Address:** the street and ZIP code, so the drive to or from a job already booked that day is counted. Leave it empty to use the 60-minute minimum buffer.
+**Custom price** shows for a vehicle class or condition with no set price. Tap **Book** and set the price and time on the booking. It has no open days, because its length isn't known yet.
 
-Each choice narrows the next, and the days appear once the job is chosen, with its time on site from the pricing engine. Every day from today to the end of the control app scheduling window has one row, such as "Dec 19 – Saturday":
+**Open days** has a row for every day, such as "Dec 29 – Tue". More load as you scroll, to the end of the control app's scheduling window. Changing a choice starts the list again.
 
-- **An open day** shows its start times as small green buttons, such as "8:00" and "8:30", without AM or PM. Tap one and **Select customer** opens, laid out like the Customers tab: type a name or phone number in the search box and tap the customer, or tap **Add a customer**. The booking opens with the vehicle, services, condition, crew, date and time filled in. If the customer doesn't have that vehicle on record yet, the booking says so, with a link to add it.
+- **An open day** shows its start times, such as "8:00" and "8:30". On a phone, slide them sideways for more. Tap one to book it.
 - **A day with no open time** is gray, with the reason: **Closed** (a closed weekday or date), **Time off**, **Too soon** (inside the lead time), **Too far ahead**, **Booked** (the day already has two jobs) or **Doesn't fit** (the job won't fit after the day's first job and still end by Close).
-- **Override,** the blue button on every day, is for managers only. It opens the same booking for that date with the time to pick, and goes through [Book off hours](#book-off-hours): the rules it breaks are listed and a reason is required, logged with the job.
+- **Override,** on every day, is for managers only. It opens the booking for that date with the time to pick, and goes through [Book off hours](#book-off-hours).
 
-It shows only what the availability check answers; it changes no rule.
+## Pick or add the customer
+
+A time opens **Customer**, with the day, the job and the price at the top. Type a name or phone number and tap the customer. The city of their newest current address follows each name, so you can tell two alike apart.
+
+For someone new, tap **New customer**. One form takes the name, mobile number, address and the vehicle's color; the vehicle is the one you priced. An address you already picked is filled in. Tap **Save, then book**. All three are saved together, or none if something needs fixing.
+
+If the mobile number is already on a record, that customer shows under it. Tap them to book for them instead.
+
+If the customer you picked doesn't have that vehicle on record, the booking says so, with a link to add it.
 
 ## Book a job
 
-1. Tap **Check availability** on the schedule and tap a time, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book a job** on their page.
-2. **When and where:** pick the vehicle, the service address, the date and the arrival time. The date starts at the first bookable day. Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)).
-3. **What:** pick the service. The vehicle class and size come from the vehicle; change them if they are wrong. For Full Detail and Interior Only, **Condition** appears at "1: regular price"; change it if the vehicle needs more. "3: price manually" has no set price: type your price before tax for the whole job, add-ons included, and the time on site in steps of 15 minutes, setup and breakdown included. The Level 2 price shows below for reference, and your price is kept as the job's quote. No other service has a condition level. Tick any add-ons: each goes only with some services, and Headlight Restoration is an add-on too (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)). **Crew** is preselected to the service's default ("1 person", or "2 people" for Monthly Maintenance), and changes to the new service's default when you pick another service; change it only if you know otherwise.
-4. The **Price** box updates as you change anything: each line, the total before tax, the **service time** for the crew and the **time on site** with setup and breakdown. "Full day: consider a second person" appears for 8 or more hours on site for one person. Sales tax is added once the service address is picked.
+1. Tap a time on **Price & book**, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book job** on their page: Price & book opens with their newest current vehicle and address, and a time goes straight to the booking. **Blank booking** there opens the booking form with nothing chosen.
+2. **At the top** are the customer, the vehicle and the service. Tap **Change** to change one. The vehicle's class and size come from its record; change them if they are wrong.
+   - **Condition 3: Custom** has no set price: type your price before tax for the whole job, add-ons included, and the time on site in steps of 15 minutes, setup and breakdown included. The Level 2 price shows for reference, and your price is kept as the job's quote.
+   - **Add-ons** each go only with some services (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)).
+   - **Crew** goes to the new service's default when you pick another service; change it only if you know otherwise.
+3. **Date, time, address and notes.** Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)). **Repeat** shows for the maintenance services.
+4. The **Price** box updates as you change anything: each line, the total before tax, the **service time** for the crew and the **time on site** with setup and breakdown. "Full day: consider a second person" appears for 8 or more hours on site for one person. Sales tax is added once the address is picked. The total also stays beside the **Book** button.
 5. Tap **Book**. The job opens with the default staff assigned ("Assigned Kris Grassman, the default staff."), whoever else qualifies. Change the crew on the job if someone else is going, or add the second person to a two-person job, as in [assigning-staff.md](assigning-staff.md). A warning appears if the job overlaps another that day.
 
 A job you book is confirmed, and the customer is texted a booking confirmation if they agreed to texts: one for a whole maintenance series. The job's **Texts** section shows whether it went, or why not ([../reference/text-messages.md](../reference/text-messages.md)).
@@ -93,7 +104,7 @@ Monthly and Quarterly Maintenance are booked only here, never on the website.
 
 - **A single visit:** book it like any other job, with **Repeat** left at "A single visit".
 - **A repeating series:** set **Repeat** to Monthly or Quarterly and **Visits** to how many, the first included (2 to 24). Monthly visits fall on the same day of each month, Quarterly every three months, at the same time; in a shorter month the visit moves to the last day. Each visit is a job of its own, priced from the pricebook in effect on its date, and the job page shows it is part of a series. Visits past the control app scheduling window (90 days at launch; the website's window doesn't apply here) are listed by date in the alert; a manager gives one reason to book the whole series.
-- **A second job the same day:** any day can hold two jobs, of any services, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). **Check availability**, with the address, shows the second job's placed start: the first job's end plus the longer of the drive and 60 minutes, rounded up to the quarter hour. Book it at that time or later on the quarter hour, as long as it ends by Close. The Latest start applies only to the first job.
+- **A second job the same day:** any day can hold two jobs, of any services, when both fit ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). **Price & book**, with the address, shows the second job's placed start: the first job's end plus the longer of the drive and 60 minutes, rounded up to the quarter hour. Book it at that time or later on the quarter hour, as long as it ends by Close. The Latest start applies only to the first job.
 
 ## Move a job
 
@@ -124,6 +135,8 @@ A completed job, or one not priced from the price book, such as an imported one,
 ## Change anything else
 
 Open the job and tap **Edit**.
+
+It is the booking form, with the vehicle and service at the top under **Change**.
 
 - **Vehicle, address or notes,** the vehicle's class and size, the crew, or everything at once: change them and tap **Save**. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking. A job listed after a scheduling settings change is marked rescheduled when you move it, here or with **Move**.
 - **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price and says the job will be re-priced. Give a reason, such as "Customer added seat extraction", and tap **Save**. Completed and canceled jobs keep their prices.

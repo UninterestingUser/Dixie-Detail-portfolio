@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-12-10
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [app/control/record_switches.py, app/control/vehicle_class_part.py, app/control/location_views.py, app/control/static/control/places.js, app/geo/verification.py, docs/guides/finding-a-customer.md, docs/guides/control-app-ui.md, docs/reference/control-app.md, docs/reference/configuration.md, docs/decisions/0024-google-maps-platform.md, docs/decisions/0076-catalog-screens-in-the-control-app.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md]
@@ -15,7 +15,7 @@ related: [app/control/record_switches.py, app/control/vehicle_class_part.py, app
 
 # 0168: Current and Previous switches, address suggestions, and the catalog's class on a customer's vehicle
 
-**Status:** accepted · **Date:** 2026-12-10 · **Area:** control-app
+**Status:** accepted, extended by [0180](0180-one-screen-for-price-and-open-times.md): suggestions also on Price & book and New customer · **Date:** 2026-12-10 · **Area:** control-app
 
 ## Context
 

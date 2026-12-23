@@ -1,6 +1,8 @@
-"""Check availability (decision 0153): the search over the catalog and the
-pricing engine, one row a day with its open times or the reason it's
-closed, the booking filled in from a time, and a manager's Override."""
+"""The open days on Price & book (decisions 0153 and 0180): the search over
+the catalog and the pricing engine, one row a day with its open times or the
+reason it's closed, the booking filled in from a time, and a manager's
+Override. The price is tested in test_price.py, the customer step and New
+customer in test_new_customer.py."""
 
 import datetime
 import re
@@ -18,7 +20,7 @@ from vehicles.models import VehicleClass
 
 from core import formats
 
-from .fixtures import JobsTestCase, local, open_day
+from .fixtures import JobsTestCase, chips, local, open_day
 from .templatetags.control import duration
 
 
@@ -34,16 +36,20 @@ class AvailabilityTestCase(JobsTestCase):
         params.update(changes)
         return self.client.get(reverse("check-availability"), {key: value for key, value in params.items() if value is not None})
 
-    def rows(self, page):
-        """{date text: the row's HTML}."""
-        html = page.content.decode()
+    def rows(self, page, until=None):
+        """{date text: the row's HTML}, with the days that load as it
+        scrolls, or only those until a day."""
+        html = part = page.content.decode()
+        while (until is None or f">{until}</strong>" not in html) and (more := re.search(r'class="day-more" hx-get="([^"]+)"', part)):
+            part = self.client.get(unescape(more[1]), headers={"HX-Request": "true"}).content.decode()
+            html += part
         found = {}
         for row in re.findall(r'<li class="day-row.*?</li>', html, re.S):
             found[unescape(re.search(r'<strong class="day-name">([^<]+)</strong>', row).group(1))] = row
         return found
 
     def row(self, page, day):
-        return self.rows(page)[formats.long_date(day)]
+        return self.rows(page, formats.list_date(day))[formats.list_date(day)]
 
 
 class SearchTests(AvailabilityTestCase):
@@ -59,7 +65,7 @@ class SearchTests(AvailabilityTestCase):
     def test_each_choice_filters_the_next(self):
         page = self.client.get(reverse("check-availability"))
         self.assertContains(page, "<option>Toyota</option>", count=0)
-        self.assertContains(page, "Pick the vehicle and the service to see the open days.")
+        self.assertContains(page, "Pick the vehicle and service.")
         page = self.client.get(reverse("check-availability"), {"year": 2019})
         self.assertContains(page, "<option>Toyota</option>")
         page = self.client.get(reverse("check-availability"), {"year": 2019, "make": "Toyota"})
@@ -70,8 +76,7 @@ class SearchTests(AvailabilityTestCase):
         self.assertNotContains(page, 'name="condition_level"')
         # Full Detail takes a condition level, preselected to 1, so the days show at once.
         page = self.search(condition_level=None)
-        self.assertContains(page, '<option value="1" selected>1: regular price</option>', html=True)
-        self.assertNotContains(page, "Pick the condition")
+        self.assertEqual(chips(page, "condition_level")[0], ("1", "1: Regular", True))
         self.assertContains(page, "day-row")
 
     def test_the_size_question_only_when_the_catalog_cant_settle_it(self):
@@ -93,16 +98,17 @@ class SearchTests(AvailabilityTestCase):
         last = SchedulingSettings.get().last_bookable_date(timezone.localdate(), CONTROL_APP)
         rows = self.rows(page)
         self.assertEqual(len(rows), (last - timezone.localdate()).days + 1)
-        self.assertEqual(next(iter(rows)), formats.long_date(timezone.localdate()))
+        self.assertEqual(next(iter(rows)), formats.list_date(timezone.localdate()))
         job = price_job(self.full_detail, self.crossover, size_variant=self.two_rows, condition_level=1)
         minutes = job.time_on_site.total_minutes
-        self.assertContains(page, f"{duration(minutes)} on site")
+        self.assertEqual(page.context["search"].to_place.minutes, minutes)
+        self.assertContains(page, f'data-one-person>{duration(minutes)}</td>')
 
     def test_open_days_show_their_start_times_as_green_buttons(self):
         day = open_day(7)
         row = self.row(self.search(), day)
         self.assertIn('class="slot available"', row)
-        self.assertIn('aria-label="8:00 AM">8:00</a>', row)
+        self.assertIn(f'aria-label="{formats.list_date(day)}, 8:00 AM">8:00</a>', row)
         self.assertNotIn("AM</a>", row)
         self.assertNotIn("unavailable", row)
 
@@ -150,15 +156,14 @@ class ReasonTests(AvailabilityTestCase):
 
 class BookingTests(AvailabilityTestCase):
     def first_time_url(self, page, day):
-        return unescape(re.search(r'<a class="slot available" href="([^"]+)" aria-label="8:00 AM">8:00</a>', self.row(page, day)).group(1))
+        return unescape(re.search(r'<a class="slot available" href="([^"]+)" aria-label="[^"]+, 8:00 AM">8:00</a>', self.row(page, day)).group(1))
 
     def test_a_time_opens_the_booking_filled_in_once_the_customer_is_picked(self):
         day = open_day(7)
         url = self.first_time_url(self.search(add_ons=self.carpet.pk, crew_size=2), day)
         step = self.client.get(url)
-        self.assertContains(step, "Select customer")
-        self.assertContains(step, "Select an existing customer or add a new one.")
-        self.assertContains(step, f"{formats.long_date(day)}, 8:00 AM")
+        self.assertContains(step, "<h1>Customer</h1>", html=True)
+        self.assertContains(step, f"{formats.list_date(day)}, 8:00 AM")
         results = self.client.get(url + "&q=Pat", headers={"HX-Request": "true"})
         link = unescape(re.search(r'href="([^"]*/appointments/new/[^"]*)"', results.content.decode()).group(1))
         form = self.client.get(link).context["form"]
@@ -175,20 +180,14 @@ class BookingTests(AvailabilityTestCase):
         self.assertNotContains(page, "isn't on")
         self.assertContains(page, 'value="08:00"')
 
-    def test_a_new_customer_goes_on_to_the_booking_and_adds_the_vehicle(self):
-        day = open_day(7)
-        url = self.first_time_url(self.search(), day)
-        query = url.split("?", 1)[1]
-        response = self.client.post(f"{reverse('customer-new')}?{query}", {"first_name": "Lee", "last_name": "Sample", "mobile": "423-555-0177"})
-        customer = Appointment._meta.apps.get_model("customers", "Customer").objects.get(first_name="Lee")
-        self.assertTrue(response["Location"].startswith(reverse("appointment-new", args=[customer.pk]) + "?"))
-        page = self.client.get(response["Location"])
-        self.assertContains(page, "The 2019 Toyota RAV4 isn't on")
-        add = self.client.get(f"{reverse('vehicle-new', args=[customer.pk])}?{response['Location'].split('?', 1)[1]}")
-        self.assertEqual(add.context["form"].initial["model"], "RAV4")
-        saved = self.client.post(f"{reverse('vehicle-new', args=[customer.pk])}?{response['Location'].split('?', 1)[1]}",
-                                 {"year": 2019, "make": "Toyota", "model": "RAV4", "color": "red", "active": "on"})
-        vehicle = customer.vehicles.get()
+    def test_a_vehicle_not_on_the_customers_record_is_added_on_the_way(self):
+        query = self.first_time_url(self.search(model="Highlander", size=3), open_day(7)).split("?", 1)[1]
+        page = self.client.get(f"{reverse('appointment-new', args=[self.customer.pk])}?{query}")
+        self.assertContains(page, "The 2019 Toyota Highlander isn't on")
+        add_url = unescape(re.search(r'href="([^"]*/vehicles/new/[^"]*)"', page.content.decode()).group(1))
+        self.assertEqual(self.client.get(add_url).context["form"].initial["model"], "Highlander")
+        saved = self.client.post(add_url, {"year": 2019, "make": "Toyota", "model": "Highlander", "size_answer": "3", "color": "red", "active": "on"})
+        vehicle = self.customer.vehicles.get(model="Highlander")
         self.assertIn(f"vehicle={vehicle.pk}", saved["Location"])
         self.assertEqual(self.client.get(saved["Location"]).context["form"].initial["vehicle"], vehicle)
 

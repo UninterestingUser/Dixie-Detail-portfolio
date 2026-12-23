@@ -90,7 +90,6 @@ class TabTests(JobsTestCase):
             ("appointment-new", [self.customer.pk], "check-availability", "check-availability"),
             ("catalog", [], "settings", "catalog"),
             ("review-queue", [], "settings", "catalog"),
-            ("price", [], "settings", "settings"),
             ("gift-cards", [], "settings", "gift-cards"),
             ("unpaid-jobs", [], "settings", "unpaid-jobs"),
             ("unmatched-payments", [], "settings", "unmatched-payments"),
@@ -123,7 +122,7 @@ class TabTests(JobsTestCase):
         self.assertContains(self.client.get(reverse("customers"), {"q": "0101"}), "Pat Example")
 
     def test_each_screen_has_one_title(self):
-        for name in ("schedule", "check-availability", "customers", "settings", "alerts", "price", "requests", "unpaid-jobs",
+        for name in ("schedule", "check-availability", "customers", "settings", "alerts", "requests", "unpaid-jobs",
                      "unmatched-payments", "gift-cards", "catalog", "sales-tax", "scheduling-settings"):
             with self.subTest(name=name):
                 page = self.client.get(reverse(name))
@@ -138,10 +137,12 @@ class TabTests(JobsTestCase):
         self.assertContains(page, "no-tabbar")
 
     def test_price_and_alerts_still_link_their_screens(self):
-        price = self.client.get(reverse("price"))
-        for name in ("pricebook", "review-queue", "gift-cards"):
-            self.assertContains(price, f'href="{reverse(name)}"')
-        self.assertContains(price, f'action="{reverse("catalog")}"')
+        # The Price tab's screens are under More, Pricebook, Vehicles and Gift cards.
+        more, vehicles = self.client.get(reverse("settings")), self.client.get(reverse("catalog"))
+        for page, names in ((more, ("price", "pricebook", "gift-cards", "catalog")),
+                            (vehicles, ("review-queue", "rules", "vehicle-classes", "differences", "approvals"))):
+            for name in names:
+                self.assertContains(page, f'href="{reverse(name)}"')
         alerts = self.client.get(reverse("alerts"))
         for name in ("requests", "customer-matches", "unpaid-jobs", "unmatched-payments"):
             self.assertContains(alerts, f'class="row nav-row" href="{reverse(name)}"')
@@ -162,6 +163,8 @@ class OldAddressTests(JobsTestCase):
             ("/account/", reverse("settings")),
             ("/settings/texts/templates/", reverse("texts-settings") + "#wording"),
             ("/services/", reverse("staff")),
+            ("/price/", reverse("check-availability")),
+            ("/price/?year=2019&add_ons=1&add_ons=2", reverse("check-availability") + "?year=2019&add_ons=1&add_ons=2"),
         ):
             with self.subTest(old=old):
                 self.assertRedirects(self.client.get(old), new, fetch_redirect_response=False)

@@ -15,7 +15,7 @@ related: [docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0056-s
 
 # 0153: Check availability replaces Open times
 
-**Status:** superseded in part by [0176](0176-control-app-v2.md): Check availability is also the Book tab; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): it is the Book tab; and by [0180](0180-one-screen-for-price-and-open-times.md): the screen is Price & book, with the price, and its days load as you scroll; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

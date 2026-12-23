@@ -2,7 +2,7 @@
 leaves outside the rules, (decision 0056).
 
 Only a manager changes the scheduling settings. Every signed-in user can see
-them. Check availability (availability_views) shows what the rules allow.
+them. Price & book (availability_views) shows what the rules allow.
 
 The website's date picker for a request takes the website scheduling window
 when the site is built, so saving a new website window asks for a rebuild

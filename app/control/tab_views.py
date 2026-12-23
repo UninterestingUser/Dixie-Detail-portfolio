@@ -1,7 +1,7 @@
 """The screens that hold other screens (docs/guides/control-app-ui.md): More,
 one line for each setting and list with its current value; Alerts, which
 links the lists its items come from; and the Alerts badge's count. The
-quick price check is in price_views."""
+price is on Price & book (availability_views)."""
 
 from dataclasses import dataclass
 

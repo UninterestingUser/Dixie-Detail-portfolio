@@ -1,0 +1,68 @@
+{% extends "control/base.html" %}
+{% load static %}
+{% block title %}New customer{% endblock %}
+{% block head %}{% url 'availability-book' as pick %}{% with back=pick|add:"?"|add:book_query %}{% include "control/_head.html" with title="New customer" back=back back_label="Customer" %}{% endwith %}{% endblock %}
+{% block content %}
+{# The customer, address and vehicle together (control/new_customer.py): saved all three or none, then the booking opens. #}
+{% include "control/_booking_notice.html" %}
+<form method="post" class="stack" novalidate{% if suggestions %} data-places data-places-key="{{ places_key }}" data-places-pick="{% url 'address-place-new' %}"{% endif %}>
+  {% csrf_token %}
+  <fieldset>
+    <legend>Contact</legend>
+    <div class="two">
+      {% include "control/_field.html" with field=contact.first_name %}
+      {% include "control/_field.html" with field=contact.last_name %}
+    </div>
+    {% include "control/_field.html" with field=contact.mobile %}
+    {% if customers %}<ul class="group" aria-label="On a record">{% for customer in customers %}{% include "control/_customer_row.html" %}{% endfor %}</ul>{% endif %}
+    {% include "control/_field.html" with field=contact.email %}
+    <details class="fold"{% if contact_more_open %} open{% endif %}>
+      <summary>More<span class="sub">Company, source</span></summary>
+      <div class="stack">
+        {% include "control/_field.html" with field=contact.company %}
+        {% include "control/_field.html" with field=contact.source %}
+      </div>
+    </details>
+  </fieldset>
+  <fieldset>
+    <legend>Address</legend>
+    {% for error in place.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {{ place.place_id }}
+    {% include "control/_field.html" with field=place.line1 %}
+    <p class="help"{% if suggestions %} data-places-status aria-live="polite"{% endif %}>{% if not suggestions %}Suggestions are unavailable. Type the address.{% endif %}</p>
+    <div class="city-row">
+      {% include "control/_field.html" with field=place.city %}
+      {% include "control/_field.html" with field=place.state %}
+      {% include "control/_field.html" with field=place.zip_code label="ZIP" %}
+    </div>
+    <details class="fold"{% if place_more_open %} open{% endif %}>
+      <summary>More<span class="sub">Unit, notes, location</span></summary>
+      <div class="stack">
+        {% include "control/_field.html" with field=place.line2 %}
+        {% include "control/_field.html" with field=place.notes %}
+        {% include "control/_field.html" with field=place.by_hand %}
+        {% include "control/_field.html" with field=place.location %}
+        {% include "control/_field.html" with field=place.hand_county %}
+        {% include "control/_field.html" with field=place.approved_out_of_area %}
+      </div>
+    </details>
+  </fieldset>
+  <fieldset>
+    <legend>Vehicle</legend>
+    {% for error in vehicle.form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <p class="sub">{{ vehicle.words }}</p>
+    {% if vehicle.known %}{% for error in vehicle.form.year.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% else %}
+    <div class="three">
+      {% include "control/_field.html" with field=vehicle.form.year %}
+      {% include "control/_field.html" with field=vehicle.form.make %}
+      {% include "control/_field.html" with field=vehicle.form.model %}
+    </div>
+    {% endif %}
+    {% include "control/_field.html" with field=vehicle.form.color %}
+    {% include "control/_field.html" with field=vehicle.form.notes %}
+  </fieldset>
+  <div class="actions"><button type="submit" class="primary">Save, then book</button></div>
+</form>
+{% if suggestions %}<script src="{% static 'control/places.js' %}" defer></script>{% endif %}
+{% endblock %}

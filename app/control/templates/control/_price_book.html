@@ -1,0 +1,126 @@
+{% load control %}{# Price & book (decision 0180): the job's choices, the price, and the open days. The whole form comes back after each choice. #}
+{% url 'check-availability' as here %}
+{% if search.customer %}<p class="muted">For <a href="{% url 'customer' search.customer.pk %}">{{ search.customer }}</a></p>{% endif %}
+<form method="get" action="{{ here }}" class="book" novalidate
+      hx-get="{% url 'check-availability' %}" hx-trigger="change" hx-target="#availability" hx-push-url="true" hx-sync="this:replace"
+      {% if suggestions %}data-places data-places-key="{{ places_key }}" data-places-pick="{% url 'address-place-new' %}" data-places-token="{{ csrf_token }}" data-places-send{% endif %}>
+  {% if search.customer %}<input type="hidden" name="customer" value="{{ search.customer.pk }}">{% endif %}
+  {% if search.own_vehicle %}<input type="hidden" name="vehicle" value="{{ search.own_vehicle.pk }}">{% endif %}
+  <div class="book-car stack">
+    {% if search.by_class %}
+      <input type="hidden" name="by_class" value="1">
+      {% if search.year %}<input type="hidden" name="year" value="{{ search.year }}">{% endif %}
+      {% if search.make %}<input type="hidden" name="make" value="{{ search.make }}">{% endif %}
+      {% if search.model %}<input type="hidden" name="model" value="{{ search.model }}">{% endif %}
+      {% if search.model %}<strong>{{ search.year|default_if_none:"" }} {{ search.make }} {{ search.model }}</strong>{% endif %}
+      <div class="field">
+        <label for="id_vehicle_class">Vehicle class</label>
+        <select name="vehicle_class" id="id_vehicle_class">
+          <option value="">Pick the class</option>
+          {% for vehicle_class in search.classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == search.found.vehicle_class.pk %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}
+        </select>
+      </div>
+    {% else %}
+      {% include "control/_vehicle_picker.html" with picker=search.picker refresh=False %}
+    {% endif %}
+    {% if search.asked %}
+      <div class="field">
+        <span class="label" id="size-label">{{ search.asked.text }}</span>
+        <div class="chips" role="radiogroup" aria-labelledby="size-label">
+          {% for choice in search.asked.choices %}<label class="chip"><input type="radio" name="size" id="size-{{ choice.size }}" value="{{ choice.size }}"{% if choice.size|stringformat:"s" == search.params.size %} checked{% endif %}>{{ choice.label }}</label>{% endfor %}
+        </div>
+      </div>
+    {% endif %}
+    <div class="card-head"><span class="sub">{% if search.vehicle_class %}{{ search.vehicle_class }}{% if search.size_variant %} · {{ search.size_variant.label }}{% endif %}{% elif search.custom %}{{ search.found.vehicle_class }}{% endif %}</span>
+      {% if search.by_class %}<a href="{{ here }}?year={% if search.customer %}&amp;customer={{ search.customer.pk }}{% endif %}">Pick from the lists</a>
+      {% else %}<a href="{{ here }}?by_class=1{% if search.customer %}&amp;customer={{ search.customer.pk }}{% endif %}">Not listed?</a>{% endif %}</div>
+  </div>
+
+  {% if search.services %}
+  <div class="book-service field">
+    <span class="label" id="service-label">Service</span>
+    <div class="chips" role="radiogroup" aria-labelledby="service-label">
+      {% for service in search.services %}<label class="chip"><input type="radio" name="service" id="service-{{ service.pk }}" value="{{ service.pk }}"{% if service == search.service %} checked{% endif %}>{{ service|short_service }}</label>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if search.service %}
+  <div class="book-options">
+    {% if search.levels %}
+    <div class="field">
+      <span class="label" id="condition-label">Condition</span>
+      <div class="chips" role="radiogroup" aria-labelledby="condition-label">
+        {% for level, text in search.levels %}<label class="chip"><input type="radio" name="condition_level" id="condition-{{ level }}" value="{{ level }}"{% if level == search.level|stringformat:"s" %} checked{% endif %}>{{ text }}</label>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if search.add_ons %}
+    <div class="field">
+      <span class="label" id="add-ons-label">Add-ons</span>
+      <div class="chips" role="group" aria-labelledby="add-ons-label">
+        {% for add_on in search.add_ons %}<label class="chip"><input type="checkbox" name="add_ons" id="add-on-{{ add_on.pk }}" value="{{ add_on.pk }}"{% if add_on in search.chosen_add_ons %} checked{% endif %}>{{ add_on|short_service }}</label>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    <div class="field">
+      <span class="label" id="crew-label">Crew</span>
+      <div class="chips" role="radiogroup" aria-labelledby="crew-label" data-follows-service>
+        {% for value, text in crew_choices %}<label class="chip"><input type="radio" name="crew_size" id="crew-{{ value }}" value="{{ value }}"{% if value == search.crew_shown %} checked{% endif %}>{{ text }}</label>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="book-address">
+    <details class="fold"{% if search.address_open %} open{% endif %}>
+      <summary>Address<span class="sub">{% if search.place %}{{ search.params.street }}{% if search.place_words %} · {{ search.place_words }}{% endif %}{% else %}For tax and drive{% endif %}</span></summary>
+      <div class="stack">
+        <div class="two">
+          <div class="field">
+            <label for="id_street">Street</label>
+            <input type="text" name="street" id="id_street" value="{{ search.params.street }}" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="id_zip">ZIP</label>
+            <input type="text" name="zip" id="id_zip" value="{{ search.params.zip }}" inputmode="numeric" maxlength="10">
+          </div>
+        </div>
+        <input type="hidden" name="place_id" value="{{ search.params.place_id }}">
+        <p class="help"{% if suggestions %} data-places-status aria-live="polite"{% endif %}>{% if search.place_words %}{{ search.place_words }}{% elif not suggestions %}Suggestions are unavailable. Type the address.{% endif %}</p>
+      </div>
+    </details>
+    {% for error in search.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  </div>
+
+  <div class="book-price">
+    {% if search.custom %}
+      <div class="section-head only-phone"><h2>Price</h2></div>
+      <div class="card price-pin" aria-live="polite"><div class="card-head"><strong class="mid" data-price>Custom price</strong><span>{% if search.service %}{{ search.service|short_service }}{% else %}{{ search.found.vehicle_class }}{% endif %}</span></div></div>
+      <section class="card price-lines stack"><p class="help">Set the price and time on the booking.</p><a class="button primary wide-button" href="{{ search.booking_url }}">Book</a></section>
+    {% elif search.job %}
+      <div class="section-head only-phone"><h2>Price</h2><span class="sub">before tax</span></div>
+      <div class="card price-pin" aria-live="polite"><div class="card-head"><strong class="mid" data-price>{{ search.job.total_before_tax|money }}</strong><span>{{ search.service|short_service }}</span></div><span class="sub only-wide">before tax</span></div>
+      <section class="card price-lines" aria-label="Price and time"><table class="lines">
+        {% if search.job.lines|length > 1 %}{% for line in search.job.lines %}<tr><td>{{ line.description }}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}{% endif %}
+        <tr><td>On site, 1 person</td><td class="amount" data-one-person>{{ search.one_person|duration }}</td></tr>
+        <tr><td>On site, 2 people</td><td class="amount" data-two-people>{{ search.two_people|duration }}</td></tr>
+        {% if search.tax %}
+        <tr><td>Sales tax{% if search.tax.jurisdiction %}, {{ search.tax.jurisdiction }}{% endif %} ({{ search.tax.rate|percent }}%)</td><td class="amount">{{ search.tax.sales_tax|money }}</td></tr>
+        <tr class="total"><td>With tax</td><td class="amount" data-price-with-tax>{{ search.total_with_tax|money }}</td></tr>
+        {% endif %}
+      </table>
+      {% if search.tax.needs_check %}<p class="warn">{{ search.tax.note }}</p>{% endif %}</section>
+    {% else %}
+      <p class="empty">Pick the vehicle and service.</p>
+    {% endif %}
+  </div>
+
+  {% if rows is not None %}
+  <section class="book-days" aria-labelledby="days-heading">
+    <div class="section-head days-pin"><h2 id="days-heading">Open days</h2><span class="only-wide">{{ search.service|short_service }} · <strong>{{ search.job.total_before_tax|money }}</strong></span></div>
+    <ul class="list day-list">{% include "control/_open_days.html" %}</ul>
+  </section>
+  {% endif %}
+  <noscript><button type="submit">Show</button></noscript>
+</form>

@@ -15,7 +15,7 @@ related: [docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0153-c
 
 # 0155: The Price tab and the quick price check
 
-**Status:** superseded in part by [0176](0176-control-app-v2.md): the Price tab is gone, and its rows are under More; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
+**Status:** superseded in part by [0176](0176-control-app-v2.md): the Price tab is gone, and its rows are under More; and by [0180](0180-one-screen-for-price-and-open-times.md): the quick price check is part of Price & book; the rest stands · **Date:** 2026-12-03 · **Area:** control-app
 
 ## Context
 

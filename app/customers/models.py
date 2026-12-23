@@ -45,6 +45,11 @@ class Customer(models.Model):
         return " ".join(part for part in (self.first_name, self.last_name) if part)
 
     @property
+    def current_vehicles(self):
+        """The vehicles the customer still has, the newest record first."""
+        return sorted((vehicle for vehicle in self.vehicles.all() if vehicle.active), key=lambda vehicle: -vehicle.pk)
+
+    @property
     def mobile_display(self):
         return format_phone(self.mobile)
 

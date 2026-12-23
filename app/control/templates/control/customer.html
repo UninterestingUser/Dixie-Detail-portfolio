@@ -194,5 +194,6 @@
   </ul>
 </section>
 {% endif %}
-<div class="actions"><a class="button primary" href="{% url 'appointment-new' customer.pk %}">Book a job</a></div>
+<p class="foot-buttons"><a class="button" href="{% url 'appointment-new' customer.pk %}">Blank booking</a></p>
+<div class="actions"><a class="button primary" href="{% url 'check-availability' %}?customer={{ customer.pk }}">Book job</a></div>
 {% endblock %}

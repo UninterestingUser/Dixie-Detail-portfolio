@@ -189,4 +189,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0177](0177-move-and-reprice.md) | 2026-12-22 | control-app | Move and Reprice, and a price typed after tax | accepted |
 | [0178](0178-today-and-completed.md) | 2026-12-22 | control-app | Today, what the app opens on, and Completed for Departed | accepted |
 | [0179](0179-the-job-and-payment-screens.md) | 2026-12-22 | control-app | The job and payment screens, and Completed as the only way to finish | accepted |
+| [0180](0180-one-screen-for-price-and-open-times.md) | 2026-12-22 | control-app | One screen for price and open times, and a new customer saved in one form | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

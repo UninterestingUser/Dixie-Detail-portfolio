@@ -1057,6 +1057,14 @@
   {
    "thing": "form-field final_form.reason",
    "reason": "Reprice sets the price now, with its reason: the owner's decision, 2026-12-22 (decision 0177). The form's address stays."
+  },
+  {
+   "thing": "hx-get price",
+   "reason": "Price & book shows the price and the open times in one request: the owner's decision, 2026-12-22 (decision 0180). /price/ redirects there with its choices."
+  },
+  {
+   "thing": "link price",
+   "reason": "Price & book shows the price and the open times in one request: the owner's decision, 2026-12-22 (decision 0180). The one link left in a template was the old price form's own address. More's Price check row still opens /price/."
   }
  ]
 }

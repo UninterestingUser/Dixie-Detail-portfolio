@@ -15,6 +15,8 @@ from geo.verification import VerificationError, parse_location
 from pricebook.models import PricebookVersion, Service
 from vehicles.models import ClassificationRule, SizeVariant, Vehicle, VehicleClass
 
+from .service_names import in_order, short_name
+
 
 class PhoneInput(forms.TextInput):
     """A phone number field. It formats as you type, to (423) 555-0142
@@ -31,8 +33,8 @@ class PhoneInput(forms.TextInput):
         return format_phone(value) if value and value.isdigit() and len(value) == 10 else value
 
 
-class OptionDataSelect(forms.Select):
-    """A select whose options carry data attributes, from option_data(value)
+class OptionDataChips(forms.RadioSelect):
+    """Chips that carry data attributes, from option_data(value)
     -> {name: value}, so the booking form can show the condition level only
     for a service that takes one, and the hand price only for a level
     booked by quote (decision 0103)."""
@@ -130,7 +132,7 @@ class AppointmentForm(forms.Form):
     vehicle = forms.ModelChoiceField(queryset=Vehicle.objects.none())
     address = forms.ModelChoiceField(queryset=Address.objects.none(), required=False, label="Service address")
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    time = forms.TimeField(widget=forms.TimeInput(format="%H:%M", attrs={"type": "time", "step": 900}), help_text="Arrival time, Eastern.")
+    time = forms.TimeField(widget=forms.TimeInput(format="%H:%M", attrs={"type": "time", "step": 900}))
     service = forms.ModelChoiceField(queryset=Service.objects.none())
     vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.none())
     size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
@@ -147,13 +149,13 @@ class AppointmentForm(forms.Form):
     hand_minutes = forms.IntegerField(
         label="Time on site, in minutes", min_value=45, max_value=24 * 60, required=False,
         widget=forms.NumberInput(attrs={"step": 15}),
-        help_text="Setup and breakdown included, in steps of 15 minutes. This is what the availability check uses.",
+        help_text="Setup and breakdown included, in steps of 15 minutes.",
     )
     add_ons = forms.ModelMultipleChoiceField(queryset=Service.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
     # The service's default crew is preselected, here and when the service
     # changes (app.js).
     crew_size = forms.TypedChoiceField(
-        choices=[(1, "1 person"), (2, "2 people")], coerce=int, empty_value=None, required=False, label="Crew",
+        choices=[(1, "1 person"), (2, "2 people")], coerce=int, empty_value=None, required=False, label="Crew", widget=forms.RadioSelect,
     )
     repeat = forms.ChoiceField(choices=REPEAT_CHOICES, required=False, help_text="Maintenance plans only.")
     visits = forms.IntegerField(min_value=2, max_value=24, initial=12, required=False, help_text="How many visits in the series, the first included.")
@@ -194,35 +196,44 @@ class AppointmentForm(forms.Form):
             customer.vehicles.filter(Q(active=True) | Q(pk=current)).select_related("vehicle_class", "size_variant").order_by("make", "model", "year", "color")
         )
         self.fields["address"].queryset = customer.addresses.filter(active=True)
-        self.fields["service"].queryset = Service.objects.filter(
+        services = Service.objects.filter(
             on_price_list=True, kind__in=[Service.Kind.MAIN, Service.Kind.MAINTENANCE_PLAN]
         ).order_by("kind", "name")
+        self.fields["service"].queryset = services
         self.fields["vehicle_class"].queryset = VehicleClass.objects.offered()
         self.fields["size_variant"].queryset = SizeVariant.objects.filter(active=True, vehicle_class__active=True, vehicle_class__pending=False).select_related("vehicle_class")
         self.fields["size_variant"].label_from_instance = lambda size: f"{size.vehicle_class}: {size.label}"
-        self.fields["add_ons"].queryset = Service.objects.filter(on_price_list=True, kind=Service.Kind.ADD_ON).order_by("name")
+        add_ons = Service.objects.filter(on_price_list=True, kind=Service.Kind.ADD_ON).order_by("name")
+        self.fields["add_ons"].queryset = add_ons
+        # The chips say the short names (service_names.py).
+        self.fields["add_ons"].widget.choices = [(add_on.pk, short_name(add_on)) for add_on in in_order(add_ons)]
         # Which services take a level, and which level is priced by hand,
         # from the version in effect today; clean() checks the job's own day.
         version = PricebookVersion.current()
         takes_level = {str(pk) for pk in version.condition_service_ids()} if version else set()
         choices, by_quote = condition_choices(version)
         self.fields["condition_level"].choices = choices
-        self.fields["condition_level"].widget = OptionDataSelect(option_data=lambda key: {"by-quote": "1"} if key in by_quote else {})
-        self.fields["condition_level"].widget.choices = choices
-        default_crews = {str(pk): str(crew) for pk, crew in self.fields["service"].queryset.values_list("pk", "default_crew_size")}
+        self.fields["condition_level"].widget = OptionDataChips(option_data=lambda key: {"by-quote": "1"} if key in by_quote else {})
+        self.fields["condition_level"].widget.choices = condition_chips(version)[0]
+        services = in_order(services)
+        default_crews = {str(service.pk): str(service.default_crew_size) for service in services}
+        repeating = {str(service.pk) for service in services if service.kind == Service.Kind.MAINTENANCE_PLAN}
 
         def service_data(key):
             data = {"default-crew": default_crews[key]} if key in default_crews else {}
             if key in takes_level:
                 data["takes-level"] = "1"
+            if key in repeating:
+                data["repeats"] = "1"
             return data
 
-        service_widget = OptionDataSelect(option_data=service_data)
-        service_widget.choices = self.fields["service"].choices
+        service_widget = OptionDataChips(option_data=service_data)
+        # A booked job can go without a service, such as an imported custom job.
+        service_widget.choices = [(service.pk, short_name(service)) for service in services] + ([("", "None")] if editing else [])
         if not self.is_bound and not self.initial.get("crew_size"):
             chosen = self.initial.get("service")
             chosen = getattr(chosen, "pk", chosen)
-            self.fields["crew_size"].initial = default_crews.get(str(chosen), "1") if chosen else None
+            self.fields["crew_size"].initial = default_crews.get(str(chosen), "1")
         self.fields["service"].widget = service_widget
         self.takes_level = self.by_quote = False
         if editing:
@@ -307,10 +318,10 @@ class AppointmentForm(forms.Form):
         if not self.by_quote:
             return
         if cleaned.get("hand_price") is None:
-            self.add_error("hand_price", f"Condition level {number} is priced by hand: enter the price before tax.")
+            self.add_error("hand_price", "Custom price: enter the price before tax.")
         minutes = cleaned.get("hand_minutes")
         if minutes is None:
-            self.add_error("hand_minutes", f"Condition level {number} is priced by hand: enter the time on site.")
+            self.add_error("hand_minutes", "Custom price: enter the time on site.")
         elif minutes % 15:
             self.add_error("hand_minutes", "Use steps of 15 minutes.")
 

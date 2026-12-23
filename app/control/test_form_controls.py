@@ -14,7 +14,7 @@ from customers.models import Customer
 from scheduling.models import SchedulingSettings
 from vehicles.models import Vehicle
 
-from .fixtures import local, open_day
+from .fixtures import chips, local, open_day
 from .forms import CustomerForm, PhoneInput
 from .test_availability import AvailabilityTestCase
 
@@ -25,15 +25,7 @@ def select(page, name):
     return re.search(rf'<select name="{name}"[^>]*>.*?</select>', html, re.S).group(0)
 
 
-def options(page, name):
-    """The (value, text, selected) of each option of the <select> named name."""
-    return [
-        (value, text.strip(), bool(selected))
-        for value, selected, text in re.findall(r'<option(?: value="([^"]*)")?([^>]*selected)?[^>]*>([^<]*)</option>', select(page, name))
-    ]
-
-
-LEVELS = [("1", "1: regular price"), ("2", "2: 10% surcharge"), ("3", "3: price manually")]
+LEVELS = [("1", "1: Regular"), ("2", "2: +10%"), ("3", "3: Custom")]
 
 
 class FormTestCase(AvailabilityTestCase):
@@ -44,25 +36,24 @@ class FormTestCase(AvailabilityTestCase):
 
 class ConditionTests(FormTestCase):
     def assert_levels(self, page):
-        found = options(page, "condition_level")
+        found = chips(page, "condition_level")
         self.assertEqual([(value, text) for value, text, _ in found], LEVELS)
         self.assertEqual([value for value, _, selected in found if selected], ["1"])
-        self.assertNotContains(page, "Pick the condition")
 
     def test_check_availability_preselects_level_1_with_no_blank_choice(self):
         self.assert_levels(self.search(condition_level=None))
 
-    def test_the_quick_price_check_preselects_level_1_and_prices_it(self):
-        page = self.client.get(reverse("price"), {"year": 2019, "make": "Toyota", "model": "RAV4", "service": self.full_detail.pk})
+    def test_the_price_check_preselects_level_1_and_prices_it(self):
+        page = self.client.get(reverse("price"), {"year": 2019, "make": "Toyota", "model": "RAV4", "service": self.full_detail.pk}, follow=True)
         self.assert_levels(page)
-        self.assertContains(page, "Price before tax")
+        self.assertContains(page, "before tax")
 
     def test_the_booking_screen_preselects_level_1(self):
         self.assert_levels(self.client.get(reverse("appointment-new", args=[self.customer.pk])))
 
     def test_the_job_screen_shows_the_jobs_own_level(self):
         appointment = self.book(condition_level=2)
-        found = options(self.client.get(reverse("appointment-edit", args=[appointment.pk])), "condition_level")
+        found = chips(self.client.get(reverse("appointment-edit", args=[appointment.pk])), "condition_level")
         self.assertEqual([(value, text) for value, text, _ in found], LEVELS)
         self.assertEqual([value for value, _, selected in found if selected], ["2"])
 
@@ -76,39 +67,39 @@ class CrewTests(FormTestCase):
         for service, default in ((self.full_detail, "1"), (self.monthly, "2")):
             with self.subTest(service=service.name):
                 self.assertEqual(service.default_crew_size, int(default))
-                found = options(self.search(service=service.pk), "crew_size")
+                found = chips(self.search(service=service.pk), "crew_size")
                 self.assertEqual([(value, text) for value, text, _ in found], [("1", "1 person"), ("2", "2 people")])
                 self.assertEqual([value for value, _, selected in found if selected], [default])
                 self.assertNotContains(self.search(service=service.pk), "The service's default")
 
     def test_picking_another_service_leaves_the_crew_out_so_its_default_is_picked(self):
-        # app.js leaves a crew list marked to follow the service out of the
+        # app.js leaves the crew chips marked to follow the service out of the
         # request when the service changes (tools/test-app-js.mjs).
-        self.assertIn('data-follows-service', select(self.search(), "crew_size"))
-        found = options(self.search(service=self.monthly.pk), "crew_size")
+        self.assertRegex(self.search().content.decode(), r'<div class="chips"[^>]* data-follows-service>\s*<label class="chip"><input type="radio" name="crew_size"')
+        found = chips(self.search(service=self.monthly.pk), "crew_size")
         self.assertEqual([value for value, _, selected in found if selected], ["2"])
 
     def test_a_picked_crew_stays_picked(self):
-        found = options(self.search(crew_size=2), "crew_size")
+        found = chips(self.search(crew_size=2), "crew_size")
         self.assertEqual([value for value, _, selected in found if selected], ["2"])
 
     def test_the_booking_screen_has_no_default_choice_and_each_service_names_its_crew(self):
         page = self.client.get(reverse("appointment-new", args=[self.customer.pk]))
-        self.assertEqual([(value, text) for value, text, _ in options(page, "crew_size")], [("1", "1 person"), ("2", "2 people")])
+        self.assertEqual([(value, text) for value, text, _ in chips(page, "crew_size")], [("1", "1 person"), ("2", "2 people")])
         self.assertNotContains(page, "The service's default")
-        services = select(page, "service")
-        self.assertRegex(services, rf'<option value="{self.monthly.pk}" data-default-crew="2"')
-        self.assertRegex(services, rf'<option value="{self.full_detail.pk}" data-default-crew="1"')
+        html = page.content.decode()
+        self.assertRegex(html, rf'<input type="radio" name="service" value="{self.monthly.pk}"[^>]* data-default-crew="2"')
+        self.assertRegex(html, rf'<input type="radio" name="service" value="{self.full_detail.pk}"[^>]* data-default-crew="1"')
 
     def test_a_booking_from_check_availability_preselects_the_services_crew(self):
         page = self.client.get(reverse("appointment-new", args=[self.customer.pk]), {"service": self.monthly.pk})
-        self.assertEqual([value for value, _, selected in options(page, "crew_size") if selected], ["2"])
+        self.assertEqual([value for value, _, selected in chips(page, "crew_size") if selected], ["2"])
         page = self.client.get(reverse("appointment-new", args=[self.customer.pk]), {"service": self.monthly.pk, "crew_size": 1})
-        self.assertEqual([value for value, _, selected in options(page, "crew_size") if selected], ["1"])
+        self.assertEqual([value for value, _, selected in chips(page, "crew_size") if selected], ["1"])
 
     def test_the_job_screen_shows_the_jobs_own_crew(self):
         appointment = self.book(crew_size=2)
-        found = options(self.client.get(reverse("appointment-edit", args=[appointment.pk])), "crew_size")
+        found = chips(self.client.get(reverse("appointment-edit", args=[appointment.pk])), "crew_size")
         self.assertEqual([value for value, _, selected in found if selected], ["2"])
 
     def test_booking_without_a_crew_uses_the_services_default(self):
@@ -144,15 +135,13 @@ class PhoneTests(AvailabilityTestCase):
 
 
 class CustomerStepTests(AvailabilityTestCase):
-    def test_after_picking_a_time_select_customer_like_the_customers_tab(self):
+    def test_after_picking_a_time_the_customer_like_the_customers_tab(self):
         url = f"{reverse('availability-book')}?service={self.full_detail.pk}&vehicle_class={self.crossover.pk}&date={open_day(7).isoformat()}&time=08:00"
         page = self.client.get(url)
-        self.assertContains(page, "<h1>Select customer</h1>", html=True)
-        self.assertContains(page, "Select an existing customer or add a new one.")
+        self.assertContains(page, "<h1>Customer</h1>", html=True)
         self.assertContains(page, '<div class="search-page">')
-        self.assertRegex(page.content.decode(), r'<form class="search-bar"[^>]*>\s*<label for="customer-search">Name or phone number</label>\s*<input type="search" id="customer-search"')
+        self.assertRegex(page.content.decode(), r'<label class="visually-hidden" for="customer-search">Name or phone</label>\s*<input type="search" id="customer-search"')
         self.assertContains(page, 'class="actions single bottom-action"')
-        self.assertNotContains(page, "Who is it for?")
 
 
 class VehiclePickerTests(AvailabilityTestCase):
@@ -164,8 +153,6 @@ class VehiclePickerTests(AvailabilityTestCase):
     def test_every_vehicle_search_uses_the_same_dropdowns(self):
         rav4 = {"year": 2019, "make": "Toyota", "model": "RAV4"}
         self.shared(self.client.get(reverse("check-availability"), rav4))
-        self.shared(self.client.get(reverse("price"), rav4))
-        self.shared(self.client.get(reverse("price")), prefix="catalog-")
         self.shared(self.client.get(reverse("catalog"), rav4))
         self.shared(self.client.get(reverse("vehicle-new", args=[self.customer.pk])))
         self.shared(self.client.get(reverse("vehicle-edit", args=[self.vehicle.pk])))

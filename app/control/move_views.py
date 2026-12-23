@@ -18,17 +18,12 @@ from calendars import sync as calendar_sync
 from core import formats
 from pricebook.pricing import PricingError
 from scheduling import availability
-from scheduling.models import CONTROL_APP, SchedulingSettings
 from staff.authorization import user_is_manager
 
 from . import job_changes
-from .availability_views import short_reason
 from .blocked_time import rule_text
 from .job_changes import JobChange
-
-# The days in one batch of the list.
-BATCH = datetime.timedelta(days=14)
-DAY = datetime.timedelta(days=1)
+from .open_days import day_batch, parse_day
 
 
 def back_to(request, default):
@@ -38,32 +33,6 @@ def back_to(request, default):
     if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return back
     return default
-
-
-def parse_day(text):
-    try:
-        return datetime.date.fromisoformat(text)
-    except (TypeError, ValueError):
-        return None
-
-
-def day_batch(job, first, *, through=None, exclude=None):
-    """(rows, the day the next batch starts or None at the end) for the open
-    days from first: two weeks, or through a later day, within the control
-    app's scheduling window. Only those dates are checked."""
-    today = timezone.localdate()
-    end = SchedulingSettings.get().last_bookable_date(today, CONTROL_APP)
-    first = max(first, today)
-    last = min(max(first + BATCH - DAY, through or first), end)
-    if first > end:
-        return [], None
-    rows = []
-    for day in availability.open_times(job, first, last, channel=CONTROL_APP, exclude=exclude):
-        times = [{"value": f"{slot.local_time:{day.date}T%H:%M}", "label": formats.button_clock(slot.start), "words": formats.clock(slot.start)}
-                 for slot in day.open_slots]
-        rows.append({"date": day.date, "key": day.date.isoformat(), "times": times, "many": len(times) > 3,
-                     "reason": None if times else short_reason(day)})
-    return rows, (last + DAY if last < end else None)
 
 
 class Picked:
@@ -118,7 +87,7 @@ def appointment_move(request, pk):
             panel = {"day": day, "key": day.isoformat(), "time": ""}
             return render(request, "control/_move_override.html", {"appointment": job, "panel": panel})
         rows, later = day_batch(length, parse_day(request.GET.get("after")) or timezone.localdate(), exclude=job.pk)
-        return render(request, "control/_open_days.html", {"rows": rows, "later": later, "is_manager": is_manager, "days_url": here})
+        return render(request, "control/_open_days.html", {"rows": rows, "later": later, "is_manager": is_manager, "days_url": here, "more_url": f"{here}?after="})
     errors, panel, picked, text_customer = [], None, Picked(request.POST), True
     if request.method == "POST":
         text_customer = "text_customer" in request.POST
@@ -138,7 +107,7 @@ def appointment_move(request, pk):
     rows, later = day_batch(length, timezone.localdate(), through=panel["day"] if panel else picked.day, exclude=pk)
     # A day outside the list, such as one past the window, still gets its panel.
     context = {
-        "appointment": job, "rows": rows, "later": later, "is_manager": is_manager, "days_url": here, "errors": errors,
+        "appointment": job, "rows": rows, "later": later, "is_manager": is_manager, "days_url": here, "more_url": f"{here}?after=", "errors": errors,
         "panel": panel, "panel_listed": panel and any(row["key"] == panel["key"] for row in rows), "picked": picked.value,
         "text_customer": text_customer, "back": back, "next": back, "length": length.minutes, "time_off_warning": calendar_sync.time_off_warning(),
     }

@@ -14,7 +14,7 @@ from pricebook.pricing import price_job
 from publicapi.models import QuoteRequest
 from publicapi.testing import CONSENTS, GOOD_TOKEN
 
-from .fixtures import JobsTestCase, open_day
+from .fixtures import JobsTestCase, chips, open_day
 from .test_website_bookings import ControlTestCase
 
 
@@ -30,14 +30,12 @@ class BookingFormTests(JobsTestCase):
 
     def test_level_1_is_preselected(self):
         page = self.new_page()
-        self.assertRegex(page, r'<option value="1"[^>]*selected[^>]*>1: regular price</option>')
-        self.assertIn('<option value="2">2: 10% surcharge</option>', page)
-        self.assertRegex(page, r'<option value="3" data-by-quote="1">3: price manually</option>')
-        self.assertNotIn('<option value="">', page.split('name="condition_level"')[1].split("</select>")[0])
+        self.assertEqual(chips(page, "condition_level"), [("1", "1: Regular", True), ("2", "2: +10%", False), ("3", "3: Custom", False)])
+        self.assertRegex(page, r'<input type="radio" name="condition_level" value="3"[^>]* data-by-quote="1"')
 
     def test_only_full_detail_and_interior_only_show_the_level(self):
         page = self.new_page()
-        marked = set(re.findall(r'<option value="(\d+)"[^>]*data-takes-level="1"', page))
+        marked = set(re.findall(r'<input type="radio" name="service" value="(\d+)"[^>]*data-takes-level="1"', page))
         self.assertEqual(marked, {str(self.full_detail.pk), str(self.interior.pk)})
         self.assertIn('data-shows-with="condition"', page)
         self.assertIn('data-shows-with="hand-price"', page)
@@ -58,8 +56,8 @@ class BookingFormTests(JobsTestCase):
     def test_level_3_asks_for_the_price_and_time_with_level_2_for_reference(self):
         page = self.client.post(reverse("appointment-price-new", args=[self.customer.pk]),
                                 self.booking_data(open_day(10), condition_level="3", add_ons=[self.seats.pk]))
-        self.assertContains(page, "priced by hand: enter the price before tax")
-        self.assertContains(page, "priced by hand: enter the time on site")
+        self.assertContains(page, "Custom price: enter the price before tax")
+        self.assertContains(page, "Custom price: enter the time on site")
         # $250 + $25 + $80 for Seat Extraction at Level 2.
         self.assertContains(page, "For reference, at condition level 2: $355.00 before tax, 7 hours on site")
         response = self.client.post(reverse("appointment-new", args=[self.customer.pk]), self.booking_data(open_day(10), condition_level="3"))

@@ -193,7 +193,7 @@ class DateExceptionForm(forms.ModelForm):
         model = DateException
         fields = ["date", "kind", "opens_at", "closes_at", "latest_start", "reason"]
         widgets = {"date": forms.DateInput(attrs={"type": "date"})}
-        help_texts = {"reason": "Shown on Check availability, such as Thanksgiving."}
+        help_texts = {"reason": "Shown on Price & book, such as Thanksgiving."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
