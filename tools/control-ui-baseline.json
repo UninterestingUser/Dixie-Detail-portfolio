@@ -1039,6 +1039,14 @@
  },
  "retired": [
   {
+   "thing": "form-field form.hidden_fields",
+   "reason": "The address form places each field by name now, in _address_fields.html, instead of looping over them (V2.0 task 6). Every field is still on it."
+  },
+  {
+   "thing": "form-field form.visible_fields",
+   "reason": "The address form places each field by name now, in _address_fields.html, instead of looping over them (V2.0 task 6). Every field is still on it."
+  },
+  {
    "thing": "button status=completed",
    "reason": "Mark completed: the owner's decision, 2026-12-22. Completed on the job, which records the time, is the only way to finish one."
   },

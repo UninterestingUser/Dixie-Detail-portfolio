@@ -679,6 +679,24 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
 .book .card-head > .sub { min-height: 24px; } .book-price > .empty { margin: 0; } .price-lines .help { margin: 0; }
 .pick-list { margin-top: 12px; } .search-page .booking-when { flex: none; }
 
+/* A customer: a row of Details opens its form; its switch and a note sit beside and under it. */
+.facts-list > li > a.fact { display: block; color: inherit; font-weight: 400; font-size: 1rem; text-decoration: none; min-height: 0; margin: 0; }
+.facts-list > li:has(> .record-switch) { flex-wrap: wrap; } .facts-list > li > .fact:has(+ .record-switch) { flex: 1 1 0; }
+.facts-list .record-switch { margin: -4px 0; } .facts-list .record-switch [data-switch-state] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.facts-list > li > .switch-note { flex: 1 0 100%; padding-left: 38px; }
+.facts-list > li.is-off { background: var(--sunk); color: var(--muted); }
+.facts-list strong.warn, .head-card .sub .warn, .job .sub .warn { color: var(--warn); }
+#quo-line { margin: 0; padding: 0 14px 12px; } #canceled { margin-top: 24px; } #canceled .row, #consent-history .sub { color: var(--muted); }
+#consent-history ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } #texts .folds { margin: 12px 0; } #texts > p > .button { width: 100%; }
+.list-filter { margin: 12px 0; } .list-filter .count { margin-left: 6px; }
+.consent-row { display: flex; align-items: center; gap: 12px; } .consent-row > span { flex: 1; min-width: 0; } .consent-row .button-row { flex: none; margin: 0; }
+.set-row > .record-switch { flex: none; } .set-row > .record-switch + .sub { flex: 1; min-width: 0; text-align: right; }
+.job-screen [data-part] > section:first-child > .section-head, .job-screen > .job-side > [data-part]:first-child > section:first-child > .section-head { margin-top: 0; } .stack + form, .stack + .button-row { margin-top: 16px; }
+.facts-list > li.is-off:last-child { border-radius: 0 0 var(--radius) var(--radius); } .stack > p:has(> .link:only-child) { margin: 0; } p[data-places-status]:empty { display: none; }
+.section-head ~ form.stack { margin-top: 16px; }
+@media (min-width: 1000px) { .job-side > [data-part] + [data-part] { margin-top: 24px; } .job-side > section[data-part] > .section-head { margin-top: 0; } }
+form:has(input[name="all_vehicles"]:checked) .rule-vehicles { display: none; }
+
 /* Alerts: what, who, when, and one button. */
 .alert-group > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; list-style: none; }
 .alert-group > summary::-webkit-details-marker { display: none; }

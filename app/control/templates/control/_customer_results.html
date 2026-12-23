@@ -1,6 +1,5 @@
-{% load control static %}
 {% if customers %}
-  <ul class="{% if book_query %}group{% else %}list nav-list{% endif %}">
+  <ul class="group">
     {% for customer in customers %}{% include "control/_customer_row.html" %}{% endfor %}
   </ul>
   {% if more %}<p class="hint">Showing the first {{ customers|length }}. Type more to narrow it down.</p>{% endif %}

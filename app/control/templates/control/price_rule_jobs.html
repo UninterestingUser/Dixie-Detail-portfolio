@@ -1,18 +1,18 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Update booked jobs · {{ customer }}{% endblock %}
-{% block head %}{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Update booked jobs" back=customer_url|add:"#pricing" back_label=customer %}{% endblock %}
+{% block title %}Update jobs · {{ customer }}{% endblock %}
+{% block head %}{% url 'customer' customer.pk as customer_url %}{% include "control/_head.html" with title="Update jobs" back=customer_url|add:"#pricing" back_label=customer %}{% endblock %}
 {% block content %}
 {# The booked jobs a customer pricing change would re-price (decision 0171). #}
-<p><a href="{% url 'customer' customer.pk %}#pricing">{{ customer }}</a></p>
-<p class="help">These booked jobs, not paid in full, would get a new price with the customer's pricing now. Untick any to keep as booked. Nothing is texted to the customer.</p>
+<p class="sub"><a href="{% url 'customer' customer.pk %}#pricing">{{ customer }}</a></p>
+<p class="help">Booked jobs whose price changes. Untick any to keep. Nothing is texted.</p>
 <form method="post" class="stack">
   {% csrf_token %}
   <input type="hidden" name="name" value="{{ name }}">
   <ul class="list choice-list">
     {% for row in affected %}
     <li class="card"><label class="choice"><input type="checkbox" name="job" value="{{ row.appointment.pk }}" checked>
-      <span><strong>{{ row.appointment.scheduled_start|date:"D M j, Y" }}</strong>{% if row.appointment.vehicle %}, {{ row.appointment.vehicle }}{% endif %}
+      <span><strong>{{ row.appointment.scheduled_start|short_date }}</strong>{% if row.appointment.vehicle %}, {{ row.appointment.vehicle }}{% endif %}
         <span class="sub">{{ row.old_total|money }} now, {{ row.new_total|money }} with customer pricing, before tax</span></span></label></li>
     {% endfor %}
   </ul>

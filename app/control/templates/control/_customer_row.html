@@ -1,15 +1,15 @@
-{# A customer in a list: the name, then the city of their newest Current address in gray. With book_query, a tap goes on to their booking. #}
+{# A customer in a list: the name, then the city of their newest Current address in gray. With book_query, a tap goes on to their booking. A search shows what else it can have matched. #}
 {% load control static %}
 <li>
   <a class="row nav-row customer-row" href="{% if book_query %}{% url 'appointment-new' customer.pk %}?{{ book_query }}{% else %}{% url 'customer' customer.pk %}{% endif %}">
     <span>
       <strong>{{ customer }}{% if customer.city %}<span class="city">, {{ customer.city }}</span>{% endif %}</strong>{% if customer.company %} <span class="muted">· {{ customer.company }}</span>{% endif %}
-      {% with vehicles=customer.vehicles.all contacts=customer.second_contacts.all current=customer.current_vehicles %}
-      {% if book_query %}<span class="sub">{{ current.0|default:"No vehicle" }}{% if current|length > 1 %} · +{{ current|length|add:"-1" }}{% endif %}{% if query and contacts %} · Also: {% for contact in contacts %}{{ contact.name }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</span>
-      {% else %}<span class="sub">{{ customer.mobile|phone|default:"No phone number" }} · {{ customer.completed_jobs }} job{{ customer.completed_jobs|pluralize }}{% if vehicles %} · {{ vehicles|join:"; " }}{% endif %}{% if contacts %} · Also: {% for contact in contacts %}{{ contact.name }} {{ contact.phone|phone }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</span>{% endif %}
+      {% with contacts=customer.second_contacts.all current=customer.current_vehicles %}
+      <span class="sub">{% if query and customer.vehicles.all %}{{ customer.vehicles.all|join:"; " }}{% else %}{{ current.0|default:"No vehicle" }}{% if current|length > 1 %} · +{{ current|length|add:"-1" }}{% endif %}{% endif %}</span>
+      {% if query %}<span class="sub">{{ customer.mobile|phone|default:"No phone number" }}{% if contacts %} · Also: {% for contact in contacts %}{{ contact.name }} {{ contact.phone|phone }}{% if not forloop.last %}; {% endif %}{% endfor %}{% endif %}</span>{% endif %}
       {% endwith %}
     </span>
-    {% if book_query %}<span class="sub">{% if customer.completed_jobs %}{{ customer.completed_jobs }} job{{ customer.completed_jobs|pluralize }}{% else %}New{% endif %}</span>{% endif %}
+    <span class="sub">{% if customer.completed_jobs %}{{ customer.completed_jobs }} job{{ customer.completed_jobs|pluralize }}{% else %}New{% endif %}</span>
     <svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg>
   </a>
 </li>

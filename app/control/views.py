@@ -2,11 +2,8 @@
 adding and editing customers and their vehicles. The schedule and jobs, staff
 and pricebook are in their own modules."""
 
-from decimal import Decimal
-
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
-from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,19 +12,17 @@ from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import cache_control
 from django.views.decorators.http import require_safe
 
-from appointments.models import Appointment
 from billing import gift_cards
-from billing.models import Payment
 from contacts import status as contacts_status
 from customers.models import Consent, Customer
 from messaging.models import OptOut
-from pricebook.models import PricedLine
 from staff.authorization import user_is_manager
 from vehicles.classification import owner
 from vehicles.models import Vehicle
 
-from . import consent_views, price_rule_views, record_switches, today_views
+from . import consent_views, customer_view, price_rule_views, record_switches, today_views
 from .availability_views import booking_query
+from .customer_view import customer_part
 from .new_customer import new_customer
 from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm
@@ -48,38 +43,13 @@ def customers(request):
     query = request.GET.get("q", "")
     found, more = find_customers(query)
     context = {"query": query, "customers": found, "more": more}
+    if not request.headers.get("HX-Request"):
+        context["asking"] = consent_views.needing_consent().count()
     template = "control/_customer_results.html" if request.headers.get("HX-Request") else "control/customers.html"
     response = render(request, template, context)
     # The same address gives a whole page or just the results.
     patch_vary_headers(response, ["HX-Request"])
     return response
-
-
-SERVICE_KINDS = (PricedLine.Kind.SERVICE, PricedLine.Kind.ADD_ON, PricedLine.Kind.CUSTOM)
-
-
-def appointment_rows(customer):
-    """Every appointment, newest first, with its price and what was paid."""
-    appointments = customer.appointments.select_related("vehicle", "service_address").prefetch_related(
-        "lines", Prefetch("payments", queryset=Payment.objects.order_by("paid_at"))
-    )
-    rows = []
-    for appointment in appointments:
-        total = appointment.total_before_tax
-        payments = list(appointment.payments.all())
-        paid = sum((payment.amount for payment in payments), Decimal("0.00"))
-        lines = list(appointment.lines.all())
-        rows.append({
-            "appointment": appointment,
-            "lines": lines,
-            "services": [line.description for line in lines if line.kind in SERVICE_KINDS],
-            "total": total,
-            "payments": payments,
-            "paid": paid,
-            "balance": total - paid,
-            "is_canceled": appointment.status == Appointment.Status.CANCELED,
-        })
-    return rows
 
 
 @require_safe
@@ -110,10 +80,10 @@ def customer(request, pk):
     latest = next((row for row in context["consent_history"] if row.kind == Consent.Kind.APPOINTMENT), None)
     context["latest_consent"] = latest
     context["can_mark_mistake"] = context["is_manager"] and consent_views.can_mark_mistake(latest)
-    # Canceled jobs are listed apart, below the appointments (decision 0095).
-    rows = appointment_rows(customer)
-    context["appointments"] = [row for row in rows if not row["is_canceled"]]
-    context["canceled"] = [row for row in rows if row["is_canceled"]]
+    jobs = customer_view.jobs(customer)
+    text_words, text_problem = customer_view.consent_words(customer, context["text_consent"], context["opted_out"])
+    context.update(jobs, completed_jobs=len(jobs["past"]), text_words=text_words, text_problem=text_problem,
+                   pricing_words=customer_view.pricing_words(context["price_rules"]))
     return render(request, "control/customer.html", context)
 
 
@@ -162,7 +132,7 @@ def vehicle_form(request, customer_pk=None, pk=None):
         messages.success(request, message)
         if checked and request.GET.get("vehicle_class"):
             return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{booking_query(request.GET)}&vehicle={saved.pk}")
-        return redirect("customer", pk=customer.pk)
+        return customer_part(customer.pk, "details")
     context = {"form": form, "customer": customer, "vehicle": vehicle, "part": part}
     return render(request, "control/vehicle_form.html", context)
 

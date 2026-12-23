@@ -27,25 +27,7 @@
   <fieldset>
     <legend>Address</legend>
     {% for error in place.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-    {{ place.place_id }}
-    {% include "control/_field.html" with field=place.line1 %}
-    <p class="help"{% if suggestions %} data-places-status aria-live="polite"{% endif %}>{% if not suggestions %}Suggestions are unavailable. Type the address.{% endif %}</p>
-    <div class="city-row">
-      {% include "control/_field.html" with field=place.city %}
-      {% include "control/_field.html" with field=place.state %}
-      {% include "control/_field.html" with field=place.zip_code label="ZIP" %}
-    </div>
-    <details class="fold"{% if place_more_open %} open{% endif %}>
-      <summary>More<span class="sub">Unit, notes, location</span></summary>
-      <div class="stack">
-        {% include "control/_field.html" with field=place.line2 %}
-        {% include "control/_field.html" with field=place.notes %}
-        {% include "control/_field.html" with field=place.by_hand %}
-        {% include "control/_field.html" with field=place.location %}
-        {% include "control/_field.html" with field=place.hand_county %}
-        {% include "control/_field.html" with field=place.approved_out_of_area %}
-      </div>
-    </details>
+    {% include "control/_address_fields.html" %}
   </fieldset>
   <fieldset>
     <legend>Vehicle</legend>

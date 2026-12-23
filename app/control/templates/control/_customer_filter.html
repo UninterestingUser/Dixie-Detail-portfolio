@@ -1,0 +1,5 @@
+{# All customers, or those with a booked job and no text consent. asking: how many those are; shown: "all" or "consent". #}
+<div class="chips list-filter">
+  <a class="chip"{% if shown == "all" %} aria-current="true"{% endif %} href="{% url 'customers' %}">All</a>
+  <a class="chip"{% if shown == "consent" %} aria-current="true"{% endif %} href="{% url 'customers-consent' %}">Ask for consent{% if asking %} <span class="count">{{ asking }}</span>{% endif %}</a>
+</div>

@@ -15,7 +15,7 @@ A gift card is a dollar balance, sales tax included, that the holder spends on o
 
 ## Selling a gift card
 
-1. On **More → Gift cards**, tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell a gift card** there instead.
+1. On **More → Gift cards**, tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell** beside Gift cards, under **Pricing,** instead.
 2. Enter the **Amount**, such as $100.00. Sales tax is included; none is added.
 3. For a new buyer, enter their first name, last name and mobile. A number already on record is that customer, and the card goes on their record.
 4. Enter the **Recipient**'s name if the card is a present. It is optional.

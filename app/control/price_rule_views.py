@@ -16,6 +16,9 @@ from pricebook import customer_pricing
 from pricebook.models import CustomerPriceRule
 from staff.authorization import user_is_manager
 
+from .customer_view import customer_part
+from .service_names import short_name
+
 
 def require_manager(request):
     if not user_is_manager(request.user):
@@ -32,21 +35,24 @@ class RuleForm(forms.ModelForm):
         }
         help_texts = {
             "name": "Shown on the job's line, such as \"Grandfathered price\".",
-            "value": "A percentage for percentage off; dollars for an amount off or a set price.",
+            "value": "A percentage, or dollars.",
             "services": "A set price is for exactly one service.",
-            "starts_on": "Optional.", "ends_on": "Optional.",
         }
         widgets = {
-            "services": forms.CheckboxSelectMultiple, "vehicles": forms.CheckboxSelectMultiple,
+            "kind": forms.RadioSelect, "services": forms.CheckboxSelectMultiple, "vehicles": forms.CheckboxSelectMultiple,
             "starts_on": forms.DateInput(attrs={"type": "date"}), "ends_on": forms.DateInput(attrs={"type": "date"}),
             "note": forms.Textarea(attrs={"rows": 2}),
             "value": forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}),
+            "all_vehicles": forms.CheckboxInput(attrs={"class": "switch", "role": "switch"}),
         }
 
     def __init__(self, *args, customer, **kwargs):
         super().__init__(*args, **kwargs)
         self.customer = customer
+        # Chips, with no empty choice; the services say their short names.
+        self.fields["kind"].choices = CustomerPriceRule.Kind.choices
         self.fields["services"].queryset = customer_pricing.priced_services()
+        self.fields["services"].label_from_instance = short_name
         self.fields["vehicles"].queryset = customer.vehicles.order_by("-active", "make", "model", "year")
         self.fields["vehicles"].required = False
 
@@ -124,7 +130,7 @@ def rule_delete(request, pk):
     rule = get_object_or_404(CustomerPriceRule, pk=pk)
     if rule.is_used:
         messages.error(request, f"{rule.name} is on a job, so it can't be deleted. End it instead.")
-        return redirect("customer", pk=rule.customer_id)
+        return customer_part(rule.customer_id, "pricing")
     customer = rule.customer
     name = rule.name
     rule.delete()
@@ -143,10 +149,10 @@ def rule_jobs(request, customer_pk):
         changed = customer_pricing.update_jobs(customer, request.POST.getlist("job"), request.POST.get("name") or name)
         messages.success(request, f"Updated {changed} job{'s' if changed != 1 else ''}. Nothing was texted to the customer."
                          if changed else "No jobs updated.")
-        return redirect("customer", pk=customer.pk)
+        return customer_part(customer.pk, "pricing")
     affected = customer_pricing.affected_jobs(customer)
     if not affected:
         messages.info(request, "No booked job's price changes.")
-        return redirect(reverse("customer", args=[customer.pk]) + "#pricing")
+        return customer_part(customer.pk, "pricing")
     return render(request, "control/price_rule_jobs.html", {"customer": customer, "affected": affected, "name": name,
                                                             "is_manager": user_is_manager(request.user)})

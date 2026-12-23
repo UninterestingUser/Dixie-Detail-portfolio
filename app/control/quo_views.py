@@ -15,6 +15,8 @@ from contacts.models import QuoContact, QuoMatch
 from customers.models import Customer, SecondContact
 from staff.authorization import user_is_manager
 
+from .customer_view import customer_part
+
 
 def record_side(key):
     """The record's side of a match: {key, kind, name, company, numbers,
@@ -65,7 +67,7 @@ def keep_out_of_quo(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if not user_is_manager(request.user):
         messages.error(request, "Only a manager can change \"Keep out of Quo\".")
-        return redirect("customer", pk=pk)
+        return customer_part(pk, "details")
     on = request.POST.get("keep_out_of_quo") == "on"
     if customer.keep_out_of_quo != on:
         customer.keep_out_of_quo = on
@@ -73,7 +75,7 @@ def keep_out_of_quo(request, pk):
         customer.save(update_fields=["keep_out_of_quo"])
     messages.success(request, "Nothing about this customer is sent to Quo until you turn it off." if on
                      else "This customer's contacts go to Quo again.")
-    return redirect("customer", pk=pk)
+    return customer_part(pk, "details")
 
 
 @require_safe

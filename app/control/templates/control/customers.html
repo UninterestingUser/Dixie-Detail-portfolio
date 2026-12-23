@@ -1,19 +1,18 @@
 {% extends "control/base.html" %}
+{% load static %}
 {% block title %}Customers{% endblock %}
 {% block head %}{% include "control/_head.html" with title="Customers" %}{% endblock %}
 {% block content %}
 <div class="search-page">
-<form class="search-bar" role="search" action="{% url 'customers' %}" method="get">
-  <label for="q">Name or phone number</label>
-  <input id="q" type="search" name="q" value="{{ query }}"
-         autocomplete="off" enterkeyhint="search" aria-describedby="q-help"
+<form class="search-box" role="search" action="{% url 'customers' %}" method="get"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#search"/></svg>
+  <label class="visually-hidden" for="q">Name or phone</label>
+  <input id="q" type="search" name="q" value="{{ query }}" placeholder="Name or phone" autocomplete="off" enterkeyhint="search"
          hx-get="{% url 'customers' %}" hx-trigger="input changed delay:250ms, search"
          hx-target="#results" hx-push-url="true" hx-sync="this:replace">
-  <p class="help" id="q-help">Results update as you type. Customers with the most completed jobs come first.</p>
 </form>
-<p><a href="{% url 'customers-consent' %}">Need text consent</a>: customers with booked jobs and no text consent, to call.</p>
+{% include "control/_customer_filter.html" with shown="all" %}
 <div id="results" aria-live="polite">{% include "control/_customer_results.html" %}</div>
 {# Fixed at the bottom of the screen, above the tab bar on a phone. #}
-<div class="actions single bottom-action"><a class="button primary" href="{% url 'customer-new' %}">Add a customer</a></div>
+<div class="actions single bottom-action"><a class="button primary" href="{% url 'customer-new' %}"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#person_add"/></svg>New customer</a></div>
 </div>
 {% endblock %}

@@ -29,6 +29,7 @@ from geo.models import ApiUsage, LocationSettings
 from geo.verification import PLACE_FIELDS, VerificationError, address_from_place, apply_place, verify_by_hand, verify_typed
 from staff.authorization import user_is_manager
 
+from .customer_view import customer_part
 from .forms import AddressForm, ApproveRateForm, LocationSettingsForm, StateRateForm
 from .templatetags.control import percent
 
@@ -129,6 +130,14 @@ def picked_place(request, data):
     return {**parts, "line2": (data.get("line2") or "").strip()} if parts else None
 
 
+def more_open(form):
+    """Whether an address form's More fold starts open: it holds a problem,
+    or something already filled in."""
+    names = ("line2", "notes", "by_hand", "location", "hand_county", "approved_out_of_area")
+    wrong = form.is_bound and form.errors and (form.non_field_errors() or any(form.errors.get(name) for name in names))
+    return bool(wrong or any(form[name].value() for name in names))
+
+
 def verify_form(request, form, address):
     """Verify the address of a valid AddressForm (not saved): as the picked
     suggestion, by its hand location, or as typed. The reason for its
@@ -178,10 +187,10 @@ def address_form(request, customer_pk=None, pk=None):
             messages.success(request, f"Saved {address}. {address_summary(address)}.")
             if address.tax_needs_check:
                 messages.warning(request, f"Check the sales tax: {address.tax_note}")
-            return redirect("customer", pk=customer.pk)
+            return customer_part(customer.pk, "details")
     context = {
         "form": form, "customer": customer, "address": address if address.pk else None,
-        **places_context(),
+        **places_context(), "more_open": more_open(form),
         "past_jobs": has_past_jobs(address),
     }
     return render(request, "control/address_form.html", context)

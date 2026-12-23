@@ -37,6 +37,9 @@ from customers.models import Consent, Customer
 from messaging.models import Message, OptOut
 from staff.authorization import user_is_manager
 
+from .customer_view import customer_part
+from .search import newest_city
+
 ANSWERS = {"yes": True, "no": False}
 # "How did they agree?": every answer is to the current consent question.
 METHODS = [(source.value, source.label) for source in (Consent.Source.PHONE, Consent.Source.TEXT_YES)]
@@ -136,7 +139,7 @@ def record_consent(request, pk):
                 alert.handled_at, alert.handled_by = now, request.user
                 alert.save(update_fields=["handled_at", "handled_by", "updated_at"])
             back = _local(request.POST.get("next", ""))
-            return redirect(back) if back else redirect("customer", pk=customer.pk)
+            return redirect(back) if back else customer_part(customer.pk, "texts")
     return render(request, "control/consent_record.html", {
         "customer": customer,
         "question": question,
@@ -163,7 +166,7 @@ def consent_mistake(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if not user_is_manager(request.user):
         messages.error(request, "Only a manager can mark a consent recorded by mistake.")
-        return redirect("customer", pk=pk)
+        return customer_part(pk, "texts")
     latest = latest_answer(customer)
     reason = request.POST.get("reason", "").strip()[:200]
     if not can_mark_mistake(latest):
@@ -177,7 +180,7 @@ def consent_mistake(request, pk):
             recorded_at=now, agreed_at=now, note=reason, recorded_by=request.user,
         )
         messages.success(request, "Marked recorded by mistake: no answer is recorded for this customer now.")
-    return redirect("customer", pk=pk)
+    return customer_part(pk, "texts")
 
 
 def _local(path):
@@ -196,7 +199,7 @@ def needing_consent(today=None):
         Customer.objects.filter(Exists(booked))
         .annotate(latest_answer=Subquery(latest.values("granted")[:1]), latest_source=Subquery(latest.values("source")[:1]))
         .filter(Q(latest_answer__isnull=True) | Q(latest_answer=False))
-        .annotate(next_job=Min("appointments__scheduled_start", filter=Q(
+        .annotate(city=newest_city(), next_job=Min("appointments__scheduled_start", filter=Q(
             appointments__status=Appointment.Status.BOOKED, appointments__scheduled_start__gte=start)))
         .order_by("next_job", "last_name", "first_name")
     )
@@ -208,4 +211,4 @@ def customers_needing_consent(request):
     stopped = set(OptOut.objects.filter(active=True, phone__in=[c.mobile for c in customers if c.mobile]).values_list("phone", flat=True))
     for customer in customers:
         customer.stopped = customer.mobile in stopped
-    return render(request, "control/customers_consent.html", {"customers": customers})
+    return render(request, "control/customers_consent.html", {"customers": customers, "asking": len(customers)})
