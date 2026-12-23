@@ -3,27 +3,25 @@
 {% load control %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Lockouts" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<p class="help">After {{ settings_failures }} failed sign-ins for one username, or from one address, within {{ settings_window }} minutes, sign-ins for it are refused for {{ settings_minutes }} minutes. Clearing a lockout allows them again at once.</p>
-<h2>In force</h2>
+<div class="section-head"><h2>In force</h2>{% with words=rule %}{% include "control/_info.html" %}{% endwith %}</div>
 {% if active %}
-<ul class="list">
+<ul class="group">
   {% for item in active %}
-  <li class="row" data-lockout="{{ item.pk }}">
-    <strong>{{ item.get_kind_display }}: {{ item.value }}</strong>
-    <span class="sub">{{ item.failures }} failed sign-ins; refused until {{ item.until|clock }}</span>
-    <form method="post" action="{% url 'sign-in-lockout-clear' item.pk %}">{% csrf_token %}<button type="submit">Clear</button></form>
-  </li>
+  <li class="set-row" data-lockout="{{ item.pk }}"><span>{{ item.get_kind_display }}: {{ item.value }}<span class="sub">{{ item.failures }} failed sign-ins · until {{ item.until|clock }}</span></span>
+    <form method="post" action="{% url 'sign-in-lockout-clear' item.pk %}">{% csrf_token %}<button type="submit">Clear</button></form></li>
   {% endfor %}
 </ul>
 {% else %}
 <p class="empty">No lockout is in force.</p>
 {% endif %}
 {% if recent %}
-<h2>Earlier</h2>
-<ul class="list">
-  {% for item in recent %}
-  <li class="row"><strong>{{ item.get_kind_display }}: {{ item.value }}</strong><span class="sub">{{ item.started_at|short_when }}, {{ item.failures }} failed sign-ins{% if item.cleared_at %}; cleared by {{ item.cleared_by.get_username|default:"a manager" }}{% else %}; ended {{ item.until|clock }}{% endif %}</span></li>
-  {% endfor %}
-</ul>
+<details class="fold setting-history">
+  <summary>Earlier<span class="sub">{{ recent|length }}</span></summary>
+  <ul class="log-list">
+    {% for item in recent %}
+    <li><strong>{{ item.get_kind_display }}: {{ item.value }}</strong><span class="sub">{{ item.started_at|short_when }}, {{ item.failures }} failed sign-ins{% if item.cleared_at %}; cleared by {{ item.cleared_by.get_username|default:"a manager" }}{% else %}; ended {{ item.until|clock }}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+</details>
 {% endif %}
 {% endblock %}

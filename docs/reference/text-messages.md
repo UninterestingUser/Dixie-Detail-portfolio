@@ -65,7 +65,7 @@ The question is `phone_question` in [data/consent-wording.yaml](../../data/conse
 
 ## The automated texts
 
-A manager edits each text's wording in the control app, on **More, Texts**, under **Text wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
+A manager edits each text's wording in the control app, on **More, Texts**, in **Wording**, with a preview and the change history; a text keeps the words it was queued with, so an edit changes only texts queued after it. The starting wording, and the rules the wording can't change, are in [data/message-templates.yaml](../../data/message-templates.yaml), changed only by a pull request ([decisions 0133](../decisions/0133-texting-through-quo.md) and [0134](../decisions/0134-text-parts-counted-by-encoding.md)):
 
 - Every text starts with "Dixie Detail:" and fits in two text parts with long details, counted for the encoding it will use. In GSM-7, the standard text alphabet, a text is 160 characters in one part or 153 a part, and { } [ ] ~ ^ \ | and the euro sign take two places each. One character outside it, such as an emoji, sends the whole text as UCS-2: 70 in one part or 67 a part, an emoji taking two.
 - Saving makes curly quotes, apostrophes and dashes plain (' " -), which phones and word processors often type, and the preview lists each change. Any other character outside GSM-7, such as an emoji, is kept, with a warning and the part count.
@@ -164,7 +164,7 @@ A scheduler in the calendar worker queues these, and the advance reminder, every
 - **Not sent, with the reason on the job's Texts:** when the advance reminder is switched off; when the job is no longer booked or its time has passed; when it was moved after the text was queued; when it is tomorrow or sooner; or when it no longer qualifies, such as a job moved away and back, whose date was set again too recently.
 - **Unconfirmed jobs:** "Reply YES to confirm." goes before the STOP line, and a YES confirms the job.
 
-**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **More, Texts**, under **Text wording**, with a preview of the whole reminder and the change history.
+**Preparation notes.** The `{prep}` placeholder gives the job's notes, edited by a manager on **More, Texts**, in **Wording**, with a preview of the whole reminder and the change history.
 - **The five notes:** Full Detail, which Monthly and Quarterly Maintenance use too; Interior Only; Exterior Only; Paint Correction, for 1-Step and 2-Step; and a general note for every other main service, such as Motorcycle Detail, and any added later. [data/message-templates.yaml](../../data/message-templates.yaml) lists which services each note covers.
 - **Which notes a job gets:** add-ons change nothing. A job with two main services gets both notes.
 - **Checked on save:** a note is checked like wording. Its punctuation is made plain, it can't use braces, and the whole reminder, for an unconfirmed job with long details and this note, must fit in two parts. That leaves a note about 55 characters with the starting wording. Where the advance reminder's wording uses `{prep}`, it must fit in two parts with the note too.
@@ -236,7 +236,7 @@ Quo support confirmed on 2026-12-08 that the carrier sends its own automated rep
 | Opt-in (resubscribe) | START, UNSTOP | Its standard resubscribe reply | **Reply to START**, only with its switch on |
 
 - **Only the whole text counts:** exactly one of these words, in any letter case, with only spaces around it. "stop", "Stop" and " STOP " are keywords; "Please stop by at 9", "Stop." and "cancel my appointment" are ordinary texts, which go on **Alerts** as "Customer replied" and change nothing. The system's consent so always matches what the carrier will deliver.
-- **The switches** are on **More, Texts**, under **Replies to HELP, STOP and START**, beside the text wording, and only a manager changes them. Both are off by default, existing installs included, since the carrier already answers: with a switch on, the customer gets two replies. Off, nothing is sent; the record and the **Alerts** item still happen. On, one reply, sent at once. The screen notes that the system never answers an opt-out keyword.
+- **The switches** are on **More, Texts**, in **Timing**, under **Keyword replies**, and only a manager changes them. Both are off by default, existing installs included, since the carrier already answers: with a switch on, the customer gets two replies. Off, nothing is sent; the record and the **Alerts** item still happen. On, one reply, sent at once. The screen notes that the system never answers an opt-out keyword.
 - **Every keyword is saved** on the customer's record and goes on **Alerts**, whatever the switches say and whatever the **SMS text notifications** setting.
 
 Quo's help center gave its opt-out and resubscribe wording as (support.quo.com, "Opt-out", read 2026-11-25):
@@ -284,7 +284,7 @@ The answers for the registration form, as of 2026-11-18 ([decision 0108](../deci
 
 **Message types to select:** appointment confirmations and reminders, customer care, payment and receipt notices, and review requests. Not promotional.
 
-**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app's **Text wording** screen: only the confirmation request, booking confirmation and reminder carry the STOP line, "Reply STOP to stop texts." (decisions 0133 and 0139). The "time for your next detail" sample is dropped. The confirmation request sample:
+**Sample messages:** the booking confirmation, confirmation request, reminder, "on my way", payment link and review request templates in [data/message-templates.yaml](../../data/message-templates.yaml), as they are now in the control app, in **Wording** on **More, Texts**: only the confirmation request, booking confirmation and reminder carry the STOP line, "Reply STOP to stop texts." (decisions 0133 and 0139). The "time for your next detail" sample is dropped. The confirmation request sample:
 
 > Dixie Detail: Please confirm your Full Detail on Thursday, Dec 3 at 8:00 AM. Reply YES to confirm, or call or text (423) 380-9120 to change it. Reply STOP to stop texts.
 

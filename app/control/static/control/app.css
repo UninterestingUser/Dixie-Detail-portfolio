@@ -500,13 +500,6 @@ dialog.popup:not([open]) { display: none; }
   body.printing-card main > :not(.gift-card) { display: none !important; }
   .gift-card { border: 2px solid #000; color: #000; background: #fff; }
 }
-.settings-list { display: grid; gap: 4px; }
-.setting { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; }
-.setting > input[type="checkbox"] { margin-top: 2px; }
-.setting-heading { display: block; font-weight: 600; }
-.setting-heading select { display: inline-block; width: auto; min-height: 36px; padding: 2px 8px; margin-left: 4px; font-weight: 400; }
-.setting-heading select:disabled { opacity: 0.45; cursor: default; }
-.setting .help { margin-top: 2px; }
 .log-reason { color: var(--muted); }
 .screen-head { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
 .screen-head .back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -10px; border-radius: 999px; color: var(--ink); }
@@ -525,13 +518,6 @@ dialog.popup:not([open]) { display: none; }
 .day-switch input:checked { background: var(--ok); }
 .day-switch input:checked::after { left: 21px; }
 .day-switch input:focus-visible { outline: 3px solid color-mix(in srgb, var(--action) 35%, transparent); }
-.day-hours.is-closed { background: var(--sunk); color: var(--muted); }
-.day-hours.is-closed .two, .day-hours.is-closed .latest-start { opacity: 0.55; }
-.latest-start { display: grid; grid-template-columns: 1fr minmax(8rem, 50%); align-items: center; gap: 4px 12px; }
-.latest-start label { grid-column: 1; }
-.latest-start select { grid-column: 2; justify-self: end; width: 100%; }
-.latest-start .error { grid-column: 1 / -1; }
-.amount-unit-row { display: grid; grid-template-columns: minmax(5rem, 1fr) minmax(7rem, 1fr); gap: 8px; }
 .switch-line { display: flex; justify-content: flex-end; margin-top: 4px; }
 .record-switch { font-weight: 600; }
 .switch-note ul { margin: 4px 0 0; padding-left: 1.2rem; }
@@ -735,6 +721,29 @@ dialog.popup:target:not([open]) { display: grid; position: static; margin: 16px 
 .switch { width: 48px !important; height: 28px !important; min-height: 0; appearance: none; border-radius: 999px !important; background: var(--line-strong); position: relative; cursor: pointer; border: 0; padding: 0; margin: 0; }
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: var(--card); transition: left 0.15s; }
 .switch:checked { background: var(--ok); } .switch:checked::after { left: 23px; }
+/* A setting that opens to edit: a day of Hours, or a scheduled text. The switch lies over the line, so the line's words and the switch each take their own tap. */
+.hours-row > strong, .hours-row > .switch { grid-row: 1; z-index: 1; align-self: start; } .hours-row > strong { grid-column: 1; pointer-events: none; line-height: 44px; } .hours-row > .switch { grid-column: 2; margin-top: 8px; }
+.hours-row > details { grid-area: 1 / 1 / 2 / -1; min-width: 0; } .hours-row summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: flex-end; min-height: 44px; padding-left: calc(3rem + 62px); }
+.hours-row summary::-webkit-details-marker, .switch-fold summary::-webkit-details-marker, .closed-day > summary::-webkit-details-marker { display: none; }
+.hours-row .sub.warn, .set-row .sub.warn, .set-row .val.warn, details.fold > summary .sub.warn, .nav-row > .sub.warn { color: var(--warn); } .hours-row details[open] { padding-bottom: 12px; }
+.hours-row .three { margin-top: 6px; } .hours-row .three, .closed-day .three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .hours-row .three select, .closed-day .three select { padding-inline: 8px 0; font-size: 0.95rem; }
+.hours-row summary .sub { white-space: nowrap; }
+.switch-fold { position: relative; } .switch-fold summary { cursor: pointer; list-style: none; padding: 8px 76px 8px 14px; min-height: 60px; } .switch-fold summary strong { display: block; font-weight: 600; } .switch-fold > .switch { position: absolute; top: 16px; right: 14px; }
+.switch-fold > details[open] { padding-bottom: 8px; }
+.set-row .switch { flex: none; } .set-row > .val { flex: none; color: var(--muted); font-size: 0.95rem; text-align: right; } .set-row > .badge { flex: none; } .set-row form { margin: 0; flex: none; } .set-row .button, .set-row button { min-height: 44px; padding: 4px 14px; font-size: 0.95rem; }
+.set-row div > label { display: inline; } .set-row .info > summary { margin-block: -14px; margin-left: -4px; }
+.set-row input[type="number"], .set-row input[inputmode="numeric"] { width: 5rem; } .set-row > select { flex: 0 1 auto; min-width: 0; }
+.setting-line > .error { margin: 0 14px 8px; } .fold .set-row { padding-inline: 0; } .fold .setting-line > .error { margin-inline: 0; }
+.closed-day > summary { cursor: pointer; list-style: none; } .closed-day > .stack { padding: 6px 0 14px; } .closed-day:not(:has(input[value="hours"]:checked)) .only-hours { display: none; } .closed-day[open] > summary .button { visibility: hidden; }
+fieldset.bare { border: 0; border-radius: 0; padding: 0; background: none; } fieldset.bare:not(.cols) { display: block; } .switch:disabled, fieldset:disabled .switch { opacity: 0.6; cursor: default; }
+.setting-folds .fold > summary .sub { max-width: 62%; } .setting-folds > .fold > p { margin: 0 0 4px; }
+.setting-history, .after-card { margin-top: 12px; } .form-save { margin-top: 12px; } .note-for { margin: 0 0 12px; } .fold-info { margin-top: 10px; } .fold-info > .sub { display: inline; }
+.job-screen > .seg:first-child { margin: -16px calc(var(--gutter) * -1) 0; } .job-screen > .seg:first-child > * { min-width: 0; } .texts-mode + .job-screen > .seg:first-child, .messages + .job-screen > .seg:first-child { margin-top: 0; border-top: 1px solid var(--line); }
+.job-screen > .seg:first-child ~ * > [data-part] > section:first-child > .section-head, .job-screen > .seg:first-child ~ [data-part] > section:first-child > .section-head { margin-top: 16px; }
+.keep-choice { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: 8px; }
+[data-push] > p { margin: 0 0 10px; } [data-push] > .sub { margin: 10px 0 0; } .setting-folds + .actions { margin-top: 16px; }
+@media (max-width: 999px) { fieldset.cols { display: block; } .setting-folds { margin-top: 16px; } form > .setting-folds { margin-top: 0; } }
+@media (min-width: 1000px) { .job-screen > .seg:first-child { display: none; } .job-screen > .seg:first-child ~ * > [data-part]:first-child > section:first-child > .section-head { margin-top: 0; } .job-screen > .seg:first-child ~ * > [data-part] + [data-part] > section:first-child > .section-head { margin-top: 24px; } .job-main > [data-part] + [data-part] > section:first-child > .section-head { margin-top: 24px; } fieldset.cols { gap: 0 28px; } }
 
 @media (min-width: 1000px) {
   .wide main { max-width: none; }

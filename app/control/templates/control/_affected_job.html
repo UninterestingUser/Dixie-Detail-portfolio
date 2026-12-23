@@ -1,11 +1,11 @@
 {% load control %}<li class="card">
-  <strong><a href="{% url 'appointment' affected.appointment.pk %}">{{ affected.appointment.customer }}</a>, {{ affected.appointment.scheduled_start|date:"D M j, Y, g:i A" }}</strong>
+  <strong><a href="{% url 'appointment' affected.appointment.pk %}">{{ affected.appointment.customer }}</a>, {{ affected.appointment.scheduled_start|short_when }}</strong>
   {% for rule in affected.rules_broken %}<span class="sub warn">{{ rule|rule_text:can_edit }}</span>{% endfor %}
   {% if affected.choice %}
-    <span class="sub">{{ affected.get_choice_display }}{% if affected.decided_by %} by {{ affected.decided_by }}{% endif %}, {{ affected.decided_at|date:"M j, Y" }}</span>
+    <span class="sub">{{ affected.get_choice_display }}{% if affected.decided_by %} by {{ affected.decided_by }}{% endif %}, {{ affected.decided_at|short_date }}</span>
   {% elif can_edit %}
     <div class="button-row">
-      <label><input type="checkbox" name="keep-{{ affected.pk }}"> Keep as booked</label>
+      <label class="keep-choice"><input type="checkbox" name="keep-{{ affected.pk }}"> Keep as booked</label>
       <a class="button" href="{% url 'appointment-move' affected.appointment.pk %}{% if request.method == 'GET' %}?next={{ request.get_full_path|urlencode:'' }}{% endif %}">Reschedule</a>
     </div>
   {% endif %}

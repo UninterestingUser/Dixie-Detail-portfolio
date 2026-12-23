@@ -1,35 +1,32 @@
 {% extends "control/base.html" %}
 {% block title %}{{ member }}{% endblock %}
+{% load control %}
 {% block head %}{% url 'staff' as back %}{% include "control/_head.html" with title=member.name back=back back_label="Staff" %}{% endblock %}
 {% block content %}
-<p class="muted">{{ member.get_role_display }}{% if member.is_manager %}, manager{% endif %}{% if not member.active %}, inactive{% endif %}</p>
-<h2>Control app account</h2>
-<p>{% include "control/_staff_account.html" %}</p>
-{% if not member.user %}<p class="help">Notifications about {{ member }}'s jobs go to managers when nobody else on the job has an account.</p>{% endif %}
-{% if request.user.is_superuser %}<p><a href="{% url 'admin:staff_staffmember_change' member.pk %}">Change the account</a> · <a href="{% url 'admin:staff_staffmember_history' member.pk %}">History</a></p>{% endif %}
-<h2>Where drives start</h2>
-<p>{% if member.start_latitude is not None %}{{ member.starting_address }}{% else %}The home base{% endif %}</p>
-<p class="help">Each morning, {{ member }}'s first drive is measured from here, and each later one from the job before.</p>
+<ul class="group">
+  <li class="set-row"><span>{{ member.get_role_display }}</span>{% if member.is_manager %}<span class="badge">Manager</span>{% endif %}{% if not member.active %}<span class="badge state-off">Inactive</span>{% endif %}</li>
+  <li class="set-row"><span>Account<span class="sub">{% include "control/_staff_account.html" %}</span>{% if not member.user %}<span class="sub">Notifications about these jobs go to managers.</span>{% endif %}</span></li>
+</ul>
+{% if request.user.is_superuser %}<p><a class="card-link" href="{% url 'admin:staff_staffmember_change' member.pk %}">Change the account</a> · <a class="card-link" href="{% url 'admin:staff_staffmember_history' member.pk %}">History</a></p>{% endif %}
+<div class="section-head"><h2>Drives start</h2>{% include "control/_info.html" with words="Each morning, the first drive is measured from here, and each later one from the job before." %}</div>
 {% if can_edit %}
-<details class="panel">
-  <summary>Change where drives start</summary>
+<details class="fold">
+  <summary>From<span class="sub">{% if member.start_latitude is not None %}{{ member.starting_address }}{% else %}The home base{% endif %}</span></summary>
   <form method="post" action="{% url 'staff-start-point' member.pk %}" class="stack">
     {% csrf_token %}
     {% include "control/_field.html" with field=start_form.line1 %}
     {% include "control/_field.html" with field=start_form.city %}
-    {% include "control/_field.html" with field=start_form.state %}
-    {% include "control/_field.html" with field=start_form.zip_code %}
-    <div class="actions"><button type="submit" class="primary">Save</button></div>
+    <div class="two">{% include "control/_field.html" with field=start_form.state %}{% include "control/_field.html" with field=start_form.zip_code %}</div>
+    <button type="submit" class="primary wide-button">Save</button>
   </form>
   {% if member.start_latitude is not None %}
-  <form method="post" action="{% url 'staff-start-point' member.pk %}">{% csrf_token %}<input type="hidden" name="clear" value="yes"><button type="submit">Use the home base</button></form>
+  <form method="post" action="{% url 'staff-start-point' member.pk %}" class="after-card">{% csrf_token %}<input type="hidden" name="clear" value="yes"><button type="submit" class="wide-button">Use home base</button></form>
   {% endif %}
 </details>
-{% endif %}
-<h2>Services</h2>
-{% if member.is_manager %}<p class="help">A manager is authorized for every service, including new ones.</p>
-{% elif not can_edit %}<p class="help">Only a manager can change these.</p>{% endif %}
-<ul class="list">
+{% else %}<div class="card">{% if member.start_latitude is not None %}{{ member.starting_address }}{% else %}The home base{% endif %}</div>{% endif %}
+<div class="section-head"><h2>Services</h2>{% if member.is_manager %}{% include "control/_info.html" with words="A manager is authorized for every service, including new ones." %}{% endif %}</div>
+<ul class="group">
   {% for service, authorized in rows %}{% include "control/_toggle_service.html" %}{% endfor %}
 </ul>
+{% if not can_edit %}<p class="help">Managers only.</p>{% endif %}
 {% endblock %}

@@ -192,4 +192,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0180](0180-one-screen-for-price-and-open-times.md) | 2026-12-22 | control-app | One screen for price and open times, and a new customer saved in one form | accepted |
 | [0181](0181-the-customer-screens.md) | 2026-12-22 | control-app | The customer list and the customer screen in four parts | accepted |
 | [0182](0182-alerts-requests-and-money.md) | 2026-12-23 | control-app | Alerts with only what is open, one request screen, one difference a card, and the money screens | accepted |
+| [0183](0183-settings-in-folds.md) | 2026-12-23 | control-app | Settings in one line each, opening to edit, and Texts in four parts | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

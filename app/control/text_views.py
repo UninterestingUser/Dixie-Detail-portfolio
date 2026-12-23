@@ -42,6 +42,13 @@ MODE_WORDS = {
 }
 
 
+def as_switches(form):
+    """Each yes-or-no field as a switch, named for a screen reader."""
+    for field in form.fields.values():
+        if isinstance(field, forms.BooleanField):
+            field.widget.attrs.update({"class": "switch", "role": "switch", "aria-label": field.label})
+
+
 class TextScheduleForm(forms.ModelForm):
     """The scheduled texts' switches and timing (decision 0136)."""
 
@@ -49,14 +56,35 @@ class TextScheduleForm(forms.ModelForm):
         model = TextSchedule
         fields = ["reminder_on", "reminder_time", "advance_on", "advance_days_before", "advance_min_lead_days", "review_on", "review_delay_minutes", "review_quiet_hours_time", "review_once_in_days",
                   "on_my_way_names_staff"]
+        # A short name and a few words under it (decision 0183), in place of the models' longer help.
         labels = {
-            "reminder_time": "Reminder time", "review_delay_minutes": "Review request after",
-            "review_quiet_hours_time": "In quiet hours, wait until", "review_once_in_days": "At most one review request in",
+            "reminder_on": "Reminder", "reminder_time": "Time",
+            "advance_on": "Advance reminder", "advance_days_before": "Days before", "advance_min_lead_days": "Booked at least",
+            "review_on": "Review request", "review_delay_minutes": "Send after", "review_quiet_hours_time": "In quiet hours",
+            "review_once_in_days": "Once per",
+            "on_my_way_names_staff": "Name on “On my way”",
+        }
+        help_texts = {
+            "reminder_time": "The evening before, outside quiet hours",
+            "advance_days_before": "Sent at the reminder’s time",
+            "advance_min_lead_days": "Days ahead, to get one",
+            "review_delay_minutes": "Minutes after the job is completed",
+            "review_quiet_hours_time": "Waits until this time",
+            "review_once_in_days": "Days, for each customer",
+            "on_my_way_names_staff": "",
         }
         widgets = {
             "reminder_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
             "review_quiet_hours_time": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        as_switches(self)
+
+    def wrong(self):
+        """The scheduled texts whose closed line holds a mistake."""
+        return {name for name in ("reminder", "advance", "review") if any(field.startswith(name) for field in self.errors)}
 
     def outside_quiet_hours(self, name):
         moment = self.cleaned_data[name]
@@ -79,11 +107,17 @@ class KeywordRepliesForm(forms.ModelForm):
     class Meta:
         model = TextSchedule
         fields = ["help_reply_on", "opt_in_reply_on"]
+        labels = {"help_reply_on": "Reply to HELP", "opt_in_reply_on": "Reply to START"}
+        help_texts = {"help_reply_on": "", "opt_in_reply_on": ""}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        as_switches(self)
 
 
 # Which form a POST to the Texts screen is for, by its "form" field.
 FORMS = {
-    "schedule": (TextScheduleForm, "Saved. The scheduler uses the new settings from its next run, within 5 minutes.", ""),
+    "schedule": (TextScheduleForm, "Saved. The scheduler uses the new settings from its next run, within 5 minutes.", "#timing"),
     "keywords": (KeywordRepliesForm, "Saved. Keywords texted from now on use the new settings.", "#keyword-replies"),
 }
 
@@ -99,7 +133,7 @@ def texts_settings(request):
     posted = request.POST.get("form", "schedule") if request.method == "POST" else ""
     if posted not in FORMS:
         posted = "schedule"
-    forms_shown = {name: form_class(request.POST if name == posted else None, instance=schedule)
+    forms_shown = {name: form_class(request.POST if request.method == "POST" and name == posted else None, instance=schedule)
                    for name, (form_class, _, _) in FORMS.items()}
     if request.method == "POST":
         if not is_manager:
@@ -116,7 +150,7 @@ def texts_settings(request):
     now = timezone.now()
     context = {
         "schedule": schedule, "schedule_form": forms_shown["schedule"], "keywords_form": forms_shown["keywords"],
-        "is_manager": is_manager,
+        "wrong": forms_shown["schedule"].wrong(), "is_manager": is_manager,
         "schedule_history": list(schedule.history.select_related("history_user").order_by("-history_date")[:10]),
         "review_url": settings.GOOGLE_REVIEW_URL,
         "mode": settings.TEXTS_MODE,

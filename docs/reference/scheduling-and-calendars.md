@@ -4,7 +4,7 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [scheduling, availability, calendar, alerts, settings]
 related: [docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/blocked_time.py, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
@@ -17,28 +17,30 @@ These rules are settled policy. The core app owns scheduling; Google Calendar is
 
 Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). Two rules are fixed in the code instead: the first job of a day starts on the half hour, and a day holds at most two jobs ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **More → Booking rules** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on **More → Locations**, linked from Booking rules.
 
+The screen has one line a day under **Hours**, "8:00–6:00 · latest start 9:00", with a switch for open or closed, and one line for each group of settings with its current value. Tap a line to change what is in it. **Save** saves all of them together; **Closed days** has buttons of its own ([decision 0183](../decisions/0183-settings-in-folds.md)). The names on the screen are in bold below.
+
 | Setting | Launch value |
 | --- | --- |
 | **Business hours**: each weekday Open or Closed | Monday to Saturday open, Sunday closed |
 | **Open** and **Close**, per open weekday | 08:00 to 18:00 |
 | **Latest start**, per open weekday | 09:00: the first job of the day starts every half hour from Open to it, so 08:00, 08:30 and 09:00 |
-| Date exceptions | A date closed, or with its own Open, Close and Latest start, set in the control app or by a Time Off event |
-| **Lead time** (under **Booking policies**), in hours or days | 2 days (no same-day or next-day booking). Days count whole calendar days; hours count from the moment of booking |
-| **Website scheduling window**, in days or months | 90 days ahead: how far ahead a customer can book on dixiedetail.com. A month is the same date that many months ahead, or the month's last day when it is shorter ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)) |
-| **Control app scheduling window**, in days or months | 90 days ahead: how far ahead anyone can book in the control app. Never shorter than the website's; past it, only a manager can book, with a reason |
-| Setup time before each job (**Total setup time** on the settings screen) | 30 minutes, divided by the number of people on the job |
-| Breakdown time after each job (**Total breakdown time**) | 30 minutes, divided by the number of people on the job |
-| Buffer before a second job the same day (**Minimum buffer between jobs**, under **Job buffer window**) | The longer of the drive time between the two addresses and 60 minutes |
-| Round a later job's start up to | The next 15 minutes (confirmed by the owner on 2026-11-04, [decision 0093](../decisions/0093-quarter-hour-rounding-confirmed.md)) |
-| Buffer around a timed Time Off event | 0 minutes |
-| Time Off check | Every 5 minutes, and again when a booking is submitted |
-| Warning when the last Time Off copy is old | Older than 60 minutes |
-| Time-to-leave buffer | 10 minutes before the drive: the Drive to job block and the time-to-leave alert start at the drive time plus this before arrival |
-| Measure today's drives again at | 6:00 AM Eastern, once a day ([decision 0141](../decisions/0141-the-day-of-a-job.md)) |
-| Note a drive that changes by more than | 10 minutes: the morning refresh notes it on the job |
-| Unconfirmed bookings per new customer's number | 1: past it, a website booking becomes a request ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)) |
-| Unconfirmed bookings from new customers at once | 5: past it, a website booking becomes a request |
-| List unconfirmed jobs starting within | 48 hours: the Schedule screen's "to settle" line, and **Alerts** under **Confirm** (decision 0156) |
+| **Closed days** (date exceptions) | A date closed, or with its own Open, Close and Latest start, set in the control app or by a Time Off event |
+| **Limits: Lead time**, in hours or days | 2 days (no same-day or next-day booking). Days count whole calendar days; hours count from the moment of booking |
+| **Limits: Website window** (the website scheduling window), in days or months | 90 days ahead: how far ahead a customer can book on dixiedetail.com. A month is the same date that many months ahead, or the month's last day when it is shorter ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)) |
+| **Limits: App window** (the control app scheduling window), in days or months | 90 days ahead: how far ahead anyone can book in the control app. Never shorter than the website's; past it, only a manager can book, with a reason |
+| Setup time before each job (**Setup and breakdown: Setup**) | 30 minutes, divided by the number of people on the job |
+| Breakdown time after each job (**Setup and breakdown: Breakdown**) | 30 minutes, divided by the number of people on the job |
+| Buffer before a second job the same day (**Between jobs: Shortest gap**) | The longer of the drive time between the two addresses and 60 minutes |
+| Round a later job's start up to (**Between jobs: Round start to**) | The next 15 minutes (confirmed by the owner on 2026-11-04, [decision 0093](../decisions/0093-quarter-hour-rounding-confirmed.md)) |
+| Buffer around a timed Time Off event (**Time Off: Buffer**) | 0 minutes |
+| Time Off check (**Time Off: Check every**) | Every 5 minutes, and again when a booking is submitted |
+| Warning when the last Time Off copy is old (**Time Off: Warn after**) | Older than 60 minutes |
+| Time-to-leave buffer (**Leaving: Extra time**) | 10 minutes before the drive: the Drive to job block and the time-to-leave alert start at the drive time plus this before arrival |
+| Measure today's drives again at (**Leaving: Recheck drives at**) | 6:00 AM Eastern, once a day ([decision 0141](../decisions/0141-the-day-of-a-job.md)) |
+| Note a drive that changes by more than (**Leaving: Note changes over**) | 10 minutes: the morning refresh notes it on the job |
+| Unconfirmed bookings per new customer's number (**New customers: Per number**) | 1: past it, a website booking becomes a request ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)) |
+| Unconfirmed bookings from new customers at once (**New customers: In all**) | 5: past it, a website booking becomes a request |
+| List unconfirmed jobs starting within (**New customers: Alert within**) | 48 hours: the Schedule screen's "to settle" line, and **Alerts** under **Confirm** (decision 0156) |
 
 **Unconfirmed bookings.** A website booking from a number with no completed job holds its time like any booking, so the availability check counts it, but it is unconfirmed until the customer confirms or a manager marks it confirmed ([booking-flow.md](booking-flow.md#confirming-a-new-customers-booking)). The caps count open unconfirmed bookings: booked, not yet confirmed, starting from now on. A known customer's booking and every booking made in the control app are confirmed and never capped.
 
@@ -218,7 +220,7 @@ Every view of the control app's Schedule screen (Schedule, Day, 3 Days, Week and
 Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md), from [decision 0023](../decisions/0023-time-to-leave-alert.md)). Each job sends a push when it is time to leave: the drive time plus the time-to-leave buffer (10 minutes) before the arrival time. A 25-minute drive to an 8:00 job gives "Leave by 7:25 for Sam's Full Detail at 8:00 (25 min)".
 
 - **Drive time** is measured at booking from the home base, and again on the morning of the job.
-- **The morning refresh.** At 6 AM Eastern (the setting **Measure today's drives again at**), once a day, the calendar worker measures the drive of each of today's booked jobs not started yet, asking Google with that morning's traffic even when the drive is cached.
+- **The morning refresh.** At 6 AM Eastern (the setting **Recheck drives at**), once a day, the calendar worker measures the drive of each of today's booked jobs not started yet, asking Google with that morning's traffic even when the drive is cached.
   - **From where.** A later job the same day starts from the previous job's address, for the same person, or any earlier job when nobody is assigned. The first job starts from the first assigned person's start point: their own, set by a manager on their staff page, or the home base.
   - **Within Google's daily caps.** When Google can't be asked, a drive Google measured is kept rather than replaced by an estimate.
   - **A drive that changes by more than 10 minutes** (a setting) notes itself on the job, such as "Drive 38 min from the previous job on Dec 3 at 6:00 AM, was 25 min."

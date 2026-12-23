@@ -3,12 +3,12 @@
 {% load control %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Reviews" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<p class="help">The reviews the website shows, in this order: the first three on the homepage, all of them on the reviews page. Copy each from Google. Every change rebuilds the website in a few minutes.</p>
+<div class="section-head"><h2>Website order</h2>{% include "control/_info.html" with words="The first three are on the homepage, and all are on the reviews page. Copy each from Google. A change shows on the website in a few minutes." %}</div>
 <ul class="list" aria-label="Reviews in website order">
   {% for review in reviews %}
     <li class="card review-item{% if not review.shown %} faded{% endif %}" data-review="{{ review.pk }}">
       <strong>{{ review.name }}</strong>{% if not review.shown %} <span class="badge state-off">Hidden</span>{% endif %}
-      <span class="sub">{{ review.reviewed_on|long_date }}{% if review.stars %} · {{ review.stars }} star{{ review.stars|pluralize }}{% endif %}{% if review.google_url %} · linked to Google{% endif %}</span>
+      <span class="sub">{{ review.reviewed_on|short_date }}{% if review.stars %} · {{ review.stars }} star{{ review.stars|pluralize }}{% endif %}{% if review.google_url %} · linked to Google{% endif %}</span>
       <p class="review-text">{{ review.text|truncatechars:180 }}</p>
       <div class="button-row">
         <a class="button" href="{% url 'site-review' review.pk %}">Edit</a>
@@ -21,5 +21,5 @@
     <li class="empty">No reviews yet. Until one is shown, the website links to the Google reviews.</li>
   {% endfor %}
 </ul>
-<div class="actions"><a class="button primary" href="{% url 'site-review-new' %}">Add a review</a></div>
+<div class="actions"><a class="button primary" href="{% url 'site-review-new' %}">Add review</a></div>
 {% endblock %}

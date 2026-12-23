@@ -24,8 +24,7 @@ from scheduling.models import WEEKDAYS, AffectedJob, DateException, OpenWeekday,
 from staff.authorization import user_is_manager
 
 from .location_views import require_manager
-from .scheduling_forms import DateExceptionForm, SchedulingSettingsForm, WeekdayForm
-
+from .scheduling_forms import DateExceptionForm, SchedulingSettingsForm, WeekdayForm, hours_words
 
 
 def weekday_forms(data=None):
@@ -36,6 +35,21 @@ def weekday_forms(data=None):
         initial = {"is_open": row.is_open, "opens_at": row.opens_at, "closes_at": row.closes_at, "latest_start": row.latest_start} if row else {}
         forms.append((number, name, WeekdayForm(data, prefix=f"day{number}", initial=initial)))
     return forms
+
+
+def closed_days(posted=None):
+    """The dates closed or with different hours from today on, each with the
+    form that changes it, and the form that adds one. posted is a refused one."""
+    rows, adding = [], posted
+    for exception in DateException.objects.filter(date__gte=timezone.localdate()):
+        form = DateExceptionForm(instance=exception, form_id=f"closed-day-{exception.pk}")
+        if posted is not None and posted.instance.pk == exception.pk:
+            form, adding = posted, None
+        words = "Closed"
+        if exception.kind == DateException.Kind.HOURS:
+            words = hours_words(exception.opens_at, exception.closes_at, exception.latest_start)
+        rows.append({"exception": exception, "words": words, "form": form})
+    return rows, adding or DateExceptionForm()
 
 
 def after_change(request, before, summary):
@@ -52,7 +66,6 @@ def after_change(request, before, summary):
 
 def scheduling_settings(request):
     settings = SchedulingSettings.get()
-    can_edit = user_is_manager(request.user)
     data = request.POST if request.method == "POST" else None
     if data is not None:
         require_manager(request, "change the scheduling settings")
@@ -79,15 +92,27 @@ def scheduling_settings(request):
             if (settings.website_window, settings.website_window_unit) != website_window:
                 transaction.on_commit(lambda: request_rebuild("website scheduling window changed"))
         return after_change(request, before, "Saved the scheduling settings")
+    return settings_screen(request, form, days)
+
+
+def settings_screen(request, form, days, posted_day=None):
+    """Booking rules. A mistake opens the fold it is in, and the notice on
+    top names each one, so none is out of sight (decision 0183)."""
+    folds = form.folds()
+    exceptions, exception_form = closed_days(posted_day)
+    wrong = [name[:3] for _, name, day_form in days if day_form.errors] + [fold["name"] for fold in folds.values() if fold["wrong"]]
     context = {
         "form": form,
         "days": days,
-        "can_edit": can_edit,
-        "exceptions": DateException.objects.filter(date__gte=timezone.localdate()),
-        "exception_form": DateExceptionForm(),
+        "folds": folds,
+        "wrong": wrong + (["Closed days"] if posted_day is not None else []),
+        "days_wrong": posted_day is not None,
+        "can_edit": user_is_manager(request.user),
+        "exceptions": exceptions,
+        "exception_form": exception_form,
         "home": LocationSettings.get().home is not None,
         "waiting": changes.waiting().count(),
-        "history": settings.history.order_by("-history_date")[:5],
+        "history": SchedulingSettings.get().history.order_by("-history_date")[:5],
     }
     return render(request, "control/scheduling_settings.html", context)
 
@@ -100,12 +125,11 @@ def date_exception_add(request):
     except ValueError:
         day = None
     # A date that already has an exception gets the new one in its place.
-    form = DateExceptionForm(request.POST, instance=DateException.objects.filter(date=day).first() if day else None)
+    known = DateException.objects.filter(date=day).first() if day else None
+    form = DateExceptionForm(request.POST, instance=known, form_id=f"closed-day-{known.pk}" if known else "closed-day")
     if not form.is_valid():
-        for field, errors in form.errors.items():
-            for error in errors:
-                messages.error(request, f"{form.fields[field].label if field in form.fields else 'Date exception'}: {error}")
-        return redirect("scheduling-settings")
+        # Back with what was typed and the mistake beside it, the fold open.
+        return settings_screen(request, SchedulingSettingsForm(instance=SchedulingSettings.get()), weekday_forms(), posted_day=form)
     before = changes.snapshot()
     exception = form.save(commit=False)
     exception._change_reason = "Set in the control app"

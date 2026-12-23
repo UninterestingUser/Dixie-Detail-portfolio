@@ -190,17 +190,12 @@ class SchedulingWordingTests(AvailabilityTestCase):
     def test_the_settings_screen_says_it_plainly(self):
         page = self.client.get(reverse("scheduling-settings"))
         for text in (
-            "Changes apply to future bookings. Existing jobs remain unchanged. If any changes affect existing jobs, "
-            "you will be prompted to keep or reschedule each.",
-            "Total setup time", "Total breakdown time", "Total time on site is rounded to the increment selected.",
-            "<legend>Job buffer window</legend>", "Minimum buffer between jobs",
-            "The minimum time, in minutes, between one job&#x27;s scheduled end and the next job&#x27;s scheduled start. "
-            "Drive time determines the buffer between jobs, but is never less than the value set here.",
+            "Booked jobs never move: you keep or reschedule each.", "Setup and breakdown", "Rounds total time on site",
+            "<summary>Between jobs", "Shortest gap", "Minutes; a longer drive wins",
         ):
             with self.subTest(text=text[:30]):
                 self.assertContains(page, text)
-        self.assertContains(page, "Minutes, divided by the number of people on the job.", count=2)
-        self.assertContains(page, "Round time on site to")
+        self.assertContains(page, "Minutes, split between the crew", count=2)
         for old in ("Gap between jobs", "Least gap", "minutes for one person"):
             self.assertNotContains(page, old)
         self.assertTrue(SchedulingSettings.get())

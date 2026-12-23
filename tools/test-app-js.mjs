@@ -145,30 +145,43 @@ test("picking a service preselects its default crew", () => {
   assert.equal(crew.value, "2");
 });
 
-test("a business hours day switches between Open and Closed, graying out its times", () => {
+test("a day's line on Booking rules follows its switch and its times", () => {
   const { fire } = load();
   const classes = new Set();
-  const state = { textContent: "Open" };
-  const selects = [{ disabled: false }, { disabled: false }, { disabled: false }];
+  const state = { textContent: "8:00–6:00 · latest start 9:00" };
+  const selects = ["08:00", "18:00", "09:00"].map((value) => ({ value, disabled: false }));
+  const toggle = { checked: false }, details = { open: false };
   const box = {
     classList: { toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)) },
-    querySelector: (selector) => (selector === "[data-day-state]" ? state : null),
+    querySelector: (selector) => ({ "[data-day-state]": state, "[data-day-toggle]": toggle, details })[selector],
     querySelectorAll: (selector) => (selector === "select" ? selects : []),
   };
-  const toggle = {
-    checked: false, form: null,
-    matches: (selector) => selector === "[data-day-toggle]",
-    closest: (selector) => (selector === "[data-day-hours]" ? box : null),
-  };
-  fire("change", { target: toggle });
+  const target = { matches: () => false, closest: (selector) => (selector === "[data-day-hours]" ? box : null) };
+  const change = () => fire("change", { target });
+  change();
   assert.equal(state.textContent, "Closed");
   assert.ok(classes.has("is-closed"));
   assert.ok(selects.every((select) => select.disabled));
   toggle.checked = true;
-  fire("change", { target: toggle });
-  assert.equal(state.textContent, "Open");
+  selects[2].value = "12:30";
+  change();
+  assert.equal(state.textContent, "8:00–6:00 · latest start 12:30");
   assert.ok(!classes.has("is-closed"));
   assert.ok(selects.every((select) => !select.disabled));
+  assert.ok(!details.open);
+  // Opened with no times set, the line opens to pick them.
+  selects.forEach((select) => { select.value = ""; });
+  change();
+  assert.equal(state.textContent, "Pick the hours");
+  assert.ok(details.open);
+});
+
+test("a settings fold says a change inside it isn't saved yet", () => {
+  const { fire } = load();
+  const value = { textContent: "60 min" };
+  const fold = { querySelector: () => value };
+  fire("change", { target: { matches: () => false, closest: (selector) => (selector.includes("[data-fold-value]") ? fold : null) } });
+  assert.equal(value.textContent, "Not saved yet");
 });
 
 test("a record's Current switch reads its own words, such as Current or Previous", () => {

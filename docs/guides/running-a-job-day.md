@@ -4,7 +4,7 @@ summary: "How the day of a job works in the control app: the morning drive, the 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, jobs, alerts, on-my-way, arrival, control-app]
 related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0023-time-to-leave-alert.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/installing-the-control-app.md, docs/guides/booking-a-job.md, docs/guides/assigning-staff.md]
 ---
@@ -35,7 +35,7 @@ To open on the schedule instead, go to **More** and, beside **Opens on**, tap **
 
 ## Before you leave
 
-At 6 AM the app measures each of today's drives again with the morning's traffic. Your first job's drive starts from your start point: the home base, or your own, which a manager sets on your staff page under **Where drives start**. Each later job's drive starts from the job before it.
+At 6 AM the app measures each of today's drives again with the morning's traffic. Your first job's drive starts from your start point: the home base, or your own, which a manager sets on your staff page under **Drives start**. Each later job's drive starts from the job before it.
 
 A drive that changed by more than 10 minutes says so on the job, such as "Drive 38 min from the previous job on Dec 3 at 6:00 AM, was 25 min." The **Drive to job** block on the Jobs calendar moves with it.
 

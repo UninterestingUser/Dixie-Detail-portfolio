@@ -213,7 +213,7 @@ class AdvanceSettingsTests(AdvanceTestCase):
         schedule = TextSchedule.get()
         self.assertEqual((schedule.advance_on, schedule.advance_days_before, schedule.advance_min_lead_days), (True, 5, 14))
         page = self.client.get(reverse("texts-settings"))
-        self.assertContains(page, "at 5:00 PM 5 days before each booked job that got its date at least 14 days ahead")
+        self.assertContains(page, "5 days ahead, if booked 14+")
         self.assertContains(page, "<strong>Advance reminder</strong>")
 
     def test_a_manager_changes_them_with_history(self):
@@ -223,7 +223,7 @@ class AdvanceSettingsTests(AdvanceTestCase):
         self.assertEqual(schedule.history.first().history_user, self.owner_user)
         self.assertContains(self.client.get(reverse("texts-settings")), "advance reminder on, 7 days before, for jobs booked 21 days ahead")
         self.post(advance_on="")
-        self.assertContains(self.client.get(reverse("texts-settings")), "no advance reminders are sent")
+        self.assertNotRegex(self.client.get(reverse("texts-settings")).content.decode(), r'name="advance_on"[^>]* checked')
 
     def test_days_before_under_2_is_refused(self):
         response = self.post(advance_days_before="1")

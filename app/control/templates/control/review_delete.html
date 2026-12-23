@@ -2,8 +2,7 @@
 {% block title %}Delete review{% endblock %}
 {% block head %}{% url 'site-review' review.pk as back %}{% include "control/_head.html" with title="Delete review" back=back back_label="the review" %}{% endblock %}
 {% block content %}
-<h2>Delete the review by {{ review.name }}?</h2>
-<p>It comes off the website after the rebuild. To take it off for now and keep it, hide it instead.</p>
+<div class="card"><strong>By {{ review.name }}</strong><span class="sub">It comes off the website in a few minutes. Hide it instead to keep it.</span></div>
 <form method="post" class="actions">
   {% csrf_token %}
   <button type="submit" class="danger">Delete for good</button>

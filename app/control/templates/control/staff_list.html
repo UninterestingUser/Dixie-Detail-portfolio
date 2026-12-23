@@ -3,7 +3,7 @@
 {% load static %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Staff" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<ul class="list nav-list">
+<ul class="group">
   {% for member, count in rows %}
     <li><a class="row nav-row{% if not member.active %} faded{% endif %}" href="{% url 'staff-member' member.pk %}"><span>
       <strong>{{ member }}</strong>{% if member.is_manager %} <span class="badge">Manager</span>{% endif %}{% if not member.active %} <span class="badge state-off">Inactive</span>{% endif %}
@@ -14,9 +14,8 @@
     <li class="empty">No staff yet. They're added in the Django admin, or by the import.</li>
   {% endfor %}
 </ul>
-<h2>Services</h2>
-<p class="help">Who can do each service. Managers can do them all.</p>
-<ul class="list nav-list">
+<div class="section-head"><h2>Services</h2>{% include "control/_info.html" with words="Tap one for who can do it. Managers can do them all." %}</div>
+<ul class="group">
   {% for service in services %}
     {% url 'service' service.pk as url %}{% include "control/_nav_row.html" with url=url name=service.name summary=service.get_kind_display %}
   {% empty %}

@@ -3,109 +3,81 @@
 {% load control %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Notifications" back=back back_label="More" %}{% endblock %}
 {% block content %}
-<p class="help">On your phone or computer: your appointments, action items, a morning digest, your day's jobs and, if you want them, customers' texts. They show a first name, the service and the date, never a phone number, an address or a text's words, since they appear on the lock screen.</p>
-<dl class="details">
-  <dt>Sending</dt><dd>{% if sending_ok %}{{ sending }}{% else %}<span class="warn">{{ sending }}</span>{% endif %}</dd>
-</dl>
-
+<div class="cols">
+<div>
 <section aria-labelledby="device-heading">
-  <h2 id="device-heading">This device</h2>
-  <form class="stack" data-push data-public-key="{{ public_key }}" data-subscribe-url="{% url 'notification-subscribe' %}" data-unsubscribe-url="{% url 'notification-unsubscribe' %}">
+  <div class="section-head"><h2 id="device-heading">This device</h2>{% include "control/_info.html" with words="On a phone, install the app first (Add to Home screen) and turn them on there. Notifications never show a phone number, an address or a text’s words." %}</div>
+  <form class="card" data-push data-public-key="{{ public_key }}" data-subscribe-url="{% url 'notification-subscribe' %}" data-unsubscribe-url="{% url 'notification-unsubscribe' %}">
     {% csrf_token %}
     {{ endpoints|json_script:"push-endpoints" }}
     <p data-push-state role="status">Checking this device…</p>
-    <div class="actions">
-      <button type="button" class="primary" data-push-on hidden>Turn on for this device</button>
-      <button type="button" data-push-off hidden>Turn off for this device</button>
-    </div>
+    <button type="button" class="wide-button" data-push-on hidden>Turn on here</button>
+    <button type="button" class="wide-button" data-push-off hidden>Turn off here</button>
     <noscript><p class="warn">Turning notifications on needs JavaScript.</p></noscript>
+    <p class="sub{% if not sending_ok %} warn{% endif %}">{{ sending }}</p>
   </form>
-  <p class="help">On a phone, install the app first (Add to Home screen) and turn them on from the installed app. Each person turns them on on each of their own devices.</p>
 </section>
 
-<section aria-labelledby="devices-heading">
-  <h2 id="devices-heading">Your devices</h2>
-  {% if devices %}
-    <ul class="list">
-      {% for device in devices %}
-        <li class="card">
-          <strong>{{ device.device|default:"A device" }}</strong>
-          <span class="sub">Turned on {{ device.created_at|long_date }}{% if device.last_sent_at %} · last notified {{ device.last_sent_at|short_when }}{% endif %}{% if device.last_error %} · <span class="warn">last refused: {{ device.last_error }}</span>{% endif %}</span>
-          <form method="post" action="{% url 'notification-device-remove' device.pk %}">
-            {% csrf_token %}
-            <button type="submit">Remove</button>
-          </form>
-        </li>
+<section aria-labelledby="what-heading">
+  <div class="section-head"><h2 id="what-heading">Notify me of</h2>{% include "control/_info.html" with words="For all your devices. Several within a minute come as one. You’re never notified of a job you booked or changed yourself." %}</div>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <ul class="group">
+      {% for field in settings %}
+        <li><label class="set-row" for="{{ field.id_for_label }}"><span>{{ field.label }}<span class="sub" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</span></span>{{ field }}</label></li>
+        {% if field.name == "digest" %}<li>{% include "control/_setting.html" with field=form.digest_time label="Digest time" %}</li>{% endif %}
       {% endfor %}
     </ul>
-    <form method="post" action="{% url 'notification-test' %}">
-      {% csrf_token %}
-      <button type="submit">Send a test notification</button>
-    </form>
+    <div class="actions"><button type="submit" class="primary">Save</button></div>
+  </form>
+</section>
+</div>
+
+<div>
+<section aria-labelledby="devices-heading">
+  <div class="section-head"><h2 id="devices-heading">Your devices</h2></div>
+  {% if devices %}
+    <ul class="group">
+      {% for device in devices %}
+        <li class="set-row"><span>{{ device.device|default:"A device" }}<span class="sub">Turned on {{ device.created_at|short_date }}{% if device.last_sent_at %} · last notified {{ device.last_sent_at|short_when }}{% endif %}</span>{% if device.last_error %}<span class="sub warn">Last refused: {{ device.last_error }}</span>{% endif %}</span>
+          <form method="post" action="{% url 'notification-device-remove' device.pk %}">{% csrf_token %}<button type="submit">Remove</button></form></li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="{% url 'notification-test' %}" class="after-card">{% csrf_token %}<button type="submit" class="wide-button">Send a test</button></form>
   {% else %}
     <p class="empty">No device has notifications on yet.</p>
   {% endif %}
 </section>
 
-<section aria-labelledby="what-heading">
-  <h2 id="what-heading">What to notify you of</h2>
-  <p class="help">For all your devices. Several within a minute come as one notification. You're never notified of a job you booked or changed yourself.</p>
-  <form method="post" class="stack" novalidate>
-    {% csrf_token %}
-    {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <div class="settings-list">
-      {% for field in settings %}
-        <div class="setting">
-          {{ field }}
-          <div>
-            {% if field.name == "digest" %}
-              <span class="setting-heading"><label for="{{ field.id_for_label }}">{{ field.label }} at</label> {{ form.digest_time }}</span>
-              {% for error in form.digest_time.errors %}<p class="error">{{ error }}</p>{% endfor %}
-            {% else %}
-              <label class="setting-heading" for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {% endif %}
-            <p class="help" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</p>
-          </div>
-        </div>
-      {% endfor %}
-    </div>
-    <div class="actions"><button type="submit">Save</button></div>
-  </form>
-</section>
-
-<section aria-labelledby="sent-heading">
-  <h2 id="sent-heading">Your last notifications</h2>
-  <p class="help">The last {{ shown }} sent to you, newest first. Kept for 30 days.</p>
-  {% if pushes %}
-    <ul class="list">
+<div class="folds">
+  <details class="fold">
+    <summary>Your last notifications<span class="sub{% if undelivered %} warn{% endif %}">{% if undelivered %}{{ undelivered }} not delivered{% else %}{{ pushes|length|default:"None" }}{% endif %}</span></summary>
+    {% if pushes %}
+    <ul class="log-list">
       {% for entry in pushes %}
-        <li class="card">
-          <strong>{{ entry.title|push_words }}</strong>
+        <li><strong>{{ entry.title|push_words }}</strong>
           {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
-          <span class="sub">{{ entry|push_kind }} · {{ entry.at|short_when }} · {% if entry.outcome == "sent" %}sent to {% if entry.to_managers %}managers, {% endif %}{{ entry.devices }} device{{ entry.devices|pluralize }}{% if entry.to_managers %}: {{ entry.to_managers }}{% endif %}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}{% if entry.to_managers and entry.outcome != "sent" %} · for managers: {{ entry.to_managers }}{% endif %}</span>
-        </li>
+          <span class="sub">{{ entry|push_kind }} · {{ entry.at|short_when }} · {% if entry.outcome == "sent" %}sent to {% if entry.to_managers %}managers, {% endif %}{{ entry.devices }} device{{ entry.devices|pluralize }}{% if entry.to_managers %}: {{ entry.to_managers }}{% endif %}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}{% if entry.to_managers and entry.outcome != "sent" %} · for managers: {{ entry.to_managers }}{% endif %}</span></li>
       {% endfor %}
     </ul>
-  {% else %}
-    <p class="empty">No notifications sent to you yet.</p>
-  {% endif %}
-</section>
-
-<section aria-labelledby="not-sent-heading">
-  <h2 id="not-sent-heading">Not sent</h2>
-  <p class="help">The last {{ shown }} times a notification was meant for you, or had nobody to go to, and didn't go, with why.</p>
-  {% if skipped %}
-    <ul class="list">
+    <p class="help">The last {{ shown }}, kept for 30 days.</p>
+    {% else %}<p class="empty">No notifications sent to you yet.</p>{% endif %}
+  </details>
+  <details class="fold">
+    <summary>Not sent<span class="sub">{{ skipped|length|default:"None" }}</span></summary>
+    {% if skipped %}
+    <p class="help">Meant for you, or for nobody, with why.</p>
+    <ul class="log-list">
       {% for entry in skipped %}
-        <li class="card">
-          <strong>{{ entry.title|push_words }}</strong>
+        <li><strong>{{ entry.title|push_words }}</strong>
           {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
-          <span class="sub">{{ entry|push_kind }} · {{ entry.at|short_when }} · <span class="log-reason">{{ entry.reason }}</span>{% if entry.to_managers %} · for managers: {{ entry.to_managers }}{% endif %}</span>
-        </li>
+          <span class="sub">{{ entry|push_kind }} · {{ entry.at|short_when }} · <span class="log-reason">{{ entry.reason }}</span>{% if entry.to_managers %} · for managers: {{ entry.to_managers }}{% endif %}</span></li>
       {% endfor %}
     </ul>
-  {% else %}
-    <p class="empty">Every notification went.</p>
-  {% endif %}
-</section>
+    {% else %}<p class="empty">Every notification went.</p>{% endif %}
+  </details>
+</div>
+</div>
+</div>
 {% endblock %}

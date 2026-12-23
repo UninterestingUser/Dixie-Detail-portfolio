@@ -3,16 +3,17 @@
 {% load control %}
 {% block head %}{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Affected jobs" back=back back_label="Booking rules" %}{% endblock %}
 {% block content %}
-<p class="help">{{ change.summary }}, {{ change.made_at|short_when }}{% if change.made_by %} by {{ change.made_by }}{% endif %}. These booked jobs now break a rule they did not break before. Booked jobs never move on their own: keep each as booked, or reschedule it on its own screen. A job moved or canceled is marked as such here.</p>
+<p class="note-for"><strong>{{ change.summary }}</strong><span class="sub">{{ change.made_at|short_when }}{% if change.made_by %} by {{ change.made_by }}{% endif %}</span></p>
+<div class="section-head"><h2>Outside the rules</h2>{% include "control/_info.html" with words="These booked jobs now break a rule they didn’t before. A booked job never moves on its own: keep it, or reschedule it on its own screen." %}</div>
 <form method="post" class="stack">
   {% csrf_token %}
   <ul class="list">{% for affected in jobs %}{% include "control/_affected_job.html" %}{% endfor %}</ul>
   {% if can_edit %}
-  <div class="button-row">
+  <div class="actions">
     <button type="submit" class="primary">Save</button>
-    <button type="submit" name="all" value="keep">Keep all as booked</button>
+    <button type="submit" name="all" value="keep">Keep all</button>
   </div>
-  {% else %}<p class="help">Only a manager can choose.</p>{% endif %}
+  {% else %}<p class="help">Managers only.</p>{% endif %}
 </form>
-<p><a href="{% url 'scheduling-settings' %}">Back to the scheduling settings</a></p>
+<p><a class="card-link" href="{% url 'scheduling-settings' %}">Booking rules</a></p>
 {% endblock %}

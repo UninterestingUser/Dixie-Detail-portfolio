@@ -1,0 +1,9 @@
+{# One setting on a line: its name, a few words under it, and its value, with a unit beside it when it has one. info: a longer explanation, behind an "i". #}
+<div class="setting-line{% if field.errors or unit.errors %} has-error{% endif %}">
+  <div class="set-row"><div><label for="{{ field.id_for_label }}">{{ label|default:field.label }}</label>{% if info %}{% include "control/_info.html" with words=info %}{% endif %}{% if field.help_text %}<span class="sub" id="{{ field.id_for_label }}_helptext">{{ field.help_text }}</span>{% endif %}</div>
+    {{ field }}{% if unit %}
+    <select name="{{ unit.html_name }}" id="{{ unit.id_for_label }}" aria-label="{{ unit.label }}">{% for value, text in unit.field.choices %}<option value="{{ value }}"{% if value == unit.value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>{% endif %}
+  </div>
+  {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  {% for error in unit.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>
