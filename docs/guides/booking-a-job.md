@@ -110,9 +110,10 @@ Monthly and Quarterly Maintenance are booked only here, never on the website.
 
 Open the job and tap **Move**. **Reschedule**, on a Time Off clash and on jobs a settings change affects, opens the same screen.
 
-1. The top shows when the job is now. **Text customer** is on: the customer is texted the change if they agreed to texts. Turn it off if you have already told them.
+1. The top shows when the job is now.
 2. Below are the days, with the start times that fit this job's length and address. The job itself never blocks its own day. Slide a day's times sideways to see more, and scroll for later days, to the end of the control app's scheduling window.
-3. Tap a time, then **Move** at the bottom, which shows the day and time you picked.
+3. **Text customer,** in the bar at the bottom, is on: the customer is texted the change if they agreed to texts. Turn it off if you have already told them.
+4. Tap a time, then **Move** in the bar, which shows the day and time you picked.
 
 **Override,** for managers, takes any time that day: type it, and if it breaks a rule, the rules show with a box for the reason. The reason is logged with the job.
 
@@ -125,7 +126,7 @@ Open the job, or its **Payment** screen, and tap **Reprice**.
 - **Service, Condition and Add-ons:** tap what changed. Beside or below, **Was** and **Now** show the price, the total with tax and the time on site. **3: Custom** asks for your price for the whole job and the minutes on site.
 - **Price:** type over it to set your own, for a discount or extra work. The difference shows as one "On-site adjustment" line on the job, with the reason. Tapping another service, condition or add-on works the price out again.
 - **Before tax or After tax:** pick **After tax** to type what the customer pays, such as 400. The total comes to exactly that. Switching converts the number shown. A job with no address has no tax yet, so there is no switch.
-- **Reason:** Condition, Customer asked, Discount, or Other to type one. Condition picks itself when only the condition changed. The reason is kept in the job's **Log**.
+- **Reason:** Condition, Discount, or Other to type one. Condition picks itself when only the condition changed. The reason is kept in the job's **Log**.
 - **Text customer** shows when the services change. A new price alone never sends a text.
 
 If the longer job no longer fits its day, the rules show with a box for a manager's reason, as when booking. An on-site adjustment already on the job stays when you change its services; type a price to replace it.

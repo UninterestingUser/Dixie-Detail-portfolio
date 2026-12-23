@@ -714,7 +714,7 @@ class BookedQuoteRequestTests(QuoteRequestScreenTests):
         self.assertEqual(item.photos.count(), 2)
         self.assertEqual(item.description, "Work van, very dirty inside.")
         page = self.tailnet.get("/alerts/")
-        self.assertContains(page, "<strong>Quote request</strong>")
+        self.assertContains(page, "<strong>Quoted, not booked</strong>")
         self.assertContains(page, "Morgan ·")
         # It can be booked again from the same quote.
         self.assertEqual(self.book(item, eastern(open_day(5), 8)).status_code, 302)
@@ -729,7 +729,7 @@ class BookedQuoteRequestTests(QuoteRequestScreenTests):
         self.assertEqual(job.status, Appointment.Status.CANCELED)
         self.assertEqual(item.status, QuoteRequest.Status.CANCELED)
         self.assertIsNotNone(item.closed_at)
-        self.assertNotContains(self.tailnet.get("/alerts/"), "Quote request: Morgan Fleet")
+        self.assertNotContains(self.tailnet.get("/alerts/"), "Quoted, not booked")
         # Its photos follow the 90-day rule.
         from publicapi import cleanup
 

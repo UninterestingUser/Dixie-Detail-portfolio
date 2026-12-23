@@ -211,9 +211,10 @@ def payment_qr(request, pk):
     owed = payments.balance(job)
     link = payments.pay_link(job)
     url = payments.pay_url(link)
+    # With a viewBox and no size of its own, so the screen can shrink it whole.
     svg = io.BytesIO()
     segno.make(url, error="m").save(svg, kind="svg", scale=10, border=4, dark="#000000", light="#ffffff", xmldecl=False,
-                                     svgns=True, title="Payment link", nl=False)
+                                     svgns=True, omitsize=True, title="Payment link", nl=False)
     return render(request, "control/pay_qr.html", {"appointment": job, "balance": owed, "url": url,
                                                    "svg": svg.getvalue().decode()})
 

@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-22
+updated: 2026-12-23
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/guides/booking-a-job.md, docs/reference/sales-tax.md, app/control/job_changes.py, app/control/move_views.py, app/control/reprice_views.py, app/billing/tax.py, app/billing/payments.py]
@@ -15,7 +15,7 @@ related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0069-booking-sta
 
 # 0177: Move and Reprice, and a price typed after tax
 
-**Status:** accepted · **Date:** 2026-12-22 · **Area:** control-app
+**Status:** superseded in part by [0186](0186-quoted-not-booked-and-a-customers-own-alerts.md): "Customer asked" is no longer a reason, and Text customer is in Move's bar; the rest stands · **Date:** 2026-12-22 · **Area:** control-app
 
 ## Context
 

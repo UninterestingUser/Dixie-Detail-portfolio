@@ -1,5 +1,5 @@
 {# The open days: a row a day with its times, then more as it scrolls. Needs rows, later, more_url, is_manager. #}
-{# On Move the times are picked in its form (days_url; picked and panel when the page comes back). On Price & book (in_book) each is a link to the booking. #}
+{# On Move and a quote request the times are picked in its form (days_url; picked and panel when the page comes back). On Price & book (in_book) each is a link to the booking. #}
 {% load control %}
 {% for row in rows %}
 <li class="day-row{% if not row.times %} unavailable{% endif %}">

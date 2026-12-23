@@ -1,0 +1,19 @@
+{# A quote request's price (decisions 0059 and 0186): the form until it is saved, then a card, with the form behind Change price. #}
+{% load control %}
+{% if quote %}
+<div class="card">
+  <table class="lines">
+    <tr><td>{{ quote.service }}, before tax</td><td class="amount">{{ quote.total_before_tax|money }}</td></tr>
+    <tr class="total"><td>With {{ quote.tax_rate|percent }}% tax</td><td class="amount">{{ quote.total|money }}</td></tr>
+    <tr><td>On site</td><td class="amount">{{ quote.time_on_site_minutes|duration }}</td></tr>
+    <tr><td>Crew</td><td class="amount">{% if crew %}{{ crew|join:", " }}{% elif quote.crew_size == 1 %}1 person{% else %}{{ quote.crew_size }} people{% endif %}</td></tr>
+  </table>
+  {% if item.priced_at %}<span class="sub">Priced {{ item.priced_at|short_when }}{% if item.priced_by %} by {{ item.priced_by }}{% endif %}</span>{% endif %}
+</div>
+{% if can_price %}<div class="card-buttons halves"><a class="button" href="#change-price">Change price</a><a class="button danger" href="#decline" data-opens="decline">Decline</a></div>{% endif %}
+{% if is_open %}<p class="help">The customer isn’t contacted automatically.</p>{% endif %}
+{% if can_price %}<div id="change-price" class="change-price{% if price_form.errors %} is-open{% endif %}">{% include "control/_level_prices.html" %}{% include "control/_request_price_form.html" with own_button=True %}</div>{% endif %}
+{% else %}
+{% include "control/_level_prices.html" %}
+{% if can_price %}{% include "control/_request_price_form.html" %}{% else %}<p class="empty">Not priced yet.</p>{% endif %}
+{% endif %}

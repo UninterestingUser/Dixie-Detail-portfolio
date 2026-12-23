@@ -16,24 +16,29 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
 from appointments import booking
 from billing.tax import tax_line
+from core import formats
 from core.scheduling import format_minutes
 from customers.models import Consent
 from geo.drive import drive_time, estimate
 from geo.models import LocationSettings
 from pricebook.models import PricebookVersion
-from pricebook.pricing import PricingError, reference_price
+from pricebook.pricing import PricingError
 from publicapi import decisions
 from publicapi.models import QuotePhoto, QuoteRequest, SecondVehicleRequest, TimeRequest
 from publicapi.photos import path_of
+from scheduling import availability
+from scheduling.models import CONTROL_APP
 from staff.authorization import user_is_manager
 
 from .blocked_time import rule_text
 from . import request_view
+from .open_days import Picked, day_batch, parse_day
 from .request_forms import BookTimeForm, DeclineForm, HandPriceForm, OfflineBookForm
 
 
@@ -113,6 +118,10 @@ def book_form_for(start, form_class=BookTimeForm, data=None):
     return form_class(data, prefix="book", initial=initial)
 
 
+# The rules a time breaks once another job has taken it.
+TAKEN = {"capacity", "gap", "closing"}
+
+
 def run_booking(request, form, book):
     """Book through book(start, may_override, override_reason). Returns the
     job, or None with the rules alert or errors on the form."""
@@ -123,7 +132,8 @@ def run_booking(request, form, book):
     try:
         appointment, member = book(form.start(), is_manager, reason)
     except booking.RulesBroken as error:
-        alert = {"broken": [(start, [rule_text(r.text, is_manager) for r in reasons]) for start, reasons in error.broken], "is_manager": is_manager}
+        alert = {"broken": [(start, [rule_text(r.text, is_manager) for r in reasons]) for start, reasons in error.broken], "is_manager": is_manager,
+                 "taken": any(r.rule in TAKEN for _, reasons in error.broken for r in reasons)}
         if is_manager and not reason.strip():
             form.add_error("override_reason", "Give a reason, or pick another time.")
         return None, alert
@@ -177,6 +187,52 @@ def level_priced_by_hand(item):
     return bool(item.condition_level and version and version.condition_levels.filter(level=item.condition_level, booked_by_quote=True).exists())
 
 
+def posted_time(data):
+    """The time picked in the list, as the fields the request books from:
+    app.js fills them in as it is sent, and this does without the script."""
+    picked = Picked(data)
+    if data.get("book-date") or picked.start is None:
+        return data
+    data = data.copy()
+    data.update({"book-date": picked.day.isoformat(), "book-time": picked.time, "book-override_reason": picked.reason})
+    return data
+
+
+def quote_days(request, item, book_form=None, alert=None):
+    """The open days of the saved quote, for its own length and the
+    request's address, as Move lists a job's. After a booking that failed
+    they are read again: a listed time is gone, and an Override's rules ask
+    for the reason."""
+    is_manager = user_is_manager(request.user)
+    here = reverse("quote-request", args=[item.pk])
+    errors, panel, picked, posted = [], None, Picked(request.POST), None
+    if book_form is not None and book_form.is_bound:
+        errors = list(book_form.non_field_errors())
+        fields = book_form.cleaned_data
+        if fields.get("date") and fields.get("time"):
+            posted = book_form.start()
+        elif not errors:
+            errors = ["Pick a time first."]
+        listed = "T" in picked.value
+        if alert and listed:
+            errors.append(f"{formats.short_when(posted)} {'was just taken' if alert['taken'] else 'is no longer open'}. Pick another time.")
+        elif alert and not is_manager:
+            errors += [*(reason for _, reasons in alert["broken"] for reason in reasons), "Only a manager can book off hours. Pick another time."]
+        elif is_manager and fields.get("date") and not listed:
+            panel = {"day": fields["date"], "time": f"{fields['time']:%H:%M}" if fields.get("time") else "",
+                     "reason": fields.get("override_reason", ""), "error": bool(alert),
+                     "rules": [reason for _, reasons in alert["broken"] for reason in reasons] if alert else []}
+    elif is_manager and (day := parse_day(request.GET.get("override"))):
+        # The Override link opened as a page of its own.
+        panel = {"day": day, "time": ""}
+    if panel:
+        panel["key"] = panel["day"].isoformat()
+    through = panel["day"] if panel else timezone.localdate(posted) if posted else None
+    rows, later = day_batch(booking.job_from_quote(item.quote, item.service_address), timezone.localdate(), through=through)
+    return {"rows": rows, "later": later, "days_url": here, "more_url": f"{here}?after=", "book_errors": errors, "panel": panel,
+            "panel_listed": panel and any(row["key"] == panel["key"] for row in rows), "picked": "" if alert or panel else picked.value}
+
+
 def quote_request_page(request, item, price_form=None, book_form=None, alert=None, status=200):
     is_manager = user_is_manager(request.user)
     quote = item.quote
@@ -187,23 +243,20 @@ def quote_request_page(request, item, price_form=None, book_form=None, alert=Non
                            time_on_site_minutes=quote.time_on_site_minutes, crew=[member.pk for member in item.crew.all()])
         price_form = HandPriceForm(prefix="price", initial=initial)
     add_ons = list(item.add_ons.order_by("name"))
-    reference = None
-    if item.condition_level is not None and item.service is not None and item.vehicle_class is not None:
-        # A level priced by hand shows the job at Level 2 beside it (decision 0103).
-        job = reference_price(item.service, item.vehicle_class, item.size_variant, add_ons)
-        reference = {"job": job, "stay": job.time_on_site} if job else None
     is_open = item.status in (QuoteRequest.Status.NEW, QuoteRequest.Status.REPLIED) and item.appointment_id is None
+    can_book = is_open and quote is not None
     drive, tax = drive_info(item.service_address), tax_preview(item.service_address)
+    context = quote_days(request, item, book_form, alert) if can_book else {
+        # A time posted before the price comes back with that problem.
+        "book_errors": list(book_form.non_field_errors()) if book_form else []}
     return request_page(
         request, item, "quote", "Quote request", status,
         facts=request_view.quote_facts(item, add_ons, level_priced_by_hand(item), drive, tax),
-        reference_words=request_view.level_reference(reference, add_ons),
+        level_prices=request_view.level_prices(item, add_ons) if is_open else [],
         contact=contact_links(item.customer, price_text(item)),
-        quote=quote, lines=list(quote.lines.all()) if quote else [],
-        price_form=price_form, can_price=is_open and is_manager,
-        # Pricing comes first; a time posted before it comes back with that problem.
-        book_form=book_form or book_form_for(None), can_book=is_open and bool(quote or (book_form and book_form.errors)),
-        alert=alert, is_open=is_open, sent_at=item.created_at,
+        quote=quote, crew=[member.name for member in item.crew.all()],
+        price_form=price_form, can_price=is_open and is_manager, can_book=can_book,
+        is_open=is_open, sent_at=item.created_at, **context,
     )
 
 
@@ -217,7 +270,20 @@ def quote_request_object(pk):
 
 @require_safe
 def quote_request(request, pk):
-    return quote_request_page(request, quote_request_object(pk))
+    """The request; htmx asks it for later days (after) as the list scrolls,
+    and for a day's Override."""
+    item = quote_request_object(pk)
+    if request.headers.get("HX-Request") and item.is_quoted:
+        is_manager = user_is_manager(request.user)
+        day, after = parse_day(request.GET.get("override")), parse_day(request.GET.get("after"))
+        if day and is_manager:
+            return render(request, "control/_move_override.html", {"item": item, "panel": {"day": day, "key": day.isoformat(), "time": ""}})
+        if after:
+            here = reverse("quote-request", args=[pk])
+            rows, later = day_batch(booking.job_from_quote(item.quote, item.service_address), after)
+            return render(request, "control/_open_days.html", {
+                "rows": rows, "later": later, "is_manager": is_manager, "days_url": here, "more_url": f"{here}?after="})
+    return quote_request_page(request, item)
 
 
 @require_POST
@@ -235,7 +301,7 @@ def quote_request_price(request, pk):
         except decisions.DecisionError as error:
             form.add_error(None, str(error))
         else:
-            messages.success(request, "Price saved. Text or call them with it.")
+            messages.success(request, "Quote saved. Contact the customer and book a date below.")
             return redirect("quote-request", pk=item.pk)
     return quote_request_page(request, item, price_form=form, status=422)
 
@@ -243,13 +309,27 @@ def quote_request_price(request, pk):
 @require_POST
 def quote_request_book(request, pk):
     item = quote_request_object(pk)
-    form = book_form_for(None, data=request.POST)
+    form = book_form_for(None, data=posted_time(request.POST))
     appointment, alert = run_booking(
         request, form, lambda start, may, reason: decisions.book_quote_request(item, start, request.user, may, reason)
     )
     if appointment is not None:
         return redirect("appointment", pk=appointment.pk)
     return quote_request_page(request, item, book_form=form, alert=alert, status=422)
+
+
+@require_POST
+def quote_request_check(request, pk):
+    """The rules an Override's time breaks, as it is typed (htmx)."""
+    item = quote_request_object(pk)
+    if not item.is_quoted:
+        raise Http404("Not a quoted request.")
+    is_manager = user_is_manager(request.user)
+    picked = Picked(request.POST)
+    job = booking.job_from_quote(item.quote, item.service_address)
+    broken = availability.check(job, picked.start, channel=CONTROL_APP) if picked.start else []
+    panel = {"key": picked.day.isoformat() if picked.day else "", "reason": picked.reason, "rules": [rule_text(r.text, is_manager) for r in broken]}
+    return render(request, "control/_move_rules.html", {"item": item, "panel": panel, "is_manager": is_manager})
 
 
 @require_POST

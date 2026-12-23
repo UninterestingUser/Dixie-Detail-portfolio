@@ -210,6 +210,8 @@ a.chip { text-decoration: none; color: var(--action); }
 .actions { position: sticky; bottom: var(--tabbar); z-index: 5; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; gap: 8px; margin: 16px calc(var(--gutter) * -1) 0; padding: 10px var(--gutter); background: var(--card); border-top: 1px solid var(--line); }
 .actions form { margin: 0; display: grid; }
 .actions:has(.sum) { grid-template-columns: auto minmax(0, 1fr); grid-auto-flow: row; }
+/* Move: Text customer on its own row over the time and the button. */
+.actions > .set-row { grid-column: 1 / -1; padding: 0; min-height: 44px; } html:has(.actions > .set-row) { scroll-padding-bottom: calc(var(--tabbar) + 124px); }
 .sum { padding-right: 8px; } .sum .mid { display: block; font-size: 1.45rem; } .sum .sub { font-size: 0.8rem; }
 form.actions { grid-template-columns: 1fr; }
 .inline-form { display: grid; gap: 10px; margin-top: 10px; }
@@ -269,7 +271,7 @@ details.fold[open], details.panel[open] { padding-bottom: 14px; }
 .head-card { background: var(--card); border-bottom: 1px solid var(--line); margin: -16px calc(var(--gutter) * -1) 0; padding: 14px var(--gutter); }
 .head-card .big { display: block; margin-bottom: 6px; }
 .head-card .quick { margin-top: 14px; }
-.head-card + .seg { margin: 0 calc(var(--gutter) * -1) 16px; }
+.head-card + .seg, .customer-alerts + .seg { margin: 0 calc(var(--gutter) * -1) 16px; }
 .due { text-align: center; padding: 18px 14px; }
 .due .big { display: block; font-size: 3.2rem; margin: 4px 0; font-variant-numeric: tabular-nums; }
 
@@ -305,7 +307,7 @@ details.fold[open], details.panel[open] { padding-bottom: 14px; }
   .now, .head-card { margin: 0 0 8px; border-radius: var(--radius); padding: 20px; border: 0; }
   .head-card { border: 1px solid var(--line); }
   /* A wide screen shows every part at once, so there is nothing to pick. */
-  .head-card + .seg { display: none; }
+  .head-card + .seg, .customer-alerts + .seg { display: none; }
   .head-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-bottom: 16px; }
   .head-card .quick { grid-column: 1 / -1; margin-top: 0; } .head-card .quick > * { flex-direction: row; min-height: 48px; }
   .now .primary { width: auto; min-width: 16rem; }
@@ -466,8 +468,8 @@ dialog.popup:not([open]) { display: none; }
 .texts-mode { margin: 0 0 16px; }
 .qr-screen { text-align: center; }
 .qr-screen h1 { font-size: 2.5rem; margin-bottom: 4px; }
-.qr-code { background: #ffffff; padding: 12px; border-radius: var(--radius); display: inline-block; max-width: 100%; }
-.qr-code svg { width: min(80vw, 420px); height: auto; display: block; }
+.qr-code { background: #ffffff; padding: 12px; border-radius: var(--radius); width: min(100%, 444px); margin: 0 auto; }
+.qr-code svg { width: 100%; height: auto; display: block; }
 .gift-card { text-align: center; padding: 24px 16px; }
 .gift-card .gift-code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: clamp(1.6rem, 8vw, 2.4rem); letter-spacing: 0.08em; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
 .gift-card .gift-amount { font-size: 2rem; font-weight: 700; margin: 0; }
@@ -604,6 +606,7 @@ label.slot:has(input:focus-visible) { outline: 3px solid color-mix(in srgb, var(
 .price-lines.card { margin: 0; border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 .price-tax { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .price-tax > input { flex: 1 1 110px; width: auto; min-width: 0; } .price-tax .chips { flex: none; flex-wrap: nowrap; }
 /* Reprice: the typed reason only with Other. */
+.chips.thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .chips.thirds .chip { padding-inline: 6px; }
 .reason-text { margin-top: 8px; } .field:not(:has(input[value="Other"]:checked)) > .reason-text { display: none; }
 [data-reprice] .card { margin: 0 0 12px; } [data-reprice] .cols > div + div { margin-top: 16px; }
 .city-row { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem 6.2rem; gap: 10px; }
@@ -654,7 +657,12 @@ form:has(input[name="all_vehicles"]:checked) .rule-vehicles { display: none; }
 .nowrap { white-space: nowrap; }
 .fact-buttons { flex: none; display: flex; gap: 8px; } .fact-buttons .button { min-height: 44px; padding: 4px 14px; }
 .request-photos { margin-top: 12px; } .request-photos .photo-grid { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); } .request-photos img { aspect-ratio: 1; object-fit: cover; }
-.request .reference { margin: 0 0 10px; } #price > .fold, #price > .card + form { margin-top: 12px; }
+/* Its saved price, with the form behind Change price; the bar comes with a time picked. */
+.level-prices { margin-bottom: 12px; } .halves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .halves + .help { margin-top: 10px; text-align: center; }
+.change-price { display: none; margin-top: 16px; } .change-price:target, .change-price.is-open { display: block; }
+.picked-bar { display: none; } form:has(input[name="start"]:checked) > .picked-bar { display: grid; }
+/* A customer's own alerts, under the top card. */
+.customer-alerts { margin-bottom: 16px; } .customer-alerts > .section-head { margin-top: 16px; }
 /* A popup its link opens on the page without the script. */
 dialog.popup:target:not([open]) { display: grid; position: static; margin: 16px 0 0; border: 1px solid var(--line); }
 /* A match: one difference a card, booked beside on record, its choices under them. */
@@ -737,8 +745,8 @@ fieldset.bare { border: 0; border-radius: 0; padding: 0; background: none; } fie
   .today-now { grid-area: now; } .today-alerts { grid-area: alerts; } .today-next { grid-area: next; } .today-alerts > .section-head { margin-top: 0; }
   .today-cols .now { margin-top: 0; } .now .card.unconfirmed .button-row { justify-content: start; grid-auto-columns: 12rem; }
   .slot-buttons.many { flex-wrap: wrap; } .slot-scroll { display: contents; }
-  .job-screen { display: grid; grid-template: "head side" auto "job side" auto "log side" auto "foot side" 1fr / minmax(0, 1.6fr) minmax(300px, 1fr); gap: 0 28px; }
-  .job-screen > .head-card { grid-area: head; margin: 0 0 16px; border: 1px solid var(--line); } .job-main { grid-area: job; } .job-side { grid-area: side; } .job-log { grid-area: log; margin-top: 8px; } .job-foot { grid-area: foot; align-self: start; }
+  .job-screen { display: grid; grid-template: "head side" auto "alerts side" auto "job side" auto "log side" auto "foot side" 1fr / minmax(0, 1.6fr) minmax(300px, 1fr); gap: 0 28px; }
+  .job-screen > .head-card { grid-area: head; margin: 0 0 16px; border: 1px solid var(--line); } .customer-alerts { grid-area: alerts; } .customer-alerts > .section-head { margin-top: 0; } .job-main { grid-area: job; } .job-side { grid-area: side; } .job-log { grid-area: log; margin-top: 8px; } .job-foot { grid-area: foot; align-self: start; }
   .job-side > section:first-child > .section-head { margin-top: 0; }
   /* One main button: the next step's, by the time. */
   .price-actions .primary { background: var(--card); border-color: var(--line-strong); color: var(--action); }

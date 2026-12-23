@@ -3,8 +3,6 @@ open times for the job's own length, service and address, with the job
 itself left out of its day. A manager can override a day with a time and a
 reason. The days load two weeks at a time, each batch checked on its own."""
 
-import datetime
-
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -23,7 +21,7 @@ from staff.authorization import user_is_manager
 from . import job_changes
 from .blocked_time import rule_text
 from .job_changes import JobChange
-from .open_days import day_batch, parse_day
+from .open_days import Picked, day_batch, parse_day
 
 
 def back_to(request, default):
@@ -33,31 +31,6 @@ def back_to(request, default):
     if back and url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         return back
     return default
-
-
-class Picked:
-    """The time chosen: one from the list ("2026-12-30T08:30"), or a day's
-    Override ("override-2026-12-30") with its own time and reason."""
-
-    def __init__(self, data):
-        self.value = data.get("start", "")
-        self.is_override = self.value.startswith("override-")
-        self.start = self.day = self.time = None
-        self.reason = ""
-        if self.is_override:
-            self.day = parse_day(self.value.removeprefix("override-"))
-            if self.day:
-                self.time = data.get(f"time-{self.day}", "")
-                self.reason = data.get(f"reason-{self.day}", "").strip()
-        elif "T" in self.value:
-            day, self.time = self.value.split("T", 1)
-            self.day = parse_day(day)
-        try:
-            clock = datetime.time.fromisoformat(self.time or "")
-        except ValueError:
-            return
-        if self.day:
-            self.start = timezone.make_aware(datetime.datetime.combine(self.day, clock.replace(second=0, microsecond=0, tzinfo=None)))
 
 
 def movable(pk):

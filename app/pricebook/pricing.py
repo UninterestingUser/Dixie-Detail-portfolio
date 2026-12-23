@@ -670,20 +670,25 @@ def hand_description(service, condition_level=None, add_ons=(), reference=""):
     return f"{text} (quote request {reference})" if reference else text
 
 
-def reference_price(service, vehicle_class, size_variant=None, add_ons=(), crew_size=None, on=None):
-    """The job at the highest condition level that has a price (Level 2 at
-    launch), for reference beside a hand price, or None when it can't be
-    priced, such as a class booked by quote or a size not known yet."""
+def reference_prices(service, vehicle_class, size_variant=None, add_ons=(), crew_size=None, on=None):
+    """[JobPrice] at each condition level that has a price, lowest first, for
+    reference beside a hand price; none when the job can't be priced, such
+    as a class booked by quote or a size not known yet."""
     on = on or timezone.localdate()
     version = PricebookVersion.current(on) or PricebookVersion.current()
     if version is None or not version.takes_condition_level(service):
-        return None
-    level = ConditionLevel.objects.filter(version=version, booked_by_quote=False).order_by("-level").first()
-    if level is None:
-        return None
+        return []
+    levels = ConditionLevel.objects.filter(version=version, booked_by_quote=False).order_by("level")
     try:
-        return price_job(service, vehicle_class, size_variant=size_variant, condition_level=level.level,
-                         add_ons=add_ons, crew_size=crew_size, version=version, on=on, check_promotion_dates=False,
-                         allow_any_add_on=True)
+        return [price_job(service, vehicle_class, size_variant=size_variant, condition_level=level.level,
+                          add_ons=add_ons, crew_size=crew_size, version=version, on=on, check_promotion_dates=False,
+                          allow_any_add_on=True) for level in levels]
     except PricingError:
-        return None
+        return []
+
+
+def reference_price(*args, **kwargs):
+    """The job at the highest condition level that has a price (Level 2 at
+    launch), or None: reference_prices' last."""
+    prices = reference_prices(*args, **kwargs)
+    return prices[-1] if prices else None

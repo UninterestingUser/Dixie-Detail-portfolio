@@ -1,0 +1,7 @@
+{# Book a quote request into one of its open days (decision 0186). app.js fills in the three fields from the time picked. #}
+<form method="post" action="{{ action }}" id="book-form" novalidate data-pick-time data-books-time>
+  {% csrf_token %}
+  <input type="hidden" name="book-date"><input type="hidden" name="book-time"><input type="hidden" name="book-override_reason">
+  {% include "control/_pick_day.html" %}
+  <div class="actions picked-bar"><span class="sum" aria-live="polite"><span class="mid" data-picked-time>–</span><span class="sub" data-picked-day>Pick a time</span></span><button type="submit" class="primary">Book</button></div>
+</form>

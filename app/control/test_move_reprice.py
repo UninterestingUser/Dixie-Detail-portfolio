@@ -102,6 +102,13 @@ class MoveTests(ScreensTestCase):
         self.assertEqual(self.notices(off), [])
         self.assertIn('name="text_customer" value="on" checked', self.client.get(reverse("appointment-move", args=[on.pk])).content.decode())
 
+    def test_text_customer_is_in_the_bar_over_the_time_and_move(self):
+        html = self.client.get(reverse("appointment-move", args=[self.book().pk])).content.decode()
+        self.assertEqual(html.count('name="text_customer"'), 1)
+        bar = html.split('<ul class="list day-list">')[1].split('<div class="actions">')[1].split("</form>")[0]
+        places = [bar.index(part) for part in ('name="text_customer"', "data-picked-time", ">Move</button>")]
+        self.assertEqual(places, sorted(places))
+
     def test_what_move_does_not_show_stays(self):
         job = self.book()
         Appointment.objects.filter(pk=job.pk).update(notes="Gate code 1234")
@@ -275,7 +282,7 @@ class RepriceTests(ScreensTestCase):
         inputs = booking.inputs_from_appointment(job)
         data = {"service": inputs.service.pk, "condition_level": inputs.condition_level or "", "add_ons": [a.pk for a in inputs.add_ons],
                 "price": f"{job.total_before_tax:.2f}", "priced": f"{job.total_before_tax:.2f}", "price_is": "before", "price_in": "before",
-                "reason": "Customer asked", "text_customer": "on"}
+                "reason": "Discount", "text_customer": "on"}
         return {**data, **changes}
 
     def typed(self, amount, way="before"):
@@ -314,9 +321,9 @@ class RepriceTests(ScreensTestCase):
                 self.assertEqual(self.save(job, **changes, override_reason="Invented").status_code, 302)
                 new = booking.JobInputs(**{"service": self.full_detail, "vehicle_class": self.crossover, "size_variant": self.two_rows,
                                            "condition_level": 1, "crew_size": 1, **inputs})
-                booking.reprice(other, new, "Customer asked")
+                booking.reprice(other, new, "Discount")
                 self.priced_as(job, other)
-                self.assertEqual(self.last_change(job), "Customer asked")
+                self.assertEqual(self.last_change(job), "Discount")
                 self.assertEqual(len(self.notices(job)), 1)
                 Appointment.objects.all().update(status="canceled")
 
@@ -354,7 +361,7 @@ class RepriceTests(ScreensTestCase):
         self.assertContains(page, "Enter the price.", status_code=400)
         self.assertContains(page, "Enter the time on site", status_code=400)
         self.assertEqual(self.save(job, condition_level=3, **self.typed("420.00"), hand_minutes="480").status_code, 302)
-        booking.reprice(other, booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 3, crew_size=1, hand_amount=D("420.00"), hand_minutes=480), "Customer asked")
+        booking.reprice(other, booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 3, crew_size=1, hand_amount=D("420.00"), hand_minutes=480), "Discount")
         self.priced_as(job, other)
         self.assertEqual((job.total_before_tax, job.time_on_site_minutes), (D("420.00"), 480))
 
@@ -426,7 +433,7 @@ class RepriceTests(ScreensTestCase):
             booking.set_final_price(each, D("230.00"), "A made-up discount")
         self.assertContains(self.tap(job, "reprice-options", condition_level=2), "<strong>$255.00</strong>")
         self.save(job, condition_level=2)
-        booking.reprice(other, booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 2, crew_size=1), "Customer asked")
+        booking.reprice(other, booking.JobInputs(self.full_detail, self.crossover, self.two_rows, 2, crew_size=1), "Discount")
         self.priced_as(job, other)
         self.assertEqual(job.lines.get(kind=ADJUSTMENT).amount, D("-20.00"))
 
@@ -445,6 +452,17 @@ class RepriceTests(ScreensTestCase):
         self.assertContains(self.save(job), "Nothing has changed yet.", status_code=400)
         self.assertContains(self.save(job, **self.typed("lots")), "Enter the price as a number", status_code=400)
         self.assertEqual(job.total_before_tax, D("250.00"))
+
+    def test_each_reason_is_saved_and_other_alone_takes_its_words(self):
+        job = self.book()
+        html = self.client.get(reverse("appointment-reprice", args=[job.pk])).content.decode()
+        self.assertEqual(re.findall(r'name="reason" id="reason-\d" value="([^"]*)"', html), ["Condition", "Discount", "Other"])
+        for amount, reason, saved in (("201", "Condition", "Condition"), ("202", "Discount", "Discount"), ("203", "Other", "Heavy pet hair")):
+            with self.subTest(reason):
+                self.assertEqual(self.save(job, **self.typed(amount), reason=reason, reason_text="Heavy pet hair").status_code, 302)
+                self.assertEqual(self.last_change(job), saved)
+        # One no longer offered isn't taken.
+        self.assertContains(self.save(job, **self.typed("204"), reason="Customer asked"), "Pick a reason.", status_code=400)
 
     def test_a_longer_job_that_no_longer_fits_needs_the_managers_reason(self):
         job = self.book()

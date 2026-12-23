@@ -1,6 +1,6 @@
 <div class="field" id="reprice-reason"{% if oob %} hx-swap-oob="true"{% endif %}>
   <span class="label" id="reason-label">Reason</span>
-  <div class="chips" role="radiogroup" aria-labelledby="reason-label">
+  <div class="chips thirds" role="radiogroup" aria-labelledby="reason-label">
     {% for reason in reasons %}<label class="chip"><input type="radio" name="reason" id="reason-{{ forloop.counter }}" value="{{ reason }}"{% if reason == state.reason_picked %} checked{% endif %}>{{ reason }}</label>{% endfor %}
   </div>
   <input type="hidden" name="reason_auto" value="{% if state.reason_auto %}1{% endif %}">

@@ -13,7 +13,7 @@ from django.utils import timezone
 from appointments.models import Appointment
 from customers.models import Customer
 from pricebook.models import ConditionLevel, ConditionService, PricebookVersion, PricedLine, Service
-from pricebook.pricing import BookedByQuote, issue_hand_quote, issue_quote, price_job, reference_price
+from pricebook.pricing import BookedByQuote, issue_hand_quote, issue_quote, price_job, reference_price, reference_prices
 from pricebook.publishing import affected_jobs, publish
 from vehicles.models import VehicleClass
 
@@ -108,6 +108,8 @@ class LevelThreeTests(ServiceLevelTestCase):
         job = reference_price(self.service("Full Detail"), self.medium, self.two_rows, [seats])
         self.assertEqual(job.condition_level, 2)
         self.assertEqual(job.total_before_tax, Decimal("355.00"))
+        self.assertEqual([job.condition_level for job in reference_prices(self.service("Full Detail"), self.medium, self.two_rows, [seats])], [1, 2])
+        self.assertEqual(reference_prices(self.service("Full Detail"), VehicleClass.objects.get(name="Full-size Vans")), [])
         # Nothing to refer to for a service with no level, or a size not known.
         self.assertIsNone(reference_price(self.service("Exterior Only"), self.medium))
         self.assertIsNone(reference_price(self.service("Full Detail"), self.medium))

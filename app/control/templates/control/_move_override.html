@@ -5,7 +5,7 @@
   <div class="field">
     <label for="time-{{ panel.key }}">Time</label>
     <input type="time" step="900" id="time-{{ panel.key }}" name="time-{{ panel.key }}" value="{{ panel.time }}"{% if not panel.error %} autofocus{% endif %}
-           hx-post="{% url 'appointment-move-check' appointment.pk %}" hx-trigger="change" hx-target="#rules-{{ panel.key }}">
+           hx-post="{% if appointment %}{% url 'appointment-move-check' appointment.pk %}{% else %}{% url 'quote-request-check' item.pk %}{% endif %}" hx-trigger="change" hx-target="#rules-{{ panel.key }}">
   </div>
   <div id="rules-{{ panel.key }}">{% include "control/_move_rules.html" with is_manager=True %}</div>
 </div>

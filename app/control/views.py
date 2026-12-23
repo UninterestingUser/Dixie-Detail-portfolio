@@ -20,7 +20,7 @@ from staff.authorization import user_is_manager
 from vehicles.classification import owner
 from vehicles.models import Vehicle
 
-from . import consent_views, customer_view, price_rule_views, record_switches, today_views
+from . import action_items, consent_views, customer_view, price_rule_views, record_switches, today_views
 from .availability_views import booking_query
 from .customer_view import customer_part
 from .new_customer import new_customer
@@ -57,6 +57,8 @@ def customer(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     context = {
         "customer": customer,
+        # What is open about them, as this person's Alerts shows it (decision 0186).
+        "alert_items": action_items.about_customer(request.user, customer),
         "second_contacts": customer.second_contacts.all(),
         # Current first, each with its switch (decision 0168).
         "addresses": record_switches.address_rows(customer),

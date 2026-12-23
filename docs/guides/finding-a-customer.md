@@ -4,7 +4,7 @@ summary: How to find a customer by name or phone, what the customer page shows, 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, customers, vehicles, search, control-app]
 related: [docs/decisions/0181-the-customer-screens.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
@@ -34,6 +34,8 @@ A second contact's number or name finds the customer they belong to. Each result
 ## What the customer screen shows
 
 At the top is how many jobs you have completed for them. The line under it says since when they have been a customer, whether texts reach them, and their own pricing today, such as "Since May 2025 · Texts OK · Tahoe 10% off". "Replied STOP", "No text consent" and "No phone number" are in red. Then **Call, Text, Email** (when there is an email) and **Edit.** **Book job** is at the bottom of the screen, or at the top on a computer.
+
+Under that, **Alerts** has everything open about them: a request to price or book, a text to answer, a job to confirm, an unpaid job. Each has the same button as on the **Alerts** screen, and **Done** keeps you here. With nothing open it isn't there.
 
 On a phone the rest is in four parts; on a computer they all show at once ([decision 0181](../decisions/0181-the-customer-screens.md)).
 

@@ -16,6 +16,12 @@
     <a class="button" href="{% url 'customer-edit' customer.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#edit"/></svg>Edit</a>
   </div>
 </section>
+{% if alert_items %}
+<section class="customer-alerts" aria-labelledby="customer-alerts-heading">
+  <div class="section-head"><h2 id="customer-alerts-heading">Alerts <span class="count">{{ alert_items|length }}</span></h2></div>
+  <ul class="list alert-list">{% for item in alert_items %}{% include "control/_alert_row.html" with own_screen=True %}{% endfor %}</ul>
+</section>
+{% endif %}
 <nav class="seg" aria-label="Parts"><a href="#jobs" data-shows-part="jobs">Jobs</a><a href="#details" data-shows-part="details">Details</a><a href="#texts" data-shows-part="texts">Texts</a><a href="#pricing" data-shows-part="pricing">Pricing</a></nav>
 
 <div class="job-main" id="jobs" data-part="jobs">

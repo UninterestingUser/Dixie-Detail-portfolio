@@ -4,7 +4,7 @@ summary: The seven booking steps on the website, the running estimate card, addr
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [booking, website, estimate-card, phase-3]
 related: [docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0133-texting-through-quo.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/public-api.md, docs/decisions/0099-quote-requests-with-photos.md, docs/decisions/0100-public-api-quotes-and-bookings.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0072-motorcycles-class.md, docs/reference/vehicle-classification.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/reference/returning-customers.md, docs/reference/text-messages.md, docs/reference/website-and-seo.md]
 ---
@@ -90,7 +90,7 @@ The quote request takes:
 - up to 6 photos, optional, under "Photos are optional, but helpful in providing an accurate estimate. Add up to 6 photos." Each uploads as it is picked, so a slow one never loses the form, and shows a thumbnail, a remove button and its upload progress. The browser shrinks a photo to at most 2560 pixels before sending it when it can read it; iPhone HEIC photos it can't read go as they are, and are accepted.
 - a Turnstile check when the first photo is picked, to open the upload session, and one when the request is sent. The card asks Turnstile for a token as soon as it opens and keeps one ready, getting a new one before it expires (tokens last five minutes), so the first photos upload at once. If Turnstile still fails after its own retries (below), the photos stay in the card, marked "Not added", with "We couldn't get the photos ready to send just now. Try them again, or send the request without them and text the photos to (423) 380-9120." and a "Try the photos again" button; nothing typed is lost.
 
-Sending it books nothing and holds no time: the customer is told Dixie Detail will reply with a price. The owner sees the request with its photos in the control app, with the Level 2 price beside a Level 3 request for reference. A class or level the owner later sets to "Ask for a quote", such as RVs or boats, uses the same form.
+Sending it books nothing and holds no time: the customer is told Dixie Detail will reply with a price. The owner sees the request with its photos in the control app, with the pricebook's price at each condition that has one for reference. A class or level the owner later sets to "Ask for a quote", such as RVs or boats, uses the same form.
 
 ## Other cases
 

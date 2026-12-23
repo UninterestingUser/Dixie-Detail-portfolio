@@ -1,0 +1,6 @@
+{# What the pricebook asks for the same job at each condition, beside a hand price (decision 0103). #}
+{% load control %}
+{% if level_prices %}<p class="help" id="level-prices-label">Pricebook, before tax{% if item.add_ons.all %}, add-ons included{% endif %}</p>
+<table class="lines level-prices" aria-labelledby="level-prices-label">
+  {% for row in level_prices %}<tr><td>{{ row.level }}</td><td>{{ row.minutes|duration }}</td><td class="amount">{{ row.price|money }}</td></tr>{% endfor %}
+</table>{% endif %}

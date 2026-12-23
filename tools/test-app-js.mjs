@@ -277,6 +277,25 @@ test("the bar on Move says the time picked", () => {
   }
 });
 
+// A quote request: the time picked fills the fields it is booked from.
+test("booking a quote request sends the time picked, and a reason only from an Override", () => {
+  const { document, fire } = load();
+  const fields = { "book-date": {}, "book-time": {}, "book-override_reason": {} };
+  let picked = null;
+  const form = { querySelector: (selector) => (selector.includes(":checked") ? picked : fields[selector.match(/name="([\w-]+)"/)[1]]) };
+  const typed = { "time-2026-12-30": { value: "13:15" }, "reason-2026-12-30": { value: "Their only free day" } };
+  document.getElementById = (id) => typed[id] ?? null;
+  const send = () => { fire("submit", { target: { closest: (selector) => (selector === "[data-books-time]" ? form : null) } }); return Object.values(fields).map((field) => field.value); };
+  assert.deepEqual(send(), [undefined, undefined, undefined]);
+  picked = { value: "override-2026-12-30" };
+  assert.deepEqual(send(), ["2026-12-30", "13:15", "Their only free day"]);
+  picked = { value: "2026-12-30T08:30" };
+  assert.deepEqual(send(), ["2026-12-30", "08:30", ""]);
+  delete typed["reason-2026-12-30"];
+  picked = { value: "override-2026-12-30" };
+  assert.deepEqual(send(), ["2026-12-30", "13:15", ""]);
+});
+
 // Reprice: typing a price makes it the owner's own, in the way the switch shows.
 test("a price typed on Reprice is before or after tax as the switch shows", () => {
   const { fire } = load();
