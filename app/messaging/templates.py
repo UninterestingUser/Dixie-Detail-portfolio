@@ -381,7 +381,7 @@ def review_note(key, text):
         counted = sms.parts(advance.render(unconfirmed=True, **sample_for("advance_reminder", text)))
         if counted.count > MOST_PARTS:
             checked.problems.append(
-                f"With this note and long details, the advance reminder is {counted.describe()}; keep it to {MOST_PARTS} parts.")
+                f"With this note and long details, the early reminder is {counted.describe()}; keep it to {MOST_PARTS} parts.")
     return checked
 
 

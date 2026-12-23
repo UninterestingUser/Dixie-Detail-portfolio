@@ -42,8 +42,8 @@
         </li>
         <li class="switch-fold">
           <details{% if "advance" in wrong %} open{% endif %}>
-            <summary><strong>Advance reminder</strong><span class="sub{% if "advance" in wrong %} warn{% endif %}" data-fold-value>{% if "advance" in wrong %}Check this{% else %}{{ schedule.advance_days_before }} days ahead, if booked {{ schedule.advance_min_lead_days }}+{% endif %}</span></summary>
-            {% include "control/_setting.html" with field=schedule_form.advance_days_before info="The day-before reminder goes as well. An unconfirmed job’s advance reminder asks for a YES." %}
+            <summary><strong>Early reminder</strong><span class="sub{% if "advance" in wrong %} warn{% endif %}" data-fold-value>{% if "advance" in wrong %}Check this{% else %}{{ schedule.advance_days_before }} days ahead, if booked {{ schedule.advance_min_lead_days }}+{% endif %}</span></summary>
+            {% include "control/_setting.html" with field=schedule_form.advance_days_before info="The day-before reminder goes as well. An unconfirmed job’s early reminder asks for a YES." %}
             {% include "control/_setting.html" with field=schedule_form.advance_min_lead_days info="Counted from when the job was booked or moved to its day. A new time on the same day doesn’t count." %}
           </details>
           {{ schedule_form.advance_on }}
@@ -132,7 +132,7 @@
     <summary>Setting changes<span class="sub">{{ schedule_history.0.history_date|short_date }}</span></summary>
     <ul class="log-list">
       {% for record in schedule_history %}
-        <li>{{ record.history_date|short_when }} · {{ record.history_user|default:"System" }}<span class="sub">Reminder {{ record.reminder_on|yesno:"on,off" }} at {{ record.reminder_time|clock }} · advance reminder {{ record.advance_on|yesno:"on,off" }}, {{ record.advance_days_before }} days before, for jobs booked {{ record.advance_min_lead_days }} days ahead · review request {{ record.review_on|yesno:"on,off" }}, {{ record.review_delay_minutes }} minutes after, quiet hours until {{ record.review_quiet_hours_time|clock }}, one in {{ record.review_once_in_days }} days</span></li>
+        <li>{{ record.history_date|short_when }} · {{ record.history_user|default:"System" }}<span class="sub">Reminder {{ record.reminder_on|yesno:"on,off" }} at {{ record.reminder_time|clock }} · early reminder {{ record.advance_on|yesno:"on,off" }}, {{ record.advance_days_before }} days before, for jobs booked {{ record.advance_min_lead_days }} days ahead · review request {{ record.review_on|yesno:"on,off" }}, {{ record.review_delay_minutes }} minutes after, quiet hours until {{ record.review_quiet_hours_time|clock }}, one in {{ record.review_once_in_days }} days</span></li>
       {% endfor %}
     </ul>
   </details>

@@ -165,6 +165,12 @@ class Message(models.Model):
         ]
         indexes = [models.Index(fields=["status", "send_after"])]
 
+    @property
+    def kind_words(self):
+        """The kind as the screens say it: Early reminder, where the stored
+        choice says Advance reminder (decision 0183)."""
+        return "Early reminder" if self.kind == self.Kind.ADVANCE_REMINDER else self.get_kind_display()
+
     def __str__(self):
         return f"{self.get_direction_display()} {self.get_kind_display() or 'text'} {self.created_at:%Y-%m-%d %H:%M}"
 

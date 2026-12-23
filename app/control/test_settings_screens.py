@@ -300,7 +300,7 @@ class TextsScreenTests(SettingsTestCase):
 
     def test_a_mistake_in_a_closed_line_opens_it(self):
         _, sent = self.forms(self.client.get(reverse("texts-settings")).content.decode())
-        for line, name, value in (("Reminder", "reminder_time", "22:00"), ("Advance reminder", "advance_days_before", "1"), ("Review request", "review_once_in_days", "often")):
+        for line, name, value in (("Reminder", "reminder_time", "22:00"), ("Early reminder", "advance_days_before", "1"), ("Review request", "review_once_in_days", "often")):
             with self.subTest(line=line):
                 page = Page(self.client.post(reverse("texts-settings"), {**sent["schedule"], name: value}).content.decode())
                 self.assertEqual([fold["words"] for fold in page.folds if fold["open"]], [f"{line}Check this"])

@@ -59,7 +59,7 @@ class TextScheduleForm(forms.ModelForm):
         # A short name and a few words under it (decision 0183), in place of the models' longer help.
         labels = {
             "reminder_on": "Reminder", "reminder_time": "Time",
-            "advance_on": "Advance reminder", "advance_days_before": "Days before", "advance_min_lead_days": "Booked at least",
+            "advance_on": "Early reminder", "advance_days_before": "Days before", "advance_min_lead_days": "Booked at least",
             "review_on": "Review request", "review_delay_minutes": "Send after", "review_quiet_hours_time": "In quiet hours",
             "review_once_in_days": "Once per",
             "on_my_way_names_staff": "Name on “On my way”",
@@ -236,7 +236,7 @@ LABELS = {
     "help_reply": "Reply to HELP",
     "opt_in_reply": "Reply to START",
     "reminder": "Reminder",
-    "advance_reminder": "Advance reminder",
+    "advance_reminder": "Early reminder",
     "on_my_way": "On my way",
     "on_my_way_no_name": "On my way, without a name",
     "payment_link": "Payment link",

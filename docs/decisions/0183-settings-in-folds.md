@@ -10,7 +10,7 @@ visibility: internal
 updated: 2026-12-23
 supersedes: []
 superseded_by: []
-related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0162-the-carriers-keywords.md, docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/reference/control-app.md, docs/reference/scheduling-and-calendars.md, app/control/scheduling_forms.py, app/control/scheduling_views.py, app/control/text_views.py]
+related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0148-notification-settings-and-one-way-to-notify.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0162-the-carriers-keywords.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/reference/control-app.md, docs/reference/scheduling-and-calendars.md, app/control/scheduling_forms.py, app/control/scheduling_views.py, app/control/text_views.py]
 ---
 
 # 0183: Settings in one line each, opening to edit, and Texts in four parts
@@ -30,6 +30,7 @@ Booking rules showed every field and its explanation at once: seven cards of hou
 - **A fold with a change in it** reads "Not saved yet" until it is saved.
 - **Every setting has a few words under its name.** They are on the form, not the model, so the Django admin keeps the longer help and there is no migration.
 - **Texts** has four parts: Status, Wording, Timing and Log. A wide screen shows them all. The scheduled texts and the keyword replies keep their own Save.
+- **"Early reminder"** is the name of the text sent days before a job booked well ahead, on every screen and in its reasons. The stored kind and the Django admin still say advance reminder, and so do reasons already saved.
 - **Every other settings screen** is in the same style. A longer explanation is behind the "i".
 - **Time on site** says "25 min longer" and gives times in hours and minutes.
 
@@ -37,6 +38,7 @@ Booking rules showed every field and its explanation at once: seven cards of hou
 
 | Decision | What changes | What stands |
 | --- | --- | --- |
+| [0169](0169-an-advance-reminder-for-jobs-booked-well-ahead.md) | The advance reminder is called Early reminder | When it goes, to whom, and its wording |
 | [0148](0148-notification-settings-and-one-way-to-notify.md) | Switches in place of checkboxes; shorter descriptions; the two logs are folds | The kinds, their order and their defaults |
 | [0158](0158-business-hours-booking-policies-and-two-jobs-a-day.md) | A line a day in place of a card a day; Booking policies is called Limits | Every rule, and how hours are checked |
 | [0162](0162-the-carriers-keywords.md) | The switches are in Timing, under Keyword replies | What each switch does, and off to start |

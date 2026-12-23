@@ -200,7 +200,7 @@ def too_short(job, schedule):
     lead = lead_days(job)
     if lead >= schedule.advance_min_lead_days:
         return None
-    return (f"The job got its date {lead} day{'s' if lead != 1 else ''} ahead; the advance reminder is only for "
+    return (f"The job got its date {lead} day{'s' if lead != 1 else ''} ahead; the early reminder is only for "
             f"jobs booked at least {schedule.advance_min_lead_days} days ahead.")
 
 
@@ -238,13 +238,13 @@ def advance_unwanted(message, job, now):
 
     schedule = TextSchedule.get()
     if not schedule.advance_on:
-        return "Advance reminders are switched off (More, Texts)."
+        return "Early reminders are switched off (More, Texts)."
     if job.status != Appointment.Status.BOOKED:
         return f"The job is {job.get_status_display().lower()}."
     if job.scheduled_start <= now:
         return "The job's time has passed."
     if message.schedule_key and message.schedule_key != advance_key(job):
-        return "The job was moved after this advance reminder was queued."
+        return "The job was moved after this early reminder was queued."
     if timezone.localtime(job.scheduled_start).date() <= timezone.localtime(now).date() + datetime.timedelta(days=1):
         return "The job is tomorrow or sooner: the day-before reminder covers it."
     return too_short(job, schedule)

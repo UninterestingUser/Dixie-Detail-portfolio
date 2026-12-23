@@ -2,7 +2,7 @@
 {% load control %}
 <li class="card text-{{ text.status }}">
   <div class="card-head">
-    <strong>{{ text.get_kind_display|default:"Text" }}</strong>
+    <strong>{{ text.kind_words|default:"Text" }}</strong>
     <span class="badge status-text-{{ text.status }}{% if text.status == 'delivered' %} state-ok{% elif text.status == 'failed' or text.status == 'blocked' %} state-problem{% endif %}">{{ text.get_status_display }}</span>
   </div>
   {% if brief %}{% include "control/_text_when.html" %}<span class="sub prewrap">{{ text.body }}</span>{% if text.reason %}<span class="sub warn">{{ text.reason }}</span>{% endif %}
