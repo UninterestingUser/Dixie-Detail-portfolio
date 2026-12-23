@@ -1,0 +1,2 @@
+{# What is being booked: the time picked on Price & book, and the job with its price. booking: from availability_views.booking_notice. #}
+<p class="notice notice-now booking-when"><strong>{% if booking.when %}{{ booking.when }}{% if booking.override %}: pick the time next{% endif %}{% else %}Custom price{% endif %}</strong><span class="sub">{{ booking.job }}</span></p>

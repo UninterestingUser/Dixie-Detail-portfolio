@@ -62,7 +62,7 @@ A manager can book off hours, outside any rule, in the control app by giving a r
 
 A manager cancels a booked job from the **Cancel job** popup on its page ([decision 0095](../decisions/0095-canceling-and-removing-jobs.md)).
 
-- **Customer canceled** or **Dixie Detail canceled** marks the job canceled, with who canceled, who pressed the button and when. Its time is free at once: the availability check, Check availability, every schedule view and every list of booked jobs leave it out. A canceled job stays canceled.
+- **Customer canceled** or **Dixie Detail canceled** marks the job canceled, with who canceled, who pressed the button and when. Its time is free at once: the availability check, Price & book, every schedule view and every list of booked jobs leave it out. A canceled job stays canceled.
 - **Created by mistake,** after a second confirmation, deletes the job and everything it left: lines, staff assignments, flags, rule overrides, change history, and its quotes when nothing else refers to them. A website request the job was booked from goes back to open, a quote request with its quote, description and photos ([decision 0102](../decisions/0102-removing-or-canceling-a-job-booked-from-a-request.md)). A job with a payment recorded can't be removed this way. Canceling a job booked from a quote request closes the request.
 - **A series visit** is canceled or removed alone, or with the series' later booked visits.
 
@@ -88,14 +88,14 @@ One availability check covers every case (`scheduling.availability`). A start ti
 5. The two jobs are separated by the buffer: the second starts no earlier than the first job's scheduled end (after breakdown) plus the longer of the drive time between the two addresses and the minimum buffer (60 minutes), rounded up by the rounding setting.
 6. When the day holds two jobs, the second ends by the Close time. A single job may run past closing time.
 
-If no second job fits, the day is unavailable for it ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). Check availability, the website and the booking override all use this one check.
+If no second job fits, the day is unavailable for it ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). Price & book, the website and the booking override all use this one check.
 
 ### Two scheduling windows
 
 The check uses one of two scheduling windows, by who is booking ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)). The lead time is one setting for both.
 
 - **The website scheduling window** is for customers on dixiedetail.com: the open times the public API lists, the re-check when a booking is submitted, and the website's date picker for a request sent while the server can't be reached. The site build reads it from the public API, and saving a new one asks Cloudflare to rebuild the site.
-- **The control app scheduling window** is for anyone booking in the control app: a new job, a moved job, every visit of a repeating series, a job booked from a quote request or an offline request, and the days Check availability shows. A day between the two windows books in the control app with no override.
+- **The control app scheduling window** is for anyone booking in the control app: a new job, a moved job, every visit of a repeating series, a job booked from a quote request or an offline request, and the days Price & book shows. A day between the two windows books in the control app with no override.
 - **Past the control app window**, a manager can still book with a reason, logged like any other override; anyone else picks another day. The alert names the window and its last date, such as "Past the control app scheduling window: bookings go up to 13 months ahead, to Mon Jan 10." Check availability calls such a day "Too far ahead".
 - **The settings form** refuses a control app window shorter than the website's. In the same unit that means a smaller number. Between days and months, a month count reaches a different number of days from each date (3 months is 89 to 92 days), so the control app's shortest reach must still be at least the website's longest: 3 months goes with a website window of up to 89 days. Each window must also reach past the lead time.
 - **Changing either window never touches booked jobs**, which have already passed it, and lists none for review. The settings' change history records both.
@@ -121,9 +121,9 @@ Every scheduling rule is in Eastern time ([decision 0048](../decisions/0048-time
 - **Lengths of time are real minutes.** A two-hour job starting at 12:30 AM on the day daylight saving time ends finishes at 1:30 AM standard time, and the next job's placed start, after the 60-minute buffer, is 2:30 AM.
 - **A start time the clocks skip,** such as 2:30 AM on the day daylight saving time starts, is closed with that reason.
 
-## Check availability in the control app
+## Price & book in the control app
 
-The control app's **Check availability** screen, the Schedule screen's bottom button, shows every day from today to the end of the control app scheduling window for a job, from the same availability check ([decision 0153](../decisions/0153-check-availability.md)). The job is chosen as on the website, from the vehicle catalog and the pricing engine: year, make and model (or a vehicle class), the size question only when the catalog can't settle it, the service, its condition level and add-ons, the crew, and the street and ZIP code, found with the Census geocoder, to count the drive to or from a job already booked that day. The time on site comes from the pricing engine. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Too far ahead, Booked (two jobs already) or Doesn't fit (a second job doesn't fit after the first). A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. Its old address, `/open-times/`, opens it.
+**Price & book** shows every day from today to the end of the control app scheduling window for a job, from the same availability check ([decision 0180](../decisions/0180-one-screen-for-price-and-open-times.md)), two weeks at a time as the list scrolls. The time on site comes from the pricing engine. The address, picked from Google's suggestions or found with the Census geocoder, counts the drive to or from a job already booked that day. An open day lists its open start times, placed starts included; a day with none names the reason in a word: Closed, Time off, Too soon, Too far ahead, Booked (two jobs already) or Doesn't fit (a second job doesn't fit after the first). A start time opens the booking filled in; a manager's **Override** opens it for any day, through the outside-the-rules flow. The screen only shows the check's answers. A job with no set price has no open times.
 
 ## Open times on the website
 

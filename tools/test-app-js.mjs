@@ -394,3 +394,46 @@ test("a switch marked to save submits its form", () => {
   fire("change", { target: { form, dataset: {}, matches: (selector) => selector === "[data-saves]", closest: () => null } });
   assert.equal(saved, 1);
 });
+
+// The same three hooks with the service, condition and crew as chips.
+function chipForm(chips, parts = {}) {
+  const form = {
+    querySelector: (selector) => {
+      const [, name, rest] = selector.match(/^(?:\w*)\[name="(\w+)"\](.*)$/) ?? [];
+      if (!name || selector.startsWith("select")) return null;
+      const value = rest.match(/value="(\w+)"/);
+      return (chips[name] ?? []).find((chip) => (value ? chip.value === value[1] : rest === ":checked" ? chip.checked : true)) ?? null;
+    },
+    querySelectorAll: (selector) => (selector === "[data-follows-service] input" ? chips.crew_size : parts[selector.match(/data-shows-with="([\w-]+)"/)?.[1]] ?? []),
+  };
+  return form;
+}
+const chip = (value, dataset = {}, checked = false) => ({ value, dataset, checked, disabled: false });
+
+test("another service chip leaves the crew chips out so its default comes back", () => {
+  const { fire } = load();
+  const crew = [chip("1", {}, true), chip("2")];
+  const form = chipForm({ crew_size: crew });
+  fire("change", { target: { form, dataset: {}, matches: (selector) => selector === 'input[name="service"]', closest: () => null } });
+  assert.deepEqual(crew.map((one) => one.disabled), [true, true]);
+});
+
+test("a service chip on the booking picks its crew and shows what it needs", () => {
+  const { fire } = load();
+  const crew = [chip("1", {}, true), chip("2")];
+  const full = chip("7", { takesLevel: "1", defaultCrew: "1" }), monthly = chip("9", { defaultCrew: "2", repeats: "1" });
+  const levels = [chip("1", {}, true), chip("3", { byQuote: "1" })];
+  const parts = { condition: [{}], "hand-price": [{}], repeat: [{}] };
+  const form = chipForm({ service: [full, monthly], condition_level: levels, crew_size: crew }, parts);
+  const pick = (one, name) => fire("change", { target: Object.assign(one, { form, matches: (selector) => selector === `input[name="${name}"]`,
+    closest: (selector) => (selector === "[data-booking-form]" ? form : null) }) });
+  const shown = () => Object.fromEntries(Object.entries(parts).map(([name, [part]]) => [name, !part.hidden]));
+  monthly.checked = true;
+  pick(monthly, "service");
+  assert.equal(crew[1].checked, true);
+  assert.deepEqual(shown(), { condition: false, "hand-price": false, repeat: true });
+  monthly.checked = false; full.checked = true; levels[0].checked = false; levels[1].checked = true;
+  pick(full, "service");
+  assert.deepEqual(shown(), { condition: true, "hand-price": true, repeat: false });
+  assert.equal(parts.repeat[0].disabled, true);
+});

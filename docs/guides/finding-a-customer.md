@@ -29,7 +29,7 @@ What you can type:
 
 **Need text consent,** at the top of the screen, lists the customers with a booked job and no text consent on record, the soonest job first, each with a call button and **Record answer**. Call them, ask the question and record the answer.
 
-A second contact's number or name finds the customer they belong to. Each result shows the customer's number, their vehicles with each vehicle's color, and any second contacts, so you can pick the right person when two names are alike. When nothing matches, the screen says so; **Add a customer** is at the bottom. A search shows up to 50 customers; type more to narrow it down. From a customer's page, **Book a job** books a job for them; see [booking-a-job.md](booking-a-job.md), and tap an appointment's date to open the job.
+A second contact's number or name finds the customer they belong to. Each result shows the city of the customer's newest current address after the name, their number, their vehicles with each vehicle's color, and any second contacts, so you can pick the right person when two names are alike. When nothing matches, the screen says so; **Add a customer** is at the bottom. A search shows up to 50 customers; type more to narrow it down. From a customer's page, **Book job** shows the price and open days for their vehicle, and **Blank booking** opens the booking form; see [booking-a-job.md](booking-a-job.md), and tap an appointment's date to open the job.
 
 ## What the customer page shows
 
@@ -65,6 +65,7 @@ Saving, changing or ending a rule then lists the customer's booked jobs, not pai
 ## Add or edit a customer
 
 - **New customer:** on the Customers screen, tap **Add a customer**, which stays at the bottom of the screen, above the bottom bar on a phone. Only the first name is required. The mobile number formats itself as you type, to (423) 555-0142, and pasting one in any format works too; it is saved as 10 digits. A number that is not a full 10-digit US number is refused with a message.
+- **While booking:** **New customer** saves the customer, address and vehicle in one form; see [booking-a-job.md](booking-a-job.md#pick-or-add-the-customer).
 - **Edit:** on the customer page, tap **Edit customer**, change what you need, and tap **Save**, which stays at the bottom of the screen while you scroll. The back arrow beside the title leaves without saving.
 
 Every change records who made it and when.
@@ -83,7 +84,7 @@ The edit screens have the same switch. Every other field can still be changed wh
 ## Add or edit an address
 
 1. On the customer page, tap **Add address**, or **Edit** on an address.
-2. Start typing the street. Google's suggestions appear under it; pick one and the street, city, state and ZIP code fill in, already verified as that Google place. You can still add a unit or apartment. Changing the street, city, state or ZIP code after picking makes it a typed address again.
+2. Start typing the street. After 3 letters, Google's suggestions appear under it; pick one and the street, city, state and ZIP code fill in, already verified as that Google place, with the county and tax rate shown. You can still add a unit or apartment. Changing the street, city, state or ZIP code after picking makes it a typed address again.
 3. Or type the whole address. Saving checks it with the Census geocoder, then Google, as before. For an address neither finds, tick **Set the location by hand**.
 4. Tap **Save**.
 

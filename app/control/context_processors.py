@@ -34,7 +34,8 @@ def tab_bar(request):
     match = getattr(request, "resolver_match", None)
     user = getattr(request, "user", None)
     signed_in = user is not None and user.is_authenticated
-    url_name = match.url_name if match else None
+    # A view that is part of another place's flow names it: New customer, opened while booking.
+    url_name = getattr(request, "place_url_name", None) or (match.url_name if match else None)
     return {
         "tabs": TABS, "alerts_place": ALERTS, "sidebar_groups": SIDEBAR_GROUPS,
         "current_tab": tab_for(url_name), "current_place": place_for(url_name),

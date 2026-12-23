@@ -35,7 +35,7 @@ lead_time: {amount: 2, unit: days}             # days or hours; 2 days means no 
 # the same date that many months ahead. The control app's is never shorter
 # than the website's. Past it, a manager can still book with a reason.
 website_scheduling_window: {amount: 90, unit: days}       # customers on the website: open times, the booking re-check, the website's date pickers
-control_app_scheduling_window: {amount: 90, unit: days}   # anyone booking in the control app: new, moved and repeating jobs, requests booked, Check availability
+control_app_scheduling_window: {amount: 90, unit: days}   # anyone booking in the control app: new, moved and repeating jobs, requests booked, Price & book
 
 # Time on site = setup + service time + breakdown (decision 0056)
 setup_minutes_one_person: 30         # divided by the number of people on the job

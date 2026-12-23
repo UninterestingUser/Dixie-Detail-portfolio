@@ -73,7 +73,7 @@ class VehicleClassForm(forms.Form):
 class ClassPart:
     """What the vehicle screen shows and saves for year, make, model, class
     and size. data is the posted form, or None for the first showing; initial
-    holds a year, make and model to start from (Check availability's)."""
+    holds a year, make and model to start from (Price & book's)."""
 
     def __init__(self, vehicle, user, data=None, initial=None, refresh=False):
         self.vehicle, self.is_manager, self.bound = vehicle, user_is_manager(user), data is not None

@@ -3,6 +3,8 @@ customer and invented staff."""
 
 import datetime
 import io
+import re
+from html import unescape
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -32,6 +34,17 @@ def open_day(days_ahead):
     booking at a launch start time breaks no scheduling rule."""
     day = timezone.localdate() + datetime.timedelta(days=days_ahead)
     return day + datetime.timedelta(days=1) if day.weekday() == 6 else day
+
+
+def chips(page, name):
+    """The (value, text, picked) of each chip of the field named name."""
+    html = page.content.decode() if hasattr(page, "content") else page
+    return [(re.search(r'value="([^"]*)"', tag).group(1), unescape(text.strip()), " checked" in tag)
+            for tag, text in re.findall(rf'<label class="chip">(<input type="(?:radio|checkbox)" name="{name}"[^>]*>)([^<]*)</label>', html)]
+
+
+def picked(page, name):
+    return [value for value, _, on in chips(page, name) if on]
 
 
 class JobsTestCase(TestCase):

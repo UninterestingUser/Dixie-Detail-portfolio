@@ -1,5 +1,5 @@
 """The year, make and model dropdowns, the same everywhere in the control app:
-Check availability, the quick price check, the Vehicle Catalog search and a
+Price & book, the Vehicle Catalog search and a
 customer's vehicle. Year, then make, then model, each filtered by the one
 before, from the catalog the website's booking form uses
 (publicapi.catalog). A customer's vehicle that isn't in the catalog, such as

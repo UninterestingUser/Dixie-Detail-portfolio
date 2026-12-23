@@ -40,6 +40,8 @@ urlpatterns = [
     # Addresses, location settings and sales tax.
     path("customers/<int:customer_pk>/addresses/new/", location_views.address_form, name="address-new"),
     path("customers/<int:customer_pk>/addresses/place/", location_views.address_place, name="address-place"),
+    # A suggestion picked where the customer isn't saved yet (decision 0180).
+    path("addresses/place/", location_views.address_place, name="address-place-new"),
     path("addresses/<int:pk>/edit/", location_views.address_form, name="address-edit"),
     # The Current switches on the customer page (decision 0168).
     path("addresses/<int:pk>/active/", record_switches.address_active, name="address-active"),

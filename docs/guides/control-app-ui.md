@@ -58,14 +58,15 @@ What's done often gets its own short screen, not a trip through a long form: **M
 
 - **Chips** for up to about seven choices (service, condition, crew, payment method); a menu for more.
 - **Condition** reads "1: Regular", "2: +10%", "3: Custom" and starts at 1. **Crew** starts at the service's default.
-- **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Move.
+- **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Price & book and Move.
 - **A price** has one field, with Before tax and After tax beside it when the job has an address.
 - **Service chips** use the short names in `app/control/service_names.py`, to show only.
+- **A customer's name** is followed by their city in gray wherever customers are listed: "Tom Hollis, Cleveland".
 - **Settings** each have a description of a few words under the name.
 - **Phone numbers** format as you type; the 10 digits are stored.
 - **Year, make and model** are three menus from the catalog. A vehicle it lacks is typed.
 - **Switches** save at once on a customer's record, and with the form in settings. One that is off says so in its summary line ("Previous", "Retired", "Closed").
-- **Addresses** offer Google's suggestions as you type. Picking one fills the city, state and ZIP. When Google is down, the address is typed in full.
+- **Addresses** offer Google's suggestions as you type. Picking one fills the city, state and ZIP, and shows the county and tax rate. Any form with `data-places` gets them from `places.js`. When Google is down, the address is typed in full.
 - The label sits above its field. Help goes under it, never inside it. A search box is the exception: its hint is inside, and its label is read by screen readers.
 
 ## Colors

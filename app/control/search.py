@@ -2,10 +2,10 @@
 
 import re
 
-from django.db.models import Count, F, Max, Q
+from django.db.models import Count, F, Max, OuterRef, Q, Subquery
 
 from appointments.models import Appointment
-from customers.models import Customer
+from customers.models import Address, Customer
 
 LETTERS = re.compile(r"[^\W\d_]")
 NON_DIGITS = re.compile(r"\D")
@@ -40,16 +40,26 @@ def name_matches(word):
 
 def ranked(customers):
     """Those with the most completed jobs first, then the most recent
-    completed visit, then by last name. Each has completed_jobs."""
+    completed visit, then by last name. Each has completed_jobs, and the
+    city of the newest Current address, "" or None without one."""
     completed = Q(appointments__status=Appointment.Status.COMPLETED)
+    newest = Address.objects.filter(customer=OuterRef("pk"), active=True).order_by("-pk").values("city")[:1]
     return (
         customers.annotate(
             completed_jobs=Count("appointments", filter=completed),
             last_visit=Max("appointments__scheduled_start", filter=completed),
+            city=Subquery(newest),
         )
         .prefetch_related("vehicles", "second_contacts")
         .order_by("-completed_jobs", F("last_visit").desc(nulls_last=True), "last_name", "first_name", "pk")
     )
+
+
+def customers_with_number(phone):
+    """The customers with a 10-digit number, their own or a second contact's."""
+    if not phone:
+        return []
+    return list(ranked(Customer.objects.filter(pk__in=Customer.objects.filter(Q(mobile=phone) | Q(second_contacts__phone=phone)).values("pk"))))
 
 
 def find_customers(query):

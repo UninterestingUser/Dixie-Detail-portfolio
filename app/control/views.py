@@ -28,6 +28,7 @@ from vehicles.models import Vehicle
 
 from . import consent_views, price_rule_views, record_switches, today_views
 from .availability_views import booking_query
+from .new_customer import new_customer
 from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm
 from .search import find_customers
@@ -118,13 +119,13 @@ def customer(request, pk):
 
 def customer_form(request, pk=None):
     customer = get_object_or_404(Customer, pk=pk) if pk else None
+    # On the way to a booking: with the address and the vehicle.
+    if customer is None and request.GET.get("vehicle_class"):
+        return new_customer(request)
     form = CustomerForm(request.POST or None, instance=customer)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         messages.success(request, f"Saved {saved}.")
-        # Added from Check availability: on to the booking, filled in.
-        if customer is None and request.GET.get("service"):
-            return redirect(f"{reverse('appointment-new', args=[saved.pk])}?{booking_query(request.GET)}")
         return redirect("customer", pk=saved.pk)
     return render(request, "control/customer_form.html", {"form": form, "customer": customer})
 
@@ -136,7 +137,7 @@ def vehicle_form(request, customer_pk=None, pk=None):
     else:
         customer = get_object_or_404(Customer, pk=customer_pk)
         vehicle = Vehicle(customer=customer)
-    # From the booking screen of Check availability: the vehicle as checked.
+    # From a booking started on Price & book: the vehicle as checked.
     checked = {key: request.GET[key] for key in ("year", "make", "model") if request.GET.get(key)} if not pk else {}
     data = request.POST if request.method == "POST" else None
     # The year, make and model lists, the class and the size, drawn again
@@ -159,7 +160,7 @@ def vehicle_form(request, customer_pk=None, pk=None):
         if pk and saved_class != (saved.vehicle_class, saved.size_variant):
             message += f" Its class is now {class_text(saved.vehicle_class, saved.size_variant)}; booked jobs keep their quoted prices."
         messages.success(request, message)
-        if checked and request.GET.get("service"):
+        if checked and request.GET.get("vehicle_class"):
             return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{booking_query(request.GET)}&vehicle={saved.pk}")
         return redirect("customer", pk=customer.pk)
     context = {"form": form, "customer": customer, "vehicle": vehicle, "part": part}

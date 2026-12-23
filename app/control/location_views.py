@@ -48,13 +48,14 @@ def verification_text(address):
     return f"Verified ({address.get_verification_display()})"
 
 
-def address_summary(address):
-    """One line on how an address verified and what tax and area it gets."""
+def address_summary(address, rate=None):
+    """One line on how an address verified and what tax and area it gets,
+    with the tax rate when it is given."""
     parts = [verification_text(address)]
     if address.county:
         parts.append(f"{address.county} County")
     if address.tax_jurisdiction:
-        parts.append(f"tax: {address.tax_jurisdiction.name}")
+        parts.append(f"tax: {address.tax_jurisdiction.name}" + (f" {percent(rate.combined_rate)}%" if rate else ""))
     parts.append(service_area.check(address).reason)
     return ", ".join(parts)
 
@@ -80,11 +81,17 @@ def suggestions_ready():
     return usage is None or usage.calls < LocationSettings.get().place_details_daily_cap
 
 
+def places_context():
+    """What a screen with an address needs for Google's suggestions."""
+    return {"suggestions": suggestions_ready(), "places_key": settings.GOOGLE_MAPS_CONTROL_KEY}
+
+
 @require_POST
-def address_place(request, customer_pk):
-    """Look up the suggestion picked on an address screen: its parts for the
-    form, and how it verifies."""
-    customer = get_object_or_404(Customer, pk=customer_pk)
+def address_place(request, customer_pk=None):
+    """Look up the suggestion picked on a screen with an address: its parts
+    for the form, and how it verifies. Price & book and New customer have no
+    customer yet (decision 0180)."""
+    customer = get_object_or_404(Customer, pk=customer_pk) if customer_pk else None
     place_id = request.POST.get("place_id", "")
     try:
         picked = address_from_place(customer, place_id, request.POST.get("session_token", ""), public=False)
@@ -101,19 +108,49 @@ def address_place(request, customer_pk):
     return JsonResponse({
         **{name: getattr(picked, name) for name in ("line1", "line2", "city", "state", "zip_code")},
         "place_id": place_id,
-        "summary": f"{address_summary(picked)}.",
+        "summary": f"{address_summary(picked, rate_on(picked.tax_jurisdiction, timezone.localdate()) if picked.tax_jurisdiction else None)}.",
     })
+
+
+def kept_place(session, place_id, **typed):
+    """The kept lookup of a suggestion picked in this session, if the parts
+    typed are still as it gave them, or None."""
+    parts = session.get(PICKED, {}).get(place_id or "")
+    if parts is None or any((value or "").strip().casefold() != parts[name].strip().casefold() for name, value in typed.items()):
+        return None
+    return parts
 
 
 def picked_place(request, data):
     """The kept lookup of the suggestion picked on this form, if the street,
     city, state and ZIP code are still as it gave them. A unit or apartment
     may be added; any other change makes it a typed address again."""
-    parts = request.session.get(PICKED, {}).get(data.get("place_id") or "")
-    if parts is None:
-        return None
-    same = all((data.get(name) or "").strip().casefold() == parts[name].strip().casefold() for name in ("line1", "city", "state", "zip_code"))
-    return {**parts, "line2": (data.get("line2") or "").strip()} if same else None
+    parts = kept_place(request.session, data.get("place_id"), **{name: data.get(name) for name in ("line1", "city", "state", "zip_code")})
+    return {**parts, "line2": (data.get("line2") or "").strip()} if parts else None
+
+
+def verify_form(request, form, address):
+    """Verify the address of a valid AddressForm (not saved): as the picked
+    suggestion, by its hand location, or as typed. The reason for its
+    history; a problem goes on the form."""
+    data = form.cleaned_data
+    picked = None if data["by_hand"] else picked_place(request, data)
+    if data["by_hand"]:
+        verify_by_hand(address, *data["point"], user=request.user, county=data["hand_county"].strip())
+        return "Location set by hand in the control app"
+    if picked is not None:
+        apply_place(address, picked, data["place_id"])
+        return "Picked from Google's address suggestions in the control app"
+    if form.parts_changed() or not address.verified or address.verification == Address.Verification.BY_HAND:
+        try:
+            outcome = verify_typed(address)
+        except http.FetchError:
+            form.add_error(None, "The Census geocoder could not be reached. Try again in a minute, or set the location by hand.")
+        else:
+            if not outcome.matched:
+                form.add_error(None, f"Neither the Census geocoder nor Google found this address ({outcome.reason}). "
+                                     "Check the street, city and ZIP code, or set the location by hand.")
+    return "Saved in the control app"
 
 
 def has_past_jobs(address):
@@ -134,24 +171,7 @@ def address_form(request, customer_pk=None, pk=None):
     form = AddressForm(request.POST or None, instance=address, can_approve=can_approve)
     if request.method == "POST" and form.is_valid():
         address = form.save(commit=False)
-        data = form.cleaned_data
-        reason = "Saved in the control app"
-        picked = None if data["by_hand"] else picked_place(request, data)
-        if data["by_hand"]:
-            verify_by_hand(address, *data["point"], user=request.user, county=data["hand_county"].strip())
-            reason = "Location set by hand in the control app"
-        elif picked is not None:
-            apply_place(address, picked, data["place_id"])
-            reason = "Picked from Google's address suggestions in the control app"
-        elif form.parts_changed() or not address.verified or address.verification == Address.Verification.BY_HAND:
-            try:
-                outcome = verify_typed(address)
-            except http.FetchError:
-                form.add_error(None, "The Census geocoder could not be reached. Try again in a minute, or set the location by hand.")
-            else:
-                if not outcome.matched:
-                    form.add_error(None, f"Neither the Census geocoder nor Google found this address ({outcome.reason}). "
-                                         "Check the street, city and ZIP code, or set the location by hand.")
+        reason = verify_form(request, form, address)
         if not form.errors:
             address._change_reason = reason
             address.save()
@@ -161,7 +181,7 @@ def address_form(request, customer_pk=None, pk=None):
             return redirect("customer", pk=customer.pk)
     context = {
         "form": form, "customer": customer, "address": address if address.pk else None,
-        "suggestions": suggestions_ready(), "places_key": settings.GOOGLE_MAPS_CONTROL_KEY,
+        **places_context(),
         "past_jobs": has_past_jobs(address),
     }
     return render(request, "control/address_form.html", context)

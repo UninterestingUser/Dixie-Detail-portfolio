@@ -17,38 +17,54 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll(".condition-fact").forEach(showConditionInputs);
 });
 
+// What is picked in a field that is a list or chips: the option of a select,
+// or the checked radio. Both carry the same data attributes.
+function pickedIn(form, name) {
+  const select = form.querySelector(`select[name="${name}"]`);
+  return select ? select.options[select.selectedIndex] : form.querySelector(`input[name="${name}"]:checked`);
+}
+const isService = (field) => field.matches('select[name="service"]') || field.matches('input[name="service"]');
+
 // The booking form shows the condition level only for a service that takes
 // one (Full Detail and Interior Only), and the hand price and time only for
 // a level priced by hand (decision 0103). The server checks both again.
 function showBookingFields(form) {
-  const service = form.querySelector('select[name="service"]');
-  const level = form.querySelector('select[name="condition_level"]');
-  if (!service || !level) return;
-  const picked = (select) => select.options[select.selectedIndex];
-  const takesLevel = Boolean(picked(service) && picked(service).dataset.takesLevel);
-  const byHand = takesLevel && Boolean(picked(level) && picked(level).dataset.byQuote);
+  if (!form.querySelector('[name="service"]') || !form.querySelector('[name="condition_level"]')) return;
+  const service = pickedIn(form, "service"), level = pickedIn(form, "condition_level");
+  const takesLevel = Boolean(service && service.dataset.takesLevel);
+  const byHand = takesLevel && Boolean(level && level.dataset.byQuote);
   form.querySelectorAll('[data-shows-with="condition"]').forEach((part) => { part.hidden = !takesLevel; });
+  // Only a maintenance plan repeats; hidden, it isn't sent.
+  form.querySelectorAll('[data-shows-with="repeat"]').forEach((part) => {
+    part.hidden = !(service && service.dataset.repeats);
+    part.disabled = part.hidden;
+  });
   form.querySelectorAll('[data-shows-with="hand-price"]').forEach((part) => { part.hidden = !byHand; });
 }
-// On Check availability, picking another service leaves the crew out of the
+// On Price & book, picking another service leaves the crew out of the
 // request (a disabled field isn't sent), so the screen comes back with the
 // new service's default crew picked. This runs before htmx sends the form.
 document.addEventListener("change", (event) => {
   const target = event.target;
-  if (!target.matches || !target.matches('select[name="service"]') || !target.form) return;
+  if (!target.matches || !isService(target) || !target.form) return;
   const crew = target.form.querySelector("select[data-follows-service]");
   if (crew) crew.disabled = true;
+  else target.form.querySelectorAll("[data-follows-service] input").forEach((chip) => { chip.disabled = true; });
 }, true);
 
 // Picking a service preselects its default crew; the crew can still be changed.
 function preselectCrew(service) {
-  const crew = service.form && service.form.querySelector('select[name="crew_size"]');
-  const picked = service.options[service.selectedIndex];
-  if (crew && picked && picked.dataset.defaultCrew) crew.value = picked.dataset.defaultCrew;
+  const form = service.form;
+  const picked = service.options ? service.options[service.selectedIndex] : service;
+  if (!form || !picked || !picked.dataset.defaultCrew) return;
+  const crew = form.querySelector('select[name="crew_size"]');
+  if (crew) { crew.value = picked.dataset.defaultCrew; return; }
+  const chip = form.querySelector(`input[name="crew_size"][value="${picked.dataset.defaultCrew}"]`);
+  if (chip) chip.checked = true;
 }
 document.addEventListener("change", (event) => {
   const form = event.target.closest("[data-booking-form]");
-  if (form && event.target.matches('select[name="service"]')) preselectCrew(event.target);
+  if (form && isService(event.target)) preselectCrew(event.target);
   if (form) showBookingFields(form);
 });
 document.addEventListener("DOMContentLoaded", () => {

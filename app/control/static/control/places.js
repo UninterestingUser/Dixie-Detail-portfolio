@@ -1,4 +1,5 @@
-// Address suggestions on the control app's address screens (decision 0168),
+// Address suggestions wherever the control app types a customer's address:
+// the address screens (decision 0168), Price & book and New customer (0180),
 // ported from the website's booking form (site/src/scripts/booking/places.js):
 // Google Places Autocomplete (New) through its web service, with the control
 // app's own browser key, US addresses only, biased to the service area, and
@@ -7,10 +8,16 @@
 // place ID and the token to the server, which looks the place up itself and
 // fills in the form. When Google fails, such as once the day's cap is used
 // up, the street stays a plain box and the address is typed as before.
+// Price & book asks only for the street and ZIP code, and its form comes back
+// after each choice (htmx), so a form is set up again as it arrives; with
+// data-places-send, a pick is sent on as a choice too.
 (() => {
-  const form = document.querySelector("form[data-places]");
-  const input = form && form.querySelector("#id_line1");
-  if (!input) return;
+let down = false;
+function setUp(form) {
+  const input = form.querySelector("#id_line1, #id_street");
+  if (!input || input.dataset.placesOn) return;
+  input.dataset.placesOn = "1";
+  const FIELDS = { line1: "#id_line1, #id_street", line2: "#id_line2", city: "#id_city", state: "#id_state", zip_code: "#id_zip_code, #id_zip" };
   const status = form.querySelector("[data-places-status]");
   const placeField = form.querySelector('input[name="place_id"]');
   const AUTOCOMPLETE = "https://places.googleapis.com/v1/places:autocomplete";
@@ -50,7 +57,6 @@
   let active = -1;
   let timer;
   let asked = 0;
-  let down = false;
 
   const close = () => {
     box.hidden = true;
@@ -87,10 +93,11 @@
     const body = new FormData();
     body.append("place_id", item.placeId);
     body.append("session_token", token);
-    const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]');
+    // Price & book's form is sent in its address, so it has no token field.
+    const csrf = form.querySelector('input[name="csrfmiddlewaretoken"]') || { value: form.dataset.placesToken };
     let response;
     try {
-      response = await fetch(form.dataset.placesPick, { method: "POST", body, headers: { "X-CSRFToken": csrf ? csrf.value : "" }, credentials: "same-origin" });
+      response = await fetch(form.dataset.placesPick, { method: "POST", body, headers: { "X-CSRFToken": csrf.value || "" }, credentials: "same-origin" });
     } catch {
       return goDown();
     }
@@ -99,11 +106,16 @@
       if (answer.down || response.status >= 500) return goDown();
       return say(answer.error || "That suggestion could not be used. Type the address.");
     }
-    for (const name of ["line1", "line2", "city", "state", "zip_code"]) {
-      const field = form.querySelector(`#id_${name}`);
+    for (const [name, selector] of Object.entries(FIELDS)) {
+      const field = form.querySelector(selector);
       if (field) field.value = answer[name] || "";
     }
     if (placeField) placeField.value = answer.place_id;
+    if ("placesSend" in form.dataset) {
+      say(answer.summary);
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      return;
+    }
     say(`From Google: ${answer.summary} Saving keeps it verified.`);
   }
 
@@ -137,7 +149,7 @@
   // Changing the street, city, state or ZIP code after a pick makes it a
   // typed address again; the server checks this too.
   form.addEventListener("input", (event) => {
-    if (["id_line1", "id_city", "id_state", "id_zip_code"].includes(event.target.id) && placeField && placeField.value) {
+    if (["id_line1", "id_street", "id_city", "id_state", "id_zip_code", "id_zip"].includes(event.target.id) && placeField && placeField.value) {
       placeField.value = "";
       say("");
     }
@@ -163,4 +175,8 @@
     }
   });
   input.addEventListener("blur", () => setTimeout(close, 150));
+}
+const setUpAll = () => document.querySelectorAll("form[data-places]").forEach(setUp);
+setUpAll();
+document.addEventListener("htmx:afterSettle", setUpAll);
 })();
