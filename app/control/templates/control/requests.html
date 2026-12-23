@@ -12,7 +12,7 @@
   <ul class="group">
     {% for item in quote_requests %}
     <li><a class="row{% if item.status != 'new' and item.status != 'replied' %} faded{% endif %}" href="{% url 'quote-request' item.pk %}">
-      <strong>{{ item.customer }}</strong>{% if item.service_address %}<span class="city">, {{ item.service_address.city }}</span>{% endif %} <span class="badge">{{ item.get_status_display }}</span>{% if item.problem %} <span class="badge state-problem">Check</span>{% endif %}{% if item.is_test %} <span class="badge">Test</span>{% endif %}
+      <strong>{{ item.customer }}</strong>{% if item.service_address %}<span class="city">, {{ item.service_address.city }}</span>{% endif %} <span class="badge">{{ item|request_status }}</span>{% if item.problem %} <span class="badge state-problem">Check</span>{% endif %}{% if item.is_test %} <span class="badge">Test</span>{% endif %}
       <span class="sub">{{ item.vehicle_text|default:"Vehicle not given" }} · {{ item.service|default:"Not sure" }}{% if item.condition_level %}, condition {{ item.condition_level }}{% endif %}</span>
       <span class="sub">{{ item.photos.all|length }} photo{{ item.photos.all|length|pluralize }} · sent {{ item.created_at|short_when }}</span>
     </a></li>

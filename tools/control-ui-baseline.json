@@ -1073,6 +1073,14 @@
   {
    "thing": "link price",
    "reason": "Price & book shows the price and the open times in one request: the owner's decision, 2026-12-22 (decision 0180). The one link left in a template was the old price form's own address. More's Price check row still opens /price/."
+  },
+  {
+   "thing": "reason Customer asked",
+   "reason": "Reprice's reasons are Condition, Discount and Other: the owner's decision, 2026-12-23 (decision 0186). Reasons already saved don't change."
+  },
+  {
+   "thing": "quote request's date and time boxes",
+   "reason": "A quote request is booked from its open days, as on Move, with Override for any other time: the owner's decision, 2026-12-23 (decision 0186). It posts the same fields, and the boxes stay on offline and second-vehicle requests."
   }
  ]
 }

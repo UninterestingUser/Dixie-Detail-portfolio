@@ -15,7 +15,7 @@ related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0099-quote-reque
 
 # 0182: Alerts with only what is open, one request screen, one difference a card, and the money screens
 
-**Status:** accepted · **Date:** 2026-12-23 · **Area:** control-app
+**Status:** superseded in part by [0186](0186-quoted-not-booked-and-a-customers-own-alerts.md): a quote request's price is a card once saved, and it is booked from its open days; the rest stands · **Date:** 2026-12-23 · **Area:** control-app
 
 ## Context
 

@@ -135,6 +135,7 @@ urlpatterns = [
     path("requests/quotes/<int:pk>/", request_views.quote_request, name="quote-request"),
     path("requests/quotes/<int:pk>/price/", request_views.quote_request_price, name="quote-request-price"),
     path("requests/quotes/<int:pk>/book/", request_views.quote_request_book, name="quote-request-book"),
+    path("requests/quotes/<int:pk>/book/check/", request_views.quote_request_check, name="quote-request-check"),
     path("requests/quotes/<int:pk>/decline/", request_views.quote_request_decline, name="quote-request-decline"),
     path("requests/photos/<int:pk>/", request_views.quote_photo, name="quote-photo"),
     path("requests/offline/<int:pk>/", request_views.time_request, name="time-request"),

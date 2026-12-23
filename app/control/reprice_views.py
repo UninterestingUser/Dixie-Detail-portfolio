@@ -29,7 +29,7 @@ from .job_changes import JobChange, same_inputs
 from .move_views import back_to
 from .service_names import in_order
 
-REASONS = ("Condition", "Customer asked", "Discount", "Other")
+REASONS = ("Condition", "Discount", "Other")
 # The job's change history holds this many characters of a reason.
 REASON_LENGTH = 100
 # The parts of the screen the taps come from (their element ids).

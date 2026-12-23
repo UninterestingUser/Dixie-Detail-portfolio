@@ -1,8 +1,8 @@
-{% load control %}{# One action item on Alerts (decision 0156): what it is, who, when, and its one main button; tapping the row opens the full detail. #}
+{% load control %}{# One action item on Alerts (decision 0156): what it is, who, when, and its one main button; tapping the row opens the full detail. own_screen: on the customer's own screen, without their name. #}
 <li class="alert-row" data-kind="{{ item.kind }}">
   <a class="row alert-detail" href="{{ item.url }}" title="{{ item.detail }}">
     <strong>{{ item.title }}</strong>{% if item.is_test %} <span class="badge">Test</span>{% endif %}
-    <span class="sub">{% if item.who %}{{ item.who }} · {% endif %}{{ item.when_text }}{% if item.also %} · also {{ item.also_text }}{% endif %}</span>
+    <span class="sub">{% if item.who and not own_screen %}{{ item.who }} · {% endif %}{{ item.when_text }}{% if item.also %} · also {{ item.also_text }}{% endif %}</span>
   </a>
   {% if item.post %}
   <form method="post" action="{{ item.button_url }}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="alert-button">{{ item.button }}</button></form>

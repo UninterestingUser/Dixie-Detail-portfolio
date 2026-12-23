@@ -5,8 +5,11 @@ place and the notes. The views and their buttons are in request_views."""
 from billing.methods import PaymentMethod
 from core import formats
 from core.scheduling import format_minutes
+from pricebook.models import PricebookVersion
+from pricebook.pricing import reference_prices
 
-from .templatetags.control import money, percent
+from .forms import condition_chips
+from .templatetags.control import percent
 
 
 def joined(*parts):
@@ -40,7 +43,8 @@ def quote_facts(item, add_ons, level_is_custom, drive, tax):
     kind = joined(item.vehicle_class, item.size_variant.label if item.size_variant else "")
     return [
         fact("directions_car", item.vehicle_text or "Not given", [kind]),
-        fact("brush", item.service or "Not sure", [level, ", ".join(add_on.name for add_on in add_ons), item.preferred_days]),
+        fact("brush", item.service or "Not sure", [level, ", ".join(add_on.name for add_on in add_ons),
+                                                    f"Preferred days: {item.preferred_days}" if item.preferred_days else ""]),
         place_fact(item.service_address, drive, tax, item.address_text),
         fact("note", item.description, ["Sent while offline, so no photos. They were told to text them." if item.request_id else ""]),
     ]
@@ -75,10 +79,11 @@ def second_vehicle_facts(item, drive, tax):
     ]
 
 
-def level_reference(reference, add_ons):
-    """The same job at the level the pricebook has, beside a Custom one (decision 0103)."""
-    if not reference:
-        return ""
-    job = reference["job"]
-    return (f"At condition {job.condition_level}: {money(job.total_before_tax)} before tax, {format_minutes(reference['stay'].total_minutes)}"
-            + (", add-ons included." if add_ons else "."))
+def level_prices(item, add_ons):
+    """The same job at each condition the pricebook has a price for, lowest
+    first, beside a hand price (decision 0103): {level, price, minutes}."""
+    if item.condition_level is None or item.service is None or item.vehicle_class is None:
+        return []
+    names = dict(condition_chips(PricebookVersion.current())[0])
+    return [{"level": names.get(job.condition_level, job.condition_level), "price": job.total_before_tax, "minutes": job.time_on_site.total_minutes}
+            for job in reference_prices(item.service, item.vehicle_class, item.size_variant, add_ons)]

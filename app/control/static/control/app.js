@@ -71,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.querySelectorAll("[data-booking-form]").forEach(showBookingFields);
 });
 
-// Move: the bar by the button says the time picked, from the list or an Override.
+// Move and a quote request: the bar by the button says the time picked, from the list or an Override.
 function showPickedTime(form) {
   const picked = form.querySelector('input[name="start"]:checked');
   if (!picked) return;
@@ -86,6 +86,20 @@ function showPickedTime(form) {
 ["change", "htmx:afterSettle", "DOMContentLoaded"].forEach((moment) => document.addEventListener(moment, () => {
   document.querySelectorAll("[data-pick-time]").forEach(showPickedTime);
 }));
+
+// Booking a quote request: the time picked goes in the fields it books from,
+// with the reason only from an Override.
+document.addEventListener("submit", (event) => {
+  const form = event.target.closest && event.target.closest("[data-books-time]");
+  const picked = form && form.querySelector('input[name="start"]:checked');
+  if (!picked) return;
+  const isOverride = picked.value.startsWith("override-");
+  const [day, listed] = isOverride ? [picked.value.replace("override-", ""), ""] : picked.value.split("T");
+  const typed = (name) => { const field = isOverride && document.getElementById(`${name}-${day}`); return field ? field.value : ""; };
+  form.querySelector('[name="book-date"]').value = day;
+  form.querySelector('[name="book-time"]').value = listed || typed("time");
+  form.querySelector('[name="book-override_reason"]').value = typed("reason");
+});
 
 // Reprice: a price typed is the owner's own, in the way the switch shows.
 document.addEventListener("input", (event) => {

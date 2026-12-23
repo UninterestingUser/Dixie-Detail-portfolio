@@ -10,7 +10,8 @@ anywhere else is gone the next time the screen or the badge is read.
   - any other job still unconfirmed, waiting for the customer's text
     reply, that starts within the schedule banner's hours (a scheduling
     setting, 48 by default).
-- Requests: quote requests to price, offline requests to price and book,
+- Requests: quote requests to price, those with a saved price and no job
+  ("Quoted, not booked", decision 0186), offline requests to price and book,
   and booking requests: a website booking taken as a request because the
   number has a job that day or is past a confirmation cap (decision 0113).
 - Messages:
@@ -92,7 +93,7 @@ GROUPS = [
 ]
 GROUP_OF = {
     "call_to_confirm": "confirm", "unconfirmed": "confirm",
-    "quote_request": "requests", "time_request": "requests", "second_vehicle": "requests",
+    "quote_request": "requests", "quoted": "requests", "time_request": "requests", "second_vehicle": "requests",
     "reply": "messages", "stop_reply": "messages", "start_reply": "messages", "help_reply": "messages",
     "consent_yes": "messages",
     "customer_match": "matches", "quo_match": "matches",
@@ -106,8 +107,9 @@ SHOWN = 30
 # with SMS text notifications on (decision 0148).
 TEXT_KINDS = ("reply",)
 # Listed, never pushed: a device's own failure is for its owner, and keys
-# that can't send can't announce themselves.
-NOT_PUSHED = (*TEXT_KINDS, "push_device", "push_keys")
+# that can't send can't announce themselves. The owner just saved a quoted
+# request's price.
+NOT_PUSHED = (*TEXT_KINDS, "push_device", "push_keys", "quoted")
 # A calendar push that has failed this many times in a row is listed; the
 # worker keeps trying, but one failure is usually just a slow moment at Google.
 FAILED_PUSHES = 3
@@ -128,6 +130,8 @@ class Item:
     is_test: bool = False
     # Who: the customer's first name (all a lock screen shows), or a number.
     who: str = ""
+    # The customer the item is about, whose own screen lists it too.
+    customer_id: int = None
     # The appointment the item is about, so a job is listed once.
     appointment_id: int = None
     # A job's start, shown as the item's time for a job to confirm.
@@ -222,7 +226,7 @@ def message_item(kind, reply, title, detail):
     """A customer's text: tapping it opens the text in full; Done takes it off."""
     return Item(
         kind, reply.created_at, title, detail, reverse("alert-text", args=[reply.pk]),
-        reply.customer.is_test if reply.customer else False, who=who_texted(reply),
+        reply.customer.is_test if reply.customer else False, who=who_texted(reply), customer_id=reply.customer_id,
         button="Done", button_url=reverse("message-handled", args=[reply.pk]), post=True,
         key=f"{kind}:{reply.pk}", first_name=first_name(reply.customer),
     )
@@ -314,13 +318,18 @@ def items(user=None):
     return found
 
 
+def about_customer(user, customer):
+    """The items about one customer, as user sees the list, for their screen."""
+    return [item for item in items(user) if item.customer_id == customer.pk]
+
+
 def confirm_item(job, kind, title, detail):
     from .request_views import contact_links
 
     contact = contact_links(job.customer)
     return Item(
         kind, job.created_at, title, detail, reverse("appointment", args=[job.pk]), job.is_test,
-        who=first_name(job.customer), appointment_id=job.pk, job_start=job.scheduled_start,
+        who=first_name(job.customer), customer_id=job.customer_id, appointment_id=job.pk, job_start=job.scheduled_start,
         button="Call" if contact else "Review", phone=contact["phone"] if contact else "",
         key=f"{kind}:{job.pk}", first_name=first_name(job.customer),
     )
@@ -329,6 +338,8 @@ def confirm_item(job, kind, title, detail):
 def each_item(user=None):
     """[Item], one for each thing, in group order, before the items about
     one job are folded."""
+    from billing import payments
+
     found = []
     # Confirm: first, so a job's other items fold into this one and keep its button.
     unconfirmed = open_unconfirmed().select_related("customer")
@@ -347,27 +358,35 @@ def each_item(user=None):
         found.append(confirm_item(job, "unconfirmed", "Unconfirmed", f"Starts within {hours} hours. No reply yet."))
 
     # Requests.
-    for item in QuoteRequest.objects.filter(status=QuoteRequest.Status.NEW).select_related("customer"):
+    open_quotes = QuoteRequest.objects.filter(
+        status__in=[QuoteRequest.Status.NEW, QuoteRequest.Status.REPLIED], appointment__isnull=True).select_related("customer", "quote")
+    for item in open_quotes:
         url = reverse("quote-request", args=[item.pk])
+        vehicle = item.vehicle_text or "Vehicle not given"
+        common = {"who": first_name(item.customer), "customer_id": item.customer_id, "first_name": first_name(item.customer)}
+        if item.is_quoted:
+            price = payments.dollars(item.quote.total_before_tax)
+            when = item.priced_at or item.created_at
+            # Until it is booked or declined, and nothing else.
+            found.append(Item("quoted", when, "Quoted, not booked", f"{price} before tax", url, item.is_test, button="Book", button_url=f"{url}#book",
+                              about=f"{vehicle} · {price} · {when_text(when)}", key=f"quoted:{item.pk}", **common))
+            continue
         found.append(Item(
-            "quote_request", item.created_at, "Quote request",
-            "Priced, not booked" if item.quote_id else "Needs a price",
-            url, item.is_test, who=first_name(item.customer), button="Price it", button_url=url,
-            about=(item.vehicle_text or "Vehicle not given") + (" · check it" if item.problem else ""),
-            key=f"quote_request:{item.pk}", first_name=first_name(item.customer),
+            "quote_request", item.created_at, "Quote request", "Needs a price", url, item.is_test, button="Price it", button_url=url,
+            about=vehicle + (" · check it" if item.problem else ""), key=f"quote_request:{item.pk}", **common,
         ))
     for item in TimeRequest.objects.filter(status=TimeRequest.Status.NEW).select_related("customer"):
         detail = "Sent while offline" + (" · price differs" if item.price_differs else "")
         # Kept whatever it held (decision 0114): say when something needs checking.
         detail += " · check it" if item.problem else ""
         found.append(Item("time_request", item.received_at, "Offline request", detail,
-                          reverse("time-request", args=[item.pk]), item.is_test, who=first_name(item.customer),
+                          reverse("time-request", args=[item.pk]), item.is_test, who=first_name(item.customer), customer_id=item.customer_id,
                           key=f"time_request:{item.pk}", first_name=first_name(item.customer)))
     for item in SecondVehicleRequest.objects.filter(status=SecondVehicleRequest.Status.NEW).select_related("customer", "vehicle"):
         found.append(Item(
             "second_vehicle", item.created_at, "Booking request",
             f"{when_text(item.start)} · {item.vehicle} · {item.get_reason_display().lower()}",
-            reverse("second-vehicle-request", args=[item.pk]), item.is_test, who=first_name(item.customer),
+            reverse("second-vehicle-request", args=[item.pk]), item.is_test, who=first_name(item.customer), customer_id=item.customer_id,
             key=f"second_vehicle:{item.pk}", first_name=first_name(item.customer),
         ))
 
@@ -393,7 +412,7 @@ def each_item(user=None):
         found.append(Item(
             "customer_match", flags[-1].created_at, "Customer match",
             f"Differs from the record: {fields}", reverse("customer-match", args=[job.pk]),
-            job.is_test, who=first_name(job.customer), appointment_id=job.pk,
+            job.is_test, who=first_name(job.customer), customer_id=job.customer_id, appointment_id=job.pk,
             # The key keeps its old name, so a deploy announces nothing again.
             key=f"review:{job.pk}", first_name=first_name(job.customer),
         ))
@@ -407,15 +426,13 @@ def each_item(user=None):
         found.append(Item(
             "customer_match", job.created_at, "Customer pricing",
             "The match is settled. Apply their own pricing?", reverse("customer-match", args=[job.pk]),
-            job.is_test, who=first_name(job.customer), appointment_id=job.pk, button="Apply customer pricing",
+            job.is_test, who=first_name(job.customer), customer_id=job.customer_id, appointment_id=job.pk, button="Apply customer pricing",
             key=f"customer_pricing:{job.pk}", first_name=first_name(job.customer),
         ))
 
     found += quo_match_items()
 
     # Payments.
-    from billing import payments
-
     for charge in payments.charges_to_match():
         found.append(Item(
             "unmatched_payment", charge.received_at, f"Stripe payment: {payments.dollars(charge.amount)}",
@@ -426,7 +443,7 @@ def each_item(user=None):
         found.append(Item(
             "unpaid", job.completed_at or job.scheduled_start, f"Unpaid: {payments.dollars(owed)}",
             f"Completed {when_text(job.completed_at or job.scheduled_start)}",
-            payments.payment_screen(job), job.is_test, who=first_name(job.customer), appointment_id=job.pk,
+            payments.payment_screen(job), job.is_test, who=first_name(job.customer), customer_id=job.customer_id, appointment_id=job.pk,
             about=formats.short_date(job.completed_at or job.scheduled_start),
             key=f"unpaid:{job.pk}", first_name=first_name(job.customer),
         ))
@@ -437,14 +454,15 @@ def each_item(user=None):
         found.append(Item(
             "clash", flag.created_at, "Time Off conflict", flag.summary if user is None or user_is_manager(user) else "Time off",
             reverse("schedule") + "#calendar-flags-heading", job.is_test if job else False,
-            who=first_name(job.customer) if job else "", appointment_id=job.pk if job else None,
+            who=first_name(job.customer) if job else "", customer_id=job.customer_id if job else None,
+            appointment_id=job.pk if job else None,
             key=f"clash:{flag.pk}", first_name=first_name(job.customer if job else None),
         ))
     for job, task in failed_pushes():
         found.append(Item(
             "sync", task.created_at, "Sync failing",
             f"{when_text(job.scheduled_start)} · not on Google after {task.attempts} tries", reverse("appointment", args=[job.pk]),
-            job.is_test, who=first_name(job.customer), appointment_id=job.pk, key=f"sync:{task.pk}", first_name=first_name(job.customer),
+            job.is_test, who=first_name(job.customer), customer_id=job.customer_id, appointment_id=job.pk, key=f"sync:{task.pk}", first_name=first_name(job.customer),
         ))
     for text in outbox.stuck():
         found.append(Item(
@@ -452,6 +470,7 @@ def each_item(user=None):
             f"{text.kind_words}, due {when_text(text.due_at)}. Check Quo and the calendar worker.",
             reverse("appointment", args=[text.appointment_id]) if text.appointment_id else reverse("texts-settings"),
             text.appointment.is_test if text.appointment else False, who=first_name(text.customer) or format_phone(text.phone),
+            customer_id=text.customer_id or (text.appointment.customer_id if text.appointment else None),
             appointment_id=text.appointment_id, key=f"text_stuck:{text.pk}", first_name=first_name(text.customer),
         ))
     for problem in status.problems():
@@ -487,7 +506,7 @@ def quo_match_items():
             detail = f"Quo already has a contact with the same {match.matched_on}."
         found.append(Item(
             "quo_match", match.created_at, title, detail, reverse("quo-match", args=[match.pk]),
-            customer.is_test if customer else False, who=first_name(customer), button="Choose",
+            customer.is_test if customer else False, who=first_name(customer), customer_id=match.customer_id, button="Choose",
             key=f"quo_match:{match.pk}", first_name=first_name(customer),
         ))
     return found

@@ -9,9 +9,7 @@
 <form method="post" action="{% url 'appointment-move' appointment.pk %}" novalidate data-pick-time>
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ next }}">
-  <div class="card flush">{% include "control/_text_customer.html" %}</div>
-  {% if panel and not panel_listed %}<section class="card day-override" aria-label="{{ panel.day|list_date }}"><strong>{{ panel.day|list_date }}</strong>{% include "control/_move_override.html" %}</section>{% endif %}
-  <ul class="list day-list">{% include "control/_open_days.html" %}</ul>
-  <div class="actions"><span class="sum" aria-live="polite"><span class="mid" data-picked-time>–</span><span class="sub" data-picked-day>Pick a time</span></span><button type="submit" class="primary">Move</button></div>
+  {% include "control/_pick_day.html" %}
+  <div class="actions">{% include "control/_text_customer.html" %}<span class="sum" aria-live="polite"><span class="mid" data-picked-time>–</span><span class="sub" data-picked-day>Pick a time</span></span><button type="submit" class="primary">Move</button></div>
 </form>
 {% endblock %}

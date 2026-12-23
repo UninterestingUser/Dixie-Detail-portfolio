@@ -8,8 +8,8 @@
 {% elif kind == "offline" %}{% url 'time-request-book' item.pk as book_url %}{% url 'time-request-decline' item.pk as decline_url %}
 {% else %}{% url 'second-vehicle-book' item.pk as book_url %}{% url 'second-vehicle-decline' item.pk as decline_url %}{% endif %}
 {% if item.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
-{% if item.appointment %}<p class="notice">{{ item.get_status_display }}: <a href="{% url 'appointment' item.appointment.pk %}">{{ item.appointment.scheduled_start|short_when }}</a></p>
-{% elif not is_open %}<p class="notice">{{ item.get_status_display }}{% if item.decline_reason %}: {{ item.decline_reason }}{% endif %}</p>{% endif %}
+{% if item.appointment %}<p class="notice">{{ item|request_status }}: <a href="{% url 'appointment' item.appointment.pk %}">{{ item.appointment.scheduled_start|short_when }}</a></p>
+{% elif not is_open %}<p class="notice">{{ item|request_status }}{% if item.decline_reason %}: {{ item.decline_reason }}{% endif %}</p>{% endif %}
 {% if item.price_differs %}<p class="notice warn-notice" role="status">Today's price, {{ item.quote.total_before_tax|money }} before tax, differs from the {{ item.shown_total|money }} the customer saw.</p>{% endif %}
 {% if item.problem %}<p class="notice warn-notice prewrap" role="status">{{ item.problem }}</p>{% endif %}
 {% include "control/_as_sent.html" %}
@@ -28,7 +28,7 @@
         {% for sub in fact.subs %}<span class="sub prewrap">{{ sub }}</span>{% endfor %}</span></li>
     {% endfor %}
     <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#inbox"/></svg>
-      <span class="fact"><strong>{{ item.get_status_display }}</strong>
+      <span class="fact"><strong>{{ item|request_status }}</strong>
         <span class="sub">{% if item.reference %}{{ item.reference }} · {% endif %}Sent {{ sent_at|short_when }}{% if item.received_at %} · arrived {{ item.received_at|short_when }}{% endif %}</span></span></li>
   </ul>
   {% if kind == "quote" %}<div class="request-photos">{% include "control/_quote_photos.html" %}</div>{% endif %}
@@ -36,14 +36,18 @@
 <div>
   <section id="price" aria-labelledby="price-heading">
     <div class="section-head"><h2 id="price-heading">Price</h2></div>
-    {% if reference_words %}<p class="help reference">{{ reference_words }}</p>{% endif %}
-    {% if lines %}{% include "control/_request_quote.html" %}
-    {% elif not can_price %}<p class="empty">Not priced yet.</p>{% endif %}
-    {% if can_price and quote %}
-    <details class="fold" id="change-price"{% if price_form.errors %} open{% endif %}><summary>Change price</summary>{% include "control/_request_price_form.html" with own_button=True %}</details>
-    {% elif can_price %}{% include "control/_request_price_form.html" %}{% endif %}
+    {% if kind == "quote" %}{% include "control/_quote_price.html" %}
+    {% elif lines %}{% include "control/_request_quote.html" %}
+    {% else %}<p class="empty">Not priced yet.</p>{% endif %}
   </section>
-  {% if can_book %}
+  {% if kind == "quote" and is_open %}{% if can_book or book_errors %}
+  <section id="book" aria-labelledby="book-heading">
+    <div class="section-head"><h2 id="book-heading">Book</h2></div>
+    {% for error in book_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% if can_book %}{% include "control/_book_day.html" with action=book_url %}{% endif %}
+  </section>
+  {% endif %}
+  {% elif can_book %}
   <section id="book" aria-labelledby="book-heading">
     <div class="section-head"><h2 id="book-heading">Book</h2><a href="{% url 'check-availability' %}">Open times</a></div>
     {% include "control/_book_time.html" with form=book_form action=book_url %}
@@ -53,7 +57,8 @@
   {% endif %}
 </div>
 </div>
-{% if is_open and is_manager or can_book %}
+{# A quoted request has its buttons under the price, and Book in the bar of the time picked. #}
+{% if kind == "quote" and can_book %}{% elif is_open and is_manager or can_book %}
 <div class="actions">
   {% if is_manager %}<a class="button danger" href="#decline" data-opens="decline">Decline</a>{% endif %}
   {% if can_book %}<button type="submit" form="book-form" class="primary">Book</button>

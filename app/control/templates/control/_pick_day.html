@@ -1,0 +1,4 @@
+{# The days to pick a time from, in the form that saves it: on Move and on a quote request. A day past the list, reopened with its Override, comes first. #}
+{% load control %}
+{% if panel and not panel_listed %}<section class="card day-override" aria-label="{{ panel.day|list_date }}"><strong>{{ panel.day|list_date }}</strong>{% include "control/_move_override.html" %}</section>{% endif %}
+<ul class="list day-list">{% include "control/_open_days.html" %}</ul>

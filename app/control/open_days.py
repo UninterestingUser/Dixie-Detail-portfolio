@@ -1,5 +1,5 @@
-"""The open days of a job, two weeks at a time, for Move and Price & book
-(decisions 0177 and 0180): each day in the control app's scheduling window
+"""The open days of a job, two weeks at a time, for Move, Price & book and
+a quote request (decisions 0177, 0180 and 0186): each day in the control app's scheduling window
 with its open start times, or why it has none, from the availability check."""
 
 import datetime
@@ -20,6 +20,31 @@ def parse_day(text):
         return datetime.date.fromisoformat(text)
     except (TypeError, ValueError):
         return None
+
+
+class Picked:
+    """The time chosen: one from the list ("2026-12-30T08:30"), or a day's
+    Override ("override-2026-12-30") with its own time and reason."""
+
+    def __init__(self, data):
+        self.value = data.get("start", "")
+        self.is_override = self.value.startswith("override-")
+        self.start = self.day = self.time = None
+        self.reason = ""
+        if self.is_override:
+            self.day = parse_day(self.value.removeprefix("override-"))
+            if self.day:
+                self.time = data.get(f"time-{self.day}", "")
+                self.reason = data.get(f"reason-{self.day}", "").strip()
+        elif "T" in self.value:
+            day, self.time = self.value.split("T", 1)
+            self.day = parse_day(day)
+        try:
+            clock = datetime.time.fromisoformat(self.time or "")
+        except ValueError:
+            return
+        if self.day:
+            self.start = timezone.make_aware(datetime.datetime.combine(self.day, clock.replace(second=0, microsecond=0, tzinfo=None)))
 
 
 def short_reason(day):

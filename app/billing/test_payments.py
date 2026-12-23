@@ -339,6 +339,10 @@ class PayLinkTests(PaymentsTestCase):
         page = self.client.get(reverse("payment-qr", args=[self.job.pk]))
         self.assertContains(page, "<svg")
         self.assertContains(page, payments.pay_url(self.link()))
+        # Its size is the screen's, so a phone shrinks it whole.
+        svg = re.search(r'<div class="qr-code">(<svg[^>]*>)', page.content.decode())[1]
+        self.assertRegex(svg, r'viewBox="0 0 (\d+) \1"')
+        self.assertNotRegex(svg, r"\s(width|height)=")
 
     def test_a_paid_link_payment_records_itself_with_the_method_stripe_reports(self):
         link = self.link()

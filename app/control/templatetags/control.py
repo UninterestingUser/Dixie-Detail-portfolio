@@ -8,6 +8,7 @@ from core import formats
 from core.fields import format_phone
 from control import blocked_time, phone_links
 from core.scheduling import format_job_hours, format_minutes, format_table_hours
+from publicapi.models import QuoteRequest
 
 register = template.Library()
 
@@ -117,6 +118,20 @@ def services(appointment, how=""):
     in the names the chips use."""
     lines = [line.description for line in appointment.lines.all() if line.kind in SERVICE_KINDS]
     return ", ".join(short_name(line) if how == "short" else line for line in lines)
+
+
+# Words shown in place of a status's own label: saving a price sends nothing.
+REQUEST_STATUS = {QuoteRequest.Status.REPLIED: "Quoted"}
+
+
+@register.filter
+def request_status(item):
+    """A website request's status in words. One with a saved price is Quoted,
+    also when it is open again after its job was removed as a mistake."""
+    status = item.status
+    if status == QuoteRequest.Status.NEW and getattr(item, "is_quoted", False):
+        status = QuoteRequest.Status.REPLIED
+    return REQUEST_STATUS.get(status) or item.get_status_display()
 
 
 @register.filter

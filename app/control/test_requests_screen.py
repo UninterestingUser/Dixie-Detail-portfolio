@@ -57,10 +57,13 @@ class RequestScreenTestCase(bookings.ControlTestCase):
         self.assertIn(NOT_CONTACTED, html.split('class="actions"')[1])
 
     def check_booked(self, item):
+        self.check_layout(self.html(item))
+        self.assertIn("Only Book texts them", self.html(item))
+        self.assertIn('<button type="submit" form="book-form" class="primary">Book</button>', self.html(item))
+        self.book_it(item)
+
+    def book_it(self, item):
         html = self.html(item)
-        self.check_layout(html)
-        self.assertIn('<button type="submit" form="book-form" class="primary">Book</button>', html)
-        self.assertIn("Only Book texts them", html)
         action, data = form_of(html, "book-form")
         data = {**data, "book-date": open_day(4).isoformat(), "book-time": "08:00"}
         response = self.tailnet.post(action, data)
@@ -109,20 +112,20 @@ class QuoteScreenTests(RequestScreenTestCase):
         data.update({"price-service": self.full_detail.pk, "price-vehicle_class": self.vans.pk, "price-amount": "425.00",
                      "price-time_on_site_minutes": "360", "price-crew": [self.owner.pk]})
         response = self.tailnet.post(action, data, follow=True)
-        self.assertContains(response, "Price saved. Text or call them with it.")
+        self.assertContains(response, "Quote saved. Contact the customer and book a date below.")
         item.refresh_from_db()
         self.assertEqual(str(item.quote.total_before_tax), "425.00")
         # Text at the top starts with the price.
         text = re.search(r'href="(sms:[^"]*)"', self.html(item)).group(1)
         self.assertIn(f"{item.quote.total:,.2f}", text)
-        self.check_booked(item)
+        self.book_it(item)
 
     def test_a_price_that_wont_save_says_why_in_an_open_form(self):
         item = self.send()
         self.price(item)
         response = self.price(item, amount="")
         self.assertEqual(response.status_code, 422)
-        self.assertIn('<details class="fold" id="change-price" open>', response.content.decode())
+        self.assertIn('<div id="change-price" class="change-price is-open">', response.content.decode())
 
     def test_declined(self):
         self.check_declined(self.send())

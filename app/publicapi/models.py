@@ -220,6 +220,11 @@ class QuoteRequest(models.Model):
         return f"Quote request {self.reference}"
 
     @property
+    def is_quoted(self):
+        """Open, with a saved price and no job: Quoted, not booked."""
+        return self.status in (self.Status.NEW, self.Status.REPLIED) and self.quote_id is not None and self.appointment_id is None
+
+    @property
     def vehicle_text(self):
         named = " ".join(str(part) for part in (self.vehicle_year, self.vehicle_make, self.vehicle_model_name) if part)
         if self.photo_card:

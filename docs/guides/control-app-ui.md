@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-23
 tags: [guides, control-app, ui, design]
-related: [docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
+related: [docs/decisions/0186-quoted-not-booked-and-a-customers-own-alerts.md, docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
 ---
 
 # The control app's UI guide
@@ -41,6 +41,7 @@ Every screen is three taps from Today at most. `app/control/test_three_taps.py` 
 - Sentence case, US English, no setting names, decision numbers or "(optional)".
 - A button says what it does: "Record payment", "Save price". The message after it uses the same word: "Recorded."
 - A price someone sets is "Custom", not "by hand". Finishing a job is "Completed", not "Departed".
+- A status says what happened: a saved price is "Quoted", not "Price sent". When a stored label is wrong, show another through a map (`request_status`).
 - What still needs explaining goes behind the "i" beside its heading, 30 words at most.
 - A list with nothing in it says so in a word or two: "None", "All clear."
 
@@ -48,6 +49,7 @@ Every screen is three taps from Today at most. `app/control/test_three_taps.py` 
 
 - **Top bar:** back arrow below a tab, the title, search, the bell.
 - **One main button,** in the bar above the tabs on a phone. Navy. Anything else is outlined or a link.
+- **What goes with the main button** sits in its bar, on a row of its own above it: Text customer on Move.
 - **Parts:** a screen with a lot on it splits into two to four parts under its title. All of them are on the page; one shows at a time on a phone, all at once on a wide screen.
   Each part has an address (`#price`), and a link to anything inside one opens it. `data-parts`, `data-part` and `data-shows-part` in `app.js` do this; without the script every part shows, in order.
 - **The day of a job** has three steps: Arrived, Completed, Paid. On my way is an optional text, never a step. Completed is the only way to finish a job, because it records the time.
@@ -58,14 +60,16 @@ Every screen is three taps from Today at most. `app/control/test_three_taps.py` 
 - **Rows:** a list of settings is one line each: name, value, arrow. A list of things is a title and one summary line.
 - **Facts** use an icon in place of a label.
 - **Notices** above a screen are one line each; a tap opens the rest.
+- **An alert** is one row, `_alert_row.html`, on Alerts, Today and the customer it is about, all from `action_items.items`. A new kind says which customer it is about (`customer_id`).
+- **A form that is saved** closes to a card of what it says, with a button that opens it again, filled in (a quote request's price).
 - **Long lists** load more as they scroll, and say when they end.
 - **Customers in a list** show their city in gray after the name.
 
 ## Form controls
 
-- **Chips** for up to about seven choices (service, condition, crew, payment method); a menu for more.
+- **Chips** for up to about seven choices (service, condition, crew, payment method); a menu for more. Three short ones share a line in equal parts (`thirds`, Reprice's reasons), with the box for Other under them only while it is picked.
 - **Condition** reads "1: Regular", "2: +10%", "3: Custom" and starts at 1. **Crew** starts at the service's default.
-- **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Price & book and Move.
+- **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Price & book, Move and a quote request. Where a tap picks a time rather than opening the booking, `_pick_day.html` holds them, and a pinned bar shows the time with the button.
 - **A price** has one field, with Before tax and After tax beside it when the job has an address.
 - **Chips that pick one of many tables** (`pick-one`, on the pricebook) hide the others at every width. The tables stay in the one form, so a save sends them all, and a chip whose table holds a mistake is red.
 - **Service chips** use the short names in `app/control/service_names.py`, to show only.

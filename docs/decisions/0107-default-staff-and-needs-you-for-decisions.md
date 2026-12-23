@@ -7,7 +7,7 @@ area: control-app
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-11-18
+updated: 2026-12-23
 supersedes: []
 superseded_by: []
 related: [docs/reference/control-app.md, docs/guides/assigning-staff.md, docs/guides/handling-website-bookings.md, docs/reference/scheduling-and-calendars.md, data/booking-rules.yaml, docs/decisions/0061-staff-authorized-per-service.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/decisions/0101-website-bookings-in-the-control-app.md]
@@ -15,7 +15,7 @@ related: [docs/reference/control-app.md, docs/guides/assigning-staff.md, docs/gu
 
 # 0107: A default staff member is assigned to every new booking, and "needs you" holds only what needs a decision
 
-**Status:** accepted · **Date:** 2026-11-18 · **Area:** control-app
+**Status:** superseded in part by [0186](0186-quoted-not-booked-and-a-customers-own-alerts.md): a priced quote request stays listed until it is booked or declined; the rest stands · **Date:** 2026-11-18 · **Area:** control-app
 
 ## Context
 
