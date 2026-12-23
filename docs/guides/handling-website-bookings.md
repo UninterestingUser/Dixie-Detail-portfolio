@@ -4,14 +4,14 @@ summary: How to work through Alerts - jobs to confirm, requests, customer texts,
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, booking, website, matching, requests, control-app]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/reference/control-app.md, docs/reference/returning-customers.md, docs/reference/public-api.md, docs/decisions/0101-website-bookings-in-the-control-app.md, docs/decisions/0099-quote-requests-with-photos.md, docs/guides/assigning-staff.md, docs/guides/booking-a-job.md]
 ---
 
 # Handling website bookings
 
-Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on **Alerts**, each one an action item, in groups: **Confirm**, **Requests**, **Messages**, **Customer matches**, **Payments** and **System**, the most urgent first, each with its count ([decision 0156](../decisions/0156-the-alerts-tab.md)). While anything is open, the tab shows a small red count; with nothing open it says "All clear." Each item is one row, with what it is, the customer's first name and when, and one button for the usual action: **Call**, **Price it**, **Review**, **Match** or **Done**. Tap the row itself for the full detail. An item goes away by itself once it's handled, wherever you handle it. One job has at most one item: when several things need a decision on it, its row says what else ("also time off over a booked job").
+Website bookings land in the control app on their own. They are matched to returning customers by mobile number, put on the Jobs calendar, and given to the default staff, Kris Grassman at launch ([assigning-staff.md](assigning-staff.md#the-default-staff-on-every-new-booking)). Only what needs a decision is on **Alerts**, each one an action item, in groups: **Confirm**, **Requests**, **Messages**, **Matches**, **Payments** and **System**, the most urgent first ([decision 0156](../decisions/0156-the-alerts-tab.md)). A group with nothing in it isn't shown. While anything is open, the bell shows a small red count; with nothing open the screen says "All clear." Each item is one row, with what it is, the customer's first name and when, and one button for the usual action: **Call**, **Price it**, **Review**, **Match** or **Done**. Tap the row itself for the full detail. An item goes away by itself once it's handled, wherever you handle it. One job has at most one item: when several things need a decision on it, its row says what else ("also time off conflict").
 
 ## A new booking is not an action item
 
@@ -32,29 +32,34 @@ The "to settle" line at the top of the Schedule screen opens the unconfirmed job
 
 ## Customer matches: differences from the record
 
-A returning customer's booking goes on their record even when the name, address or vehicle differs. It shows on **Alerts**, under **Customer matches**; **Review** opens the differences, the booked version beside the record's. The job keeps the address and vehicle as booked whatever you choose, so its price, tax and drive time never change. For each difference, tap one:
+A returning customer's booking goes on their record even when the name, address or vehicle differs. It shows on **Alerts**, under **Matches**; **Review** opens the differences, one a card, with what was booked beside what is on record. The job keeps the address and vehicle as booked whatever you choose, so its price, tax and drive time never change. For each difference, tap one:
 
-- **Update the record.** The new name replaces the old one. A new address becomes the customer's address, and the old one is marked inactive. A new vehicle replaces the vehicle you pick, which is marked as no longer theirs.
+- **Change the record,** or **Replace the address** or **vehicle.** The new name replaces the old one. A new address becomes the customer's address, and the old one is marked inactive. A new vehicle replaces the vehicle you pick, which is marked as no longer theirs.
 - **Keep the record.** Nothing on the record changes; the booked address or vehicle stays on this job only.
-- **Add alongside.** A second address, another vehicle, or the booked name as a second contact, so the next booking under it matches without a difference.
-- **Move the booking to a new customer.** Use this when someone else shares the phone number, such as a family member. The job, with the address, vehicle and text consent answers the booking gave, goes to a new customer with the name it gave.
+- **Add an address,** **a vehicle** or **a second contact.** A second address, another vehicle, or the booked name as a second contact, so the next booking under it matches without a difference.
 
-**Which vehicle?** means the customer has two vehicles with the same make, model and year, and the color they typed didn't pick one. Pick the vehicle it was. **It was this vehicle; record the color** also saves the color they gave on that vehicle, so it picks itself next time. If it was really a third vehicle, tap **Add it as another vehicle**.
+**Move to a new customer,** below the cards, is for when someone else shares the phone number, such as a family member. It asks once more, then settles every difference at once: the job, with the address, vehicle and text consent answers the booking gave, goes to a new customer with the name it gave.
 
-**Customer pricing.** When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)) and the booking had a difference, the job keeps the website price for now. Once every difference is settled, the match screen and **Alerts** offer **Apply customer pricing**, which re-prices the job with the customer's rules, or **Keep the website price.** Neither texts the customer. A booking with no difference gets the customer's price at once, and its confirmation text carries it; the job page shows "Website price $165.00; customer pricing applied." ([returning-customers.md](../reference/returning-customers.md#customer-pricing-on-a-website-booking)).
+**Which vehicle?** means the customer has two vehicles with the same make, model and year, and the color they typed didn't pick one. Pick the vehicle it was, then tap **Save the color**, which saves the color they gave on that vehicle so it picks itself next time, or **Keep the record**. If it was really a third vehicle, tap **Add a vehicle**.
+
+**Customer pricing.** When the customer has their own pricing ([finding-a-customer.md](finding-a-customer.md#customer-pricing)) and the booking had a difference, the job keeps the website price for now. Once every difference is settled, the match screen and **Alerts** offer **Apply customer pricing**, which re-prices the job with the customer's rules, or **Keep website price.** Neither texts the customer. A booking with no difference gets the customer's price at once, and its confirmation text carries it; the job page shows "Website price $165.00; customer pricing applied." ([returning-customers.md](../reference/returning-customers.md#customer-pricing-on-a-website-booking)).
 
 Every choice is logged with your name and the time. **More → Matches**, under **Lists**, lists every booking with a difference still open. It was the review queue; its old address still opens it.
+
+## The request screens
+
+Quote requests, offline requests and booking requests share one screen ([decision 0182](../decisions/0182-alerts-requests-and-money.md)): who it is with **Call** and **Text**, the vehicle, the service, the place, their notes and the photos; then the price, and **Book** once there is one. **Decline** is a manager's, and asks for the reason. Saving a price or declining sends the customer nothing: tell them yourself. Booking queues the usual booking confirmation when they agreed to texts.
 
 ## Quote requests
 
 A quote request is a job the website can't price: a full-size van, or a Full Detail or Interior Only at condition Level 3. The screen shows the vehicle, the service wanted with any condition level and add-ons, what the customer says is needed, their photos (tap one to see it full size), the address with the drive from home and its tax rate, their preferred days, and their number.
 
-1. **Price it** (managers), in the **Price** section: pick the **Service** and **Vehicle class**, then enter the **Price before tax**, pick the **Time on site** in hours and minutes (0:30 to 12:00, in 15-minute steps, setup and breakdown included), and tick the **Crew**: one or two people, the default staff ticked to start. The people ticked are assigned when it's booked, and how many you tick is the crew size; at least one of them must be authorized for the service. For a Level 3 request the price covers the whole job, add-ons included, and the Level 2 price is shown above the form for reference. **Save the price** makes a quote with the sales tax added; it keeps the request's condition level and add-ons when you price the service the customer asked for. That quote is the price the job is booked at. Pricing again makes a new quote.
-2. **Send the price yourself,** by text or call; no automated text sends it. **Text** opens your messages with the price filled in, starting "Dixie Detail:". It appears only when the customer agreed to appointment texts; otherwise call.
+1. **Price it** (managers), in the **Price** section: pick the **Service** and **Vehicle class**, then enter the **Price** before tax, pick the time **On site** in hours and minutes (0:30 to 12:00, in 15-minute steps, setup and breakdown included), and tick the **Crew**: one or two people, the default staff ticked to start. The people ticked are assigned when it's booked, and how many you tick is the crew size; at least one of them must be authorized for the service. For a Level 3 request the price covers the whole job, add-ons included, and the Level 2 price is shown above the form for reference. **Save price** makes a quote with the sales tax added; it keeps the request's condition level and add-ons when you price the service the customer asked for. That quote is the price the job is booked at. Pricing again makes a new quote.
+2. **Send them the price,** by text or call; no automated text sends it. **Text** opens your messages with the price filled in, starting "Dixie Detail:". It appears only when the customer agreed to appointment texts; otherwise call.
 3. **Book it** when the customer picks a day: enter the date and arrival time. The time is checked against the scheduling rules like any booking; see [booking-a-job.md](booking-a-job.md#book-off-hours) for booking off hours. The job shows the description and photos, so whoever does it sees them.
-4. Or **Decline it** with a reason, and tell the customer yourself. Photos are deleted 90 days after the request is declined, or its job is done or canceled.
+4. Or **Decline** it with a reason, and tell the customer yourself. Photos are deleted 90 days after the request is declined, or its job is done or canceled.
 
-If you booked the job by mistake, remove it with **Cancel job → Created by mistake**: the request comes back to **Alerts**, marked "priced, not booked", with its price, description and photos, ready to book again. Canceling the job (customer or Dixie Detail) closes the request.
+If you booked the job by mistake, remove it with **Cancel job → Created by mistake**: the request comes back to **Alerts**, with its price, description and photos, ready to book again. Canceling the job (customer or Dixie Detail) closes the request.
 
 ## Offline requests
 
@@ -62,11 +67,11 @@ An offline request was sent while the server was down, or while Google's address
 
 ## Booking requests
 
-A booking request is a website booking taken as a request instead of a job ([decision 0113](../decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md)). The screen says why: **Another job that day**, when a returning customer books a second vehicle, such as a second motorcycle, on a day they already have a job; or **Past the limit on unconfirmed bookings**, when a new number is past one of the caps above. The customer was told only that you'll confirm by text or call. The time isn't held, so call or text them soon. **Approve and book** books it at the price they were shown, at the time they picked or another. Or decline it with a reason, and let them know.
+A booking request is a website booking taken as a request instead of a job ([decision 0113](../decisions/0113-one-answer-for-a-booking-that-becomes-a-request.md)). The screen says why: **Another job that day**, when a returning customer books a second vehicle, such as a second motorcycle, on a day they already have a job; or **Past the limit on unconfirmed bookings**, when a new number is past one of the caps above. The customer was told only that you'll confirm by text or call. The time isn't held, so call or text them soon. **Book** books it at the price they were shown, at the time they picked or another. Or decline it with a reason, and let them know.
 
 ## Time Off, calendar sync and sales tax
 
-**Time Off over a booked job** opens the calendar notes on Schedule: keep, reschedule or cancel the job. **Calendar sync failing** is a job the app has failed to put on the Jobs calendar three times in a row; it keeps trying, and the job opens so you can check it. The fix is in [troubleshooting.md](../operations/troubleshooting.md#a-job-shows-calendar-sync-failing-under-needs-you). **New sales tax rate** opens **Sales tax**, to approve the rate with its date or reject it.
+**Time Off conflict** opens the calendar notes on Schedule: keep, reschedule or cancel the job. **Sync failing** is a job the app has failed to put on the Jobs calendar three times in a row; it keeps trying, and the job opens so you can check it. The fix is in [troubleshooting.md](../operations/troubleshooting.md#a-job-shows-sync-failing-on-alerts). **New tax rate** opens **Sales tax**, to approve the rate with its date or reject it.
 
 ## Try it with test records
 

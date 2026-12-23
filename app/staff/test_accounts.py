@@ -239,9 +239,9 @@ class MissingLinkShownTests(AccountTestCase):
         self.owner.save()
         item = self.found()["Owner Person"]
         self.assertEqual((item.group, item.title, item.url),
-                         ("system", "No control app account", reverse("staff-member", args=[self.owner.pk])))
-        self.assertIn("the default staff member", item.detail)
-        self.assertContains(self.client.get(reverse("alerts")), "No control app account")
+                         ("system", "No account", reverse("staff-member", args=[self.owner.pk])))
+        self.assertIn("the default staff", item.detail)
+        self.assertContains(self.client.get(reverse("alerts")), "<strong>No account</strong>")
 
     def test_alerts_flags_whoever_is_assigned_to_an_upcoming_job_once(self):
         self.assertEqual(self.found(), {})

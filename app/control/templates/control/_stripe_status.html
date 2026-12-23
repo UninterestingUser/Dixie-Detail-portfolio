@@ -1,0 +1,8 @@
+{# Whether payments are live and when Stripe was last heard from (payment_views.stripe_status). #}
+{% load control static %}
+<ul class="facts-list stripe-status">
+  <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#contactless"/></svg>
+    <span class="fact"><strong{% if not payments_live %} class="warn"{% endif %}>{% if payments_live %}Payments live{% else %}Payments not live{% endif %}</strong>
+      <span class="sub">{% if last_event %}Stripe last heard from {{ last_event.received_at|short_when }}{% else %}Nothing from Stripe yet{% endif %}</span></span>
+    {% if settings_link %}<a href="{% url 'payment-settings' %}">Settings</a>{% endif %}</li>
+</ul>

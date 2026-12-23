@@ -107,9 +107,9 @@ class LevelThreeQuoteRequestScreenTests(ControlTestCase):
     def test_the_screen_shows_the_level_add_ons_and_level_2_for_reference(self):
         item = self.send_level_3()
         page = self.tailnet.get(f"/requests/quotes/{item.pk}/")
-        self.assertContains(page, "<dt>Condition level</dt><dd>3, priced by hand</dd>", html=False)
-        self.assertContains(page, "<dt>Add-ons wanted</dt><dd>Seat Extraction</dd>", html=False)
-        self.assertContains(page, "For reference, at condition level 2: $355.00 before tax")
+        self.assertContains(page, '<span class="sub prewrap">Condition 3: Custom</span>')
+        self.assertContains(page, '<span class="sub prewrap">Seat Extraction</span>')
+        self.assertContains(page, "At condition 2: $355.00 before tax")
 
     def test_the_hand_price_carries_the_level_and_add_ons(self):
         item = self.send_level_3()

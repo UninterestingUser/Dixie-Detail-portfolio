@@ -70,7 +70,7 @@ class ReviewQueueTests(ControlTestCase):
         self.assertContains(page, "Jordan Sample")
         self.assertContains(page, "9 Elsewhere Road")
         self.assertContains(page, "100 Example St NW")
-        for label in ("Change the name on the record", "Keep the record&#x27;s name", "Add as a second contact", "Move the booking to a new customer"):
+        for label in ("Change the record", "Keep the record", "Add second contact", "Move to a new customer"):
             self.assertContains(page, label)
         self.assertContains(self.tailnet.get(reverse("customer-matches")), "2 differences")
         self.assertContains(self.tailnet.get(f"/appointments/{appointment.pk}/"), "2 differences from the record")
@@ -342,7 +342,7 @@ class OfflineRequestScreenTests(ControlTestCase):
     def test_the_screen_shows_the_price_the_customer_saw_beside_todays(self):
         item = self.send()
         page = self.tailnet.get(f"/requests/offline/{item.pk}/")
-        self.assertContains(page, "Today's price before tax")
+        self.assertContains(page, "Today, before tax")
         self.assertContains(page, "The customer saw")
         self.assertContains(page, "$100.00")
         self.assertContains(page, "Honor the price the customer saw")
@@ -437,8 +437,7 @@ class QuoteRequestScreenTests(ControlTestCase):
         self.assertContains(page, "Full Detail")
         self.assertContains(page, "Work van, very dirty inside.")
         self.assertContains(page, "100 Example St NW")
-        self.assertContains(page, "from the home base")
-        self.assertContains(page, "Cleveland, 9.75%")
+        self.assertRegex(page.content.decode(), r"Cleveland · 9\.75% · \d+ min drive")
         self.assertContains(page, "Weekday mornings")
         self.assertContains(page, 'href="tel:+14235550160"')
         # Two photos, each a link to the full size.
@@ -450,7 +449,7 @@ class QuoteRequestScreenTests(ControlTestCase):
         item = self.send(consents={**CONSENTS, "appointment": False})
         page = self.tailnet.get(f"/requests/quotes/{item.pk}/")
         self.assertNotContains(page, "sms:")
-        self.assertContains(page, "No consent to texts on record")
+        self.assertContains(page, "No text consent")
 
     def test_price_by_hand_makes_the_quote_of_record(self):
         item = self.send()
@@ -468,7 +467,7 @@ class QuoteRequestScreenTests(ControlTestCase):
         self.assertEqual(quote.lines.get().amount, Decimal("425.00"))
         page = self.tailnet.get(f"/requests/quotes/{item.pk}/")
         self.assertContains(page, "Dixie%20Detail%3A%20Thanks%20for%20your%20quote%20request")
-        self.assertContains(page, "Send the price to the customer yourself")
+        self.assertContains(page, "The customer isn’t contacted automatically.")
 
     def test_only_a_manager_prices(self):
         item = self.send()
@@ -529,8 +528,7 @@ class QuoteRequestScreenTests(ControlTestCase):
         set_default_staff(self.owner)
         page = self.tailnet.get(f"/requests/quotes/{item.pk}/")
         self.assertNotContains(page, "Price it by hand")
-        self.assertNotContains(page, "<details")
-        self.assertContains(page, '<label for="id_price-time_on_site_minutes">Time on site</label>', html=False)
+        self.assertContains(page, '<label for="id_price-time_on_site_minutes">On site</label>', html=False)
         self.assertContains(page, '<option value="30">0:30</option>', html=False)
         self.assertContains(page, '<option value="390">6:30</option>', html=False)
         self.assertContains(page, '<option value="720">12:00</option>', html=False)
@@ -589,11 +587,11 @@ class ActionItemTests(ControlTestCase):
         self.assertNotContains(page, "Assign staff")
         self.assertNotContains(page, "Clear the new bookings")
         self.assertContains(page, "<strong>Customer match</strong>")
-        self.assertContains(page, "Time Off over a booked job")
-        self.assertContains(page, "New sales tax rate")
+        self.assertContains(page, "Time Off conflict")
+        self.assertContains(page, "New tax rate")
         self.assertContains(page, "<strong>Quote request</strong>")
         content = page.content.decode()
-        self.assertLess(content.index("Quote request"), content.index("New sales tax rate"))
+        self.assertLess(content.index("Quote request"), content.index("New tax rate"))
         # A customer match, a clash, a rate and a quote request; the two bookings are not items.
         self.assertContains(page, '<span class="count" data-badge aria-hidden="true">4</span>', count=2)
         self.assertTrue(flagged.match_flags.exists())
@@ -608,7 +606,7 @@ class ActionItemTests(ControlTestCase):
         found = action_items.items()
         self.assertEqual([item.appointment_id for item in found], [flagged.pk])
         [item] = found
-        self.assertIn("Also: time off over a booked job, calendar sync failing", item.detail)
+        self.assertIn("Also: time off conflict, sync failing", item.detail)
         page = self.tailnet.get("/alerts/")
         self.assertContains(page, '<span class="count" data-badge aria-hidden="true">1</span>', count=2)
 
@@ -619,9 +617,9 @@ class ActionItemTests(ControlTestCase):
         task.attempts = action_items.FAILED_PUSHES
         task.save()
         [item] = action_items.items()
-        self.assertEqual((item.kind, item.title), ("sync", "Calendar sync failing"))
+        self.assertEqual((item.kind, item.title), ("sync", "Sync failing"))
         self.assertEqual(item.who, appointment.customer.first_name)
-        self.assertIn("not on the Jobs calendar after 3 tries", item.detail)
+        self.assertIn("not on Google after 3 tries", item.detail)
 
     def test_requests_waiting_for_a_decision_are_listed(self):
         QuoteRequestScreenTests.send(self, photos=0)

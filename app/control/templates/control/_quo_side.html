@@ -1,0 +1,5 @@
+{# One side of a Quo match: a name, company, numbers and emails. #}
+{% load control %}
+<p><strong>{{ side.name|default:"No name" }}</strong>{% if side.company %}<br>{{ side.company }}{% endif %}</p>
+<p>{% for number in side.numbers %}{{ number|phone }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No number</span>{% endfor %}</p>
+<p>{% for email in side.emails %}{{ email }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">No email</span>{% endfor %}</p>

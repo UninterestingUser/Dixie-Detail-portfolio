@@ -3,8 +3,9 @@
 {% block title %}Gift card {{ card.code }}{% endblock %}
 {% block head %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Gift card" back=back back_label="Gift cards" %}{% endblock %}
 {% block content %}
-{# One gift card (decision 0146): the card to show, copy or print, its history, and the void. Nothing is texted to the recipient, who hasn't consented. #}
-
+{# One gift card (decision 0146): the card to show, copy or print, its history, and the void. Nothing is texted to the recipient, who hasn't consented. Print leaves only .gift-card, so it stays directly under main (app.css). #}
+{% if card.is_voided %}<p class="notice warn-notice">Voided {{ card.voided_at|short_date }}. It can't be used.</p>{% endif %}
+{% for refund in stripe_refunds %}<p class="notice warn-notice">Refunded {{ refund.amount|money }} in Stripe. Void the card if the buyer got it back.</p>{% endfor %}
 <div class="card gift-card">
   <p><strong>{{ business.name }} gift card</strong></p>
   <p class="gift-amount">{{ card.amount|money }}</p>
@@ -13,35 +14,29 @@
   <p class="sub">Book at {{ business.website_name }} or call {{ business.phone }}, and give this code when you pay. It can be used across several visits. Sales tax is included.</p>
   <p class="sub">{{ business.mailing }}</p>
 </div>
-{% if card.is_voided %}<p class="notice warn-notice">Voided {{ card.voided_at|short_date }}. It can't be used.</p>{% endif %}
-
-<div class="button-row no-print">
+<div class="two no-print card-buttons">
   <button type="button" data-copy="{{ card.code }}">Copy code</button>
   <button type="button" data-print-card>Print</button>
 </div>
-<p class="help no-print">Show this screen to the buyer, or copy the code to send yourself. Nothing is texted to the recipient.</p>
+<p class="help no-print">Show, copy or print it. The recipient isn't texted.</p>
 
 <section aria-labelledby="balance-heading" class="no-print">
-  <h2 id="balance-heading">Balance</h2>
+  <div class="section-head"><h2 id="balance-heading">Balance</h2></div>
   <div class="card">
-    <table class="lines">
-      <tr><td>Sold</td><td class="amount">{{ card.amount|money }}</td></tr>
-      <tr class="total"><td>Left</td><td class="amount">{{ card.balance|money }}</td></tr>
-    </table>
-    <span class="sub">Sold {{ card.sold_at|short_date }}, {{ card.sold_at|local_time }}, to <a href="{% url 'customer' card.buyer.pk %}">{{ card.buyer }}</a> by {{ card.get_sale_method_display }}{% if card.sale_reference %} · {{ card.sale_reference }}{% endif %}{% if card.sold_by %} · sold by {{ card.sold_by.get_full_name|default:card.sold_by.get_username }}{% endif %}</span>
-    {% if card.processor_fee is not None %}<span class="sub">Stripe fee {{ card.processor_fee|money }}, net {{ card.net_amount|money }}</span>{% elif charge %}<span class="sub">Stripe fee not settled yet</span>{% endif %}
+    <div class="card-head"><span class="mid">{{ card.balance|money }}</span><span class="sub">of {{ card.amount|money }}</span></div>
+    <span class="sub">Sold {{ card.sold_at|short_when }} to <a href="{% url 'customer' card.buyer.pk %}">{{ card.buyer }}</a>{% if card.sold_by %} by {{ card.sold_by.get_full_name|default:card.sold_by.get_username }}{% endif %}</span>
+    <span class="sub">Paid by {{ card.get_sale_method_display }}{% if card.sale_reference %} · {{ card.sale_reference }}{% endif %}{% if card.processor_fee is not None %} · Stripe fee {{ card.processor_fee|money }}, net {{ card.net_amount|money }}{% elif charge %} · Stripe fee not settled yet{% endif %}</span>
     {% if card.notes %}<span class="sub">{{ card.notes }}</span>{% endif %}
-    {% for refund in stripe_refunds %}<span class="sub warn">Refunded {{ refund.amount|money }} in Stripe. If the buyer got the money back, void the card and say so.</span>{% endfor %}
   </div>
 </section>
 
 <section aria-labelledby="history-heading" class="no-print">
-  <h2 id="history-heading">History</h2>
-  <ul class="list">
+  <div class="section-head"><h2 id="history-heading">History</h2></div>
+  <ul class="group">
     {% for entry in history %}
     <li class="card">
-      <div class="card-head"><strong>{% if entry.payment %}<a href="{% url 'appointment-payments' entry.payment.appointment_id %}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif %}</strong><span class="sub">{{ entry.at|short_date }}</span></div>
-      <span class="sub">{% if entry.change >= 0 %}+{% endif %}{{ entry.change|money }} · {{ entry.after|money }} left after</span>
+      <div class="card-head"><strong>{% if entry.payment %}<a href="{% url 'appointment-payments' entry.payment.appointment_id %}">{{ entry.text }}</a>{% else %}{{ entry.text }}{% endif %}</strong><span>{% if entry.change >= 0 %}+{% endif %}{{ entry.change|money }}</span></div>
+      <span class="sub">{{ entry.at|short_date }} · {{ entry.after|money }} left</span>
     </li>
     {% endfor %}
   </ul>
@@ -49,19 +44,16 @@
 </section>
 
 {% if is_manager and not card.is_voided and card.balance > 0 %}
-<section aria-labelledby="void-heading" class="no-print">
-  <h2 id="void-heading">Void</h2>
-  <details>
-    <summary>Void this card</summary>
-    <form method="post" action="{% url 'gift-card-void' card.pk %}" class="stack">
-      {% csrf_token %}
-      {% include "control/_field.html" with field=void_form.reason %}
-      {% include "control/_field.html" with field=void_form.given_back %}
-      {% include "control/_field.html" with field=void_form.reference %}
-      <p class="help">Ends the card and releases its {{ card.balance|money }}. What it used stays on its jobs. Give a card refund in Stripe's Dashboard first.</p>
-      <button type="submit" class="danger">Void card</button>
-    </form>
-  </details>
-</section>
+<details class="fold no-print" id="void">
+  <summary>Void card</summary>
+  <form method="post" action="{% url 'gift-card-void' card.pk %}" class="stack">
+    {% csrf_token %}
+    <p class="help">Ends it and releases {{ card.balance|money }}. Refund a card payment in Stripe first.</p>
+    {% include "control/_field.html" with field=void_form.reason %}
+    {% include "control/_field.html" with field=void_form.given_back %}
+    {% include "control/_field.html" with field=void_form.reference %}
+    <button type="submit" class="danger">Void card</button>
+  </form>
+</details>
 {% endif %}
 {% endblock %}

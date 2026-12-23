@@ -96,7 +96,7 @@ class TimeRequestKeptTests(TimeRequestTests):
         owner = get_user_model().objects.create_user("owner", password="an-invented-password-1")
         tailnet = TailnetClient()
         tailnet.force_login(owner)
-        self.assertContains(tailnet.get("/alerts/"), "Sent while the server was offline, something to check")
+        self.assertContains(tailnet.get("/alerts/"), "Sent while offline · check it")
         page = tailnet.get(f"/requests/offline/{item.pk}/")
         self.assertContains(page, "Mobile number: couldn&#x27;t be read as sent")
         self.assertContains(page, "The request as it arrived")

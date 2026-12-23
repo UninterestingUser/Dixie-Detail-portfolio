@@ -1,27 +1,24 @@
 {% extends "control/base.html" %}
-{% load static %}
 {% block title %}Alerts{% endblock %}
 {% block head %}{% include "control/_head.html" with title="Alerts" %}{% endblock %}
 {% block content %}
-{% if not alerts.count %}<p class="empty all-clear">All clear.</p>{% endif %}
+{# What needs a decision (action_items.board), only the groups with something in them, then the lists they come from. #}
 {% for group in alerts.groups %}
-<details class="alert-group" id="alerts-{{ group.key }}"{% if group.count %} open{% endif %}>
-  <summary><h2>{{ group.name }}</h2><span class="badge{% if group.count %} alert-count{% endif %}" aria-label="{{ group.count }} open">{{ group.count }}</span></summary>
-  {% if group.items %}
+<section class="alert-group" id="alerts-{{ group.key }}" aria-labelledby="alerts-{{ group.key }}-heading">
+  <div class="section-head"><h2 id="alerts-{{ group.key }}-heading">{{ group.name }}</h2>{% if group.more and group.url %}<a href="{{ group.url }}">All {{ group.count }}</a>{% endif %}</div>
   <ul class="list alert-list">
     {% for item in group.items %}{% include "control/_alert_row.html" %}{% endfor %}
   </ul>
-  {% if group.more %}<p class="sub">And {{ group.more }} more.{% if group.url %} <a href="{{ group.url }}">See them all</a>{% endif %}</p>{% endif %}
-  {% else %}
-  <p class="empty">Nothing here.</p>
-  {% endif %}
-</details>
+  {% if group.more %}<p class="sub">And {{ group.more }} more.</p>{% endif %}
+</section>
+{% empty %}
+<p class="empty all-clear">All clear.</p>
 {% endfor %}
-<h2>Lists</h2>
-<ul class="list nav-list">
-  {% url 'requests' as url %}{% include "control/_nav_row.html" with url=url name="Requests" summary="Quote requests, offline requests and second vehicles" %}
-  {% url 'customer-matches' as url %}{% include "control/_nav_row.html" with url=url name="Matches" summary="Website bookings that differ from the customer's record" %}
-  {% url 'unpaid-jobs' as url %}{% include "control/_nav_row.html" with url=url name="Unpaid" summary="Completed jobs with a balance" %}
-  {% url 'unmatched-payments' as url %}{% include "control/_nav_row.html" with url=url name="Stripe payments" summary="Stripe payments not on a job yet" %}
-</ul>
+<section aria-labelledby="lists-heading">
+  <div class="section-head"><h2 id="lists-heading">Lists</h2></div>
+  <ul class="group">
+    {% for item in lists %}{% include "control/_set_row.html" with name=item.name url=item.url icon=item.icon value=item.value warn=item.warn count=0 keywords="" %}
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}

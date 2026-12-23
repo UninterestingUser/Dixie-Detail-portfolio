@@ -366,22 +366,22 @@ def actions_for(flag):
     """[(resolution, label, needs a pick)] the flag offers."""
     if flag.field == MatchFlag.Field.VEHICLE and flag.identical_vehicles:
         return [
-            (MatchFlag.Resolution.UPDATE_RECORD, "It was this vehicle; record the color", True),
-            (MatchFlag.Resolution.KEEP_RECORD, "It was this vehicle; keep the record as it is", True),
-            (MatchFlag.Resolution.ADD_ALONGSIDE, "Add it as another vehicle", False),
-            (MatchFlag.Resolution.MOVE_TO_NEW_CUSTOMER, "Move the booking to a new customer", False),
+            (MatchFlag.Resolution.UPDATE_RECORD, "Save the color", True),
+            (MatchFlag.Resolution.KEEP_RECORD, "Keep the record", True),
+            (MatchFlag.Resolution.ADD_ALONGSIDE, "Add a vehicle", False),
+            (MatchFlag.Resolution.MOVE_TO_NEW_CUSTOMER, "Move to a new customer", False),
         ]
     labels = {
-        MatchFlag.Field.NAME: ("Change the name on the record", "Keep the record's name", "Add as a second contact"),
-        MatchFlag.Field.ADDRESS: ("Use the new address instead", "Keep the record's address", "Add it as another address"),
-        MatchFlag.Field.VEHICLE: ("It replaces this vehicle", "Keep the record's vehicles", "Add it as another vehicle"),
+        MatchFlag.Field.NAME: ("Change the record", "Keep the record", "Add second contact"),
+        MatchFlag.Field.ADDRESS: ("Replace the address", "Keep the record", "Add an address"),
+        MatchFlag.Field.VEHICLE: ("Replace the vehicle", "Keep the record", "Add a vehicle"),
     }[flag.field]
     pick = flag.field == MatchFlag.Field.VEHICLE and len(flag.record_choices or []) > 1
     return [
         (MatchFlag.Resolution.UPDATE_RECORD, labels[0], pick),
         (MatchFlag.Resolution.KEEP_RECORD, labels[1], False),
         (MatchFlag.Resolution.ADD_ALONGSIDE, labels[2], False),
-        (MatchFlag.Resolution.MOVE_TO_NEW_CUSTOMER, "Move the booking to a new customer", False),
+        (MatchFlag.Resolution.MOVE_TO_NEW_CUSTOMER, "Move to a new customer", False),
     ]
 
 

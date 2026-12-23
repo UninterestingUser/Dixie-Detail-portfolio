@@ -628,9 +628,8 @@ def stripe_problem(now=None):
         return None
     last = StripeEvent.objects.order_by("-received_at").first()
     heard = f"Last heard from Stripe {formats.short_when(last.received_at)}." if last else "Nothing has come from Stripe yet."
-    return StripeProblem(link.returned_at + STRIPE_QUIET, "No payment updates from Stripe",
-                         f"A customer finished paying {formats.short_when(link.returned_at)}, and no Stripe event has arrived since. "
-                         f"{heard} Check the webhook in Stripe's dashboard; the payment isn't on its job until it arrives.")
+    return StripeProblem(link.returned_at + STRIPE_QUIET, "Stripe silent",
+                         f"A customer paid {formats.short_when(link.returned_at)}, and it isn't on the job. {heard} Check the webhook in Stripe.")
 
 
 def returned_from_paying(link, now=None):

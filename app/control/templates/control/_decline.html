@@ -1,5 +1,10 @@
-<form method="post" action="{{ action }}" class="stack" novalidate>
-  {% csrf_token %}
-  {% include "control/_field.html" with field=form.reason %}
-  <button type="submit">Decline</button>
-</form>
+{# Declining a request asks for the reason. Without the script, the link's address shows it on the page (app.css). #}
+<dialog id="decline" class="popup" aria-labelledby="decline-title">
+  <form method="post" action="{{ action }}" class="stack">
+    {% csrf_token %}
+    <h2 id="decline-title">Decline this request?</h2>
+    {% include "control/_field.html" with field=form.reason %}
+    <button type="submit" class="danger">Decline</button>
+    <button type="button" data-closes>Keep it</button>
+  </form>
+</dialog>

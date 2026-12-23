@@ -4,18 +4,18 @@ summary: "How to sell a gift card in the control app, give the buyer the code, t
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, gift-cards, payments, control-app]
 related: [docs/reference/payments.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/guides/taking-payments.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Selling and using gift cards
 
-A gift card is a dollar balance, sales tax included, that the holder spends on one or more jobs ([payments.md](../reference/payments.md#gift-cards-and-vouchers)). Gift cards are on **Price, Gift cards**.
+A gift card is a dollar balance, sales tax included, that the holder spends on one or more jobs ([payments.md](../reference/payments.md#gift-cards-and-vouchers)). Gift cards are on **More → Gift cards**.
 
 ## Selling a gift card
 
-1. On **More → Gift cards**, tap **Sell a gift card**. For a customer already on record, open their page and tap **Sell** beside Gift cards, under **Pricing,** instead.
+1. On **More → Gift cards**, tap **Sell gift card**. For a customer already on record, open their page and tap **Sell** beside Gift cards, under **Pricing,** instead.
 2. Enter the **Amount**, such as $100.00. Sales tax is included; none is added.
 3. For a new buyer, enter their first name, last name and mobile. A number already on record is that customer, and the card goes on their record.
 4. Enter the **Recipient**'s name if the card is a present. It is optional.
@@ -24,7 +24,7 @@ A gift card is a dollar balance, sales tax included, that the holder spends on o
    - **Card:** first take the amount in Stripe's app with Tap to Pay, with no tip. After a few seconds it appears here as "Tap to Pay: $100.00 at 2:14 PM". Pick it. It must be exactly the card's amount.
 6. Tap **Sell gift card**. The card screen opens.
 
-A Tap to Pay payment taken first can also be sold from **More, Stripe payments**: tap **Sell a gift card with it**.
+A Tap to Pay payment taken first can also be sold from **More, Stripe payments**: open **Not a job** and tap **Sell gift card**.
 
 ## Giving the buyer the card
 
@@ -49,9 +49,9 @@ When the card doesn't cover the bill, take the rest another way, such as by Tap 
 
 ## Checking a card's balance and history
 
-On **More → Gift cards**, type the code under **Look up a code** and tap **Look up**. Or tap a card in the list, or on the buyer's page. The card screen shows what is left and each line of its history: the sale, each job it paid toward, any refund put back on it, and any void.
+On **More → Gift cards**, type the code under **Code** and tap **Look up**. Or tap a card in the list, or on the buyer's page. The card screen shows what is left and each line of its history: the sale, each job it paid toward, any refund put back on it, and any void.
 
-**Outstanding**, on Price and at the top of Price, Gift cards, is everything left on the cards. The business owes it until the cards are used.
+**Outstanding**, on **More → Gift cards**, is everything left on the cards. The business owes it until the cards are used.
 
 ## Refunding a job paid by gift card
 
@@ -62,7 +62,7 @@ A manager records the refund on the gift-card payment, as for any payment ([taki
 A manager voids a card sold by mistake, or one the buyer wants the money back for:
 
 1. For a card bought by Tap to Pay, refund it in Stripe's Dashboard first. Give back cash or the other methods by hand.
-2. On the card screen, open **Void this card**.
+2. On the card screen, open **Void card**.
 3. Enter the **Reason**, pick how **The balance went back** (or **Not given back**), and add a reference if there is one.
 4. Tap **Void card**.
 

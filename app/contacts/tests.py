@@ -387,10 +387,10 @@ class MatchTests(ContactsTestCase):
         self.assertEqual((match.quo_id, match.matched_on, match.read_only), (self.theirs, "number", False))
         items = [item for item in action_items.items() if item.kind == "quo_match"]
         self.assertEqual([(item.title, item.group, item.url) for item in items],
-                         [("Quo contact match", "matches", reverse("quo-match", args=[match.pk]))])
+                         [("Quo match", "matches", reverse("quo-match", args=[match.pk]))])
         page = self.client.get(reverse("quo-match", args=[match.pk]))
         for text in ("Pat Example", "Patty Example", "Old Farm", "(423) 555-0101", "pat@example.com", "Link and update",
-                     "Create a separate contact", "Keep out of Quo"):
+                     "Keep separate", "Keep out of Quo"):
             self.assertContains(page, text)
         page = self.client.get(reverse("customer", args=[self.customer.pk]))
         self.assertContains(page, f'<a href="{reverse("quo-match", args=[match.pk])}">Needs your choice</a>')
@@ -518,9 +518,9 @@ class SharedNumberTests(ContactsTestCase):
         self.assertEqual(self.row(f"second-contact:{self.contact.pk}").status, QuoContact.Status.NEEDS_CHOICE)
         self.assertIsNone(self.quo_contact())
         self.assertEqual(self.row(f"customer:{self.other.pk}").status, QuoContact.Status.IN_QUO)
-        self.assertEqual([item.title for item in action_items.items() if item.kind == "quo_match"], ["Records share a number"])
+        self.assertEqual([item.title for item in action_items.items() if item.kind == "quo_match"], ["Shared number"])
         page = self.client.get(reverse("quo-match", args=[match.pk]))
-        self.assertContains(page, "Quo shows this one", count=2)
+        self.assertContains(page, "Show this one", count=2)
 
     def test_the_owner_picks_which_one_quo_shows(self):
         self.run_sync()
@@ -776,8 +776,8 @@ class GiveUpTests(ContactsTestCase):
         self.assertEqual(sync.given_up().count(), 2)
         items = [item for item in action_items.items() if item.kind == "quo_given_up"]
         self.assertEqual(len(items), 1)
-        self.assertEqual((items[0].group, items[0].title, items[0].url), ("system", "Contacts not sent to Quo", reverse("quo-contacts")))
-        self.assertIn("2 contacts were not sent", items[0].detail)
+        self.assertEqual((items[0].group, items[0].title, items[0].url), ("system", "Contacts not sent", reverse("quo-contacts")))
+        self.assertIn("2 contacts.", items[0].detail)
 
     def test_try_again_sends_it_and_clears_the_alert(self):
         self.fail_three_times()
@@ -1026,8 +1026,45 @@ class SameNumberTests(ContactsTestCase):
         self.run_sync()
         match = QuoMatch.objects.get(kind=QuoMatch.Kind.SHARED)
         self.assertEqual(sorted(match.keys), sorted([f"customer:{self.customer.pk}", f"customer:{other.pk}"]))
-        self.assertEqual([item.title for item in action_items.items() if item.kind == "quo_match"], ["Records share a number"])
+        self.assertEqual([item.title for item in action_items.items() if item.kind == "quo_match"], ["Shared number"])
         self.assertEqual(self.fake.contacts, {})
         text = dry_run()
         self.assertIn(f"  customer {self.customer.pk}: customer {other.pk} here, on number", text)
         self.assertIn("Customers to create: 0\n", text)
+
+
+@ON
+class MatchButtonTests(ContactsTestCase):
+    """Each choice of a Quo match is a button that sends it (decision 0182)."""
+
+    def test_each_choice_of_a_quo_match(self):
+        for number, (choice, label) in enumerate([("link", "Link and update"), ("separate", "Keep separate"), ("keep_out", "Keep out of Quo")]):
+            with self.subTest(choice=choice):
+                match = QuoMatch.objects.create(
+                    kind=QuoMatch.Kind.QUO, match_key=f"invented-{choice}", customer_id=self.customer.pk, quo_id="CTinvented",
+                    matched_on="number", theirs={"name": "Patty Example", "numbers": ["4235550101"], "emails": []},
+                    contact=QuoContact.objects.create(key=f"customer:9{number}", kind=QuoContact.Kind.CUSTOMER, record_id=1,
+                                                      customer_id=self.customer.pk, status=QuoContact.Status.NEEDS_CHOICE))
+                url = reverse("quo-match", args=[match.pk])
+                self.assertContains(self.client.get(url), f'<button type="submit" name="choice" value="{choice}">{label}</button>')
+                self.client.post(url, {"choice": choice})
+                match.refresh_from_db()
+                self.assertEqual(match.choice, choice)
+                self.assertNotContains(self.client.get(url), 'name="choice"')
+
+    def test_a_shared_number_has_a_button_for_each_record(self):
+        other = Customer.objects.create(first_name="Jo", last_name="Sample", mobile="4235550101")
+        self.run_sync()
+        match = QuoMatch.objects.get(kind=QuoMatch.Kind.SHARED)
+        url, key = reverse("quo-match", args=[match.pk]), f"customer:{other.pk}"
+        self.assertContains(self.client.get(url), f'<button type="submit" name="key" value="{key}">Show this one</button>')
+        self.client.post(url, {"choice": "shows_number", "key": key})
+        match.refresh_from_db()
+        self.assertEqual((match.choice, match.chosen_key), ("shows_number", key))
+
+    def test_only_a_manager_is_offered_them(self):
+        match = QuoMatch.objects.create(kind=QuoMatch.Kind.QUO, match_key="invented", customer_id=self.customer.pk, matched_on="number")
+        self.client.force_login(self.helper_user)
+        page = self.client.get(reverse("quo-match", args=[match.pk]))
+        self.assertContains(page, "Only a manager can decide.")
+        self.assertNotContains(page, 'name="choice"')

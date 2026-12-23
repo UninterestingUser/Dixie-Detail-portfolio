@@ -1,0 +1,65 @@
+{% extends "control/base.html" %}
+{% load control static %}
+{% block title %}{{ title }}{% if item.reference %} {{ item.reference }}{% endif %}{% endblock %}
+{% block head %}{% url 'requests' as back %}{% include "control/_head.html" with title=title back=back back_label="Requests" %}{% endblock %}
+{% block content %}
+{# A website request (decision 0182): a quote request, an offline request or a booking request (kind). The same layout for each: who, vehicle, service, place, notes and photos (request_view), then its price, a time to book, and Decline. #}
+{% if kind == "quote" %}{% url 'quote-request-book' item.pk as book_url %}{% url 'quote-request-decline' item.pk as decline_url %}
+{% elif kind == "offline" %}{% url 'time-request-book' item.pk as book_url %}{% url 'time-request-decline' item.pk as decline_url %}
+{% else %}{% url 'second-vehicle-book' item.pk as book_url %}{% url 'second-vehicle-decline' item.pk as decline_url %}{% endif %}
+{% if item.is_test %}<p class="notice">A test record. <code>delete_test_records</code> removes it.</p>{% endif %}
+{% if item.appointment %}<p class="notice">{{ item.get_status_display }}: <a href="{% url 'appointment' item.appointment.pk %}">{{ item.appointment.scheduled_start|short_when }}</a></p>
+{% elif not is_open %}<p class="notice">{{ item.get_status_display }}{% if item.decline_reason %}: {{ item.decline_reason }}{% endif %}</p>{% endif %}
+{% if item.price_differs %}<p class="notice warn-notice" role="status">Today's price, {{ item.quote.total_before_tax|money }} before tax, differs from the {{ item.shown_total|money }} the customer saw.</p>{% endif %}
+{% if item.problem %}<p class="notice warn-notice prewrap" role="status">{{ item.problem }}</p>{% endif %}
+{% include "control/_as_sent.html" %}
+<div class="cols request">
+<div>
+  <ul class="facts-list">
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#person"/></svg>
+      <span class="fact"><a href="{% url 'customer' item.customer.pk %}"><strong>{{ item.customer }}</strong></a>
+        <span class="sub">{% if returning %}Returning{% else %}New{% endif %}{% if contact %} · <span class="nowrap">{{ contact.number }}</span>{% endif %}</span>
+        {% if not contact %}<span class="sub warn">No phone number</span>{% elif not contact.can_text %}<span class="sub warn">No text consent</span>{% endif %}</span>
+      {% if contact %}<span class="fact-buttons"><a class="button" href="{% call_url contact.phone %}">Call</a>{% if contact.can_text %}<a class="button" href="{% text_url contact.phone contact.body %}">Text</a>{% endif %}</span>{% endif %}</li>
+    {% for fact in facts %}
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#{{ fact.icon }}"/></svg>
+      <span class="fact"><strong class="prewrap">{{ fact.title }}</strong>{% if fact.badge %} <span class="badge">{{ fact.badge }}</span>{% endif %}
+        {% if fact.job %}<span class="sub"><a href="{% url 'appointment' fact.job.pk %}">{{ fact.job.scheduled_start|local_time }}: {{ fact.job.vehicle|default:"no vehicle" }}</a></span>{% endif %}
+        {% for sub in fact.subs %}<span class="sub prewrap">{{ sub }}</span>{% endfor %}</span></li>
+    {% endfor %}
+    <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#inbox"/></svg>
+      <span class="fact"><strong>{{ item.get_status_display }}</strong>
+        <span class="sub">{% if item.reference %}{{ item.reference }} · {% endif %}Sent {{ sent_at|short_when }}{% if item.received_at %} · arrived {{ item.received_at|short_when }}{% endif %}</span></span></li>
+  </ul>
+  {% if kind == "quote" %}<div class="request-photos">{% include "control/_quote_photos.html" %}</div>{% endif %}
+</div>
+<div>
+  <section id="price" aria-labelledby="price-heading">
+    <div class="section-head"><h2 id="price-heading">Price</h2></div>
+    {% if reference_words %}<p class="help reference">{{ reference_words }}</p>{% endif %}
+    {% if lines %}{% include "control/_request_quote.html" %}
+    {% elif not can_price %}<p class="empty">Not priced yet.</p>{% endif %}
+    {% if can_price and quote %}
+    <details class="fold" id="change-price"{% if price_form.errors %} open{% endif %}><summary>Change price</summary>{% include "control/_request_price_form.html" with own_button=True %}</details>
+    {% elif can_price %}{% include "control/_request_price_form.html" %}{% endif %}
+  </section>
+  {% if can_book %}
+  <section id="book" aria-labelledby="book-heading">
+    <div class="section-head"><h2 id="book-heading">Book</h2><a href="{% url 'check-availability' %}">Open times</a></div>
+    {% include "control/_book_time.html" with form=book_form action=book_url %}
+  </section>
+  {% elif is_open and kind == "offline" %}
+  <p class="notice" id="book">Not priced. Book it from <a href="{% url 'customer' item.customer.pk %}">the customer</a>, then decline this.</p>
+  {% endif %}
+</div>
+</div>
+{% if is_open and is_manager or can_book %}
+<div class="actions">
+  {% if is_manager %}<a class="button danger" href="#decline" data-opens="decline">Decline</a>{% endif %}
+  {% if can_book %}<button type="submit" form="book-form" class="primary">Book</button>
+  {% elif can_price %}<button type="submit" form="price-form" class="primary">Save price</button>{% endif %}
+  <p class="help">The customer isn’t contacted automatically.{% if can_book and contact.can_text %} Only Book texts them, a confirmation.{% endif %}</p>
+</div>
+{% endif %}
+{% if is_open and is_manager %}{% include "control/_decline.html" with form=decline_form action=decline_url %}{% endif %}
+{% endblock %}

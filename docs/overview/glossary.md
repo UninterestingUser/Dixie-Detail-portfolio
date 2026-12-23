@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -147,13 +147,13 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Match flag.** A difference in name, address or vehicle between a booking and the customer it was quietly matched to, waiting for the owner to choose one of four actions. See [../reference/returning-customers.md](../reference/returning-customers.md).
 
-**Quiet matching.** Linking a website booking or request to an existing customer by mobile number, without showing the customer anything. A difference from the record raises a match flag, listed under Customer matches. See [../reference/returning-customers.md](../reference/returning-customers.md).
+**Quiet matching.** Linking a website booking or request to an existing customer by mobile number, without showing the customer anything. A difference from the record raises a match flag, listed under Matches. See [../reference/returning-customers.md](../reference/returning-customers.md).
 
-**Customer matches.** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. A group on **Alerts** and a list under **More → Matches** in the control app (decision 0156). Called the review queue before; not the same as the vehicle review queue.
+**Matches.** The website bookings whose name, address or vehicle differs from the customer record they were matched to, each with the four actions: update the record, keep the record, add alongside, or move the booking to a new customer. A group on **Alerts**, called Customer matches before [decision 0182](../decisions/0182-alerts-requests-and-money.md), and a list under **More → Matches** in the control app (decision 0156). Called the review queue before; not the same as the vehicle review queue.
 
 **Second vehicle request.** The first kind of booking request: a returning customer's website booking on a day they already have a job. Since decision 0113 it is called a booking request, which also covers bookings past a confirmation cap.
 
-**Alerts.** The control app list, opened by the bell on every screen, of only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Customer matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Completed notifications.
+**Alerts.** The control app list, opened by the bell on every screen, of only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Completed notifications.
 
 **Action item.** One thing on **Alerts** that needs a decision, such as a job to call and confirm or a quote request to price. It clears itself once handled. The notification setting **New action items** announces each new one.
 

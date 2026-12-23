@@ -429,7 +429,7 @@ class ConfirmationRequestTests(OutboxTestCase):
         self.assertEqual(self.job.unconfirmed_reason, Appointment.UnconfirmedReason.CALL)
         page = self.alerts_page()
         self.assertContains(page, "<strong>Call to confirm</strong>")
-        self.assertContains(page, "the confirmation text couldn&#x27;t be sent or delivered")
+        self.assertContains(page, "The text didn&#x27;t reach them.")
 
     def test_a_request_test_mode_holds_back_goes_on_alerts(self):
         self.consent()
@@ -471,12 +471,12 @@ class ResendAndStuckTests(OutboxTestCase):
         self.consent()
         message = self.queue()
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=29)):
-            self.assertNotContains(self.client.get(reverse("alerts")), "Text not sent yet")
+            self.assertNotContains(self.client.get(reverse("alerts")), "Text stuck")
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=31)):
-            self.assertContains(self.client.get(reverse("alerts")), "<strong>Text not sent yet</strong>")
+            self.assertContains(self.client.get(reverse("alerts")), "<strong>Text stuck</strong>")
         Message.objects.filter(pk=message.pk).update(status=Message.Status.SENT)
         with mock.patch("django.utils.timezone.now", return_value=self.noon + datetime.timedelta(minutes=31)):
-            self.assertNotContains(self.client.get(reverse("alerts")), "Text not sent yet")
+            self.assertNotContains(self.client.get(reverse("alerts")), "Text stuck")
 
     def test_time_waiting_out_quiet_hours_doesnt_count(self):
         self.consent()

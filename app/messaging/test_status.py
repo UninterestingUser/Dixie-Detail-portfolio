@@ -58,12 +58,12 @@ class StatusTestCase(JobsTestCase):
 class SendingTests(StatusTestCase):
     def test_before_the_worker_reports_the_screen_says_so(self):
         self.assertContains(self.screen(NINE_FIFTEEN), "Not checked yet: the calendar worker hasn&#x27;t reported")
-        self.assertNotContains(self.alerts_page(NINE_FIFTEEN), "Texts can&#x27;t be sent")
+        self.assertNotContains(self.alerts_page(NINE_FIFTEEN), "Texts failing")
 
     def test_a_working_key_shows_ready_with_the_time(self):
         self.assertEqual(status.check_sending(NINE_FIFTEEN), "")
         self.assertContains(self.screen(NINE_FIFTEEN + datetime.timedelta(minutes=29)), "Ready (checked 9:15 AM)")
-        self.assertNotContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=29)), "Texts can&#x27;t be sent")
+        self.assertNotContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=29)), "Texts failing")
 
     def test_the_check_is_a_read_that_sends_nothing_and_reaches_quo_each_time(self):
         status.check_sending(NINE_FIFTEEN)
@@ -76,7 +76,7 @@ class SendingTests(StatusTestCase):
         later = NINE_FIFTEEN + datetime.timedelta(minutes=31)
         self.assertContains(self.screen(later), "No check since 9:15 AM: the calendar worker may have stopped")
         self.assertContains(self.screen(later), "Last seen working 9:15 AM.")
-        self.assertContains(self.alerts_page(later), "Texts can&#x27;t be sent")
+        self.assertContains(self.alerts_page(later), "Texts failing")
 
     def test_a_key_quo_refuses_shows_the_error_and_when_it_last_worked(self):
         status.check_sending(NINE_FIFTEEN)
@@ -85,7 +85,7 @@ class SendingTests(StatusTestCase):
         self.assertEqual(error, "Quo answered 401: Unauthorized")
         page = self.screen(NINE_FIFTEEN + datetime.timedelta(minutes=16))
         self.assertContains(page, "Quo answered 401: Unauthorized Texts stay queued. Checked 9:30 AM. Last seen working 9:15 AM.")
-        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=16)), "Texts can&#x27;t be sent")
+        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=16)), "Texts failing")
 
     def test_quo_out_of_reach_shows_no_answer(self):
         with mock.patch("messaging.quo.transport", side_effect=status.quo.QuoError(None, "TimeoutError")):
@@ -102,9 +102,9 @@ class SendingTests(StatusTestCase):
         status.check_sending(NINE_FIFTEEN)
         self.assertEqual(self.fake.calls, [])
         self.assertContains(self.screen(NINE_FIFTEEN), "No Quo key: the QUO_API_KEY secret is missing or empty.")
-        self.assertNotContains(self.alerts_page(NINE_FIFTEEN), "Texts can&#x27;t be sent")
+        self.assertNotContains(self.alerts_page(NINE_FIFTEEN), "Texts failing")
         # A worker that stops is listed all the same.
-        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=31)), "Texts can&#x27;t be sent")
+        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=31)), "Texts failing")
 
     def test_the_status_never_holds_the_key_even_if_quo_repeats_it(self):
         with mock.patch("messaging.quo.transport", return_value=(401, {"title": f"Bad key {KEY}"})):
@@ -161,15 +161,15 @@ class WebhookTests(StatusTestCase):
 
     def test_a_text_sent_30_minutes_ago_with_no_verified_delivery_since_goes_on_alerts(self):
         self.sent_text(NINE_FIFTEEN)
-        self.assertNotContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=29)), "No delivery updates from Quo")
-        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=31)), "No delivery updates from Quo")
+        self.assertNotContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=29)), "Quo silent")
+        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=31)), "Quo silent")
         self.deliver(NINE_FIFTEEN + datetime.timedelta(minutes=32))
-        self.assertNotContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=33)), "No delivery updates from Quo")
+        self.assertNotContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=33)), "Quo silent")
 
     def test_a_delivery_before_the_text_was_sent_doesnt_count(self):
         self.deliver(NINE_FIFTEEN - datetime.timedelta(minutes=1))
         self.sent_text(NINE_FIFTEEN)
-        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=31)), "No delivery updates from Quo")
+        self.assertContains(self.alerts_page(NINE_FIFTEEN + datetime.timedelta(minutes=31)), "Quo silent")
 
 
 @override_settings(QUO_API_KEY="", QUO_WEBHOOK_SECRET="")

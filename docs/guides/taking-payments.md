@@ -4,7 +4,7 @@ summary: "How to get paid at the job in the control app: the payment screen, Tap
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [guides, payments, stripe, tap-to-pay, control-app]
 related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -74,4 +74,4 @@ A refund doesn't put the job back on the unpaid list. A refund of a gift-card pa
 
 ## Payments from before the launch
 
-Tap to Pay payments taken before the launch on 2026-12-07, for jobs booked through Setmore, are unmatched Stripe payments. They never go on **Alerts** or send a push. On **More, Stripe payments**, open **Not for a job here** on any still listed, enter "A job booked through Setmore" and tap **Set aside**.
+Tap to Pay payments taken before the launch on 2026-12-07, for jobs booked through Setmore, are unmatched Stripe payments. They never go on **Alerts** or send a push. On **More, Stripe payments**, open **Not a job** on any still listed, enter "A job booked through Setmore" and tap **Set aside**.

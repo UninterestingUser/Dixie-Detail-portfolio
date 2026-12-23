@@ -266,10 +266,10 @@ class StopOnNeedsYouTests(WebhookTestCase):
     def test_stop_lists_the_customer_their_next_appointment_and_quo(self):
         message = self.reply("STOP")
         self.assertIsNone(message.handled_at)
-        self.assertContains(self.home(), "<strong>Customer replied STOP</strong>")
+        self.assertContains(self.home(), "<strong>Replied STOP</strong>")
         page = self.detail(message)
         self.assertContains(page, str(self.customer))
-        self.assertContains(page, f"Replied STOP · next appointment {formats.short_when(self.job.scheduled_start)}")
+        self.assertContains(page, f"Next job {formats.short_when(self.job.scheduled_start)}.")
         self.assertContains(page, "nothing was canceled")
         self.assertContains(page, "Open in Quo")
         self.assertContains(page, reverse("appointment", args=[self.job.pk]))
@@ -281,12 +281,12 @@ class StopOnNeedsYouTests(WebhookTestCase):
 
     def test_another_opt_out_word_is_listed_with_that_word(self):
         message = self.reply("Quit")
-        self.assertContains(self.home(), "Customer replied STOP")
+        self.assertContains(self.home(), "Replied QUIT")
         self.assertContains(self.detail(message), "Replied QUIT")
 
     def test_a_customer_with_no_appointment_and_an_unknown_number(self):
         self.job.delete()
-        self.assertContains(self.detail(self.reply("STOP")), "Replied STOP · no appointment booked")
+        self.assertContains(self.detail(self.reply("STOP")), "No job booked.")
         unknown = self.reply("STOP", phone="4235550166")
         self.assertContains(self.home(), "(423) 555-0166 ·")
         self.assertContains(self.detail(unknown), "Unknown number (423) 555-0166")
@@ -294,12 +294,12 @@ class StopOnNeedsYouTests(WebhookTestCase):
     def test_done_takes_it_off(self):
         message = self.reply("STOP")
         self.owner.post(reverse("message-handled", args=[message.pk]))
-        self.assertNotContains(self.home(), "Customer replied STOP")
+        self.assertNotContains(self.home(), "Replied STOP")
 
     def test_start_is_listed(self):
         message = self.reply("START")
         self.assertIsNone(message.handled_at)
-        self.assertContains(self.home(), "<strong>Customer replied START</strong>")
+        self.assertContains(self.home(), "<strong>Replied START</strong>")
 
 
 class HelpTests(WebhookTestCase):
@@ -419,21 +419,21 @@ class CarrierKeywordTests(WebhookTestCase):
         help_text = self.reply("Help", phone="4235550150")
         stop = self.reply("Stop")
         page = self.alerts()
-        self.assertContains(page, "<strong>Customer replied HELP</strong>")
-        self.assertContains(page, "<strong>Customer replied STOP</strong>")
-        self.assertContains(self.detail(help_text), "the carrier sent its standard reply")
-        self.assertContains(self.detail(stop), f"Replied STOP · next appointment {formats.short_when(self.job.scheduled_start)}")
+        self.assertContains(page, "<strong>Replied HELP</strong>")
+        self.assertContains(page, "<strong>Replied STOP</strong>")
+        self.assertContains(self.detail(help_text), "The carrier sent its standard reply")
+        self.assertContains(self.detail(stop), f"Next job {formats.short_when(self.job.scheduled_start)}.")
         start = self.reply("Start")
-        self.assertContains(self.alerts(), "<strong>Customer replied START</strong>")
-        self.assertContains(self.detail(start), "Replied START · texts to this number are back on")
+        self.assertContains(self.alerts(), "<strong>Replied START</strong>")
+        self.assertContains(self.detail(start), "Texts are back on")
 
     def test_cancels_item_says_they_may_mean_an_appointment_and_shows_the_next_job(self):
         message = self.reply("cancel")
-        self.assertContains(self.alerts(), "<strong>Customer texted CANCEL</strong>")
+        self.assertContains(self.alerts(), "<strong>Texted CANCEL</strong>")
         page = self.detail(message)
-        self.assertContains(page, "<h1>Customer texted CANCEL</h1>")
-        self.assertContains(page, "They opted out of texts by texting CANCEL and may mean an appointment · "
-                                  f"next appointment {formats.short_when(self.job.scheduled_start)}")
+        self.assertContains(page, "<h1>Texted CANCEL</h1>")
+        self.assertContains(page, f"Next job {formats.short_when(self.job.scheduled_start)}.")
+        self.assertContains(page, "Call to ask if they meant the job.")
         self.assertContains(page, "nothing was canceled")
         self.assertContains(page, reverse("appointment", args=[self.job.pk]))
         self.job.refresh_from_db()
@@ -449,8 +449,8 @@ class CarrierKeywordTests(WebhookTestCase):
         self.assertEqual(self.replies_queued(), [])
         self.assertTrue(self.customer.has_consent(Consent.Kind.APPOINTMENT))
         page = self.alerts()
-        self.assertContains(page, "Customer replied HELP")
-        self.assertContains(page, "Customer replied START")
+        self.assertContains(page, "Replied HELP")
+        self.assertContains(page, "Replied START")
 
     def test_with_a_switch_on_exactly_one_reply(self):
         self.switches(help_reply_on=True, opt_in_reply_on=True)
@@ -565,7 +565,7 @@ class YesTests(WebhookTestCase):
         # On Alerts, for everyone, and pushed.
         owner = control_client("owner-yes")
         page = owner.get(reverse("alerts"))
-        self.assertContains(page, "Replied YES, no text consent on file")
+        self.assertContains(page, "<strong>Replied YES</strong>")
         record = (f'{reverse("customer-consent", args=[job.customer.pk])}?method=text_yes&amp;'
                   f'agreed_at={input_value(message.created_at).replace(":", "%3A")}&amp;reply={message.pk}')
         self.assertContains(page, record)
@@ -585,7 +585,7 @@ class YesTests(WebhookTestCase):
         self.assertEqual(input_value(consent.agreed_at), input_value(message.created_at))
         message.refresh_from_db()
         self.assertIsNotNone(message.handled_at)
-        self.assertNotContains(owner.get(reverse("alerts")), "Replied YES, no text consent on file")
+        self.assertNotContains(owner.get(reverse("alerts")), "<strong>Replied YES</strong>")
 
     def test_yes_with_no_job_to_confirm_goes_on_alerts(self):
         message = self.reply("YES", phone="4235550166")

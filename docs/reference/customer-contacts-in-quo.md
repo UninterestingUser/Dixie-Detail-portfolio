@@ -4,7 +4,7 @@ summary: How customers and second contacts are pushed one way to Quo's contacts,
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-23
 tags: [quo, contacts, phone, integrations]
 related: [docs/decisions/0174-customer-contacts-in-quo.md, docs/decisions/0175-quo-contacts-after-the-probe.md, docs/reference/text-messages.md, docs/reference/control-app.md, docs/reference/configuration.md, docs/architecture/integrations.md, data/integrations.yaml, data/configuration.yaml, app/contacts/content.py, app/contacts/quo_target.py, app/contacts/sync.py]
 ---
@@ -50,12 +50,12 @@ The system manages only the fields above and the properties it created, whose Qu
 
 ## When the system pushes a contact
 
-Any change that alters what a contact holds marks the customer waiting: a customer, second contact, address or vehicle added, edited, switched between current and previous or retired, moved to another customer, or removed. PostgreSQL triggers mark it, so every path counts: any control app screen, a website booking, quiet matching, a **Customer matches** choice, the importer, a bulk update and the Django admin. A change to anything a contact doesn't show, such as notes, marks nothing.
+Any change that alters what a contact holds marks the customer waiting: a customer, second contact, address or vehicle added, edited, switched between current and previous or retired, moved to another customer, or removed. PostgreSQL triggers mark it, so every path counts: any control app screen, a website booking, quiet matching, a **Matches** choice, the importer, a bulk update and the Django admin. A change to anything a contact doesn't show, such as notes, marks nothing.
 
 The calendar worker, the only service with `QUO_API_KEY`, looks every 30 seconds. It works out each waiting customer's contacts and compares each with a hash of what it last sent, so only a real change goes to Quo, within a minute. It sends a few contacts each pass, at most four requests a second, which leaves room for texts under Quo's limit of 10 a second.
 
 - **Retries.** A failure is tried again after 1 minute, then 2, 4 and so on, at most every 6 hours, and the customer page says why it failed.
-- **Server errors on a write.** Quo answers a value it won't take with 500, so a server error to creating, changing or deleting a contact or one of its properties is not just a slow moment. The worker tries it 3 times, 8 hours apart, and then gives up: the contact shows "Failed" with Quo's reason and "Given up after 3 tries", and one item, "Contacts not sent to Quo", goes on **Alerts** under **System** for all such contacts. A contact given up on is tried again when its customer changes, or when a manager taps **Try again** on **More, Quo contacts**. A server error to a search or a read keeps the ordinary retries.
+- **Server errors on a write.** Quo answers a value it won't take with 500, so a server error to creating, changing or deleting a contact or one of its properties is not just a slow moment. The worker tries it 3 times, 8 hours apart, and then gives up: the contact shows "Failed" with Quo's reason and "Given up after 3 tries", and one item, "Contacts not sent", goes on **Alerts** under **System** for all such contacts. A contact given up on is tried again when its customer changes, or when a manager taps **Try again** on **More, Quo contacts**. A server error to a search or a read keeps the ordinary retries.
 - **Nightly repair.** Every night at 3 AM Eastern the worker looks at every customer again, and any contact whose current content differs from what it last sent goes again. Failed contacts are retried then too, except those that got a server error, whose tries stay spread over the day.
 - **A lost answer.** When Quo's answer to a create is lost, or is a server error, the create is repeated. Quo refuses a second contact with the same source and externalId (409), and the system then finds its own contact by searching for its externalId and links it. When an answer to adding a property is lost, the system lists the contact's properties before adding any again.
 - **Deleted in Quo.** An update that gets 404 makes the contact again, after a fresh search for matches.
@@ -63,17 +63,17 @@ The calendar worker, the only service with `QUO_API_KEY`, looks every 30 seconds
 
 ## Matches with a contact already in Quo
 
-The owner always decides. Before creating a contact, or adding a number or email to one, the worker searches Quo for contacts the system didn't make with the same number or email. A match holds that contact back and puts an item on **Alerts**, under **Customer matches**, showing both versions side by side: name, company, numbers and emails. The owner picks:
+The owner always decides. Before creating a contact, or adding a number or email to one, the worker searches Quo for contacts the system didn't make with the same number or email. A match holds that contact back and puts an item on **Alerts**, under **Matches**, showing both versions side by side: name, company, numbers and emails. The owner picks:
 
 - **Link and update**: the system takes over that Quo contact, sets its source and externalId, and fills in the fields and properties it manages, keeping everything else on it. A number or email the contact already has is not added twice.
-- **Create a separate contact**: Quo then holds two contacts with that number, and the item says so.
+- **Keep separate**: Quo then holds two contacts with that number, and the item says so.
 - **Keep out of Quo**: the customer page's **Keep out of Quo** switch turns on, and nothing is sent for that customer or their second contacts until it is turned off.
 
 A match that Quo keeps read-only, because it comes from Google Contacts, the phone's own contacts or another integration, offers only the last two. The system tells a read-only contact by its source: `google-people`, `google`, `device`, `microsoft`, `outlook`, or any source starting `openphone-`, such as `openphone-hubspot`.
 
 A Quo contact the system made is never a match: it is known by its source, and one the system made and has since deleted is remembered by its Quo ID, should Quo's search still return it.
 
-Two records here with the same number, such as two customers or a second contact whose number is another customer's mobile, also go to **Alerts**, as "Records share a number", and the owner picks which one Quo shows. The others still go to Quo, without the number. A new record that joins the group asks again. A second contact on their own customer's number is not one of these.
+Two records here with the same number, such as two customers or a second contact whose number is another customer's mobile, also go to **Alerts**, as "Shared number", and the owner picks which one Quo shows. The others still go to Quo, without the number. A new record that joins the group asks again. A second contact on their own customer's number is not one of these.
 
 A match the owner already decided never comes back as a new item. The other Quo contact's details are kept only while the match waits, and cleared once the owner decides. Only a manager decides.
 

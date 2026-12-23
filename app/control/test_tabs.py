@@ -145,7 +145,7 @@ class TabTests(JobsTestCase):
                 self.assertContains(page, f'href="{reverse(name)}"')
         alerts = self.client.get(reverse("alerts"))
         for name in ("requests", "customer-matches", "unpaid-jobs", "unmatched-payments"):
-            self.assertContains(alerts, f'class="row nav-row" href="{reverse(name)}"')
+            self.assertContains(alerts, f'class="row nav-row line" href="{reverse(name)}"')
         self.assertContains(alerts, "All clear.")
 
     @override_settings(TEXTS_MODE="off")
@@ -224,9 +224,9 @@ class BadgeTests(JobsTestCase):
     def test_the_action_items_is_on_alerts_not_the_schedule(self):
         self.pending_rate()
         page = self.client.get(reverse("alerts"))
-        self.assertContains(page, "<strong>New sales tax rate</strong>")
+        self.assertContains(page, "<strong>New tax rate</strong>")
         self.assertContains(self.client.get(page.context["alerts"]["groups"][-1]["items"][0].url), "Sample City")
-        self.assertNotContains(self.client.get(reverse("schedule")), "New sales tax rate")
+        self.assertNotContains(self.client.get(reverse("schedule")), "New tax rate")
 
 
 def found_by(page, typed):

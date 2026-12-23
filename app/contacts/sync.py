@@ -568,9 +568,9 @@ class ChoiceError(ValueError):
 def choices_for(match):
     """[(choice, label)] the match offers."""
     if match.kind == QuoMatch.Kind.SHARED:
-        return [(Choice.SHOWS_NUMBER, "Quo shows this one")]
+        return [(Choice.SHOWS_NUMBER, "Show this one")]
     offered = [] if match.read_only else [(Choice.LINK, "Link and update")]
-    return offered + [(Choice.SEPARATE, "Create a separate contact"), (Choice.KEEP_OUT, "Keep out of Quo")]
+    return offered + [(Choice.SEPARATE, "Keep separate"), (Choice.KEEP_OUT, "Keep out of Quo")]
 
 
 @transaction.atomic

@@ -3,40 +3,42 @@
 {% block title %}Gift cards{% endblock %}
 {% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Gift cards" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{# Gift cards (decisions 0054 and 0146): what is outstanding, a liability, and each card by state. #}
-
-<div class="card">
-  <table class="lines">
-    <tr class="total"><td>Outstanding</td><td class="amount">{{ totals.outstanding|money }}</td></tr>
-    <tr><td>Sold</td><td class="amount">{{ totals.sold|money }}</td></tr>
-    <tr><td>Used on jobs</td><td class="amount">{{ totals.used|money }}</td></tr>
-    <tr><td>Released by voids</td><td class="amount">{{ totals.voided|money }}</td></tr>
-  </table>
-  <span class="sub">Outstanding is what the business owes on {{ totals.open_cards }} card{{ totals.open_cards|pluralize }} with a balance: a liability, Liabilities:Gift Cards Outstanding in GnuCash, until each is used.</span>
+{# Gift cards (decisions 0054 and 0146): what is outstanding, a liability until each is used, and each card by state. #}
+<div class="cols">
+<div>
+  <section class="card due">
+    <span class="sub">Outstanding</span><span class="big">{{ totals.outstanding|money }}</span>
+    <span class="sub">{{ totals.open_cards }} card{{ totals.open_cards|pluralize }} with a balance</span>
+    <table class="lines">
+      <tr><td>Sold</td><td class="amount">{{ totals.sold|money }}</td></tr>
+      <tr><td>Used on jobs</td><td class="amount">{{ totals.used|money }}</td></tr>
+      <tr><td>Released by voids</td><td class="amount">{{ totals.voided|money }}</td></tr>
+    </table>
+  </section>
+  {# The code is posted, never put in the address (decision 0146). #}
+  <form method="post" action="{% url 'gift-card-find' %}" class="find-card">
+    {% csrf_token %}
+    <div class="field">
+      <label for="find-code">Code</label>
+      <div class="code-row"><input id="find-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DD-7KQ4-M9XP" required><button type="submit">Look up</button></div>
+    </div>
+  </form>
 </div>
-
-<form method="post" action="{% url 'gift-card-find' %}" class="stack">
-  {% csrf_token %}
-  <div class="field">
-    <label for="find-code">Look up a code</label>
-    <input id="find-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-describedby="find-code-help">
-    <p class="help" id="find-code-help">As printed on the card, such as DD-7KQ4-M9XP.</p>
-  </div>
-  <button type="submit">Look up</button>
-</form>
-
-<nav class="gift-states" aria-label="Which cards">
-  {% for value, label in states.items %}<a href="{% url 'gift-cards' %}?state={{ value }}"{% if value == state %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
-</nav>
-{% if cards %}
-<ul class="list">
-  {% for card in cards %}
-  <li><a class="row" href="{% url 'gift-card' card.pk %}">
-    <div class="card-head"><strong>{{ card.code }}</strong><span>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}{{ card.balance|money }} left{% endif %}</span></div>
-    <span class="sub">{{ card.amount|money }} sold {{ card.sold_at|short_date }} to {{ card.buyer }}{% if card.recipient_name %}, for {{ card.recipient_name }}{% elif card.recipient %}, for {{ card.recipient }}{% endif %}</span>
-  </a></li>
-  {% endfor %}
-</ul>
-{% else %}<p class="muted">No cards here.</p>{% endif %}
-<div class="actions"><a class="button primary" href="{% url 'gift-card-sell' %}">Sell a gift card</a></div>
+<div>
+  <nav class="chips list-filter" aria-label="Which cards">
+    {% for value, label in states.items %}<a class="chip" href="{% url 'gift-cards' %}?state={{ value }}"{% if value == state %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+  </nav>
+  {% if cards %}
+  <ul class="group">
+    {% for card in cards %}
+    <li><a class="row" href="{% url 'gift-card' card.pk %}">
+      <span class="card-head"><strong>{{ card.code }}</strong>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}<strong>{{ card.balance|money }}</strong>{% endif %}</span>
+      <span class="sub">{{ card.buyer }}{% if card.recipient_name %}, for {{ card.recipient_name }}{% elif card.recipient %}, for {{ card.recipient }}{% endif %} · {{ card.amount|money }} sold {{ card.sold_at|short_date }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">None.</p>{% endif %}
+</div>
+</div>
+<div class="actions"><a class="button primary" href="{% url 'gift-card-sell' %}">Sell gift card</a></div>
 {% endblock %}

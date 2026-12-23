@@ -1,34 +1,35 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Sell a gift card{% endblock %}
-{% block head %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Sell a gift card" back=back back_label="Gift cards" %}{% endblock %}
+{% block title %}Sell gift card{% endblock %}
+{% block head %}{% if buyer %}{% url 'customer' buyer.pk as customer_url %}{% include "control/_head.html" with title="Sell gift card" back=customer_url|add:"#pricing" back_label=buyer %}{% else %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Sell gift card" back=back back_label="Gift cards" %}{% endif %}{% endblock %}
 {% block content %}
 {# Selling a gift card (decision 0146): no sales tax at the sale, and nothing texted to anyone. #}
-<p><a href="{% if buyer %}{% url 'customer' buyer.pk %}{% else %}{% url 'gift-cards' %}{% endif %}">← {% if buyer %}{{ buyer }}{% else %}Gift cards{% endif %}</a></p>
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
-  {% include "control/_field.html" with field=form.amount %}
   {{ form.buyer }}
   {% if buyer %}
-  <p>Bought by <strong>{{ buyer }}</strong>{% if buyer.mobile %}, {{ buyer.mobile|phone }}{% endif %}.</p>
+  <p class="sub">Bought by <strong>{{ buyer }}</strong>{% if buyer.mobile %}, {{ buyer.mobile|phone }}{% endif %}</p>
   {% else %}
-  {% include "control/_field.html" with field=form.first_name %}
-  {% include "control/_field.html" with field=form.last_name %}
-  {% include "control/_field.html" with field=form.mobile %}
-  <p class="help">To sell to a customer already on record, you can also start from their page.</p>
+  <div class="two">
+    {% include "control/_field.html" with field=form.first_name label="Buyer" %}
+    {% include "control/_field.html" with field=form.last_name label="Last name" %}
+  </div>
+  {% include "control/_field.html" with field=form.mobile label="Mobile" %}
   {% endif %}
-  {% include "control/_field.html" with field=form.recipient_name %}
-  <fieldset class="field{% if form.paid_by.errors %} has-error{% endif %}">
-    <legend>{{ form.paid_by.label }}</legend>
-    <ul class="choice-list">
-      {% for choice in form.paid_by %}<li><label class="choice">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label></li>{% endfor %}
-    </ul>
-    {% for error in form.paid_by.errors %}<p class="error">{{ error }}</p>{% endfor %}
-    <p class="help">By card: take the amount in Stripe's app with Tap to Pay, with no tip, then pick it here{% if not has_charges %} once it arrives; none has in the last 2 days{% endif %}.{% if not owner %} Check is the owner's only.{% endif %} A gift card isn't sold for a trade.</p>
-  </fieldset>
-  {% include "control/_field.html" with field=form.reference %}
-  {% include "control/_field.html" with field=form.notes %}
-  <button type="submit" class="primary">Sell gift card</button>
+  <div class="two">
+    {% include "control/_field.html" with field=form.amount %}
+    {% include "control/_field.html" with field=form.recipient_name label="For" %}
+  </div>
+  {% include "control/_chips_field.html" with field=form.paid_by %}
+  <p class="help">{% if has_charges %}By card: pick its Tap to Pay payment.{% else %}By card: take it in Stripe's app first, without a tip.{% endif %}{% if not owner %} Check: the owner only.{% endif %}</p>
+  <details class="fold"{% if more_open %} open{% endif %}>
+    <summary>Reference, notes</summary>
+    <div class="stack">
+      {% include "control/_field.html" with field=form.reference %}
+      {% include "control/_field.html" with field=form.notes %}
+    </div>
+  </details>
+  <div class="actions"><button type="submit" class="primary">Sell gift card</button></div>
 </form>
 {% endblock %}

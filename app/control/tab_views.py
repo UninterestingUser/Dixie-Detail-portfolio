@@ -261,8 +261,16 @@ def account(request):
 @require_safe
 def alerts(request):
     """Alerts: the action items in their groups (action_items), and the
-    screens listing each kind."""
-    return render(request, "control/alerts.html", {"alerts": action_items.board(request.user)})
+    screens listing each kind, with how many each holds."""
+    return render(request, "control/alerts.html", {
+        "alerts": action_items.board(request.user),
+        "lists": [
+            row("Requests", "requests", "inbox", requests_summary(), ""),
+            row("Matches", "customer-matches", "swap", matches_summary(), ""),
+            row("Unpaid", "unpaid-jobs", "receipt", unpaid_summary(), ""),
+            row("Stripe payments", "unmatched-payments", "credit_card", stripe_summary(), ""),
+        ],
+    })
 
 
 @never_cache

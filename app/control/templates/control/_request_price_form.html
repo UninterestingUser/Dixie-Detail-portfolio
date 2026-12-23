@@ -1,0 +1,15 @@
+{# A quote request's price (decision 0059). own_button: it has its own Save price, because Book is the screen's main button. #}
+<form method="post" action="{% url 'quote-request-price' item.pk %}" id="price-form" class="stack" novalidate>
+  {% csrf_token %}
+  {% for error in price_form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  <div class="two">
+    {% include "control/_field.html" with field=price_form.amount %}
+    {% include "control/_field.html" with field=price_form.time_on_site_minutes %}
+  </div>
+  {% include "control/_chips_field.html" with field=price_form.crew help=price_form.crew.help_text %}
+  <div class="two">
+    {% include "control/_field.html" with field=price_form.service %}
+    {% include "control/_field.html" with field=price_form.vehicle_class %}
+  </div>
+  {% if own_button %}<button type="submit">Save price</button>{% endif %}
+</form>
