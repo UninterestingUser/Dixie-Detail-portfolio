@@ -1,21 +1,15 @@
 {% extends "control/base.html" %}
 {% load control %}
 {% block title %}{% if vehicle.pk %}Edit {{ vehicle }}{% else %}New vehicle{% endif %}{% endblock %}
-{% block head %}{% url 'customer' customer.pk as back %}{% if vehicle.pk %}{% include "control/_head.html" with title="Edit vehicle" back=back back_label="the customer" %}{% else %}{% include "control/_head.html" with title="New vehicle" back=back back_label="the customer" %}{% endif %}{% endblock %}
+{% block head %}{% url 'customer' customer.pk as customer_url %}{% with back=customer_url|add:"#details" %}{% if vehicle.pk %}{% include "control/_head.html" with title="Edit vehicle" back=back back_label="the customer" %}{% else %}{% include "control/_head.html" with title="New vehicle" back=back back_label="the customer" %}{% endif %}{% endwith %}{% endblock %}
 {% block content %}
-{% if vehicle.pk %}<p class="muted">{{ vehicle }}</p>{% endif %}
-<p class="muted">For {{ customer }}</p>
+<p class="sub">{{ customer }}{% if vehicle.pk %} · {{ vehicle }}{% endif %}</p>
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% include "control/_vehicle_class_part.html" %}
-  {% for field in form %}
-    {% if field.name == "active" %}
-      <div class="field">
-        {% include "control/_record_switch.html" with name=field.html_name id=field.id_for_label checked=field.value on="Current" off="Retired" %}
-        <p class="help">A Retired vehicle is one the customer no longer has. Its jobs are kept; it is left out of matching and the booking form. Every other field can still be changed.</p>
-      </div>
-    {% elif field.name != "year" and field.name != "make" and field.name != "model" %}{% include "control/_field.html" %}{% endif %}
-  {% endfor %}
+  {% include "control/_field.html" with field=form.color %}
+  {% include "control/_field.html" with field=form.notes %}
+  <div class="card flush"><div class="set-row">{% include "control/_record_switch.html" with name=form.active.html_name id=form.active.id_for_label checked=form.active.value on="Current" off="Retired" %}<span class="sub">Retired: kept for past jobs, left out of booking.</span></div></div>
   <div class="actions">
     <button type="submit" class="primary">Save</button>
   </div>

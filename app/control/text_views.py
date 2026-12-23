@@ -25,6 +25,8 @@ from messaging import outbox, scheduled, status, templates
 from messaging.models import Message, MessageTemplate, OptOut, PreparationNote, TextSchedule
 from staff.authorization import user_is_manager
 
+from .customer_view import customer_part
+
 
 def back(request, default):
     target = request.POST.get("next", "")
@@ -391,7 +393,7 @@ def customer_review_switch(request, pk):
     customer = get_object_or_404(Customer, pk=pk)
     if not user_is_manager(request.user):
         messages.error(request, "Only a manager can change \"Request Google review\".")
-        return redirect("customer", pk=pk)
+        return customer_part(pk, "texts")
     on = request.POST.get("request_google_review") == "on"
     if customer.request_google_review != on:
         customer.request_google_review = on
@@ -402,4 +404,4 @@ def customer_review_switch(request, pk):
     else:
         stopped = scheduled.stop_customer_review_requests(customer)
         messages.success(request, "No more review requests for this customer." + (" The one queued won't be sent." if stopped else ""))
-    return redirect("customer", pk=pk)
+    return customer_part(pk, "texts")

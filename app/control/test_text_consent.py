@@ -41,7 +41,7 @@ class RecordConsentTests(JobsTestCase):
 
     def test_the_customer_page_links_to_it(self):
         page = self.client.get(reverse("customer", args=[self.customer.pk]))
-        self.assertContains(page, f'href="{self.url()}">Record text consent</a>', html=False)
+        self.assertContains(page, f'href="{self.url()}">Record consent</a>', html=False)
 
     def test_the_page_shows_the_question_how_when_a_note_and_both_answers(self):
         page = self.client.get(self.url())
@@ -58,7 +58,7 @@ class RecordConsentTests(JobsTestCase):
 
     def test_copy_wording_copies_the_current_version_word_for_word(self):
         page = self.client.get(self.url())
-        self.assertContains(page, f'<button type="button" data-copy="{QUESTION}">Copy wording</button>', html=True)
+        self.assertContains(page, f'<button type="button" class="link" data-copy="{QUESTION}">Copy wording</button>', html=True)
         self.assertContains(page, phone_question()["version"])
         self.answer(method="text_yes")
         consent = Consent.objects.get(customer=self.customer)
@@ -67,7 +67,7 @@ class RecordConsentTests(JobsTestCase):
     def test_yes_records_how_when_the_note_who_and_the_words(self):
         agreed = timezone.now() - datetime.timedelta(days=2)
         response = self.answer(method="text_yes", agreed_at=input_value(agreed), note="Quo thread")
-        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]) + "#texts", fetch_redirect_response=False)
         consent = Consent.objects.get(customer=self.customer)
         self.assertEqual(consent.kind, Consent.Kind.APPOINTMENT)
         self.assertTrue(consent.granted)
@@ -137,7 +137,7 @@ class RecordConsentTests(JobsTestCase):
         response = self.answer(next=back)
         self.assertRedirects(response, back, fetch_redirect_response=False)
         response = self.answer(next="//evil.example/")
-        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]) + "#texts", fetch_redirect_response=False)
 
     def test_website_consent_gets_the_website_method(self):
         from publicapi import consent
@@ -257,7 +257,7 @@ class NeedConsentListTests(JobsTestCase):
         self.assertContains(page, "Dee Declined")
         self.assertContains(page, "Said no")
         self.assertContains(page, "No answer recorded")
-        self.assertContains(page, "Call (423) 555-0101")
+        self.assertContains(page, "(423) 555-0101")
         self.assertContains(page, 'href="tel:+14235550101"')
         for name in ("Ann Agreed", "Ned Nojob", "Pam Past", "Cal Canceled"):
             self.assertNotContains(page, name)

@@ -1,0 +1,12 @@
+{# One of the customer's jobs, in the list of its kind. row: customer_view.job_rows. #}
+{% load control %}{% with job=row.appointment %}
+<li><a class="row job {{ job.status }}{% if job.is_unconfirmed %} unconfirmed{% endif %}" href="{% url 'appointment' job.pk %}">
+  <span class="t">{{ job.scheduled_start|date:"M j" }}<small>{% if job.status == "booked" %}{{ job.scheduled_start|local_time }}{% else %}{{ job.scheduled_start|date:"Y" }}{% endif %}</small></span>
+  <span class="j"><strong>{{ row.services|join:", "|default:"No service" }}</strong>{% if job.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed</span>{% endif %}
+    <span class="sub">{{ job.vehicle|default:"No vehicle" }}</span>
+    {% if job.status == "canceled" %}<span class="sub">{% if job.canceled_by %}{{ job.get_canceled_by_display }}{% else %}Canceled{% endif %} · Quoted {{ row.total|money }}</span>
+    {% if job.cancel_notice is not None %}<span class="sub">{{ job.cancel_notice|notice_given }}</span>{% endif %}
+    {% else %}<span class="sub">{{ row.total|money }}{% if row.payments %}{% if row.balance > 0 %} · <span class="warn">Balance {{ row.balance|money }}</span>{% else %} · Paid{% endif %}{% elif row.total and job.status == "completed" %} · <span class="warn">Not paid</span>{% endif %}</span>{% endif %}
+  </span>
+</a></li>
+{% endwith %}

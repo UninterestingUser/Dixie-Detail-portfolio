@@ -38,17 +38,21 @@ def name_matches(word):
     )
 
 
+def newest_city():
+    """The city of a customer's newest Current address, to annotate."""
+    return Subquery(Address.objects.filter(customer=OuterRef("pk"), active=True).order_by("-pk").values("city")[:1])
+
+
 def ranked(customers):
     """Those with the most completed jobs first, then the most recent
     completed visit, then by last name. Each has completed_jobs, and the
     city of the newest Current address, "" or None without one."""
     completed = Q(appointments__status=Appointment.Status.COMPLETED)
-    newest = Address.objects.filter(customer=OuterRef("pk"), active=True).order_by("-pk").values("city")[:1]
     return (
         customers.annotate(
             completed_jobs=Count("appointments", filter=completed),
             last_visit=Max("appointments__scheduled_start", filter=completed),
-            city=Subquery(newest),
+            city=newest_city(),
         )
         .prefetch_related("vehicles", "second_contacts")
         .order_by("-completed_jobs", F("last_visit").desc(nulls_last=True), "last_name", "first_name", "pk")

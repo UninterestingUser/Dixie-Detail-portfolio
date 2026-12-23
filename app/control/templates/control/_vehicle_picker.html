@@ -11,7 +11,7 @@
       <div class="field"><label for="{{ p }}make">Make</label><input id="{{ p }}make" name="make" value="{{ picker.make }}" maxlength="60" autocomplete="off">{% for error in form.make.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
       <div class="field"><label for="{{ p }}model">Model</label><input id="{{ p }}model" name="model" value="{{ picker.model }}" maxlength="100" autocomplete="off">{% for error in form.model.errors %}<p class="error">{{ error }}</p>{% endfor %}</div>
     </div>
-    <p>{% if part_mode %}<button type="button" class="link" hx-post="{{ request.get_full_path }}" hx-vals='{"part": "1", "typed": "0"}' hx-include="closest form" hx-target="closest [data-vehicle-part]" hx-swap="outerHTML">{% else %}<button type="button" class="link" hx-get="{{ reload }}?prefix={{ p|urlencode }}&amp;can_type=1" hx-include="closest .vehicle-picker" hx-target="closest .vehicle-picker" hx-swap="outerHTML">{% endif %}Pick from the lists instead</button></p>
+    <p>{% if part_mode %}<button type="button" class="link" hx-post="{{ request.get_full_path }}" hx-vals='{"part": "1", "typed": "0"}' hx-include="closest form" hx-target="closest [data-vehicle-part]" hx-swap="outerHTML">{% else %}<button type="button" class="link" hx-get="{{ reload }}?prefix={{ p|urlencode }}&amp;can_type=1" hx-include="closest .vehicle-picker" hx-target="closest .vehicle-picker" hx-swap="outerHTML">{% endif %}Use the lists</button></p>
   {% else %}
     <div class="three">
       <div class="field">
@@ -39,7 +39,7 @@
         {% for error in form.model.errors %}<p class="error">{{ error }}</p>{% endfor %}
       </div>
     </div>
-    {% if picker.can_type %}<p>{% if part_mode %}<button type="button" class="link" hx-post="{{ request.get_full_path }}" hx-vals='{"part": "1", "typed": "1"}' hx-include="closest form" hx-target="closest [data-vehicle-part]" hx-swap="outerHTML">{% else %}<button type="button" class="link" hx-get="{{ reload }}?prefix={{ p|urlencode }}&amp;can_type=1&amp;typed=1" hx-include="closest .vehicle-picker" hx-target="closest .vehicle-picker" hx-swap="outerHTML">{% endif %}Not in the list? Type the year, make and model</button></p>{% endif %}
+    {% if picker.can_type %}<p>{% if part_mode %}<button type="button" class="link" hx-post="{{ request.get_full_path }}" hx-vals='{"part": "1", "typed": "1"}' hx-include="closest form" hx-target="closest [data-vehicle-part]" hx-swap="outerHTML">{% else %}<button type="button" class="link" hx-get="{{ reload }}?prefix={{ p|urlencode }}&amp;can_type=1&amp;typed=1" hx-include="closest .vehicle-picker" hx-target="closest .vehicle-picker" hx-swap="outerHTML">{% endif %}Not listed?</button></p>{% endif %}
   {% endif %}
 </div>
 {% endwith %}

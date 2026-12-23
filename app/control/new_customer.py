@@ -18,7 +18,7 @@ from vehicles.models import SizeVariant, Vehicle, VehicleClass
 
 from .availability_views import booking_notice, booking_query, one
 from .forms import AddressForm, CustomerForm, VehicleForm
-from .location_views import address_summary, kept_place, places_context, verify_form
+from .location_views import address_summary, kept_place, more_open, places_context, verify_form
 from .search import customers_with_number
 from .vehicle_class_part import ClassPart, class_text
 from .vehicle_picker import Picker
@@ -118,13 +118,10 @@ def new_customer(request):
                 if address.tax_needs_check:
                     messages.warning(request, f"Check the sales tax: {address.tax_note}")
                 return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{query}&vehicle={saved.pk}")
-    more = ("line2", "notes", "by_hand", "location", "hand_county", "approved_out_of_area")
     return render(request, "control/new_customer.html", {
         "contact": contact, "place": place, "vehicle": vehicle, "customers": known, "book_query": query, "booking": booking_notice(params),
         "contact_more_open": any(contact.errors.get(name) for name in ("company", "source")),
-        # A fold never hides a problem, or the location by hand that answers one.
-        "place_more_open": bool(place.is_bound and place.errors and (place.non_field_errors() or any(place.errors.get(name) for name in more)))
-        or bool(place["by_hand"].value()),
+        "more_open": more_open(place),
         **places_context(),
     })
 

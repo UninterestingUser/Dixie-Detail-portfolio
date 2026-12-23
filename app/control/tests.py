@@ -11,7 +11,6 @@ from billing.methods import PaymentMethod
 from billing.models import Payment
 from control.context_processors import brand_colors
 from control.search import find_customers, phone_digits
-from core import formats
 from customers.models import Address, Customer, SecondContact
 from dixie.settings_base import trusted_origins
 from vehicles.models import SizeVariant, Vehicle, VehicleClass
@@ -137,9 +136,8 @@ class ScreenTests(ControlTestCase):
         for text in (
             "(423) 555-0101", "pat@example.com", "Jordan Partner", "(423) 555-0199", "100 Sample Rd",
             "2019 Honda Accord, silver", "2019 Honda Accord, dark blue", "To fill in: vehicle class",
-            # Date first, with the year once it isn't this year (docs/guides/control-app-ui.md).
-            formats.short_when(datetime.datetime(2026, 10, 21, 15, 30, tzinfo=datetime.UTC)), "Invented detail", "$290.00", "Paid $290.00 by Cash and Venmo, tip $20.00",
-            "Paid in full",
+            # A past job: its day, services, total and whether it is paid. How is on the job.
+            "Oct 21<small>2026</small>", "Invented detail", "$290.00 · Paid",
         ):
             with self.subTest(text=text):
                 self.assertContains(page, text)

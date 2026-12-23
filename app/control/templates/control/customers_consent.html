@@ -1,24 +1,30 @@
 {% extends "control/base.html" %}
-{% block title %}Consent{% endblock %}
+{% block title %}Ask for consent{% endblock %}
 {% load control %}
-{% block head %}{% url 'customers' as customers_url %}{% include "control/_head.html" with title="Consent" back=customers_url back_label="Customers" %}{% endblock %}
+{% block head %}{% include "control/_head.html" with title="Customers" %}{% endblock %}
 {% block content %}
-{# Customers with a booked job from today on and no appointment-text consent (consent_views.py). #}
-<p class="help">Customers with a booked job and no text consent on record, the soonest job first. Ask the consent question in person, on the phone or by text, and record the answer.</p>
+{# Customers with a booked job from today on and no appointment-text consent (consent_views.py), the soonest job first. #}
+{% include "control/_customer_filter.html" with shown="consent" %}
 {% if customers %}
-  <ul class="list">
+  <p class="help">Booked, with no text consent. Soonest job first.</p>
+  <ul class="group">
     {% for customer in customers %}
       <li class="card consent-row">
-        <a href="{% url 'customer' customer.pk %}"><strong>{{ customer }}</strong></a>
-        <span class="sub">Next job {{ customer.next_job|short_when }} · {% if customer.latest_answer is False and customer.latest_source != "mistake" %}Said no{% else %}No answer recorded{% endif %}{% if customer.stopped %} · Replied STOP{% endif %}</span>
-        <div class="actions">
-          {% if customer.mobile %}<a class="button" href="{% call_url customer.mobile %}">Call {{ customer.mobile|phone }}</a>{% else %}<span class="muted">No mobile number</span>{% endif %}
-          {% if customer.mobile %}<a class="button" href="{% url 'customer-consent' customer.pk %}?next={% url 'customers-consent' %}">Record answer</a>{% endif %}
+        <span>
+          <strong><a href="{% url 'customer' customer.pk %}">{{ customer }}</a>{% if customer.city %}<span class="city">, {{ customer.city }}</span>{% endif %}</strong>
+          <span class="sub">{{ customer.next_job|short_when }}{% if customer.latest_answer is False and customer.latest_source != "mistake" %} · Said no{% else %} · No answer recorded{% endif %}{% if customer.stopped %} · <span class="warn">Replied STOP</span>{% endif %}</span>
+          <span class="sub">{{ customer.mobile|phone|default:"No phone number" }}</span>
+        </span>
+        {% if customer.mobile %}
+        <div class="button-row">
+          <a class="button" href="{% call_url customer.mobile %}" aria-label="Call {{ customer }}">Call</a>
+          <a class="button" href="{% url 'customer-consent' customer.pk %}?next={% url 'customers-consent' %}" aria-label="Record the answer of {{ customer }}">Record</a>
         </div>
+        {% endif %}
       </li>
     {% endfor %}
   </ul>
 {% else %}
-  <p class="empty">Every customer with a booked job has agreed to texts.</p>
+  <p class="empty">No one to ask.</p>
 {% endif %}
 {% endblock %}

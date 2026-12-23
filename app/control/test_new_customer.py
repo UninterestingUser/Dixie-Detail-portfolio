@@ -46,8 +46,8 @@ class BookJobTests(AvailabilityTestCase):
 
     def test_the_customer_page_has_book_job_and_blank_booking(self):
         page = self.client.get(reverse("customer", args=[self.customer.pk]))
-        self.assertContains(page, f'<a class="button primary" href="{reverse("check-availability")}?customer={self.customer.pk}">Book job</a>')
-        self.assertContains(page, f'<a class="button" href="{reverse("appointment-new", args=[self.customer.pk])}">Blank booking</a>')
+        self.assertContains(page, f'<a class="button primary" href="{reverse("check-availability")}?customer={self.customer.pk}">', count=2)
+        self.assertContains(page, f'<a href="{reverse("appointment-new", args=[self.customer.pk])}">Blank booking</a>')
 
     def test_it_starts_with_their_newest_current_vehicle_and_address(self):
         Vehicle.objects.create(customer=self.customer, year=2019, make="Toyota", model="Highlander", active=False)

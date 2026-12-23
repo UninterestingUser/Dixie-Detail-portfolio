@@ -4,7 +4,7 @@ own active field, saved the moment it is flipped; the section is then drawn
 again, current records first. A switched-off record still on booked jobs
 gets a note listing them; the jobs themselves are not changed."""
 
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
 from appointments.models import Appointment
@@ -12,6 +12,7 @@ from customers.models import Address
 from pricebook.models import PricedLine
 from vehicles.models import Vehicle
 
+from .customer_view import customer_part
 from .location_views import address_summary
 
 
@@ -62,7 +63,7 @@ def address_active(request, pk):
     address = get_object_or_404(Address.objects.select_related("customer"), pk=pk)
     flip(address, request, "Current", "Previous")
     if not request.headers.get("HX-Request"):
-        return redirect("customer", pk=address.customer_id)
+        return customer_part(address.customer_id, "details")
     return render(request, "control/_addresses.html", {"customer": address.customer, "addresses": address_rows(address.customer)})
 
 
@@ -71,5 +72,5 @@ def vehicle_active(request, pk):
     vehicle = get_object_or_404(Vehicle.objects.select_related("customer"), pk=pk)
     flip(vehicle, request, "Current", "Retired")
     if not request.headers.get("HX-Request"):
-        return redirect("customer", pk=vehicle.customer_id)
+        return customer_part(vehicle.customer_id, "details")
     return render(request, "control/_vehicles.html", {"customer": vehicle.customer, "vehicles": vehicle_rows(vehicle.customer)})

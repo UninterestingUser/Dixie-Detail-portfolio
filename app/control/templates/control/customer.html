@@ -1,199 +1,158 @@
 {% extends "control/base.html" %}
-{% load control %}
+{% load control static %}
 {% block title %}{{ customer }}{% endblock %}
 {% block head %}{% url 'customers' as back %}{% include "control/_head.html" with title=customer back=back back_label="Customers" %}{% endblock %}
 {% block content %}
-{% if customer.company %}<p class="muted">{{ customer.company }}</p>{% endif %}
-
-<section aria-labelledby="contact">
-  <h2 id="contact">Contact</h2>
-  <dl class="details">
-    <dt>Mobile</dt>
-    <dd>{% if customer.mobile %}<a href="{% call_url customer.mobile %}">{{ customer.mobile|phone }}</a> · <a href="{% text_url customer.mobile %}">Text</a>{% else %}<span class="muted">No phone number</span>{% endif %}</dd>
-    <dt>Email</dt>
-    <dd>{% if customer.email %}<a href="mailto:{{ customer.email }}">{{ customer.email }}</a>{% else %}<span class="muted">None</span>{% endif %}</dd>
-    {% if customer.source %}<dt>Came from</dt><dd>{{ customer.source }}</dd>{% endif %}
-    <dt>Customer since</dt>
-    <dd>{{ customer.created_at|long_date }}{% if customer.baserow_id %} <span class="muted">(imported from Baserow)</span>{% endif %}</dd>
-  </dl>
-  <p><a class="button" href="{% url 'customer-edit' customer.pk %}">Edit customer</a></p>
+{# A customer (decision 0181), built like a job: every part is in the page, app.js shows one at a time on a phone, and a wide screen shows them all. #}
+<div class="job-screen" data-parts="jobs">
+<section class="head-card">
+  <div><span class="mid">{% if completed_jobs %}{{ completed_jobs }} job{{ completed_jobs|pluralize }}{% else %}New{% endif %}</span>
+    <span class="sub">Since {{ customer.created_at|date:"M Y" }} · <span id="text-words"{% if text_problem %} class="warn"{% endif %}>{{ text_words }}</span>{% if pricing_words %} · {{ pricing_words }}{% endif %}</span></div>
+  <div class="only-wide"><a class="button primary" href="{% url 'check-availability' %}?customer={{ customer.pk }}"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#add"/></svg>Book job</a></div>
+  <div class="quick">
+    {% if customer.mobile %}<a class="button" href="{% call_url customer.mobile %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#call"/></svg>Call</a>
+    <a class="button" href="{% text_url customer.mobile %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sms"/></svg>Text</a>{% endif %}
+    {% if customer.email %}<a class="button" href="mailto:{{ customer.email }}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#mail"/></svg>Email</a>{% endif %}
+    <a class="button" href="{% url 'customer-edit' customer.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#edit"/></svg>Edit</a>
+  </div>
 </section>
+<nav class="seg" aria-label="Parts"><a href="#jobs" data-shows-part="jobs">Jobs</a><a href="#details" data-shows-part="details">Details</a><a href="#texts" data-shows-part="texts">Texts</a><a href="#pricing" data-shows-part="pricing">Pricing</a></nav>
 
-<section aria-labelledby="quo-contact">
-  <h2 id="quo-contact">Quo</h2>
-  <p id="quo-line" class="{% if quo_line.warn %}warn{% endif %}">{% if quo_line.url %}<a href="{{ quo_line.url }}">{{ quo_line.text }}</a>{% else %}{{ quo_line.text }}{% endif %}</p>
-  <form method="post" action="{% url 'customer-keep-out-of-quo' customer.pk %}" class="button-row">
-    {% csrf_token %}
-    <label class="choice{% if not is_manager %} muted{% endif %}"><input type="checkbox" role="switch" name="keep_out_of_quo" value="on"{% if customer.keep_out_of_quo %} checked{% endif %}{% if not is_manager %} disabled{% endif %}> <span>Keep out of Quo <span class="sub">{% if customer.keep_out_of_quo %}Nothing about this customer or their second contacts is sent to Quo's contacts.{% else %}The customer and their second contacts are kept as contacts in Quo, the business phone.{% endif %}</span></span></label>
-    {% if is_manager %}<button type="submit">Save</button>{% endif %}
-  </form>
-  {% if not is_manager %}<p class="help">Only a manager can change it.</p>{% endif %}
-</section>
+<div class="job-main" id="jobs" data-part="jobs">
+  <section aria-labelledby="booked">
+    <div class="section-head"><h2 id="booked">Booked</h2><a href="{% url 'appointment-new' customer.pk %}">Blank booking</a></div>
+    {% if booked %}<ul class="group">{% for row in booked %}{% include "control/_customer_job.html" %}{% endfor %}</ul>{% else %}<p class="empty">Nothing booked.</p>{% endif %}
+  </section>
+  {% if past %}
+  <section aria-labelledby="past">
+    <div class="section-head"><h2 id="past">Past</h2></div>
+    <ul class="group">{% for row in past %}{% include "control/_customer_job.html" %}{% endfor %}</ul>
+  </section>
+  {% endif %}
+  {% if canceled %}
+  <details class="fold" id="canceled">
+    <summary>Canceled<span class="sub">{{ canceled|length }}</span></summary>
+    <ul class="group">{% for row in canceled %}{% include "control/_customer_job.html" %}{% endfor %}</ul>
+  </details>
+  {% endif %}
+</div>
 
-<section aria-labelledby="texting">
-  <h2 id="texting">Texts</h2>
-  <p>{% if opted_out %}<span class="badge">Replied {{ opted_out.keyword }}</span> The number replied {{ opted_out.keyword }} on {{ opted_out.changed_at|long_date }}: no text goes to it until the customer replies START.
-  {% elif text_consent %}<span class="badge status-booked">Agreed to appointment texts</span>
-  {% elif latest_consent and not latest_consent.is_mistake %}<span class="badge">No consent</span> Their latest answer is no.
-  {% else %}<span class="badge">No consent</span> No answer recorded.{% endif %}
-  {% if latest_consent and not latest_consent.is_mistake %}<span class="sub" id="consent-detail">{{ latest_consent.method }} · {% if latest_consent.granted %}agreed{% else %}answered{% endif %} {{ latest_consent.agreed_at|long_date }}{% if latest_consent.wording_version %} · wording {{ latest_consent.wording_version }}{% endif %}{% if latest_consent.note %} · {{ latest_consent.note }}{% endif %}</span>{% endif %}</p>
-  {% if customer.mobile %}<p><a class="button" href="{% url 'customer-consent' customer.pk %}">Record text consent</a></p>{% endif %}
-  {% if can_mark_mistake %}
-    <details>
-      <summary>Recorded by mistake?</summary>
-      <form method="post" action="{% url 'customer-consent-mistake' customer.pk %}" class="stack">
+<div class="job-side">
+  <div id="details" data-part="details">
+    {% include "control/_vehicles.html" %}
+    {% include "control/_addresses.html" %}
+    <section aria-labelledby="second-contacts">
+      <div class="section-head"><h2 id="second-contacts">Contacts</h2></div>
+      <ul class="facts-list">
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#person"/></svg>
+          <a class="fact" href="{% url 'customer-edit' customer.pk %}"><strong>{{ customer.mobile|phone|default:"No phone number" }}</strong>
+            <span class="sub">{{ customer.email|default:"No email" }}</span>
+            {% if customer.company %}<span class="sub">{{ customer.company }}</span>{% endif %}
+            {% if customer.source %}<span class="sub">Came from: {{ customer.source }}</span>{% endif %}
+            <span class="sub">Since {{ customer.created_at|long_date }}{% if customer.baserow_id %}, imported from Baserow{% endif %}</span></a></li>
+        {% for contact in second_contacts %}
+        <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#group"/></svg>
+          <span class="fact"><strong>{{ contact.name }}</strong>
+            <span class="sub">{% if contact.relationship %}{{ contact.relationship }} · {% endif %}<a href="{% call_url contact.phone %}">{{ contact.phone|phone }}</a></span>
+            {% if contact.notes %}<span class="sub">{{ contact.notes }}</span>{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% if customer.notes %}
+    <section aria-labelledby="notes">
+      <div class="section-head"><h2 id="notes">Notes</h2></div>
+      <a class="row prewrap" href="{% url 'customer-edit' customer.pk %}">{{ customer.notes }}</a>
+    </section>
+    {% endif %}
+    <section aria-labelledby="quo-contact">
+      <div class="section-head"><h2 id="quo-contact">Quo</h2></div>
+      {# Saves as soon as it is tapped (app.js); the button is for a browser without the script. #}
+      <form method="post" action="{% url 'customer-keep-out-of-quo' customer.pk %}" class="card flush">
         {% csrf_token %}
-        <p class="help">For an answer entered wrongly, such as on the wrong customer. Nothing is deleted: a row is added with your name and the reason, and the customer has no answer recorded again. A START reply never gives it back.</p>
-        <div class="field"><label for="mistake-reason">Reason</label><input id="mistake-reason" name="reason" maxlength="200" required></div>
-        <button type="submit" class="danger">Mark recorded by mistake</button>
+        <label class="set-row"><span>Keep out of Quo<span class="sub">{% if is_manager %}Off: they and their second contacts are Quo contacts.{% else %}Managers only.{% endif %}</span></span><input class="switch" type="checkbox" role="switch" data-saves name="keep_out_of_quo" value="on"{% if customer.keep_out_of_quo %} checked{% endif %}{% if not is_manager %} disabled{% endif %}></label>
+        {% if is_manager %}<noscript><button type="submit">Save</button></noscript>{% endif %}
+        <p id="quo-line" class="sub{% if quo_line.warn %} warn{% endif %}">{% if quo_line.url %}<a href="{{ quo_line.url }}">{{ quo_line.text }}</a>{% else %}{{ quo_line.text }}{% endif %}</p>
       </form>
-    </details>
-  {% endif %}
-  {% if consent_history %}
-    <ul class="list">
-      {% for consent in consent_history %}
-        <li class="card">
-          <strong>{% if consent.is_mistake %}Recorded by mistake{% elif consent.granted %}Yes{% else %}No{% endif %}: {{ consent.get_kind_display|lower }}</strong>
-          <span class="sub">{% if not consent.is_mistake %}{{ consent.method }} · {% if consent.granted %}agreed{% else %}answered{% endif %} {{ consent.agreed_at|short_when }}{% if consent.agreed_at|date:"YmdHi" != consent.recorded_at|date:"YmdHi" %} · recorded {{ consent.recorded_at|short_when }}{% endif %}{% else %}{{ consent.recorded_at|short_when }}{% endif %}{% if consent.recorded_by %} by {{ consent.recorded_by }}{% endif %}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %}{% if consent.note %} · {{ consent.note }}{% endif %} · {{ consent.phone|phone }}</span>
-        </li>
-      {% endfor %}
+    </section>
+  </div>
+
+  <section id="texts" data-part="texts" aria-labelledby="texts-heading">
+    <div class="section-head only-wide"><h2 id="texts-heading">Texts</h2></div>
+    <ul class="facts-list">
+      <li><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sms"/></svg>
+        <span class="fact">{% if opted_out %}<strong class="warn">Replied {{ opted_out.keyword }}</strong><span class="sub">{{ opted_out.changed_at|long_date }}. No texts until they reply START.</span>
+        {% elif text_consent %}<strong>Agreed to appointment texts</strong>
+        {% elif latest_consent and not latest_consent.is_mistake %}<strong class="warn">No consent</strong><span class="sub">Their latest answer is no.</span>
+        {% else %}<strong class="warn">No consent</strong><span class="sub">No answer recorded.</span>{% endif %}
+        {% if latest_consent and not latest_consent.is_mistake %}<span class="sub" id="consent-detail">{{ latest_consent.method }} · {% if latest_consent.granted %}agreed{% else %}answered{% endif %} {{ latest_consent.agreed_at|long_date }}{% if latest_consent.wording_version %} · wording {{ latest_consent.wording_version }}{% endif %}{% if latest_consent.note %} · {{ latest_consent.note }}{% endif %}</span>{% endif %}</span></li>
     </ul>
-  {% endif %}
-  <form method="post" action="{% url 'customer-review-switch' customer.pk %}" class="button-row">
-    {% csrf_token %}
-    <label class="choice{% if not is_manager %} muted{% endif %}"><input type="checkbox" role="switch" name="request_google_review" value="on"{% if customer.request_google_review %} checked{% endif %}{% if not is_manager %} disabled{% endif %}> <span>Request Google review <span class="sub">{% if customer.request_google_review %}Their completed jobs get a Google review request text, at most one in 90 days.{% else %}No review request is sent for any of their jobs, for example because they already left a review.{% endif %}</span></span></label>
-    {% if is_manager %}<button type="submit">Save</button>{% endif %}
-  </form>
-  {% if not is_manager %}<p class="help">Only a manager can change it.</p>{% endif %}
-  {% if texts %}
-    <details>
-      <summary>Latest texts ({{ texts|length }})</summary>
-      <ul class="list">{% for text in texts %}{% include "control/_text_row.html" %}{% endfor %}</ul>
-    </details>
-  {% endif %}
-</section>
+    {% if customer.mobile %}<p><a class="button wide-button" href="{% url 'customer-consent' customer.pk %}">Record consent</a></p>{% endif %}
+    <div class="folds">
+      {% if consent_history %}
+      <details class="fold" id="consent-history">
+        <summary>Consent history<span class="sub">{{ consent_history|length }}</span></summary>
+        <ul class="lines-list">
+          {% for consent in consent_history %}
+          <li>
+            <strong>{% if consent.is_mistake %}Recorded by mistake{% elif consent.granted %}Yes{% else %}No{% endif %}: {{ consent.get_kind_display|lower }}</strong>
+            <span class="sub">{% if not consent.is_mistake %}{{ consent.method }} · {% if consent.granted %}agreed{% else %}answered{% endif %} {{ consent.agreed_at|short_when }}{% if consent.agreed_at|date:"YmdHi" != consent.recorded_at|date:"YmdHi" %} · recorded {{ consent.recorded_at|short_when }}{% endif %}{% else %}{{ consent.recorded_at|short_when }}{% endif %}{% if consent.recorded_by %} by {{ consent.recorded_by }}{% endif %}{% if consent.wording_version %} · wording {{ consent.wording_version }}{% endif %}{% if consent.source == "text_reply" and consent.wording %} · {{ consent.wording }}{% endif %}{% if consent.note %} · {{ consent.note }}{% endif %} · {{ consent.phone|phone }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+      {% if can_mark_mistake %}
+      <details class="fold" id="mistake">
+        <summary>Recorded by mistake?</summary>
+        <form method="post" action="{% url 'customer-consent-mistake' customer.pk %}" class="stack">
+          {% csrf_token %}
+          <div class="field"><label for="mistake-reason">Reason</label><input id="mistake-reason" name="reason" maxlength="200" required><p class="help">Such as the wrong customer. Nothing is deleted.</p></div>
+          <button type="submit" class="danger">Mark mistake</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    <form method="post" action="{% url 'customer-review-switch' customer.pk %}" class="card flush">
+      {% csrf_token %}
+      <label class="set-row"><span>Request Google review<span class="sub">{% if customer.request_google_review %}By text after a job, at most one in 90 days.{% else %}Off for all their jobs.{% endif %}{% if not is_manager %} Managers only.{% endif %}</span></span><input class="switch" type="checkbox" role="switch" data-saves name="request_google_review" value="on"{% if customer.request_google_review %} checked{% endif %}{% if not is_manager %} disabled{% endif %}></label>
+      {% if is_manager %}<noscript><button type="submit">Save</button></noscript>{% endif %}
+    </form>
+    {% if texts %}<ul class="group" id="latest-texts">{% for text in texts %}{% include "control/_text_row.html" with brief=True back_part="#texts" %}{% endfor %}</ul>
+    {% else %}<p class="empty">No texts.</p>{% endif %}
+  </section>
 
-{% if customer.notes %}
-<section aria-labelledby="notes">
-  <h2 id="notes">Notes</h2>
-  <div class="card">{{ customer.notes|linebreaks }}</div>
-</section>
-{% endif %}
-
-<section aria-labelledby="second-contacts">
-  <h2 id="second-contacts">Second contacts</h2>
-  {% if second_contacts %}
-    <ul class="list">
-      {% for contact in second_contacts %}
-        <li class="card">
-          <strong>{{ contact.name }}</strong>{% if contact.relationship %} <span class="muted">· {{ contact.relationship }}</span>{% endif %}
-          <span class="sub"><a href="{% call_url contact.phone %}">{{ contact.phone|phone }}</a></span>
-          {% if contact.notes %}<span class="sub">{{ contact.notes }}</span>{% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">None.</p>
-  {% endif %}
-</section>
-
-{% include "control/_addresses.html" %}
-
-{% include "control/_vehicles.html" %}
-
-<section aria-labelledby="appointments">
-  <h2 id="appointments">Appointments</h2>
-  {% if appointments %}
-    <ul class="list">
-      {% for row in appointments %}
-        {% with appointment=row.appointment %}
-        <li class="card">
-          <div class="card-head">
-            <strong><a href="{% url 'appointment' appointment.pk %}">{{ appointment.scheduled_start|short_when }}</a></strong>
-            <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>
-          </div>
-          <span class="sub">{{ appointment.vehicle|default:"No vehicle recorded" }}</span>
-          {% if appointment.service_address %}<span class="sub">{{ appointment.service_address }}</span>{% endif %}
-          {% if row.lines %}
-            <table class="lines">
-              {% for line in row.lines %}<tr><td>{{ line.description }}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
-              <tr class="total"><td>Total before tax</td><td class="amount">{{ row.total|money }}</td></tr>
-            </table>
-          {% endif %}
-          {% if row.payments %}
-            <ul class="payments">
-              {% for payment in row.payments %}
-                <li>Paid {{ payment.amount|money }} by {{ payment.get_method_display }}{% if payment.split_method %} and {{ payment.get_split_method_display }}{% endif %}{% if payment.tip %}, tip {{ payment.tip|money }}{% endif %}, {{ payment.paid_at|short_date }}</li>
-              {% endfor %}
-            </ul>
-          {% endif %}
-          {% if not row.payments %}{% if row.total and appointment.status == "completed" %}<span class="sub warn">Not paid</span>{% endif %}
-          {% elif row.balance > 0 %}<span class="sub warn">Balance {{ row.balance|money }}</span>
-          {% elif row.payments %}<span class="sub ok">Paid in full</span>{% endif %}
-          {% if appointment.notes %}<span class="sub">{{ appointment.notes|linebreaksbr }}</span>{% endif %}
-        </li>
-        {% endwith %}
-      {% endfor %}
-    </ul>
-  {% else %}
-    <p class="muted">No appointments yet.</p>
-  {% endif %}
-</section>
-
-<section aria-labelledby="pricing">
-  <h2 id="pricing">Pricing</h2>
-  {% if price_rules %}
-  <ul class="list">
-    {% for row in price_rules %}
-    <li class="card{% if row.ended or row.retired %} is-off{% endif %}">
-      <a href="{% url 'price-rule-edit' customer.pk row.rule.pk %}">{{ row.text }}</a>
-      {% if row.dates %}<span class="sub">{{ row.dates }}</span>{% endif %}
-      {% if row.ended %}<span class="sub">Ended.</span>{% elif row.retired %}<span class="sub warn">Its vehicle is retired, so it doesn't apply.</span>{% endif %}
-      {% if row.rule.note %}<span class="sub">{{ row.rule.note }}</span>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p class="muted">Regular prices.</p>
-  {% endif %}
-  {% if is_manager %}<p><a class="button" href="{% url 'price-rule-new' customer.pk %}">Add a pricing rule</a></p>{% endif %}
-</section>
-
-<section aria-labelledby="gift-cards">
-  <h2 id="gift-cards">Gift cards</h2>
-  {% if gift_cards %}
-  <ul class="list">
-    {% for card in gift_cards %}
-    <li><a class="row" href="{% url 'gift-card' card.pk %}">
-      <div class="card-head"><strong>{{ card.code }}</strong><span>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}{{ card.balance|money }} left{% endif %}</span></div>
-      <span class="sub">{% if card.buyer_id == customer.pk %}Bought{% else %}Received{% endif %} {{ card.sold_at|long_date }}, {{ card.amount|money }}{% if card.buyer_id == customer.pk and card.recipient_name %}, for {{ card.recipient_name }}{% endif %}</span>
-    </a></li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  <p><a class="button" href="{% url 'gift-card-sell' %}?buyer={{ customer.pk }}">Sell a gift card</a></p>
-</section>
-
-{% if canceled %}
-<section aria-labelledby="canceled">
-  <h2 id="canceled">Canceled jobs</h2>
-  <ul class="list">
-    {% for row in canceled %}
-      {% with appointment=row.appointment %}
-      <li class="card faded">
-        <div class="card-head">
-          <strong><a href="{% url 'appointment' appointment.pk %}">{{ appointment.scheduled_start|short_when }}</a></strong>
-          <span class="badge status-canceled">{% if appointment.canceled_by %}{{ appointment.get_canceled_by_display }}{% else %}Canceled{% endif %}</span>
-        </div>
-        <span class="sub">{{ appointment.vehicle|default:"No vehicle recorded" }}</span>
-        <span class="sub">{{ row.services|join:", "|default:"No services recorded" }} · Quoted {{ row.total|money }}</span>
-        {% if appointment.cancel_notice is not None %}<span class="sub">{{ appointment.cancel_notice|notice_given }}</span>{% endif %}
-      </li>
-      {% endwith %}
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
-<p class="foot-buttons"><a class="button" href="{% url 'appointment-new' customer.pk %}">Blank booking</a></p>
-<div class="actions"><a class="button primary" href="{% url 'check-availability' %}?customer={{ customer.pk }}">Book job</a></div>
+  <div id="pricing" data-part="pricing">
+    <section aria-labelledby="pricing-heading">
+      <div class="section-head"><h2 id="pricing-heading">Pricing</h2>{% if is_manager %}<a href="{% url 'price-rule-new' customer.pk %}" aria-label="Add a pricing rule">Add</a>{% endif %}</div>
+      {% if price_rules %}
+      <ul class="facts-list">
+        {% for row in price_rules %}
+        <li{% if row.ended or row.retired %} class="is-off"{% endif %}><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sell"/></svg>
+          <a class="fact" href="{% url 'price-rule-edit' customer.pk row.rule.pk %}">{{ row.text }}
+            {% if row.dates %}<span class="sub">{{ row.dates }}</span>{% endif %}
+            {% if row.ended %}<span class="sub">Ended.</span>{% elif row.retired %}<span class="sub warn">Its vehicle is retired, so it doesn't apply.</span>{% endif %}
+            {% if row.rule.note %}<span class="sub">{{ row.rule.note }}</span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="empty">Regular prices.</p>
+      {% endif %}
+    </section>
+    <section aria-labelledby="gift-cards">
+      <div class="section-head"><h2 id="gift-cards">Gift cards</h2><a href="{% url 'gift-card-sell' %}?buyer={{ customer.pk }}" aria-label="Sell a gift card">Sell</a></div>
+      {% if gift_cards %}
+      <ul class="group">
+        {% for card in gift_cards %}
+        <li><a class="row" href="{% url 'gift-card' card.pk %}">
+          <div class="card-head"><strong>{{ card.code }}</strong><span>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}{{ card.balance|money }} left{% endif %}</span></div>
+          <span class="sub">{% if card.buyer_id == customer.pk %}Bought{% else %}Received{% endif %} {{ card.sold_at|long_date }}, {{ card.amount|money }}{% if card.buyer_id == customer.pk and card.recipient_name %}, for {{ card.recipient_name }}{% endif %}</span>
+        </a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">None.</p>{% endif %}
+    </section>
+  </div>
+</div>
+<div class="actions only-phone"><a class="button primary" href="{% url 'check-availability' %}?customer={{ customer.pk }}"><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#add"/></svg>Book job</a></div>
+</div>
 {% endblock %}

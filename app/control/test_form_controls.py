@@ -179,11 +179,11 @@ class VehiclePickerTests(AvailabilityTestCase):
         old = Vehicle.objects.create(customer=self.customer, year=1979, make="Ford", model="Bronco")
         page = self.client.get(reverse("vehicle-edit", args=[old.pk]))
         self.assertContains(page, '<input id="id_year" name="year" value="1979"')
-        self.assertContains(page, "Pick from the lists instead")
+        self.assertContains(page, "Use the lists")
         typed = self.client.get(reverse("vehicle-picker"), {"can_type": 1, "typed": 1, "year": 2019, "make": "Toyota"})
         self.assertContains(typed, '<input id="id_make" name="make" value="Toyota"')
         listed = self.client.get(reverse("vehicle-new", args=[self.customer.pk]))
-        self.assertContains(listed, "Not in the list? Type the year, make and model")
+        self.assertContains(listed, "Not listed?")
 
 
 class SchedulingWordingTests(AvailabilityTestCase):

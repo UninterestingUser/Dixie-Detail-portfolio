@@ -498,15 +498,15 @@ class AddressForm(forms.ModelForm):
 
     by_hand = forms.BooleanField(
         required=False, label="Set the location by hand",
-        help_text="When neither the Census geocoder nor Google finds the address, such as a street in a new neighborhood.",
+        help_text="For an address the Census and Google can't find.",
     )
     location = forms.CharField(
         required=False, max_length=60, label="Latitude, longitude",
-        help_text="In Google Maps, right-click the driveway, click the numbers at the top of the menu to copy them, and paste them here, such as 35.16123, -84.87701.",
+        help_text="In Google Maps, right-click the driveway and tap the numbers to copy.",
     )
     hand_county = forms.CharField(
         required=False, max_length=100, label="County",
-        help_text="Optional. In Tennessee the location gives the county; give it for an address in another state, such as Whitfield.",
+        help_text="Only outside Tennessee, such as Whitfield.",
     )
     # The Google place of a suggestion picked from the street's list
     # (decision 0168). The server looked it up when it was picked.

@@ -4,9 +4,18 @@
 {% block content %}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
-  {% for field in form %}{% include "control/_field.html" %}{% endfor %}
-  <div class="actions">
-    <button type="submit" class="primary">Save</button>
+  {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  <div class="two">
+    {% include "control/_field.html" with field=form.first_name %}
+    {% include "control/_field.html" with field=form.last_name %}
   </div>
+  {% include "control/_field.html" with field=form.mobile %}
+  {% include "control/_field.html" with field=form.email %}
+  <div class="two">
+    {% include "control/_field.html" with field=form.company %}
+    {% include "control/_field.html" with field=form.source %}
+  </div>
+  {% include "control/_field.html" with field=form.notes %}
+  <div class="actions"><button type="submit" class="primary">Save</button></div>
 </form>
 {% endblock %}

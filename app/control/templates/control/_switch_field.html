@@ -1,0 +1,5 @@
+{# A checkbox of a form as a switch on a line of its own, with a few words under its name. #}
+<div class="card flush">
+  <label class="set-row"><span>{{ label|default:field.label }}{% if help %}<span class="sub">{{ help }}</span>{% endif %}</span>{{ field }}</label>
+  {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>

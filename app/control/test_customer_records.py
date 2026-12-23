@@ -35,9 +35,9 @@ class RecordsTestCase(LocationScreensTestCase):
         return booking.book(self.customer, vehicle or self.vehicle, local(open_day(days)), inputs, address=address or self.address)
 
     def cards(self, html, section):
-        """The text of each card in a section, in order."""
+        """The text of each row in a section, in order."""
         part = re.search(rf'<section aria-labelledby="{section}".*?</section>', html, re.S).group(0)
-        return [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", card)).strip() for card in re.findall(r'<li class="card.*?</li>\s*(?=<li class="card|</ul>)', part, re.S)]
+        return [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", card)).strip() for card in re.findall(r'<svg class="icon".*?(?=<svg class="icon"|$)', part, re.S)]
 
 
 class AddressSwitchTests(RecordsTestCase):
@@ -56,7 +56,7 @@ class AddressSwitchTests(RecordsTestCase):
         cards = self.cards(html, "addresses")
         # The current address first, the Previous one after it, grayed out.
         self.assertTrue(cards[0].startswith("200 Another Rd") and cards[1].startswith("100 Sample Rd"))
-        self.assertIn('<li class="card is-off">', html)
+        self.assertIn('<li class="is-off">', html)
         self.assertIn(f'<span data-switch-state data-on="Current" data-off="Previous">Previous</span>', html)
         self.assertNotIn("No longer used", html)
         self.assertTrue(second.active)
@@ -87,7 +87,7 @@ class AddressSwitchTests(RecordsTestCase):
 
     def test_without_htmx_it_goes_back_to_the_customer(self):
         response = self.client.post(reverse("address-active", args=[self.address.pk]), {})
-        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]))
+        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]) + "#details")
 
     def test_the_edit_screen_has_the_switch_and_every_other_field_stays_editable(self):
         page = self.client.get(reverse("address-edit", args=[self.address.pk]))
@@ -323,7 +323,7 @@ class VehicleCatalogTests(RecordsTestCase):
         page = self.part(year=2019, make="Toyota", model="RAV4", typed="1")
         self.assertContains(page, "Not in the catalog&#x27;s lists, so pick the class and size by hand.")
         self.assertContains(page, '<input id="id_model" name="model" value="RAV4"', html=False)
-        self.assertContains(page, "Pick from the lists instead")
+        self.assertContains(page, "Use the lists")
         # Typing doesn't draw the part again, so a save after typing is not refused.
         self.new(year=2018, make="Toyota", model="Rav 4", typed="1", shown_for="typed", vehicle_class=self.crossover.pk)
         self.assertEqual(self.added("Rav 4").vehicle_class, self.crossover)

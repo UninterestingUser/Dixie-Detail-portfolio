@@ -493,7 +493,7 @@ class CustomerReviewSwitchTests(ScheduledTestCase):
     def test_on_by_default_on_the_customer_page(self):
         self.assertTrue(self.customer.request_google_review)
         page = self.client.get(reverse("customer", args=[self.customer.pk]))
-        self.assertContains(page, 'role="switch" name="request_google_review" value="on" checked>')
+        self.assertContains(page, 'role="switch" data-saves name="request_google_review" value="on" checked>')
 
     def test_with_the_customer_switch_off_nothing_is_queued(self):
         self.switch()
@@ -509,7 +509,7 @@ class CustomerReviewSwitchTests(ScheduledTestCase):
         [review] = self.reviews()
         self.assertEqual(review.status, Message.Status.QUEUED)
         response = self.switch()
-        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse("customer", args=[self.customer.pk]) + "#texts", fetch_redirect_response=False)
         self.run_worker(self.done + datetime.timedelta(hours=2))
         review = self.fresh(review)
         self.assertEqual((review.status, review.reason),
@@ -549,7 +549,7 @@ class CustomerReviewSwitchTests(ScheduledTestCase):
         helper.force_login(self.helper_user)
         page = helper.get(reverse("customer", args=[self.customer.pk]))
         self.assertContains(page, 'value="on" checked disabled>')
-        self.assertContains(page, "Only a manager can change it.")
+        self.assertContains(page, "Managers only.")
         self.switch(client=helper)
         self.customer.refresh_from_db()
         self.assertTrue(self.customer.request_google_review)

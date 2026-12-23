@@ -163,8 +163,8 @@ class CustomerPageTests(CancelTestCase):
             canceled_at=local(self.day, 8) - datetime.timedelta(days=2, hours=3),
         )
         page = self.client.get(reverse("customer", args=[self.customer.pk])).content.decode()
-        self.assertLess(page.index(">Appointments<"), page.index(">Canceled jobs<"))
-        canceled = page[page.index(">Canceled jobs<"):]
+        self.assertLess(page.index(">Booked<"), page.index('id="canceled"'))
+        canceled = page[page.index('id="canceled"'):page.index("</details>")]
         self.assertIn("Customer canceled", canceled)
         self.assertIn("2 days, 3 hours&#x27; notice", canceled)
         self.assertIn("Full Detail", canceled)
@@ -175,8 +175,8 @@ class CustomerPageTests(CancelTestCase):
     def test_a_job_canceled_before_this_change_shows_canceled_with_no_detail(self):
         Appointment.objects.filter(pk=self.job.pk).update(status="canceled")
         page = self.client.get(reverse("customer", args=[self.customer.pk])).content.decode()
-        canceled = page[page.index(">Canceled jobs<"):]
-        self.assertIn('status-canceled">Canceled<', canceled)
+        canceled = page[page.index('id="canceled"'):page.index("</details>")]
+        self.assertIn("Canceled · Quoted", canceled)
         self.assertNotIn("notice", canceled)
         self.assertContains(self.client.get(reverse("appointment", args=[self.job.pk])), "<strong>Canceled.</strong>")
 

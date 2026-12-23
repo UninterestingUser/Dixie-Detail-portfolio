@@ -1,25 +1,24 @@
 {# The customer's addresses, current first, each with its Current switch (decision 0168). Drawn again after a switch is flipped. #}
+{% load static %}
 <section aria-labelledby="addresses" id="addresses-section">
-  <h2 id="addresses">Addresses</h2>
-  <p><a class="button" href="{% url 'address-new' customer.pk %}">Add address</a></p>
+  <div class="section-head"><h2 id="addresses">Addresses</h2><a href="{% url 'address-new' customer.pk %}" aria-label="Add an address">Add</a></div>
   {% if addresses %}
-    <ul class="list">
+    <ul class="facts-list">
       {% for address in addresses %}
-        <li class="card{% if not address.active %} is-off{% endif %}">
-          {{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}<br>{{ address.city }}, {{ address.state }} {{ address.zip_code }}
-          {% if address.approved_out_of_area %}<span class="badge">Out of area, approved</span>{% endif %}
-          {% if not address.verified %}<span class="badge">Not verified</span>{% endif %}
-          {% if address.tax_needs_check %}<span class="badge">Check the tax</span>{% endif %}
-          <span class="sub">{{ address.summary }}</span>
-          {% if address.notes %}<span class="sub">{{ address.notes }}</span>{% endif %}
+        <li{% if not address.active %} class="is-off"{% endif %}>
+          <svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#place"/></svg>
+          <a class="fact" href="{% url 'address-edit' address.pk %}"><strong>{{ address.line1 }}{% if address.line2 %}, {{ address.line2 }}{% endif %}, {{ address.city }}</strong>
+            <span class="sub">{% if not address.active %}Previous · {% endif %}{{ address.state }} {{ address.zip_code }} · {{ address.summary }}</span>
+            {% if address.approved_out_of_area %}<span class="badge">Out of area, approved</span>{% endif %}
+            {% if address.tax_needs_check %}<span class="badge">Check the tax</span>{% endif %}
+            {% if address.notes %}<span class="sub">{{ address.notes }}</span>{% endif %}</a>
           {% url 'address-active' address.pk as switch_url %}
-          <div class="switch-line">{% include "control/_record_switch.html" with name="active" id_prefix="address-active-" id=address.pk checked=address.active on="Current" off="Previous" url=switch_url target="#addresses-section" %}</div>
+          {% include "control/_record_switch.html" with name="active" id_prefix="address-active-" id=address.pk checked=address.active on="Current" off="Previous" of=address.line1 url=switch_url target="#addresses-section" %}
           {% include "control/_booked_jobs_note.html" with jobs=address.booked_jobs what="address" %}
-          <a class="card-action" href="{% url 'address-edit' address.pk %}" aria-label="Edit this address">Edit</a>
         </li>
       {% endfor %}
     </ul>
   {% else %}
-    <p class="muted">None.</p>
+    <p class="empty">None.</p>
   {% endif %}
 </section>

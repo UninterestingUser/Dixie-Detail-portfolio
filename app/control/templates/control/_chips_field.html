@@ -1,6 +1,7 @@
-{# A form's radio or checkbox field as chips, with its problems under it. #}
+{# A form's radio or checkbox field as chips, with its help and problems under it. #}
 <div class="field{% if field.errors %} has-error{% endif %}">
   <span class="label" id="{{ field.name }}-label">{{ label|default:field.label }}</span>
   <div class="chips" role="group" aria-labelledby="{{ field.name }}-label">{% for chip in field %}<label class="chip">{{ chip.tag }}{{ chip.choice_label }}</label>{% endfor %}</div>
+  {% if help %}<p class="help">{{ help }}</p>{% endif %}
   {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
 </div>
