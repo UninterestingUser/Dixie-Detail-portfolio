@@ -272,7 +272,7 @@ class HomeScreenTests(TestCase):
         VehicleDataRefresh.objects.create(
             started_at=started, finished_at=started, result="succeeded", models_added=12, models_changed=340, sent_to_queue=7, held=3
         )
-        response = self.client.get(reverse("schedule"))
+        response = self.client.get(reverse("catalog"))
         self.assertContains(
             response,
             "Last vehicle data refresh: Sun, Nov 1, 4:21 AM, succeeded: 12 models added, 340 changed,"
@@ -282,8 +282,8 @@ class HomeScreenTests(TestCase):
     def test_a_failed_refresh_says_why(self):
         now = timezone.now()
         VehicleDataRefresh.objects.create(started_at=now, finished_at=now, result="failed", message="NHTSA vPIC failed: timed out")
-        response = self.client.get(reverse("schedule"))
+        response = self.client.get(reverse("catalog"))
         self.assertContains(response, "failed (NHTSA vPIC failed: timed out)")
 
     def test_nothing_shows_before_the_first_refresh(self):
-        self.assertNotContains(self.client.get(reverse("schedule")), "vehicle data refresh")
+        self.assertNotContains(self.client.get(reverse("catalog")), "vehicle data refresh")

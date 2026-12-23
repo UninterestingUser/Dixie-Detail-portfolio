@@ -26,7 +26,7 @@ from staff.authorization import user_is_manager
 from vehicles.classification import owner
 from vehicles.models import Vehicle
 
-from . import consent_views, price_rule_views, record_switches
+from . import consent_views, price_rule_views, record_switches, today_views
 from .availability_views import booking_query
 from .context_processors import brand_colors
 from .forms import CustomerForm, VehicleForm
@@ -36,8 +36,9 @@ from .vehicle_class_part import ClassPart, class_text
 
 @require_safe
 def home(request):
-    """The control app opens on today's schedule."""
-    return redirect("schedule")
+    """The control app opens on Today, or on Schedule on a device that says
+    so (More, Opens on)."""
+    return redirect(today_views.opens_on(request))
 
 
 @require_safe

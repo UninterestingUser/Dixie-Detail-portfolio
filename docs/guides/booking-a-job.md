@@ -11,15 +11,17 @@ related: [docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-
 
 # Booking a job
 
-The control app opens on **Schedule**. Every price is worked out by the pricing engine from the pricebook; you never type a price, except a Custom one or your own on **Reprice**.
+The control app opens on **Today** ([running-a-job-day.md](running-a-job-day.md)); the jobs are on **Schedule**. Every price is worked out by the pricing engine from the pricebook; you never type a price, except a Custom one or your own on **Reprice**.
 
 ## Read the schedule
 
-A bar of icons along the top of the Schedule screen picks the view, in this order: List, Day, 3 Days, Week and Month. The current view's icon is highlighted; on a computer, hover over an icon to see its name. The bar stays at the top while you scroll, with **Today**, **‹** and **›** beside it. Each phone or computer remembers the last view you picked, so the phone can open in Schedule while the computer opens in Week. With nothing picked yet, the screen opens in Schedule.
+A bar of icons along the top of the Schedule screen picks the view, in this order: List, Day, 3 Days, Week and Month. The current view is underlined. The bar stays at the top while you scroll, with the dates, **Today** and the arrows by it. Each phone or computer remembers the last view you picked, so the phone can open in List while the computer opens in Week. With nothing picked yet, the screen opens in List.
 
-- **Schedule:** a list of the days with jobs, opening at today. Scroll down for later days and up for earlier ones; they keep loading as you go. Days with no jobs are left out, but today always shows, with "No jobs today." when it is empty. Each job shows its arrival and leaving time, the customer and the vehicle with its color, the services and total, the address and who is assigned.
-- **Day**, **3 Days** and **Week:** an hour on each row and a column for each day. Each job is a block from arrival to leaving time, with the customer, the vehicle and its color, and the services. The hours cover the working day and stretch to fit any job outside it. A closed day is shaded and names why, such as "Sunday is a closed day". Today has a red line at the current time.
+- **List:** the days with jobs, opening at today. Scroll down for later days and up for earlier ones; they keep loading as you go. Days with no jobs are left out, but today always shows, with "No jobs today." when it is empty. Each job shows its arrival and leaving time, the customer, the services, the vehicle with its color, the city, the total and who is assigned.
+- **Day**, **3 Days** and **Week:** an hour on each row and a column for each day. Each job is a block from arrival to leaving time, with the customer, the times, the services and the model. The hours cover the working day and stretch to fit any job outside it. A closed day is shaded and says "Closed"; hover over it on a computer to see why. Today has a red line at the current time.
 - **Month:** a box for each day, with each job as a small block. A day with more than fits shows "+2 more". Tap a day to open it in Day view.
+
+A yellow line such as "2 to settle" counts the unconfirmed jobs starting soon and the calendar notes. Tap it to open them.
 
 Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the previous and next day, days, week or month; on a phone you can also swipe left or right. Tap a job to open it. A booked job is dark blue; a completed job is light green. A booked job with no one on it says "No staff assigned". Canceled jobs are on none of the views.
 
@@ -129,7 +131,7 @@ Open the job and tap **Edit**.
 
 ## Mark it completed
 
-On the day, tapping **Departed** marks the job completed ([running-a-job-day.md](running-a-job-day.md)). Otherwise, under **Status**, tap **Mark completed**, or **Mark booked** to undo it.
+On the day, tapping **Completed** marks the job completed ([running-a-job-day.md](running-a-job-day.md)). Otherwise, under **Status**, tap **Mark completed**, or **Mark booked** to undo it.
 
 Two hours after you mark it completed, the customer is texted a request for a Google review, if they agreed to texts. It goes once per job, and not at all if the customer was asked in the last 90 days; one that would fall at night waits until 10 AM. Marking the job booked again stops it.
 

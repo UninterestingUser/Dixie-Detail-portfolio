@@ -503,7 +503,7 @@ def job_alert(job, category, now):
     if category == C.ARRIVED:
         return "Arrived?", f"{what} at {arrival:%-I:%M %p}", [Action("arrived", "Arrived", action_url(job, "arrived"), post=True)]
     end = timezone.localtime(job.ends_at)
-    return "Departed?", f"{what}, expected to end at {end:%-I:%M %p}", [Action("departed", "Departed", action_url(job, "departed"), post=True)]
+    return "Completed?", f"{what}, expected to end at {end:%-I:%M %p}", [Action("departed", "Completed", action_url(job, "departed"), post=True)]
 
 
 def due_job_alerts(job, now, buffer_minutes):

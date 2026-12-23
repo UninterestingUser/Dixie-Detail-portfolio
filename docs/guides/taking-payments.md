@@ -11,7 +11,7 @@ related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/refe
 
 # Taking payments
 
-Payment is due when the job is done. Tap **Departed** and the job's payment screen opens; any job has a **Payment** button too ([payments.md](../reference/payments.md)). The screen shows the total with tax, what was paid and the **Balance**.
+Payment is due when the job is done. Tap **Completed** and the job's payment screen opens; until it's paid, **Today** has **Take payment**; any job has a **Payment** button too ([payments.md](../reference/payments.md)). The screen shows the total with tax, what was paid and the **Balance**.
 
 ## By card: Tap to Pay
 

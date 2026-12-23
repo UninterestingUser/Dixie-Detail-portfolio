@@ -38,7 +38,7 @@ Every scheduling rule is a setting, so a new working pattern needs only new sett
 | Note a drive that changes by more than | 10 minutes: the morning refresh notes it on the job |
 | Unconfirmed bookings per new customer's number | 1: past it, a website booking becomes a request ([decision 0112](../decisions/0112-confirming-bookings-from-new-customers.md)) |
 | Unconfirmed bookings from new customers at once | 5: past it, a website booking becomes a request |
-| List unconfirmed jobs starting within | 48 hours: the Schedule screen's banner, and **Alerts** under **Confirm** (decision 0156) |
+| List unconfirmed jobs starting within | 48 hours: the Schedule screen's "to settle" line, and **Alerts** under **Confirm** (decision 0156) |
 
 **Unconfirmed bookings.** A website booking from a number with no completed job holds its time like any booking, so the availability check counts it, but it is unconfirmed until the customer confirms or a manager marks it confirmed ([booking-flow.md](booking-flow.md#confirming-a-new-customers-booking)). The caps count open unconfirmed bookings: booked, not yet confirmed, starting from now on. A known customer's booking and every booking made in the control app are confirmed and never capped.
 
@@ -180,8 +180,8 @@ The database is the only record of appointments ([decision 0057](../decisions/00
    - A canceled or removed job's events are deleted, so the Jobs calendar never shows canceled jobs.
    - A test record, such as the smoke test's booking, never goes on the Jobs calendar ([public-api.md](public-api.md#test-records)).
 2. Booking, moving or canceling an appointment updates its events within a minute. If Google is down, the change waits in a queue and retries; a booking never waits for Google.
-3. Appointments change in the control app, not in Google. A Jobs event edited in Google, its color included, is restored to the app's version at the next check, within 5 minutes, and the control app notes the reset on its home screen and on the job. A Jobs event deleted in Google is recreated and noted the same way.
-4. An event added to Jobs by hand counts as busy time and is flagged on the control app's home screen, so the owner can move it to Time Off or delete it. The app never deletes it; the flag goes away when the event does.
+3. Appointments change in the control app, not in Google. A Jobs event edited in Google, its color included, is restored to the app's version at the next check, within 5 minutes, and the control app notes the reset on Schedule, under "to settle", and on the job. A Jobs event deleted in Google is recreated and noted the same way.
+4. An event added to Jobs by hand counts as busy time and is flagged on Schedule, under "to settle", so the owner can move it to Time Off or delete it. The app never deletes it; the flag goes away when the event does.
 5. Days closed in the control app show on Jobs as all-day "Closed" events.
 6. A full check every night compares future appointments with the Jobs events and repairs any difference: missing events are created, edited ones put back, and app events for jobs no longer booked deleted.
 
@@ -192,7 +192,7 @@ The database is the only record of appointments ([decision 0057](../decisions/00
 3. Every event counts, repeating events included. The Free/Busy setting is ignored, because Google marks all-day events "Free" by default.
 4. Deleting an event reopens its time at the next check.
 5. The app checks Time Off every 5 minutes and again when a booking is submitted.
-6. Time off added over a booked appointment never cancels or moves it. The control app flags the clash on its home screen, with **Keep**, **Reschedule** and **Cancel**; only a manager keeps or cancels. A kept clash stays kept. A clash that goes away, because the job or the time off moved, clears itself. A new clash also notifies everyone who has push notifications on (decision 0140).
+6. Time off added over a booked appointment never cancels or moves it. The control app flags the clash on Schedule, under "to settle", with **Keep**, **Reschedule** and **Cancel**; only a manager keeps or cancels. A kept clash stays kept. A clash that goes away, because the job or the time off moved, clears itself. A new clash also notifies everyone who has push notifications on (decision 0140).
 
 ### Blocked time on the schedule
 
@@ -251,15 +251,15 @@ Drive times come from Google Maps Platform, inside its free monthly allowance; e
 
 ## Arrival and departure times by one tap
 
-Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md), from [decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md)). Each appointment records when the crew arrived and departed.
+Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md), from [decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md)). Each appointment records when the crew arrived and departed. The control app shows departed as **Completed**; the stored names stay `departed` ([decision 0178](../decisions/0178-today-and-completed.md)).
 
-- **Arrived.** A push at the arrival time asks "Arrived?", with an **Arrived** button; the job screen has the same button. It isn't asked once recorded.
-- **Departed** works the same way, with a push at the expected end (for up to 3 hours after it). Departed marks the job completed at that time, which starts the review request's timing, and opens the job's Price section.
-- **Location.** A tap on the job screen takes one location reading, if the browser allows it, and stores only how far the phone was from the job's address, in meters; never the coordinates. A tap on the notification records the time only. No background location: the control app is a web app, which can't use it.
+- **Arrived.** A push at the arrival time asks "Arrived?", with an **Arrived** button; Today and the job screen have the same button. It isn't asked once recorded.
+- **Completed** works the same way, with a push at the expected end (for up to 3 hours after it). It marks the job completed at that time, which starts the review request's timing, and opens the job's payment screen.
+- **Location.** A tap on Today or the job screen takes one location reading, if the browser allows it, and stores only how far the phone was from the job's address, in meters; never the coordinates. A tap on the notification records the time only. No background location: the control app is a web app, which can't use it.
 - **What is stored.** Each time, and how it was recorded: from the notification, on the job screen, edited, or automatic (for the companion app, later). A second tap changes nothing.
-- **Edits.** A manager changes either time under **Change Arrived or Departed** on the job screen; each change is logged with the time before and after, who and when.
-- **Only for us.** Arrived and Departed never text the customer; On my way is the only text on the day.
+- **Edits.** A manager changes either time under **Change Arrived or Completed** on the job screen; each change is logged with the time before and after, who and when.
+- **Only for us.** Arrived and Completed never text the customer; On my way is the only text on the day.
 - **Staff.** With staff, times are recorded only at job addresses during their assigned jobs, with their agreement.
-- **Why it is recorded.** **More, Time on site** compares each job's actual time on site, Arrived to Departed, with the estimate it was booked with, and averages the difference per service and vehicle class, so the pricebook's hours can be checked.
+- **Why it is recorded.** **More, Time on site** compares each job's actual time on site, Arrived to Completed, with the estimate it was booked with, and averages the difference per service and vehicle class, so the pricebook's hours can be checked.
 
 Automatic arrival and departure is a later add-on, not scheduled: a small native Android companion app using Android geofencing. It is described in [decision 0062](../decisions/0062-arrival-and-departure-by-one-tap.md) and listed in the [roadmap](../overview/roadmap.md).

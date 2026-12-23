@@ -30,6 +30,13 @@
         <svg class="chevron" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#chevron_right"/></svg></a>{% else %}</div>{% endif %}
       </li>
       {% endwith %}
+      <li data-setting="Opens on first screen start home today schedule">
+        <form method="post" action="{% url 'opens-on' %}" class="row nav-row line">
+          <svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#today"/></svg><strong>Opens on</strong>
+          <span class="chips">{% for key, label in opens_on_choices %}<button class="chip" name="opens_on" value="{{ key }}"{% if key == opens_on %} aria-current="true"{% endif %}>{{ label }}</button>{% endfor %}</span>
+          {% csrf_token %}
+        </form>
+      </li>
       {% if user.is_superuser %}{% url 'admin:index' as admin_url %}{% include "control/_set_row.html" with name="Django admin" url=admin_url icon="settings" value="" warn=False count=0 keywords="data records fix by hand" %}{% endif %}
       <li data-setting="Sign out log out leave">
         <form method="post" action="{% url 'sign-out' %}">

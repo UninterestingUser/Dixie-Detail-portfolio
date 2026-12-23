@@ -1,6 +1,6 @@
 ---
 title: Running a job day
-summary: "How the day of a job works in the control app: the morning drive, the time-to-leave notification, On my way, Directions, Arrived and Departed, correcting the times, and the time-on-site report."
+summary: "How the day of a job works in the control app: the morning drive, the time-to-leave notification, On my way, Directions, Today, Arrived and Completed, correcting the times, and the time-on-site report."
 audience: [owner, staff]
 visibility: internal
 status: current
@@ -11,7 +11,27 @@ related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.m
 
 # Running a job day
 
-On the day of a job the control app tells you when to leave, texts the customer that you're on the way when you tap it, and records when you arrive and leave ([decision 0141](../decisions/0141-the-day-of-a-job.md)). Turn notifications on first, on the phone you take to jobs ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)), and leave **Today's job alerts** ticked. The alerts go to whoever is assigned to the job ([assigning-staff.md](assigning-staff.md)), or to the default staff member when nobody is.
+On the day of a job the control app tells you when to leave, texts the customer that you're on the way when you tap it, and records when you arrive and finish ([decision 0141](../decisions/0141-the-day-of-a-job.md), [decision 0178](../decisions/0178-today-and-completed.md)). Turn notifications on first, on the phone you take to jobs ([installing-the-control-app.md](installing-the-control-app.md#step-5-turn-on-notifications)), and leave **Today's job alerts** ticked. The alerts go to whoever is assigned to the job ([assigning-staff.md](assigning-staff.md)), or to the default staff member when nobody is.
+
+## Today
+
+The app opens on **Today**. The job at hand is at the top, with one time and one button for its next step:
+
+| When | It shows | Button |
+| --- | --- | --- |
+| Before you arrive | **Leave by**, or **Starts** without a drive time | **Arrived** |
+| After On my way | **Arrive**, and when the text went | **Arrived** |
+| On site | **Done by**, and how long you've been there | **Completed** |
+| Completed, not paid | **Balance** | **Take payment** |
+
+- **Directions**, **Call**, **Text** and **On my way** are the small buttons above it. Text and On my way show only for a customer with a mobile number who agreed to texts. On my way is optional: the steps are Arrived, Completed and Paid.
+- An unconfirmed job has **Call** and **Mark confirmed** first, on yellow. Only a manager marks it confirmed.
+- A second job is under **Later today**, and takes the first one's place when that is completed. If the first still has a balance, it comes back once the second is done.
+- Below are the first five alerts and the next three jobs. With no job today, the next one booked is at the top.
+- Time Off or a closed day today is one gray line.
+- A job left booked on an earlier day isn't here. Find it on **Schedule**.
+
+To open on the schedule instead, go to **More** and, beside **Opens on**, tap **Schedule**. Each phone or computer keeps its own.
 
 ## Before you leave
 
@@ -28,25 +48,25 @@ Tapping the notification itself opens the job.
 
 ## On my way
 
-Tap **On my way** on the notification, or on the job screen under **Day of the job**. The customer gets "Dixie Detail: Kris is on the way and should arrive around 8:05.", with your first name and the time now plus the drive, rounded up to 5 minutes. A short notification confirms it, such as "On my way: texting Sam you'll arrive around 8:05 AM."
+Tap **On my way** on the notification, on Today, or on the job screen under **Day of the job**. The customer gets "Dixie Detail: Kris is on the way and should arrive around 8:05.", with your first name and the time now plus the drive, rounded up to 5 minutes. A short notification confirms it, such as "On my way: texting Sam you'll arrive around 8:05 AM."
 
-- It goes once per job. Tapped again, it says when it went. To send another (you were held up), open **Send On my way again** on the job screen and tap **Yes, send it again**; it gives a new time.
+- It goes once per job. Tapped again on the notification, it says when it went. To send another (you were held up), tap **On my way** on Today, then **Send again**; or, on the job screen, open **Send On my way again** and tap **Yes, send it again**. It gives a new time.
 - It goes at any hour, since you tapped it, but only to a customer who agreed to texts, and only while texts are live. The job screen shows whether it was sent, or why not.
 - To send "We're on the way" without a name, a manager turns off **On my way gives the first name** on **More, Texts**.
 
-## Arrived and Departed
+## Arrived and Completed
 
-At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expected end it asks **Departed?**; tap **Departed**. Or use the same buttons on the job screen.
+At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expected end it asks **Completed?**; tap **Completed**. Or use the same buttons on Today or on the job screen.
 
 - From the notification only the time is recorded.
-- On the job screen the phone may ask to use your location, once. If you allow it, the app keeps only how far you were from the job's address, such as "40 m from the address", never where you were. If you don't, only the time is recorded.
-- **Departed** marks the job completed, which starts the two-hour wait before the review request, and opens the job's payment screen ([taking-payments.md](taking-payments.md)).
+- On Today and the job screen the phone may ask to use your location, once. If you allow it, the app keeps only how far you were from the job's address, such as "40 m from the address", never where you were. If you don't, only the time is recorded.
+- **Completed** marks the job completed, which starts the two-hour wait before the review request, and opens the job's payment screen ([taking-payments.md](taking-payments.md)).
 - Neither one texts the customer.
 - If you're signed out, or Tailscale is off, a notification button opens the job instead; tap the button there.
 
 ## Correcting the times
 
-Forgot to tap, or tapped late? A manager opens the job, then **Change Arrived or Departed**, sets the times and taps **Save times**. Each change is listed under **Changes to the times**, with the time before and after, who and when. A time can also be cleared. Departed can't be before Arrived.
+Forgot to tap, or tapped late? A manager opens the job, then **Change Arrived or Completed**, sets the times and taps **Save times**. Each change is listed under **Changes to the times**, with the time before and after, who and when. A time can also be cleared. Completed can't be before Arrived.
 
 ## Checking the pricebook's hours
 

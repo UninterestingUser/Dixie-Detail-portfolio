@@ -1,14 +1,12 @@
-{% load control %}
+{% load control %}{# A job in a list, its time in a column of its own. On Today's Next, ahead: the day first, and no line for the place, price and crew. #}
 <li>
-  <a class="row{% if appointment.status == 'canceled' %} faded{% endif %}{% if appointment.is_unconfirmed %} unconfirmed{% endif %}" href="{% url 'appointment' appointment.pk %}">
-    <div class="card-head">
-      <strong>{{ appointment.scheduled_start|local_time }}{% if appointment.ends_at %} to {{ appointment.ends_at|local_time }}{% endif %}</strong>
-      <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>{% if appointment.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed: {{ appointment.get_unconfirmed_reason_display|lower }}</span>{% endif %}{% if appointment.is_test %} <span class="badge">Test</span>{% endif %}
-    </div>
-    {% if appointment.clash %}<span class="sub"><span class="badge {% if appointment.clash == 'Time Off clash' %}state-problem{% else %}state-off{% endif %}">{{ appointment.clash }}</span></span>{% endif %}
-    <span class="sub"><strong>{{ appointment.customer }}</strong> · {{ appointment.vehicle|default:"No vehicle recorded" }}</span>
-    <span class="sub">{% for line in appointment.lines.all %}{% if line.kind == 'service' or line.kind == 'add_on' or line.kind == 'custom' %}{{ line.description }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %} · {{ appointment.total_before_tax|money }}</span>
-    {% if appointment.service_address %}<span class="sub">{{ appointment.service_address }}</span>{% endif %}
-    <span class="sub">{% with crew=appointment.assignments.all %}{% if crew %}Staff: {% for assignment in crew %}{{ assignment.staff_member }}{% if not forloop.last %}, {% endif %}{% endfor %}{% elif appointment.status == 'booked' %}<span class="warn">No staff assigned</span>{% endif %}{% endwith %}</span>
+  <a class="row job {{ appointment.status }}{% if appointment.is_unconfirmed %} unconfirmed{% endif %}" href="{% url 'appointment' appointment.pk %}">
+    {% if ahead %}<span class="t">{{ appointment.scheduled_start|date:"D j" }}<small>{{ appointment.scheduled_start|local_time }}</small></span>
+    {% else %}<span class="t">{{ appointment.scheduled_start|local_time }}{% if appointment.ends_at %}<small>to {{ appointment.ends_at|button_clock }}</small>{% endif %}</span>{% endif %}
+    <span class="j">
+      <strong>{{ appointment.customer }}</strong>{% if appointment.status != 'booked' %} <span class="badge status-{{ appointment.status }}">{{ appointment.get_status_display }}</span>{% endif %}{% if appointment.is_unconfirmed %} <span class="badge unconfirmed">Unconfirmed: {% if appointment.unconfirmed_reason == 'call' %}call{% else %}texted{% endif %}</span>{% endif %}{% if appointment.is_test %} <span class="badge">Test</span>{% endif %}{% if appointment.clash %} <span class="badge {% if appointment.clash == 'Time Off clash' %}state-problem{% else %}state-off{% endif %}">{{ appointment.clash }}</span>{% endif %}
+      <span class="sub">{{ appointment|services }} · {{ appointment.vehicle|default:"No vehicle" }}</span>
+      {% if not ahead %}<span class="sub">{% if appointment.service_address %}{{ appointment.service_address.city }} · {% endif %}{{ appointment.total_before_tax|money }}{% with crew=appointment.assignments.all %}{% if crew %} · {% for assignment in crew %}{{ assignment.staff_member }}{% if not forloop.last %}, {% endif %}{% endfor %}{% elif appointment.status == 'booked' %} · <span class="warn">No staff assigned</span>{% endif %}{% endwith %}</span>{% endif %}
+    </span>
   </a>
 </li>

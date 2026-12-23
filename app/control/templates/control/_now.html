@@ -1,0 +1,46 @@
+{% load control static %}{# The job at hand (today_views.AtHand): the time that matters, who and where, and the one next step. #}
+{% with job=hand.job %}
+<section class="now" aria-label="{% if hand.state == 'next' %}Next job{% else %}Job at hand{% endif %}">
+  {% if hand.to_confirm %}
+  <div class="card unconfirmed">
+    <strong>Unconfirmed</strong><span class="sub">{{ job.get_unconfirmed_reason_display }}</span>
+    <div class="button-row">
+      {% if hand.contact %}<a class="button primary" href="{% call_url hand.contact.phone %}">Call</a>{% endif %}
+      {% if is_manager %}<form method="post" action="{% url 'appointment-confirm' job.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit">Mark confirmed</button></form>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="lead">
+    <div><span class="sub">{{ hand.label }}</span><span class="big">{{ hand.big }}{% if hand.small %}<small>{{ hand.small }}</small>{% endif %}</span></div>
+    <div class="sub">{% for line in hand.beside %}{% if line %}<span{% if hand.state == 'on_site' %} data-on-site="{{ job.arrived_at|date:'c' }}"{% endif %}>{{ line }}</span>{% endif %}{% endfor %}</div>
+  </div>
+  <a class="who" href="{% url 'appointment' job.pk %}">{{ job.customer }}{% if job.is_test %} <span class="badge">Test</span>{% endif %}</a>
+  <span class="sub">{{ job|services }} · {{ job.vehicle|default:"No vehicle" }}</span>
+  {% if hand.is_waiting %}
+  {% if job.service_address %}<span class="sub">{{ job.service_address.line1 }}{% if job.service_address.line2 %}, {{ job.service_address.line2 }}{% endif %}, {{ job.service_address.city }}</span>{% endif %}
+  {% if job.notes %}<span class="sub prewrap">{{ job.notes|truncatechars:200 }}</span>{% endif %}
+  {% endif %}
+  {% if hand.state != 'next' %}
+  <div class="quick">
+    {% if hand.is_waiting and job.service_address %}<a class="button" href="{% url 'appointment-directions' job.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#directions"/></svg>Directions</a>{% endif %}
+    {% if hand.contact %}<a class="button" href="{% call_url hand.contact.phone %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#call"/></svg>Call</a>
+    {% if hand.contact.can_text %}<a class="button" href="{% text_url hand.contact.phone hand.contact.body %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sms"/></svg>Text</a>{% endif %}
+    {% if hand.is_waiting and hand.contact.can_text %}<form method="post" action="{% url 'appointment-day-of' job.pk 'on_my_way' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit"{% if hand.state == 'sent' %} data-opens="again-dialog"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#send"/></svg>On my way</button></form>{% endif %}{% endif %}
+  </div>
+  {% endif %}
+  {% if hand.is_waiting or hand.state == 'on_site' %}
+  <form method="post" action="{% if hand.is_waiting %}{% url 'appointment-day-of' job.pk 'arrived' %}{% else %}{% url 'appointment-day-of' job.pk 'departed' %}{% endif %}" data-locate>{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="latitude"><input type="hidden" name="longitude"><button type="submit" class="primary">{% if hand.is_waiting %}Arrived{% else %}Completed{% endif %}</button></form>
+  {% elif hand.state == 'owed' %}<a class="button primary" href="{% url 'appointment-payments' job.pk %}">Take payment</a>
+  {% else %}<a class="button primary" href="{% url 'appointment' job.pk %}">Open job</a>{% endif %}
+  {% if hand.steps %}<ol class="rail" aria-label="Progress">{% for step in hand.steps %}<li class="{{ step.state }}">{{ step.label }}{% if step.state == 'done' and step.when %}<small>{{ step.when|local_time }}</small>{% endif %}</li>{% endfor %}</ol>{% endif %}
+</section>
+{% if hand.state == 'sent' and hand.contact.can_text %}
+{# Sending On my way again asks first, here as on the job. #}
+<dialog id="again-dialog" class="popup" aria-labelledby="again-title">
+  <h2 id="again-title">Send it again?</h2>
+  <p class="help">On my way was already sent. This gives a new arrival time.</p>
+  <form method="post" action="{% url 'appointment-day-of' job.pk 'on_my_way' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="hidden" name="again" value="yes"><button type="submit" class="primary">Send again</button></form>
+  <button type="button" data-closes>Cancel</button>
+</dialog>
+{% endif %}
+{% endwith %}

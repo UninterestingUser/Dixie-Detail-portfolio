@@ -55,6 +55,8 @@ class YellowTests(UnconfirmedTestCase):
                 self.assertContains(page, " unconfirmed")
                 if view == "month":
                     self.assertContains(page, 'title="Unconfirmed: call to confirm"')
+                elif view == "schedule":
+                    self.assertContains(page, "Unconfirmed: call</span>")
                 else:
                     self.assertContains(page, "Unconfirmed: call to confirm")
         page = self.client.get(reverse("appointment", args=[job.pk]))

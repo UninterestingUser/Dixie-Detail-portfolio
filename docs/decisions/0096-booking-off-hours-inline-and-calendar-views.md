@@ -15,7 +15,7 @@ related: [docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/guid
 
 # 0096: Booking off hours inline, calendar-style schedule views and the customer list
 
-**Status:** superseded in part by [0177](0177-move-and-reprice.md): the alert's line for managers is "Outside the rules. Reason needed."; the rest stands · **Date:** 2026-11-07 · **Area:** control-app
+**Status:** superseded in part by [0177](0177-move-and-reprice.md): the alert's line for managers is "Outside the rules. Reason needed.", and by [0178](0178-today-and-completed.md): the app opens on Today; the rest stands · **Date:** 2026-11-07 · **Area:** control-app
 
 ## Context
 

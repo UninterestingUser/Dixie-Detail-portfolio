@@ -117,8 +117,8 @@ class ViewChoiceTests(ScheduleViewTestCase):
         self.assertContains(page, 'data-swipe="previous" href="?view=month&amp;date=2026-12-01"')
         self.assertContains(page, 'data-swipe="next" href="?view=month&amp;date=2027-02-01"')
 
-    def test_home_is_the_schedule(self):
-        self.assertRedirects(self.client.get("/"), reverse("schedule"))
+    def test_home_is_today(self):
+        self.assertRedirects(self.client.get("/"), reverse("today"))
 
 
 class ScheduleListTests(ScheduleViewTestCase):
@@ -167,9 +167,8 @@ class TimeGridTests(ScheduleViewTestCase):
         page = self.get("day", self.day)
         self.assertContains(page, 'class="timegrid-job status-booked"')
         self.assertContains(page, "Pat Example")
-        self.assertContains(page, "2019 Toyota RAV4, blue")
-        self.assertContains(page, "Full Detail")
-        self.assertContains(page, "8:00 AM to 1:00 PM")
+        self.assertContains(page, "Full Detail · RAV4")
+        self.assertContains(page, "8:00 AM–1:00 PM")
         self.assertContains(page, "No staff assigned")
         self.assertContains(page, reverse("appointment", args=[self.job.pk]))
         column = page.context["columns"][0]

@@ -32,7 +32,7 @@ Recording payments is built (Phase 4, Step 5, [decision 0144](../decisions/0144-
 
 ## The payment screen
 
-Departed opens it, and every job has a **Payment** button ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
+Completed opens it, **Take payment** on Today does until the job is paid, and every job has a **Payment** button ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
 
 - **The balance** is the job's quoted total with tax (its lines, and the sales tax at its address on its day) less what its payments put toward it so far.
 - **Recording a payment** takes the method and the amount received, prefilled with the balance ([decision 0170](../decisions/0170-payments-recorded-by-amount-received.md)). Up to the balance goes toward the job, services and sales tax; anything past it is the tip. Under the balance, all of it goes toward the job and the rest stays owed. The split shows under the amount as it is typed, such as "$280.30 toward the job ($256.00 + $24.30 tax), $19.70 tip" or "$200.00 toward the job, $80.30 still owed". Stripe payments split the same way when matched.

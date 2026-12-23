@@ -482,6 +482,22 @@ def full_check(now=None):
 # The control app's warning ---------------------------------------------------
 
 
+def copied_ago(age):
+    minutes = int(age.total_seconds() // 60)
+    return f"{minutes // 60} hour{'s' if minutes // 60 != 1 else ''} ago" if minutes >= 120 else f"{minutes} minutes ago"
+
+
+def time_off_line(now=None):
+    """time_off_warning in a few words, for Today and Schedule, or None."""
+    now = now or timezone.now()
+    if time_off_warning(now) is None:
+        return None
+    if not google.connected():
+        return "Google calendars not connected."
+    copied_at = SyncState.get().time_off_copied_at
+    return f"Time Off last copied {copied_ago(now - copied_at)}." if copied_at else "Time Off not copied yet."
+
+
 def time_off_warning(now=None):
     """The warning the control app shows when the Time Off copy is too old to
     trust, or None."""
@@ -494,9 +510,7 @@ def time_off_warning(now=None):
         return "The Time Off calendar has not been copied yet, so days off in Google don't block bookings."
     age = now - state.time_off_copied_at
     if age > limit:
-        minutes = int(age.total_seconds() // 60)
-        when = f"{minutes // 60} hour{'s' if minutes // 60 != 1 else ''}" if minutes >= 120 else f"{minutes} minutes"
         why = f" Last error: {state.time_off_error}." if state.time_off_error else ""
-        return (f"The Time Off calendar was last copied {when} ago. Time off added in Google since then "
+        return (f"The Time Off calendar was last copied {copied_ago(age)}. Time off added in Google since then "
                 f"doesn't block bookings yet.{why}")
     return None

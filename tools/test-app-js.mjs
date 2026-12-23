@@ -7,7 +7,8 @@
 // record's Current switch reads Current or Previous (customer page), and the
 // Alerts count changes on the bell and in the sidebar alike, and Find a
 // setting on More leaves the rows that match, and Move's bar says the time
-// picked, and a price typed on Reprice is the owner's own. Needs node; no
+// picked, and a price typed on Reprice is the owner's own, and a link to a part in a
+// closed fold opens it, and Today's time on site counts up. Needs node; no
 // browser, no network.
 // Run by tools/run-tests.sh, or on its own:  node tools/test-app-js.mjs
 import assert from "node:assert/strict";
@@ -275,4 +276,29 @@ test("a price typed on Reprice is before or after tax as the switch shows", () =
   after.checked = false;
   fire("input", { target });
   assert.equal(parts.price_in.value, "before");
+});
+
+// Schedule: an alert's link to the calendar flags opens the fold they are in.
+test("a link to a part in a closed fold opens it", () => {
+  const { context, document, fire } = load();
+  const fold = { open: false };
+  let scrolled = 0;
+  const part = { closest: () => (fold.open ? null : fold), scrollIntoView: () => { scrolled += 1; } };
+  document.getElementById = (id) => (id === "calendar-flags-heading" ? part : null);
+  const blank = { target: {} };
+  context.window.location = { hash: "" };
+  fire("DOMContentLoaded", blank);
+  assert.equal(fold.open, false);
+  context.window.location.hash = "#calendar-flags-heading";
+  fire("DOMContentLoaded", blank);
+  assert.deepEqual([fold.open, scrolled], [true, 1]);
+});
+
+// Today: the time on site, counted from when they arrived.
+test("the time on site counts up", () => {
+  const { context, document } = load();
+  const part = { dataset: { onSite: new Date(Date.now() - 252 * 60000).toISOString() }, textContent: "" };
+  document.querySelectorAll = (selector) => (selector === "[data-on-site]" ? [part] : []);
+  context.showTimeOnSite();
+  assert.equal(part.textContent, "On site 4 h 12 min");
 });

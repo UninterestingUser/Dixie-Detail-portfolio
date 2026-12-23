@@ -211,7 +211,7 @@
   <h2 id="history-heading">Changes</h2>
   <ul class="list">
     {% for record in history %}
-      <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub">{{ record.history_change_reason|default:record.get_history_type_display }}</span></li>
+      <li class="card"><strong>{{ record.history_date|date:"M j, Y, g:i A" }}</strong> · {{ record.history_user|default:"System" }}<span class="sub">{{ record.history_change_reason|change_words|default:record.get_history_type_display }}</span></li>
     {% endfor %}
   </ul>
 </section>

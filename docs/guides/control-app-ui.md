@@ -13,7 +13,7 @@ related: [docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, 
 
 Every control app screen follows these rules. The screens are listed in [control-app.md](../reference/control-app.md).
 
-This is V2.0 ([decision 0176](../decisions/0176-control-app-v2.md)), built a few screens at a time. Until its turn comes, a screen has the new bars and colors around its earlier layout and words. The Today tab and the "i" buttons are planned.
+This is V2.0 ([decision 0176](../decisions/0176-control-app-v2.md)), built a few screens at a time. Until its turn comes, a screen has the new bars and colors around its earlier layout and words. The "i" buttons are planned.
 
 ## Where things live
 
@@ -48,6 +48,7 @@ What's done often gets its own short screen, not a trip through a long form: **M
 - **Folds:** what's rarely changed folds into one line that says its current value. A fold with an error is open.
 - **Rows:** a list of settings is one line each: name, value, arrow. A list of things is a title and one summary line.
 - **Facts** use an icon in place of a label.
+- **Notices** above a screen are one line each; a tap opens the rest.
 - **Long lists** load more as they scroll, and say when they end.
 - **Customers in a list** show their city in gray after the name.
 
@@ -87,9 +88,9 @@ A color always comes with a word.
 
 ## Dates and times
 
-One formatter each, in `app/core/formats.py`: `long_date` "Dec 22 – Tuesday", `short_date` "Dec 22 – Tue", `short_when` "Dec 22 – Tue, 8:00 AM", `clock` "8:00 AM", `short_clock` "8 PM". A date in another year carries it. A list of open days leaves the year out (`list_date`), so the times fit beside it. Start-time buttons leave out AM and PM (`button_clock`), and screen readers hear the full time. So do business hours: "8:00–6:00 · latest start 9:00".
+One formatter each, in `app/core/formats.py`: `long_date` "Dec 22 – Tuesday", `short_date` "Dec 22 – Tue", `short_when` "Dec 22 – Tue, 8:00 AM", `clock` "8:00 AM", `short_clock` "8 PM". A date in another year carries it. A list of open days leaves the year out (`list_date`), so the times fit beside it. Start-time buttons leave out AM and PM (`button_clock`), and screen readers hear the full time; so does the end under a job's start in a list, "to 1:00". A job's two times together are "8:00 AM–1:00 PM" or "8:00–11:00 AM" (`time_span`). So do business hours: "8:00–6:00 · latest start 9:00".
 
-A length of time shows minutes, never decimals: "7 hours", "7 hours 30 min", "25 min" (`format_minutes`). A clock still running is "4 h 12 min", and a table or menu of hours "6:30". Pricebook prices are whole dollars; job and payment screens show cents.
+A length of time shows minutes, never decimals: "7 hours", "7 hours 30 min", "25 min" (`format_minutes`). A clock still running is "4 h 12 min" (`format_running`), and a table or menu of hours "6:30". Pricebook prices are whole dollars; job and payment screens show cents.
 
 ## Size
 

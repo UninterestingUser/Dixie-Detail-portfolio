@@ -226,8 +226,8 @@ class TimeToLeaveTests(PushCase):
         self.assertEqual([a["title"] for a in arrived["actions"]], ["Arrived"])
         end = self.job.ends_at
         [(_, departed)] = self.alerts(end)
-        self.assertEqual(departed["title"], "Departed?")
-        self.assertEqual(departed["actions"][0]["title"], "Departed")
+        self.assertEqual(departed["title"], "Completed?")
+        self.assertEqual((departed["actions"][0]["action"], departed["actions"][0]["title"]), ("departed", "Completed"))
 
     def test_an_arrival_already_recorded_gets_no_arrived_alert(self):
         day_of.record(self.job, "arrived", Recorded.JOB_SCREEN, now=local(self.day, 7, 58))
@@ -447,7 +447,7 @@ class EditTests(DayOfTestCase):
         self.assertContains(self.client.get(reverse("appointment", args=[job.pk])), "Changes to the times")
 
     def test_departed_before_arrived_is_refused(self):
-        self.assertContains(self.edit(arrived_at=f"{self.day}T09:00", departed_at=f"{self.day}T08:00"), "Departed can&#x27;t be before Arrived.")
+        self.assertContains(self.edit(arrived_at=f"{self.day}T09:00", departed_at=f"{self.day}T08:00"), "Completed can&#x27;t be before Arrived.")
 
     def test_only_a_manager_edits(self):
         helper = TailnetClient()
