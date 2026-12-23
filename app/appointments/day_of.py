@@ -20,6 +20,7 @@ refresh, the leave time, On my way, and Arrived and Departed.
 """
 
 import datetime
+import re
 
 from django.db import transaction
 from django.utils import timezone
@@ -31,6 +32,22 @@ from scheduling.models import SchedulingSettings
 from .models import Appointment, DayOfState, Recorded, VisitTimeEdit
 
 METERS_PER_MILE = 1609.344
+
+
+# What each tap is called where it shows (V2.md): the field, the address, the
+# stored choice and the history entry keep the old word, departed.
+WORDS = {"arrived": "Arrived", "departed": "Completed"}
+
+
+def change_words(text):
+    """A history entry, "Departed recorded …" or "Departed edited", as it shows."""
+    return re.sub(r"^Departed (?=recorded |edited)", "Completed ", text or "")
+
+
+def push_words(text):
+    """A push's title or kind, "Departed?", as it shows: those logged before
+    the word changed, and the stored choice."""
+    return re.sub(r"^Departed\?", "Completed?", text or "")
 
 
 class DayOfError(ValueError):
@@ -215,7 +232,7 @@ def record(job, which, how, now=None, latitude=None, longitude=None):
     from . import booking
 
     if which not in ("arrived", "departed"):
-        raise DayOfError("Arrived or Departed only.")
+        raise DayOfError("Arrived or Completed only.")
     if job.status == Appointment.Status.CANCELED:
         raise DayOfError("The job is canceled.")
     if getattr(job, f"{which}_at") is not None:
@@ -238,9 +255,9 @@ def edit_time(job, which, moment, user, now=None):
     if before == moment:
         return None
     if moment is not None and which == "departed" and job.arrived_at and moment < job.arrived_at:
-        raise DayOfError("Departed can't be before Arrived.")
+        raise DayOfError("Completed can't be before Arrived.")
     if moment is not None and which == "arrived" and job.departed_at and moment > job.departed_at:
-        raise DayOfError("Arrived can't be after Departed.")
+        raise DayOfError("Arrived can't be after Completed.")
     with transaction.atomic():
         edit = VisitTimeEdit.objects.create(appointment=job, which=which, before=before, before_how=before_how, after=moment,
                                             edited_by=user, edited_at=now or timezone.now())

@@ -63,10 +63,18 @@ def clock(value):
     return f"{value.hour % 12 or 12}:{value.minute:02d} {'AM' if value.hour < 12 else 'PM'}"
 
 
+def time_span(start, end):
+    """ "8:00 AM–3:00 PM", or "8:00–11:00 AM" within one half of the day."""
+    first, last = clock(start), clock(end)
+    if first[-2:] == last[-2:]:
+        first = first[:-3]
+    return f"{first}{DASH}{last}"
+
+
 def button_clock(value):
-    """ "8:00", without AM or PM: only on Check availability's start-time
-    buttons, where the day's times are side by side (the one exception in
-    docs/guides/control-app-ui.md)."""
+    """ "8:00", without AM or PM: only on start-time buttons, where the day's
+    times are side by side, and under a job's start in a list, "to 1:00"
+    (the two exceptions in docs/guides/control-app-ui.md)."""
     text = clock(value)
     return text.rsplit(" ", 1)[0] if text else ""
 

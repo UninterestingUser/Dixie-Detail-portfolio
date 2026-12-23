@@ -4,11 +4,14 @@ from django.views.generic import RedirectView
 
 from . import (
     approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, move_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, record_switches, reprice_views, request_views, review_views,
-    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, vehicle_picker, views,
+    schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, today_views, vehicle_picker, views,
 )
 
 urlpatterns = [
     path("", views.home, name="home"),
+    # Today, the first tab (decision 0178).
+    path("today/", today_views.today, name="today"),
+    path("settings/opens-on/", today_views.set_opens_on, name="opens-on"),
     path("sign-in/", sign_in_views.SignInView.as_view(), name="sign-in"),
     path("settings/sign-in-lockouts/", sign_in_views.sign_in_lockouts, name="sign-in-lockouts"),
     path("settings/sign-in-lockouts/<int:pk>/clear/", sign_in_views.sign_in_lockout_clear, name="sign-in-lockout-clear"),

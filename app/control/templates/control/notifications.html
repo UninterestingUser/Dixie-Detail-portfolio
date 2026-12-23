@@ -80,9 +80,9 @@
     <ul class="list">
       {% for entry in pushes %}
         <li class="card">
-          <strong>{{ entry.title }}</strong>
+          <strong>{{ entry.title|push_words }}</strong>
           {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
-          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|short_when }} · {% if entry.outcome == "sent" %}sent to {% if entry.to_managers %}managers, {% endif %}{{ entry.devices }} device{{ entry.devices|pluralize }}{% if entry.to_managers %}: {{ entry.to_managers }}{% endif %}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}{% if entry.to_managers and entry.outcome != "sent" %} · for managers: {{ entry.to_managers }}{% endif %}</span>
+          <span class="sub">{{ entry|push_kind }} · {{ entry.at|short_when }} · {% if entry.outcome == "sent" %}sent to {% if entry.to_managers %}managers, {% endif %}{{ entry.devices }} device{{ entry.devices|pluralize }}{% if entry.to_managers %}: {{ entry.to_managers }}{% endif %}{% elif entry.outcome == "queued" %}waiting to go{% else %}<span class="warn">not delivered: {{ entry.reason }}</span>{% endif %}{% if entry.to_managers and entry.outcome != "sent" %} · for managers: {{ entry.to_managers }}{% endif %}</span>
         </li>
       {% endfor %}
     </ul>
@@ -98,9 +98,9 @@
     <ul class="list">
       {% for entry in skipped %}
         <li class="card">
-          <strong>{{ entry.title }}</strong>
+          <strong>{{ entry.title|push_words }}</strong>
           {% if entry.body %}<span class="sub">{{ entry.body|linebreaksbr }}</span>{% endif %}
-          <span class="sub">{{ entry.get_category_display }} · {{ entry.at|short_when }} · <span class="log-reason">{{ entry.reason }}</span>{% if entry.to_managers %} · for managers: {{ entry.to_managers }}{% endif %}</span>
+          <span class="sub">{{ entry|push_kind }} · {{ entry.at|short_when }} · <span class="log-reason">{{ entry.reason }}</span>{% if entry.to_managers %} · for managers: {{ entry.to_managers }}{% endif %}</span>
         </li>
       {% endfor %}
     </ul>

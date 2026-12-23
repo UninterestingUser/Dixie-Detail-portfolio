@@ -50,14 +50,14 @@ class TabTests(JobsTestCase):
                 page = self.client.get(reverse(tab.url_name))
                 self.assertEqual(page.status_code, 200)
                 bar = tab_bar(page)
-                self.assertEqual(bar.count("<a "), 4)
+                self.assertEqual(bar.count("<a "), 5)
                 self.assertEqual(marked(bar), [reverse(tab.url_name)])
                 self.assertEqual(marked(sidebar(page)), [reverse(tab.url_name)])
 
     def test_the_tabs_are_in_order_with_their_icons_and_labels(self):
         bar = tab_bar(self.client.get(reverse("schedule")))
-        self.assertEqual(re.findall(r"#([a-z_]+)\"", bar), ["calendar_month", "add", "group", "menu"])
-        self.assertEqual(re.findall(r"<span>([A-Z][a-z]+)", bar), ["Schedule", "Book", "Customers", "More"])
+        self.assertEqual(re.findall(r"#([a-z_]+)\"", bar), ["today", "calendar_month", "add", "group", "menu"])
+        self.assertEqual(re.findall(r"<span>([A-Z][a-z]+)", bar), ["Today", "Schedule", "Book", "Customers", "More"])
 
     def test_every_icon_the_shell_and_more_use_is_in_the_sprite(self):
         from django.contrib.staticfiles import finders
@@ -72,7 +72,7 @@ class TabTests(JobsTestCase):
         bar = sidebar(self.client.get(reverse("schedule")))
         links = re.findall(r'<a (?:class="[^"]*" )?href="([^"]+)"', bar)
         self.assertEqual(links, [reverse(name) for name in (
-            "home", "check-availability", "schedule", "customers", "alerts", "unpaid-jobs", "unmatched-payments", "gift-cards",
+            "home", "check-availability", "today", "schedule", "customers", "alerts", "unpaid-jobs", "unmatched-payments", "gift-cards",
             "pricebook", "catalog", "settings")])
         self.assertEqual(re.findall(r"<p>([^<]+)</p>", bar), ["Money", "Pricing"])
 
@@ -246,7 +246,7 @@ class MoreTests(JobsTestCase):
         self.assertEqual(list(self.rows()), [
             "Unpaid", "Stripe payments", "Gift cards", "Sales tax", "Payments", "Price check", "Pricebook", "Vehicles",
             "Requests", "Matches", "Reviews", "Texts", "Consent", "Quo contacts", "Notifications",
-            "Booking rules", "Locations", "Time on site", "Staff", "Lockouts", "owner", "Sign out"])
+            "Booking rules", "Locations", "Time on site", "Staff", "Lockouts", "owner", "Opens on", "Sign out"])
 
     @override_settings(TEXTS_MODE="test", PAYMENTS_LIVE=False)
     def test_each_row_says_its_value(self):

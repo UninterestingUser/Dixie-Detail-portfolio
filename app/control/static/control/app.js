@@ -113,6 +113,34 @@ document.addEventListener("DOMContentLoaded", () => {
   if (dialog && dialog.showModal) dialog.showModal();
 });
 
+// A link to a part inside a closed fold, such as an alert's link to the
+// schedule's calendar flags, opens the fold first.
+function openLinkedPart() {
+  const part = window.location.hash.length > 1 && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+  const fold = part && part.closest("details:not([open])");
+  if (!fold) return;
+  fold.open = true;
+  part.scrollIntoView();
+}
+document.addEventListener("DOMContentLoaded", openLinkedPart);
+window.addEventListener("hashchange", openLinkedPart);
+
+// Today: the time on site counts up, and a page left open is asked for
+// again when the app comes back into view, so it is never yesterday's.
+function showTimeOnSite() {
+  document.querySelectorAll("[data-on-site]").forEach((part) => {
+    const minutes = Math.max(Math.floor((Date.now() - Date.parse(part.dataset.onSite)) / 60000), 0);
+    const hours = Math.floor(minutes / 60);
+    part.textContent = `On site ${hours ? `${hours} h ` : ""}${minutes % 60} min`;
+  });
+}
+setInterval(showTimeOnSite, 60000);
+const loadedAt = Date.now();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !document.querySelector("[data-fresh]")) return;
+  if (Date.now() - loadedAt > 5 * 60000) window.location.reload();
+});
+
 // Swiping left or right on the schedule moves to the next or previous days.
 (() => {
   let startX = null, startY = null;
@@ -250,7 +278,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 })();
 
-// Arrived and Departed on the job screen (decision 0141): one location
+// Arrived and Completed on the job screen (decision 0141): one location
 // reading, if allowed, sent with the tap. The server keeps only the
 // distance from the job's address. Without permission, or after 10
 // seconds, the tap goes without it.

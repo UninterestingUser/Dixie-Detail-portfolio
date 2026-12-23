@@ -1,0 +1,30 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Today{% endblock %}
+{% block body_class %}today-page{% endblock %}
+{% block head %}{% include "control/_head.html" with title=day|long_date %}{% endblock %}
+{% block content %}
+{# The job at hand, then Later today, the first alerts and the next jobs (today_views). From 1000 px the alerts take the second column. #}
+<div class="today-cols" data-fresh>
+  <div class="today-now">
+    {% include "control/_day_notices.html" %}
+    {% if hand %}{% include "control/_now.html" %}
+    {% else %}<section class="now" aria-label="Next job"><div class="lead"><div><span class="sub">Next job</span><span class="big">None</span></div></div><a class="button primary" href="{% url 'check-availability' %}">Book</a></section>{% endif %}
+    {% if off %}{% if off.1 %}<a class="row blocked off-line" href="{{ off.1 }}">{{ off.0 }}</a>{% else %}<p class="row blocked off-line">{{ off.0 }}</p>{% endif %}{% endif %}
+    {% if later %}
+    <div class="section-head"><h2>Later today</h2></div>
+    <ul class="group">{% for job in later %}{% include "control/_appointment_row.html" with appointment=job %}{% endfor %}</ul>
+    {% endif %}
+  </div>
+  <section class="today-alerts" aria-labelledby="alerts-heading">
+    <div class="section-head"><h2 id="alerts-heading">Alerts{% if alerts_open %} <span class="count">{{ alerts_open }}</span>{% endif %}</h2><a href="{% url 'alerts' %}">All</a></div>
+    {% if alert_items %}<ul class="list alert-list">{% for item in alert_items %}{% include "control/_alert_row.html" %}{% endfor %}</ul>
+    {% else %}<p class="empty">All clear.</p>{% endif %}
+  </section>
+  <section class="today-next" aria-labelledby="next-heading">
+    <div class="section-head"><h2 id="next-heading">Next</h2><a href="{% url 'schedule' %}">Schedule</a></div>
+    {% if coming %}<ul class="group">{% for job in coming %}{% include "control/_appointment_row.html" with appointment=job ahead=True %}{% endfor %}</ul>
+    {% else %}<p class="empty">Nothing else booked.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

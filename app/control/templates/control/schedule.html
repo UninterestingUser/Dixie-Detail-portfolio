@@ -23,14 +23,14 @@
 {% endblock %}
 {% block content %}
 {# First, since blocked time below may be out of date (decisions 0098 and 0167). #}
-{% if time_off_warning %}<p class="notice warn-notice" role="status">{{ time_off_warning }}</p>{% endif %}
-{% include "control/_unconfirmed_banner.html" %}
-{% if queue_count or last_refresh %}<p class="notice">
-  {% if queue_count %}<a href="{% url 'review-queue' %}">{{ queue_count }} model year{{ queue_count|pluralize }} wait{{ queue_count|pluralize:"s," }} in the vehicle review queue</a>.{% endif %}
-  {% if last_refresh %}<span class="sub{% if last_refresh.result == 'failed' %} warn{% endif %}">Last vehicle data refresh: {{ last_refresh.started_at|date:"D, M j, g:i A" }}, {{ last_refresh.get_result_display|lower }}{% if last_refresh.result == 'failed' %} ({{ last_refresh.message|truncatechars:160 }}){% endif %}: {{ last_refresh.counts_text }}.</span>{% endif %}
-</p>{% endif %}
-{% if lookups_used_up %}<p class="notice warn-notice" role="status" data-lookups-used-up>The website's address lookups for today ran out, so the website is taking typed addresses as requests until midnight Pacific time. The control app still looks addresses up from its reserve. The share is in <a href="{% url 'location-settings' %}">Locations</a>.</p>{% endif %}
-{% include "control/_calendar_flags.html" %}
+{% include "control/_day_notices.html" %}
+{% if to_settle %}
+<details class="fold to-settle">
+  <summary>{{ to_settle }} to settle</summary>
+  {% include "control/_unconfirmed_banner.html" %}
+  {% include "control/_calendar_flags.html" %}
+</details>
+{% endif %}
 
 <div class="schedule-view view-{{ view }}" data-swipe-area>
 {% if view == 'schedule' %}
@@ -64,7 +64,7 @@
       {% for column in columns %}
         <a class="timegrid-day{% if column.day == today %} today{% endif %}{% if column.closed %} closed{% endif %}" href="?view=day&amp;date={{ column.day|date:'Y-m-d' }}">
           <span>{{ column.day|date:"D" }}</span> <strong>{{ column.day.day }}</strong>
-          {% if column.bars %}<span class="sub">Closed</span>{% elif column.closed %}<span class="sub">{{ column.closed|first }}</span>{% endif %}
+          {% if column.bars %}<span class="sub">Closed</span>{% elif column.closed %}<span class="sub" title="{{ column.closed|first }}">Closed</span>{% endif %}
         </a>
       {% endfor %}
     </div>
@@ -85,10 +85,9 @@
             <a class="timegrid-job status-{{ appointment.status }}{% if appointment.is_unconfirmed %} unconfirmed{% endif %}" style="{{ block.style }}" href="{% url 'appointment' appointment.pk %}">
               {% if appointment.clash %}<span class="clash{% if appointment.clash != 'Time Off clash' %} kept{% endif %}" title="{{ appointment.clash }}"><b aria-hidden="true">!</b> <span class="clash-words">{{ appointment.clash }}</span></span>{% endif %}
               <strong>{{ appointment.customer }}</strong>
-              <span>{{ appointment.scheduled_start|local_time }}{% if appointment.ends_at %} to {{ appointment.ends_at|local_time }}{% endif %}{% if appointment.status == 'completed' %} · Completed{% endif %}</span>
+              <span>{% if appointment.ends_at %}{% time_span appointment.scheduled_start appointment.ends_at %}{% else %}{{ appointment.scheduled_start|local_time }}{% endif %}{% if appointment.status == 'completed' %} · Completed{% endif %}</span>
               {% if appointment.is_unconfirmed %}<span class="unconfirmed-reason">Unconfirmed: {{ appointment.get_unconfirmed_reason_display|lower }}</span>{% endif %}
-              <span>{{ appointment.vehicle|default:"No vehicle recorded" }}</span>
-              <span>{% for line in appointment.lines.all %}{% if line.kind == 'service' or line.kind == 'add_on' or line.kind == 'custom' %}{{ line.description }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}</span>
+              <span>{{ appointment|services:"short" }} · {% if appointment.vehicle %}{{ appointment.vehicle.model|default:appointment.vehicle }}{% else %}No vehicle{% endif %}</span>
               {% if appointment.status == 'booked' and not appointment.assignments.all %}<span class="no-staff">No staff assigned</span>{% endif %}
             </a>
             {% endwith %}

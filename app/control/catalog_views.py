@@ -48,6 +48,7 @@ from vehicles.models import (
     ReviewDecision,
     Vehicle,
     VehicleClass,
+    VehicleDataRefresh,
     VehicleModel,
     VehicleModelYear,
 )
@@ -162,6 +163,9 @@ def catalog(request):
                 context["not_found"] = f"No {year} {make} {model_name} in the catalog. The customer chooses from the photo cards."
     if vehicle_model is not None:
         context.update(model_context(request, vehicle_model, year))
+    else:
+        # How the last monthly vehicle data refresh went (decision 0081).
+        context["last_refresh"] = VehicleDataRefresh.objects.first()
     # The year, make and model dropdowns, as everywhere (vehicle_picker.py).
     context["picker"] = Picker(context["year"], context["make"], context["model_name"])
     return render(request, "control/catalog.html", context)

@@ -87,6 +87,12 @@ def format_minutes(minutes):
     return " ".join(parts)
 
 
+def format_running(minutes):
+    """A clock still running, on Today: 252 as "4 h 12 min"."""
+    hours, rest = divmod(minutes, 60)
+    return f"{hours} h {rest} min" if hours else f"{rest} min"
+
+
 def format_job_hours(hours):
     """Hours as the pricebook stores them, such as 4.875, in the same words,
     to the nearest minute: "4 hours 53 min". For showing only."""

@@ -82,7 +82,7 @@ time_to_leave_alert:
   delivery: push notification from the control app to every assigned staff member, or the default staff member when nobody is assigned (decision 0148)
   backup: '"Drive to job" block on the Jobs calendar'
 
-arrival_and_departure:        # Phase 4 (decision 0062)
+arrival_and_departure:        # Phase 4 (decision 0062); departed shows as Completed (decision 0178)
   arrived_prompt: push at the scheduled arrival time
   departed_reminder: push at the expected end time
   recorded_by: [tap, automatic, edited]

@@ -17,8 +17,9 @@ class Place:
     tab: str = ""
 
 
-# Today joins them in V2's third task. More's icon in the sidebar is a gear.
+# More's icon in the sidebar is a gear.
 TABS = (
+    Place("today", "Today", "today", "today", "today"),
     Place("schedule", "Schedule", "schedule", "calendar_month", "schedule"),
     Place("book", "Book", "check-availability", "add", "book"),
     Place("customers", "Customers", "customers", "group", "customers"),
@@ -41,6 +42,7 @@ PLACES = {place.key: place for place in (*TABS, ALERTS, *(place for _, places in
 
 # Each screen by the start of its URL name; the longest match wins.
 SCREENS = {
+    "today": ["today"],
     "schedule": ["schedule", "appointment", "payment-", "calendar-flag", "notification-act"],
     "book": ["open-times", "check-availability", "availability-", "appointment-new", "appointment-price-new"],
     "customers": ["customer", "vehicle-new", "vehicle-edit", "vehicle-active", "address-", "price-rule-"],
@@ -57,7 +59,7 @@ SCREENS = {
         "settings", "account", "price", "sign-in-lockout", "notification", "location-settings", "texts-settings",
         "text-template", "preparation-note", "message-", "sales-tax", "rate-", "state-rate",
         "scheduling-", "date-exception", "staff", "services", "service", "authorization", "site-review",
-        "time-on-site", "payment-settings", "quo-contacts",
+        "time-on-site", "payment-settings", "quo-contacts", "opens-on",
     ],
 }
 

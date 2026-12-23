@@ -31,7 +31,7 @@ from staff.models import StaffMember
 
 from core import formats
 
-from . import action_items
+from . import action_items, today_views
 from .catalog_views import queue_count
 from .consent_views import needing_consent
 from .models import SignInLockout
@@ -234,7 +234,7 @@ def more_groups(user):
                 "gap buffer between jobs drive leave time jobs a day unconfirmed limits"),
             *([row("Locations", "location-settings", "home_pin", location_summary(),
                    "location settings home base service area address lookups google")] if manager else []),
-            row("Time on site", "time-on-site", "timer", time_on_site_summary(), "report arrived departed completed actual estimate"),
+            row("Time on site", "time-on-site", "timer", time_on_site_summary(), "report arrived completed actual estimate"),
         ]),
         ("Team", [
             row("Staff", "staff", "badge", staff_summary(), "people helpers services authorized account start point"),
@@ -248,6 +248,7 @@ def more(request):
     """More: every setting and list, grouped, each with its current value."""
     return render(request, "control/more.html", {
         "groups": more_groups(request.user), "member": getattr(request.user, "staff_member", None),
+        "opens_on": today_views.opens_on(request), "opens_on_choices": today_views.OPENS_ON.items(),
     })
 
 

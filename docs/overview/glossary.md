@@ -153,7 +153,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Second vehicle request.** The first kind of booking request: a returning customer's website booking on a day they already have a job. Since decision 0113 it is called a booking request, which also covers bookings past a confirmation cap.
 
-**Alerts.** The control app list, opened by the bell on every screen, of only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Customer matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Departed notifications.
+**Alerts.** The control app list, opened by the bell on every screen, of only what needs a decision, each one an **action item**, one per job at most, in six groups, most urgent first: Confirm, Requests, Messages, Customer matches, Payments and System (decisions 0107 and 0156). New bookings and staffing are not on it. Called "needs you" before 2026-12-03. Not the same as today's job alerts, the time-to-leave, Arrived and Completed notifications.
 
 **Action item.** One thing on **Alerts** that needs a decision, such as a job to call and confirm or a quote request to price. It clears itself once handled. The notification setting **New action items** announces each new one.
 
@@ -181,7 +181,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Pay link.** A job's short payment link on the business's own domain, such as `https://api.dixiedetail.com/pay/7KQ4M9XP`. Opening it makes a Stripe Checkout session for the balance then, so it never expires; it is texted or shown as a QR code ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md)).
 
-**Payment screen.** The control app screen for a job's bill and payments, opened by Departed or a job's **Payment** button: the balance, Tap to Pay, the pay link and QR code, and recording a payment by hand ([../guides/taking-payments.md](../guides/taking-payments.md)).
+**Payment screen.** The control app screen for a job's bill and payments, opened by Completed, Today's **Take payment** or a job's **Payment** button: the balance, Tap to Pay, the pay link and QR code, and recording a payment by hand ([../guides/taking-payments.md](../guides/taking-payments.md)).
 
 **"Paid" button.** Now **Record payment** on the payment screen, which records cash, Venmo, PayPal, Cash App to the $cashtag, Bitcoin, and the owner's checks and trades.
 

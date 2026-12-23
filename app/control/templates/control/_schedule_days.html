@@ -1,4 +1,4 @@
-{# Days of the Schedule list, with the sentinel that loads more as it scrolls into view. #}
+{% load control %}{# Days of the Schedule list, with the sentinel that loads more as it scrolls into view. #}
 {% if earlier %}
   {% if before %}<li class="agenda-more" data-earlier hx-get="{% url 'schedule-more' %}?before={{ before|date:'Y-m-d' }}" hx-trigger="intersect once" hx-swap="outerHTML"><span class="muted">Loading earlier days…</span></li>
   {% elif not only_sentinel %}<li class="agenda-end muted">No earlier jobs.</li>{% endif %}
@@ -6,9 +6,9 @@
 {% if not only_sentinel %}
 {% for day, entry in days %}
   <li class="agenda-day{% if day == today %} today{% endif %}" id="day-{{ day|date:'Y-m-d' }}">
-    <h2><a href="?view=day&amp;date={{ day|date:'Y-m-d' }}">{% if day == today %}Today, {% endif %}{{ day|date:"l, F j" }}</a>{% if day.year != today.year %} <span class="muted">{{ day.year }}</span>{% endif %}{% if entry.bars %} <span class="badge state-off">Closed</span>{% endif %}</h2>
+    <h2 class="day-head{% if day == today %} today{% endif %}"><a href="?view=day&amp;date={{ day|date:'Y-m-d' }}">{{ day|short_date }}</a>{% if day == today %}<span class="sub">Today</span>{% endif %}{% if entry.bars %} <span class="badge state-off">Closed</span>{% endif %}</h2>
     {% if entry.bars or entry.entries %}
-      <ul class="list">
+      <ul class="group">
         {% for bar in entry.bars %}<li><a class="row blocked" href="{{ bar.url }}"><strong>{{ bar.label }}</strong><span class="sub">All day</span></a></li>{% endfor %}
         {% for item in entry.entries %}
           {% if item.off %}<li><a class="row blocked" href="{{ item.off.url }}"><strong>{{ item.off.times }}</strong><span class="sub">{{ item.off.label }}</span></a></li>

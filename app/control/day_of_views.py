@@ -1,6 +1,7 @@
-"""The day of a job in the control app (decisions 0062 and 0141): On my way,
-Arrived and Departed on the job screen and from a notification's buttons,
-Directions, edits to the recorded times, and the time-on-site report.
+"""The day of a job in the control app (decisions 0062, 0141 and 0178): On my
+way, Arrived and Completed (stored as departed) on the job screen, on Today
+and from a notification's buttons, Directions, edits to the recorded times,
+and the time-on-site report.
 
 A notification's button posts to a signed link (notifications.notify.
 action_url) from the service worker, which can't send the page's CSRF
@@ -23,6 +24,8 @@ from appointments import day_of
 from appointments.models import Appointment, AppointmentLine, Recorded
 from notifications import notify
 from staff.authorization import user_is_manager
+
+from .move_views import back_to
 
 
 def job_url(job, part="day-of"):
@@ -59,13 +62,13 @@ def do(job, act, user, how, latitude=None, longitude=None, again=False):
     which = act
     done = day_of.record(job, which, how, latitude=latitude, longitude=longitude)
     when = getattr(job, f"{which}_at")
-    label = which.capitalize()
+    label = day_of.WORDS[which]
     if not done:
         return f"{label} was already recorded at {clock(when)}.", None
     if which == "departed":
         from billing import payments
 
-        return f"Departed at {clock(when)}. The job is marked completed.", payments.payment_screen(job)
+        return f"Completed at {clock(when)}.", payments.payment_screen(job)
     return f"Arrived at {clock(when)}.", None
 
 
@@ -87,16 +90,18 @@ def notification_act(request, token):
 
 @require_POST
 def appointment_day_of(request, pk, act):
-    """On my way, Arrived or Departed from the job screen."""
+    """On my way, Arrived or Completed (stored as departed) from the job
+    screen or Today, back to the screen it was tapped on (next)."""
     job = get_object_or_404(Appointment.objects.select_related("customer", "service_address"), pk=pk)
+    back = back_to(request, job_url(job))
     latitude, longitude = reading(request) if act != "on_my_way" else (None, None)
     try:
         text, open_url = do(job, act, request.user, Recorded.JOB_SCREEN, latitude, longitude, again=request.POST.get("again") == "yes")
     except day_of.DayOfError as error:
         messages.error(request, str(error))
-        return redirect(job_url(job))
+        return redirect(back)
     messages.success(request, text)
-    return redirect(open_url or job_url(job))
+    return redirect(open_url or back)
 
 
 @require_safe
@@ -111,7 +116,7 @@ def appointment_directions(request, pk):
 
 class VisitTimesForm(forms.Form):
     arrived_at = forms.DateTimeField(label="Arrived", required=False, widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"))
-    departed_at = forms.DateTimeField(label="Departed", required=False, widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"))
+    departed_at = forms.DateTimeField(label="Completed", required=False, widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"))
 
 
 def visit_form(job):
@@ -141,7 +146,7 @@ def appointment_visit_edit(request, pk):
             order.reverse()
         for which in order:
             if day_of.edit_time(job, which, form.cleaned_data[f"{which}_at"], request.user):
-                changed.append(which.capitalize())
+                changed.append(day_of.WORDS[which])
     except day_of.DayOfError as error:
         messages.error(request, str(error))
         return redirect(job_url(job))

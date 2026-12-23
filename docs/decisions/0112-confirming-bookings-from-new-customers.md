@@ -7,7 +7,7 @@ area: booking
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-21
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/reference/booking-flow.md, docs/reference/public-api.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/reference/scheduling-and-calendars.md, docs/guides/handling-website-bookings.md, app/appointments/confirmation.py, data/booking-rules.yaml, data/message-templates.yaml, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0108-one-text-consent.md]
@@ -15,7 +15,7 @@ related: [docs/reference/booking-flow.md, docs/reference/public-api.md, docs/ref
 
 # 0112: A new customer's website booking holds its time but waits to be confirmed, within two caps
 
-**Status:** accepted · **Date:** 2026-11-21 · **Area:** booking
+**Status:** superseded in part by [0178](0178-today-and-completed.md): the banner folds into the schedule's "to settle" line; the rest stands · **Date:** 2026-11-21 · **Area:** booking
 
 ## Context
 

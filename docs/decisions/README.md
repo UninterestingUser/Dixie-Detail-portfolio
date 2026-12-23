@@ -187,4 +187,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0175](0175-quo-contacts-after-the-probe.md) | 2026-12-17 | integrations | Quo contacts after the probe and the first dry run | accepted |
 | [0176](0176-control-app-v2.md) | 2026-12-22 | control-app | Control app V2.0: Today, Book, More, the bell and few words | accepted |
 | [0177](0177-move-and-reprice.md) | 2026-12-22 | control-app | Move and Reprice, and a price typed after tax | accepted |
+| [0178](0178-today-and-completed.md) | 2026-12-22 | control-app | Today, what the app opens on, and Completed for Departed | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

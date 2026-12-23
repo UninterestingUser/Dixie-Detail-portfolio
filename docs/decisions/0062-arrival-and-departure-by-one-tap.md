@@ -7,7 +7,7 @@ area: scheduling
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-17
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/overview/roadmap.md, data/phases.yaml, docs/decisions/0023-time-to-leave-alert.md]
@@ -15,7 +15,7 @@ related: [docs/reference/scheduling-and-calendars.md, docs/reference/control-app
 
 # 0062: Arrival and departure times are recorded by one tap
 
-**Status:** accepted · **Date:** 2026-10-17 · **Area:** scheduling
+**Status:** superseded in part by [0178](0178-today-and-completed.md): Departed shows as Completed; the rest stands · **Date:** 2026-10-17 · **Area:** scheduling
 
 ## Context
 

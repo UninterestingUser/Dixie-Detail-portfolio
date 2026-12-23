@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django import template
 
+from appointments import day_of
 from control.service_names import short_name
 from core import formats
 from core.fields import format_phone
@@ -56,7 +57,43 @@ register.filter("list_date", formats.list_date)
 register.filter("short_service", short_name)
 register.filter("clock", formats.clock)
 register.filter("short_clock", formats.short_clock)
+register.filter("button_clock", formats.button_clock)
 register.filter("short_when", formats.short_when)
+
+
+register.filter("change_words", day_of.change_words)
+
+
+@register.filter
+def visit_word(edit):
+    """The word for the time a VisitTimeEdit changed: Arrived or Completed."""
+    return day_of.WORDS.get(edit.which, edit.get_which_display())
+
+
+@register.filter
+def push_kind(entry):
+    """A notification's kind, "Completed?" where the stored choice says Departed?."""
+    return day_of.push_words(entry.get_category_display())
+
+
+register.filter("push_words", day_of.push_words)
+
+
+@register.simple_tag
+def time_span(start, end):
+    """8:00 AM–3:00 PM: core.formats.time_span."""
+    return formats.time_span(start, end)
+
+
+SERVICE_KINDS = ("service", "add_on", "custom")
+
+
+@register.filter
+def services(appointment, how=""):
+    """What the job is, "Full Detail, Carpet Extraction", or with "short"
+    in the names the chips use."""
+    lines = [line.description for line in appointment.lines.all() if line.kind in SERVICE_KINDS]
+    return ", ".join(short_name(line) if how == "short" else line for line in lines)
 
 
 @register.filter

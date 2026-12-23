@@ -315,10 +315,11 @@ class ReviewQueueScreenTests(CatalogTestCase):
         change = ClassificationChange.objects.filter(kind=ClassificationChange.Kind.DECISION).last()
         self.assertIn("Note: Older vehicles", change.summary)
 
-    def test_the_home_screen_counts_the_queue_while_it_is_not_empty(self):
-        self.assertContains(self.client.get(reverse("schedule")), "2 model years wait in the vehicle review queue")
-        self.client.post(reverse("review-act"), {"do": "photo", "selected": [row.pk for row in ModelYearClassification.objects.filter(in_review=True)]})
+    def test_vehicles_counts_the_queue_and_the_schedule_no_longer_does(self):
+        self.assertContains(self.client.get(reverse("catalog")), '<strong>To classify</strong><span class="val">2</span>')
         self.assertNotContains(self.client.get(reverse("schedule")), "review queue")
+        self.client.post(reverse("review-act"), {"do": "photo", "selected": [row.pk for row in ModelYearClassification.objects.filter(in_review=True)]})
+        self.assertContains(self.client.get(reverse("catalog")), '<strong>To classify</strong><span class="val">None</span>')
 
 
 class OverrideScreenTests(CatalogTestCase):

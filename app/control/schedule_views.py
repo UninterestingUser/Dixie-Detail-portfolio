@@ -3,8 +3,8 @@ Schedule, a list of the days with jobs that loads more as it scrolls; Day,
 3 Days and Week, with hour rows and a column a day; and Month, a grid.
 
 Weeks start on Sunday. Canceled jobs are on none of them. An unconfirmed
-job is yellow in every view, with its reason, and a banner at the top lists
-those that start soon (decision 0112). Time Off and closed dates are gray
+job is yellow in every view, with its reason, and one line at the top, "2 to
+settle", opens those that start soon and the calendar flags (decision 0178). Time Off and closed dates are gray
 in every view, beside the jobs (decision 0167, blocked_time). The last view
 used is remembered on each device in a cookie; with none, the screen opens
 in Schedule. A bar of icons along the top, one per view, picks the view
@@ -25,12 +25,12 @@ from appointments import confirmation
 from appointments.models import Appointment
 from calendars import sync as calendar_sync
 from calendars.models import CalendarFlag
+from core import formats
 from geo import google
 from scheduling.availability import day_reasons, load_rules, local_midnight
 from scheduling.models import DateException, OpenWeekday, SchedulingSettings, TimeOffEvent
 from staff.authorization import user_is_manager
 from staff.models import Assignment
-from vehicles.models import ModelYearClassification, VehicleDataRefresh
 
 from . import blocked_time, calendar_views
 from .blocked_time import minutes_of
@@ -70,16 +70,21 @@ def add_months(day, months):
 
 def jobs(first, last):
     """The jobs from first to last, inclusive, by start, without canceled jobs."""
-    return (
+    return with_details(
         Appointment.objects.filter(scheduled_start__gte=local_midnight(first), scheduled_start__lt=local_midnight(last + DAY))
         .exclude(status=Appointment.Status.CANCELED)
-        .select_related("customer", "vehicle", "service_address")
+    ).order_by("scheduled_start")
+
+
+def with_details(appointments):
+    """The jobs with what a row or a block shows of each."""
+    return (
+        appointments.select_related("customer", "vehicle", "service_address")
         .prefetch_related(
             "lines", Prefetch("assignments", queryset=Assignment.objects.select_related("staff_member")),
             Prefetch("calendar_flags", to_attr="clash_flags", queryset=CalendarFlag.objects.filter(
                 kind=CalendarFlag.Kind.CLASH, outcome__in=[CalendarFlag.Outcome.OPEN, CalendarFlag.Outcome.KEPT])),
         )
-        .order_by("scheduled_start")
     )
 
 
@@ -339,13 +344,11 @@ def chosen_view(request):
 
 
 def span_title(first, last):
+    """The date bar's days: "Dec 22 – Tuesday" or "Dec 20 – 26"."""
     if first == last:
-        return first.strftime("%A, %B %-d, %Y")
-    if first.year != last.year:
-        return f"{first:%b %-d, %Y} to {last:%b %-d, %Y}"
-    if first.month != last.month:
-        return f"{first:%b %-d} to {last:%b %-d, %Y}"
-    return f"{first:%B %-d} to {last.day}, {last.year}"
+        return formats.long_date(first)
+    until = formats.month_day(last) if first.month != last.month else str(last.day)
+    return f"{formats.month_day(first)} {formats.DASH} {until}"
 
 
 def unconfirmed_soon():
@@ -355,30 +358,34 @@ def unconfirmed_soon():
     return {"hours": hours, "jobs": [(job, contact_links(job.customer)) for job in confirmation.soon(hours)]}
 
 
+def notices():
+    """The notices Today and Schedule share, each one line that opens
+    (_day_notices.html): old Time Off data (decision 0098) and the website's
+    share of today's address lookups used up (decision 0115)."""
+    return {"time_off_line": calendar_sync.time_off_line(), "time_off_warning": calendar_sync.time_off_warning(),
+            "lookups_used_up": google.public_share_used()}
+
+
 @require_safe
 def schedule(request):
     view = chosen_view(request)
     day = parse_date(request.GET.get("date"))
     today = timezone.localdate()
     is_manager = user_is_manager(request.user)
+    flags, unconfirmed = list(calendar_views.open_flags()), unconfirmed_soon()
     context = {
         "view": view,
         "views": VIEWS,
         "view_bar": [(key, label, ICONS[key]) for key, label in VIEWS.items()],
         "day": day,
         "today": today,
-        # The home screen says when model years wait in the review queue (decision 0076).
-        "queue_count": ModelYearClassification.objects.filter(in_review=True).count(),
-        # And, beside it, how the last monthly vehicle data refresh went (decision 0081).
-        "last_refresh": VehicleDataRefresh.objects.first(),
-        # The calendar flags and the stale Time Off warning (decision 0098).
-        "calendar_flags": calendar_views.open_flags(),
-        "time_off_warning": calendar_sync.time_off_warning(),
-        # The website's share of today's address lookups is used up (decision 0115).
-        "lookups_used_up": google.public_share_used(),
+        **notices(),
         "is_manager": is_manager,
-        # Unconfirmed jobs that start soon, with call and text links (decision 0112).
-        "unconfirmed_soon": unconfirmed_soon(),
+        # In one line that opens: the calendar flags (decision 0098), and the
+        # unconfirmed jobs that start soon, with call and text links (0112).
+        "calendar_flags": flags,
+        "unconfirmed_soon": unconfirmed,
+        "to_settle": len(flags) + len(unconfirmed["jobs"]),
     }
     if view == "schedule":
         days, after = later_chunk(day, is_manager)

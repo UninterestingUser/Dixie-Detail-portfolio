@@ -7,7 +7,7 @@ area: vehicles
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-24
+updated: 2026-12-22
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0071-vehicle-facts-per-model-year-and-source.md, docs/decisions/0070-nightly-backup-at-2-45.md, docs/decisions/0079-approval-list.md, docs/operations/monitoring.md, docs/operations/importing-vehicle-data.md, docs/reference/vehicle-classification.md, ops/vehicle-refresh.sh, ops/dixie-vehicle-refresh.timer]
@@ -15,7 +15,7 @@ related: [docs/decisions/0071-vehicle-facts-per-model-year-and-source.md, docs/d
 
 # 0081: The vehicle data is refreshed on the first Sunday of each month, and a refresh never changes the class of a model the owner relies on
 
-**Status:** accepted · **Date:** 2026-10-24 · **Area:** vehicles
+**Status:** superseded in part by [0178](0178-today-and-completed.md): the refresh and the queue show on Vehicles, not the home screen; the rest stands · **Date:** 2026-10-24 · **Area:** vehicles
 
 ## Context
 

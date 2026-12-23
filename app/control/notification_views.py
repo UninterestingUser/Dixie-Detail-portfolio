@@ -35,7 +35,7 @@ class PreferenceForm(forms.ModelForm):
             "changes": "Changes to jobs assigned to me. Includes service changes, date/time changes and cancellations.",
             "action_items": "Each new item on Alerts: jobs to confirm, customer requests and texts, customer matches, payments and system problems.",
             "digest": "Today's jobs, the unconfirmed jobs in the next 48 hours and how many alerts are open.",
-            "job_alerts": "Alerts for jobs assigned to you: time to leave, arrived, departed.",
+            "job_alerts": "Alerts for jobs assigned to you: time to leave, arrived, completed.",
             "texts": "Notify me in the app of new text messages from customers, independent of this phone's native text notifications.",
         }
 
