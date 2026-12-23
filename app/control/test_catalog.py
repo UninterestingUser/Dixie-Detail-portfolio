@@ -118,9 +118,9 @@ class PermissionTests(CatalogTestCase):
     def test_a_helper_sees_no_controls_to_change(self):
         self.as_helper()
         page = self.client.get(f"{reverse('catalog')}?model_id={self.rav4.pk}&year=2019")
-        self.assertContains(page, "Only a manager can change overrides.")
-        self.assertNotContains(page, "Set an override")
-        self.assertNotContains(self.client.get(reverse("rules")), "Add a rule")
+        self.assertContains(page, "Managers only.")
+        self.assertNotContains(page, "Set class")
+        self.assertNotContains(self.client.get(reverse("rules")), "Add rule")
         self.assertNotContains(self.client.get(reverse("review-queue")), 'name="selected"')
 
 
@@ -316,7 +316,7 @@ class ReviewQueueScreenTests(CatalogTestCase):
         self.assertIn("Note: Older vehicles", change.summary)
 
     def test_vehicles_counts_the_queue_and_the_schedule_no_longer_does(self):
-        self.assertContains(self.client.get(reverse("catalog")), '<strong>To classify</strong><span class="val">2</span>')
+        self.assertContains(self.client.get(reverse("catalog")), '<strong>To classify</strong><span class="val">2018–2019 models</span><span class="count">2</span>')
         self.assertNotContains(self.client.get(reverse("schedule")), "review queue")
         self.client.post(reverse("review-act"), {"do": "photo", "selected": [row.pk for row in ModelYearClassification.objects.filter(in_review=True)]})
         self.assertContains(self.client.get(reverse("catalog")), '<strong>To classify</strong><span class="val">None</span>')
@@ -366,7 +366,7 @@ class OverrideScreenTests(CatalogTestCase):
         self.vehicle.refresh_from_db()
         self.assertTrue(self.vehicle.class_overridden)
         self.assertEqual((self.vehicle.vehicle_class, self.vehicle.class_override_by, self.vehicle.class_override_note), (self.midsize, self.owner_user, "Lifted"))
-        self.assertContains(self.client.get(self.url()), "Customers' vehicles with their own class")
+        self.assertContains(self.client.get(self.url()), "1 customer vehicle")
         self.client.post(url, data)
         self.vehicle.refresh_from_db()
         self.assertFalse(self.vehicle.class_overridden)

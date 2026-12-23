@@ -3,19 +3,16 @@
 {% block title %}Approvals{% endblock %}
 {% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Approvals" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-<p class="help">Every model in the job history, the spot-check list (only the years an entry names, where it names some), every model with model years from 2015 on near a size line, and every model approved since the list started over with the size-based classes, each with its year ranges. Approve each range, or change it to another class, which sets a model override for exactly those years. A later change to the rules or overrides that alters an approved range clears its approval, and the model shows here again.</p>
-
-<p><strong>{{ approved }} of {{ total }} model{{ total|pluralize }} approved.</strong></p>
-
-<form method="get" class="filters">
-  <div class="field"><label for="show-filter">Show</label>
-    <select id="show-filter" name="show">{% for value, label in shows %}<option value="{{ value }}"{% if value == show %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+<form method="get" class="filters approval-filters">
+  <div class="field"><span class="label" id="show-label">Show</span>
+    <div class="chips" role="radiogroup" aria-labelledby="show-label">{% for value, label in shows %}<label class="chip"><input type="radio" name="show" value="{{ value }}"{% if value == show %} checked{% endif %}>{{ label }}</label>{% endfor %}</div></div>
   <div class="field"><label for="reason-filter">Listed for</label>
-    <select id="reason-filter" name="reason"><option value="">Every reason</option>{% for value in reasons %}<option value="{{ value }}"{% if value == reason %} selected{% endif %}>{{ value|capfirst }}</option>{% endfor %}</select></div>
+    <select id="reason-filter" name="reason"><option value="">All</option>{% for value in reasons %}<option value="{{ value }}"{% if value == reason %} selected{% endif %}>{{ value|capfirst }}</option>{% endfor %}</select></div>
   <button type="submit">Filter</button>
 </form>
 
-<p class="muted">{{ shown }} model{{ shown|pluralize }}.</p>
+<div class="section-head"><h2>{{ approved }}/{{ total }} approved</h2>{% include "control/_info.html" with words="Models in the job history, on the spot-check list or near a size line, and those approved before. A later change to an approved range clears its approval." %}</div>
+<p class="sub">{{ shown }} shown</p>
 
 {% if page.object_list %}
 <ul class="list">
@@ -27,20 +24,20 @@
       {% if item.approved %}<span class="sub ok">Approved</span>{% endif %}
     </div>
     {% for text in item.reasons %}<span class="sub">{{ text|capfirst }}</span>{% endfor %}
-    <ul class="list" style="margin-top: 8px">
+    <ul class="list ranges">
       {% for found in item.ranges %}
       <li class="panel">
         <strong>{{ found.years }}</strong>:
         {% if found.vehicle_class %}{{ found.vehicle_class }}, size {{ found.size }}{% if found.measures %} (by {{ found.measures }}){% endif %}{% else %}no class yet{% endif %}
-        <span class="sub">How: {{ found.how }}</span>
-        {% if found.in_review %}<span class="sub warn">Waiting in the review queue; change it to settle it.</span>{% endif %}
+        <span class="sub">{{ found.how }}</span>
+        {% if found.in_review %}<span class="sub warn">To classify. Change it to settle it.</span>{% endif %}
         {% if found.approval %}
           <span class="sub ok">Approved by {{ found.approval.approved_by|default:"someone" }} on {{ found.approval.approved_at|short_when }}{% if found.approval.note %}: {{ found.approval.note }}{% endif %}</span>
         {% elif found.cleared %}
           <span class="sub warn">Approved on {{ found.cleared.approved_at|short_date }}, cleared on {{ found.cleared.cleared_at|short_date }}{% if found.cleared.cleared_by %} by: {{ found.cleared.cleared_by.summary }}{% endif %}</span>
         {% endif %}
         {% if can_edit and not found.approval %}
-        <form method="post" action="{% url 'approval-act' %}" class="stack" style="margin-top: 8px">
+        <form method="post" action="{% url 'approval-act' %}" class="stack">
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ here }}">
           <div class="field"><label for="note-{{ found.target|slugify }}">Note</label><input id="note-{{ found.target|slugify }}" name="note-{{ found.target }}" maxlength="500"></div>
@@ -50,18 +47,18 @@
           <details class="panel">
             <summary>Change</summary>
             <div class="stack">
-              <div class="field"><label for="class-{{ found.target|slugify }}">Vehicle class</label>
+              <div class="field"><label for="class-{{ found.target|slugify }}">Class</label>
                 <select id="class-{{ found.target|slugify }}" name="class-{{ found.target }}">{% for vehicle_class in classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == found.vehicle_class.pk %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}</select></div>
               <div class="field"><label for="size-{{ found.target|slugify }}">Size</label>
                 <select id="size-{{ found.target|slugify }}" name="size-{{ found.target }}">{% for value, label in sizes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
-              <button type="submit" name="do" value="change:{{ found.target }}">Save and approve {{ found.years }}</button>
+              <button type="submit" name="do" value="change:{{ found.target }}">Save and approve</button>
             </div>
           </details>
         </form>
         {% endif %}
       </li>
       {% empty %}
-      <li class="muted">Not classified yet: run classify_vehicles.</li>
+      <li class="muted">Not classified yet.</li>
       {% endfor %}
     </ul>
   </li>
@@ -72,19 +69,18 @@
 {% if page.has_other_pages %}
 <nav class="pager" aria-label="Pages">
   {% if page.has_previous %}<a class="button" href="?show={{ show }}&amp;reason={{ reason|urlencode }}&amp;page={{ page.previous_page_number }}">‹ Previous</a>{% endif %}
-  <span class="muted" style="align-self: center; text-align: center">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  <span class="muted pager-place">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
   {% if page.has_next %}<a class="button" href="?show={{ show }}&amp;reason={{ reason|urlencode }}&amp;page={{ page.next_page_number }}">Next ›</a>{% endif %}
 </nav>
 {% endif %}
-{% if not can_edit %}<p class="help">Only a manager can approve or change.</p>{% endif %}
+{% if not can_edit %}<p class="help">Managers only.</p>{% endif %}
 {% else %}
-  <p class="notice">{% if show == "waiting" %}Nothing waits for approval{% else %}No model here{% endif %}{% if reason %} with these filters{% endif %}.</p>
+  <p class="empty">{% if show == "waiting" %}None waiting{% else %}None{% endif %}{% if reason %} with these filters{% endif %}.</p>
 {% endif %}
 
 {% if missing %}
 <section aria-labelledby="missing-heading">
-  <h2 id="missing-heading">Spot-check entries not in the catalog</h2>
-  <p class="help">Each needs its spelling in data/vehicle-names.yaml, or a change to data/approval-spot-checks.yaml.</p>
+  <div class="section-head"><h2 id="missing-heading">Not in catalog</h2>{% include "control/_info.html" with words="Spot-check entries the catalog doesn't have. Each needs its spelling in data/vehicle-names.yaml, or a change to data/approval-spot-checks.yaml." %}</div>
   <ul>{% for entry in missing %}<li>{{ entry.make }} {{ entry.model }}</li>{% endfor %}</ul>
 </section>
 {% endif %}

@@ -1,102 +1,85 @@
 {% extends "control/base.html" %}
-{% load control %}
+{% load control static %}
 {% block title %}{% if vehicle_model %}{{ year }} {{ vehicle_model.make }} {{ vehicle_model.model }}{% else %}Vehicles{% endif %}{% endblock %}
-{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Vehicles" back=back back_label="More" %}{% endblock %}
+{% block head %}{% if vehicle_model %}{% url 'catalog' as back %}{% include "control/_head.html" with title=vehicle_model.model back=back back_label="Vehicles" %}{% else %}{% url 'settings' as back %}{% include "control/_head.html" with title="Vehicles" back=back back_label="More" %}{% endif %}{% endblock %}
 {% block content %}
-
-<form method="get" action="{% url 'catalog' %}" class="stack" role="search">
-  {% include "control/_vehicle_picker.html" with refresh=True %}
-  <button type="submit">Look up</button>
-</form>
-<p class="help">Pick the year, then the make, then the model.</p>
-
-{% if not_found %}<p class="notice">{{ not_found }}</p>{% endif %}
-
 {% if not vehicle_model %}
-{% if last_refresh %}<p class="sub{% if last_refresh.result == 'failed' %} warn{% endif %}">Last vehicle data refresh: {{ last_refresh.started_at|date:"D, M j, g:i A" }}, {{ last_refresh.get_result_display|lower }}{% if last_refresh.result == 'failed' %} ({{ last_refresh.message|truncatechars:160 }}){% endif %}: {{ last_refresh.counts_text }}.</p>{% endif %}
-<ul class="group">
-  {% url 'review-queue' as url %}{% include "control/_set_row.html" with name="To classify" url=url icon="inbox" value=queue_count|default:"None" count=0 %}
-  {% url 'rules' as url %}{% include "control/_set_row.html" with name="Rules" url=url icon="tune" value="" count=0 %}
-  {% url 'vehicle-classes' as url %}{% include "control/_set_row.html" with name="Classes" url=url icon="straighten" value="" count=0 %}
-  {% url 'differences' as url %}{% include "control/_set_row.html" with name="Differences" url=url icon="swap" value="" count=0 %}
-  {% url 'approvals' as url %}{% include "control/_set_row.html" with name="Approvals" url=url icon="check" value="" count=0 %}
-</ul>
-{% endif %}
+<form method="get" action="{% url 'catalog' %}" class="stack look-up" role="search">
+  {% include "control/_vehicle_picker.html" with refresh=True %}
+  <button type="submit"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#search"/></svg>Look up</button>
+</form>
+{% if not_found %}<p class="notice after-card">{{ not_found }}</p>{% endif %}
 
-{% if vehicle_model %}
+<ul class="group after-card">
+  {% url 'review-queue' as url %}{% include "control/_set_row.html" with name="To classify" url=url icon="inbox" value=counts.queue count=queue_count spoken=True %}
+  {% url 'rules' as url %}{% include "control/_set_row.html" with name="Rules" url=url icon="tune" value=counts.rules|default:"None" count=0 %}
+  {% url 'vehicle-classes' as url %}{% include "control/_set_row.html" with name="Classes" url=url icon="straighten" value=counts.classes|default:"None" count=0 %}
+  {% url 'differences' as url %}{% include "control/_set_row.html" with name="Differences" url=url icon="swap" value=counts.differences|default:"None" count=0 %}
+  {% url 'approvals' as url %}{% include "control/_set_row.html" with name="Approvals" url=url icon="check" value=counts.approvals|default:"None" count=0 %}
+</ul>
+{% if last_refresh %}
+<details class="fold after-card"{% if last_refresh.result == 'failed' %} open{% endif %}>
+  <summary>Data refresh<span class="sub{% if last_refresh.result == 'failed' %} warn{% endif %}">{% if last_refresh.result == 'failed' %}Failed {% endif %}{{ last_refresh.started_at|short_date }}</span></summary>
+  <p class="sub{% if last_refresh.result == 'failed' %} warn{% endif %}">{{ last_refresh.started_at|short_when }}: {{ last_refresh.get_result_display|lower }}{% if last_refresh.result == 'failed' %}. {{ last_refresh.message|truncatechars:160 }}{% endif %}</p>
+  <p class="sub">{{ last_refresh.counts_text }}</p>
+</details>
+{% endif %}
+{% else %}
+
+<div class="cols">
+<div>
 <section aria-labelledby="result-heading">
   <h2 id="result-heading">{{ year }} {{ vehicle_model.make }} {{ vehicle_model.model }}</h2>
   <div class="card">
     {% if result.vehicle_class %}
-      <dl class="details">
-        <dt>Vehicle class</dt><dd><strong>{{ result.vehicle_class }}</strong></dd>
-        <dt>Size</dt><dd>{% if result.question %}Asked: “{{ result.question.text }}”{% else %}{{ result_size }}{% endif %}</dd>
-        <dt>Price basis</dt><dd>{{ result.vehicle_class.get_price_basis_display }}</dd>
-        <dt>Booking</dt><dd>{{ result.vehicle_class.get_booking_display }}</dd>
-        <dt>Vehicle type</dt><dd>{{ vehicle_model.get_vehicle_type_display }}</dd>
-        <dt>How</dt><dd>{{ result.because }}</dd>
-      </dl>
-      {% if result.in_review %}<p class="warn">Waiting in the review queue; this earlier class still applies: {{ result.review_reasons|join:"; " }}</p>{% endif %}
+      <p class="model-class"><strong>{{ result.vehicle_class }}</strong> {% if result.question %}asks “{{ result.question.text }}”{% else %}{{ result_size }}{% endif %}</p>
+      <p class="sub">{{ result.because }}</p>
+      {% if result.in_review %}<p class="warn">To classify; this earlier class applies meanwhile: {{ result.review_reasons|join:"; " }}</p>{% endif %}
+      <p class="sub">{{ result.vehicle_class.get_booking_display }} · {{ result.vehicle_class.get_price_basis_display }} · {{ vehicle_model.get_vehicle_type_display }}</p>
     {% else %}
-      <p><strong>No class.</strong> The customer chooses from the photo cards.</p>
-      <p class="muted">{{ result.because }}</p>
+      <p class="model-class"><strong>No class.</strong> The customer chooses from the photo cards.</p>
+      <p class="sub">{{ result.because }}</p>
     {% endif %}
   </div>
 </section>
 
-<section aria-labelledby="facts-heading">
-  <h2 id="facts-heading">Facts for {{ year }}, by source</h2>
+<div class="folds">
+<details class="fold">
+  <summary id="facts-heading">Facts<span class="sub">{% if sources %}{{ sources|length }} source{{ sources|length|pluralize }}{% else %}None{% endif %}</span></summary>
   {% if sources %}
   <div class="facts">
     {% for source in sources %}
-      <div class="card">
+      <div>
         <strong>{{ source.source }}</strong>{% if source.owner %} <span class="badge">Yours</span>{% endif %}
         {% if source.lines %}
           <dl class="details">{% for label, text in source.lines %}<dt>{{ label }}</dt><dd>{{ text }}</dd>{% endfor %}</dl>
-        {% else %}<span class="sub">Lists the model year, with no facts a rule uses.</span>{% endif %}
+        {% else %}<span class="sub">Lists the year, with no facts a rule uses.</span>{% endif %}
         {% if not source.owner %}<span class="sub">Last found {{ source.last_seen|short_date }}</span>{% endif %}
       </div>
     {% endfor %}
   </div>
   {% else %}<p class="empty">No source lists this model year.</p>{% endif %}
-</section>
+</details>
 
-<section aria-labelledby="price-heading">
-  <h2 id="price-heading">Test price</h2>
-  <form class="card stack" hx-post="{% url 'catalog-price' %}" hx-target="#test-price" hx-swap="innerHTML" novalidate>
-    {% csrf_token %}
-    {% for field in price_form %}{% include "control/_field.html" %}{% endfor %}
-    <button type="submit">Price it</button>
-    <div id="test-price" aria-live="polite"></div>
-  </form>
-  <p class="help">From the pricebook in effect today. Nothing is saved.</p>
-</section>
-
-<section aria-labelledby="years-heading">
-  <h2 id="years-heading">Every year of this model</h2>
-  <div class="table-scroll"><table class="years">
-    <thead><tr><th>Year</th><th>Class and size</th><th>How</th></tr></thead>
-    <tbody>
+<details class="fold">
+  <summary id="years-heading">Years<span class="sub{% if years_waiting %} warn{% endif %}">{{ years_text|default:"None" }}{% if years_waiting %} · {{ years_waiting }} to classify{% endif %}</span></summary>
+  <ul class="group plain">
     {% for row in model_years %}
-      <tr{% if row.year == year %} aria-current="true"{% endif %}>
-        <td><a href="?model_id={{ vehicle_model.pk }}&amp;year={{ row.year }}">{{ row.year }}</a></td>
-        <td>{{ row.label }}{% if row.found.in_review %} <span class="badge status-requested">In review</span>{% endif %}</td>
-        <td class="muted">{{ row.how }}</td>
-      </tr>
+      <li><a class="row" href="{% url 'catalog' %}?model_id={{ vehicle_model.pk }}&amp;year={{ row.year }}"{% if row.year == year %} aria-current="true"{% endif %}><strong>{{ row.year }}</strong> {{ row.label }}{% if row.found.in_review %} <span class="badge status-requested">To classify</span>{% endif %}<span class="sub">{{ row.how }}</span></a></li>
     {% endfor %}
-    </tbody>
-  </table></div>
-</section>
+  </ul>
+</details>
 
-<section aria-labelledby="overrides-heading">
-  <h2 id="overrides-heading">Overrides</h2>
-  {% if overrides or decisions %}
-  <ul class="list">
+{% with count=overrides|length|add:decisions.count %}
+<details class="fold"{% if refused %} open{% endif %}>
+  <summary id="overrides-heading">Overrides<span class="sub{% if refused %} warn{% endif %}">{% if refused %}Check this{% else %}{{ count|default:"None" }}{% endif %}</span></summary>
+  {% if count %}
+  <ul class="group plain">
     {% for override in overrides %}
       <li class="card">
-        <strong>Model override, {% if override.year_from or override.year_to %}{{ override.year_from|default:"up" }} to {{ override.year_to|default:"now" }}{% else %}all years{% endif %}</strong>
+        <strong>{% if override.year_from or override.year_to %}{{ override.year_from|default:"Up" }} to {{ override.year_to|default:"now" }}{% else %}All years{% endif %}</strong>
         <span class="sub">{{ override.vehicle_class }}, {% if override.size_variant %}{{ override.size_variant.label }}{% elif override.ask_size %}always ask the size{% else %}size from the facts{% endif %}</span>
-        <span class="sub">{% if override.set_by %}Set by {{ override.set_by }}{% else %}Launch override, from data/vehicle-classes.yaml{% endif %}, {{ override.set_at|short_date }}{% if override.note %}: {{ override.note }}{% endif %}</span>
+        <span class="sub">{% if override.set_by %}Set by {{ override.set_by }}{% else %}From the data file{% endif %}, {{ override.set_at|short_date }}{% if override.note %}: {{ override.note }}{% endif %}</span>
         {% if can_edit %}
           <form method="post" action="{% url 'override-clear' override.pk %}">{% csrf_token %}<input type="hidden" name="year" value="{{ year }}"><button type="submit" class="card-action danger">Clear</button></form>
         {% endif %}
@@ -104,59 +87,73 @@
     {% endfor %}
     {% for decision in decisions %}
       <li class="card">
-        <strong>Review queue decision, {{ decision.year }}</strong>
+        <strong>{{ decision.year }}, picked in To classify</strong>
         <span class="sub">{% if decision.vehicle_class %}{{ decision.vehicle_class }}, {% if decision.size_variant %}{{ decision.size_variant.label }}{% elif decision.ask_size %}always ask the size{% else %}size from the facts{% endif %}{% else %}The photo cards{% endif %}</span>
-        <span class="sub">By {{ decision.decided_by|default:"someone" }}, {{ decision.decided_at|short_date }}{% if decision.note %}: {{ decision.note }}{% endif %}</span>
+        <span class="sub">Set by {{ decision.decided_by|default:"someone" }}, {{ decision.decided_at|short_date }}{% if decision.note %}: {{ decision.note }}{% endif %}</span>
         {% if can_edit %}
           <form method="post" action="{% url 'decision-clear' decision.pk %}">{% csrf_token %}<input type="hidden" name="year" value="{{ year }}"><button type="submit" class="card-action danger">Clear</button></form>
         {% endif %}
       </li>
     {% endfor %}
   </ul>
-  {% else %}<p class="empty">None. The rules decide every year of this model.</p>{% endif %}
+  {% else %}<p class="empty">The rules decide every year.</p>{% endif %}
 
   {% if can_edit %}
-  <details class="panel">
-    <summary>Set an override for the class or size</summary>
+  <details class="panel"{% if override_form.errors %} open{% endif %}>
+    <summary>Set class</summary>
     <form method="post" action="{% url 'model-override' vehicle_model.pk %}" class="stack" novalidate>
       {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
-      <div class="two">{% with field=override_form.year_from %}{% include "control/_field.html" %}{% endwith %}{% with field=override_form.year_to %}{% include "control/_field.html" %}{% endwith %}</div>
-      {% with field=override_form.vehicle_class %}{% include "control/_field.html" %}{% endwith %}
-      {% with field=override_form.size %}{% include "control/_field.html" %}{% endwith %}
-      {% with field=override_form.note %}{% include "control/_field.html" %}{% endwith %}
-      <p class="help">An override beats every rule. One for the same years replaces it.</p>
-      <button type="submit">Save the override</button>
+      <div class="two">{% include "control/_field.html" with field=override_form.year_from label="From year" %}{% include "control/_field.html" with field=override_form.year_to label="To year" %}</div>
+      {% include "control/_field.html" with field=override_form.vehicle_class label="Class" %}
+      {% include "control/_field.html" with field=override_form.size %}
+      {% include "control/_field.html" with field=override_form.note %}
+      <p class="help">It beats every rule, and replaces one for the same years.</p>
+      <button type="submit">Save override</button>
     </form>
   </details>
-  <details class="panel">
-    <summary>Set the third-row flag</summary>
+  <details class="panel"{% if third_row_form.errors %} open{% endif %}>
+    <summary>Set third row</summary>
     <form method="post" action="{% url 'third-row' vehicle_model.pk %}" class="stack" novalidate>
       {% csrf_token %}<input type="hidden" name="year" value="{{ year }}">
-      <div class="two">{% with field=third_row_form.year_from %}{% include "control/_field.html" %}{% endwith %}{% with field=third_row_form.year_to %}{% include "control/_field.html" %}{% endwith %}</div>
-      {% with field=third_row_form.flag %}{% include "control/_field.html" %}{% endwith %}
-      {% with field=third_row_form.note %}{% include "control/_field.html" %}{% endwith %}
-      <p class="help">Recorded as your own seat rows, which come before the third-row list and NHTSA. It sets the size of crossovers and midsize SUVs, and the Three-row SUVs rule.</p>
-      <button type="submit">Save the third-row flag</button>
+      <div class="two">{% include "control/_field.html" with field=third_row_form.year_from label="From year" %}{% include "control/_field.html" with field=third_row_form.year_to label="To year" %}</div>
+      {% include "control/_chips_field.html" with field=third_row_form.flag %}
+      {% include "control/_field.html" with field=third_row_form.note %}
+      <p class="help">It beats the third-row list and NHTSA. Clear undoes it.</p>
+      <button type="submit">Save third row</button>
     </form>
   </details>
-  {% else %}<p class="help">Only a manager can change overrides.</p>{% endif %}
-</section>
+  {% else %}<p class="help">Managers only.</p>{% endif %}
+</details>
+{% endwith %}
+</div>
+</div>
+
+<div class="folds">
+<details class="fold">
+  <summary id="price-heading">Test price<span class="sub">Nothing is saved</span></summary>
+  <form class="stack" hx-post="{% url 'catalog-price' %}" hx-target="#test-price" hx-swap="innerHTML" novalidate>
+    {% csrf_token %}
+    {% for field in price_form %}{% include "control/_field.html" %}{% endfor %}
+    <button type="submit">Show price</button>
+    <div id="test-price" aria-live="polite"></div>
+  </form>
+</details>
 
 {% if vehicles %}
-<section aria-labelledby="vehicles-heading">
-  <h2 id="vehicles-heading">Customers' vehicles with their own class</h2>
-  <ul class="list">
+<details class="fold">
+  <summary id="vehicles-heading">Own class<span class="sub">{{ vehicles|length }} customer vehicle{{ vehicles|length|pluralize }}</span></summary>
+  <ul class="group plain">
     {% for vehicle in vehicles %}
       <li><a class="row" href="{% url 'vehicle-edit' vehicle.pk %}"><strong>{{ vehicle }}</strong><span class="sub">{{ vehicle.customer }}: {{ vehicle.vehicle_class }}{% if vehicle.size_variant %}, {{ vehicle.size_variant.label }}{% endif %}</span></a></li>
     {% endfor %}
   </ul>
-</section>
+</details>
 {% endif %}
 
-<section aria-labelledby="history-heading">
-  <h2 id="history-heading">History</h2>
+<details class="fold">
+  <summary id="history-heading">History<span class="sub">{% if history %}{{ history|length }} change{{ history|length|pluralize }}{% else %}None{% endif %}</span></summary>
   {% if history %}
-  <ul class="list history">
+  <ul class="group plain history">
     {% for entry in history %}
       <li class="card">
         <strong>{{ entry.change.get_kind_display }}</strong> · {{ entry.change.made_at|short_when }} · {{ entry.change.made_by|default:"the system" }}
@@ -165,7 +162,17 @@
       </li>
     {% endfor %}
   </ul>
-  {% else %}<p class="empty">No changes recorded for this model yet.</p>{% endif %}
-</section>
+  {% else %}<p class="empty">None yet.</p>{% endif %}
+</details>
+
+<details class="fold">
+  <summary>Another vehicle</summary>
+  <form method="get" action="{% url 'catalog' %}" class="stack" role="search">
+    {% include "control/_vehicle_picker.html" with refresh=True %}
+    <button type="submit">Look up</button>
+  </form>
+</details>
+</div>
+</div>
 {% endif %}
 {% endblock %}

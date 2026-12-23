@@ -1,0 +1,11 @@
+{# One price choice for every visit left in a series. #}
+{% for series_obj, series_jobs, pick in series %}
+<div class="card field job-choice">
+  <span class="label" id="series-{{ series_obj.pk }}">{{ series_obj }}: every visit left ({{ series_jobs|length }})</span>
+  <div class="chips" role="radiogroup" aria-labelledby="series-{{ series_obj.pk }}">
+    <label class="chip"><input type="radio" name="series-{{ series_obj.pk }}" value=""{% if not pick %} checked{% endif %}>Each below</label>
+    <label class="chip"><input type="radio" name="series-{{ series_obj.pk }}" value="keep"{% if pick == "keep" %} checked{% endif %}>Keep prices</label>
+    <label class="chip"><input type="radio" name="series-{{ series_obj.pk }}" value="use_new"{% if pick == "use_new" %} checked{% endif %}>New prices</label>
+  </div>
+</div>
+{% endfor %}

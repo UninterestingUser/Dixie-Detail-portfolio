@@ -15,7 +15,7 @@ from decimal import Decimal
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Count, Q
+from django.db.models import Count, Max, Min, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -24,7 +24,8 @@ from django.views.decorators.http import require_POST, require_safe
 from pricebook.models import PricebookVersion
 from pricebook.pricing import PricingError, price_job
 from staff.authorization import user_is_manager
-from vehicles.classification import owner
+from vehicles import linking
+from vehicles.classification import approvals, owner
 from vehicles.classification.engine import (
     because,
     class_label,
@@ -133,6 +134,20 @@ def size_text(found):
 # Looking a vehicle up.
 
 
+def catalog_counts():
+    """What the Vehicles screen says beside each of its rows."""
+    waiting = ModelYearClassification.objects.filter(in_review=True).aggregate(count=Count("pk"), first=Min("year"), last=Max("year"))
+    years = f"{waiting['first']}" if waiting["first"] == waiting["last"] else f"{waiting['first']}\N{EN DASH}{waiting['last']}"
+    listed, _ = approvals.approval_list()
+    return {
+        "queue": f"{years} models" if waiting["count"] else "None",
+        "rules": ClassificationRule.objects.filter(active=True).count(),
+        "classes": VehicleClass.objects.offered().count(),
+        "differences": len(linking.differences()) + len(linking.retired_class_vehicles()),
+        "approvals": sum(1 for item in listed if not item.approved),
+    }
+
+
 def parse_int(text):
     try:
         return int(text)
@@ -153,7 +168,6 @@ def catalog(request):
         vehicle_model = VehicleModel.objects.filter(pk=parse_int(request.GET["model_id"])).first()
         if vehicle_model is None:
             raise Http404("No such model.")
-        context["make"], context["model_name"] = vehicle_model.make, vehicle_model.model
     elif year and make and model_name:
         if year < first_catalog_year():
             context["not_found"] = f"The catalog starts in {first_catalog_year()}. Older vehicles choose from the photo cards."
@@ -162,10 +176,9 @@ def catalog(request):
             if vehicle_model is None:
                 context["not_found"] = f"No {year} {make} {model_name} in the catalog. The customer chooses from the photo cards."
     if vehicle_model is not None:
-        context.update(model_context(request, vehicle_model, year))
-    else:
-        # How the last monthly vehicle data refresh went (decision 0081).
-        context["last_refresh"] = VehicleDataRefresh.objects.first()
+        return model_page(request, vehicle_model, year)
+    # How the last monthly vehicle data refresh went (decision 0081).
+    context.update(last_refresh=VehicleDataRefresh.objects.first(), counts=catalog_counts())
     # The year, make and model dropdowns, as everywhere (vehicle_picker.py).
     context["picker"] = Picker(context["year"], context["make"], context["model_name"])
     return render(request, "control/catalog.html", context)
@@ -199,6 +212,15 @@ def model_history(vehicle_model):
     ]
 
 
+def model_page(request, vehicle_model, year, **refused):
+    """A model's screen (decision 0184): its class and why first, the rest in
+    folds. refused: an override or third-row form that came back with a
+    mistake, whose fold opens."""
+    context = {**nav_context(request, "search"), **model_context(request, vehicle_model, year), **refused, "refused": bool(refused)}
+    context["picker"] = Picker(context["year"], vehicle_model.make, vehicle_model.model)
+    return render(request, "control/catalog.html", context)
+
+
 def model_context(request, vehicle_model, year):
     years = model_years(vehicle_model)
     if year is None or year not in {row["year"] for row in years}:
@@ -219,6 +241,8 @@ def model_context(request, vehicle_model, year):
         "result": result,
         "result_size": size_text(result) if result and result.vehicle_class else "",
         "model_years": years,
+        "years_text": years_text(years[-1]["year"], years[0]["year"]) if years else "",
+        "years_waiting": sum(1 for row in years if row["found"].in_review),
         "sources": sources,
         "overrides": vehicle_model.overrides.select_related("vehicle_class", "size_variant", "set_by").order_by("year_from", "year_to"),
         "decisions": vehicle_model.review_decisions.select_related("vehicle_class", "size_variant", "decided_by").order_by("-year"),
@@ -275,10 +299,7 @@ def model_override(request, pk):
     form = ModelOverrideForm(request.POST, auto_id="override-%s")
     year = parse_int(request.POST.get("year"))
     if not form.is_valid():
-        for errors in form.errors.values():
-            for error in errors:
-                messages.error(request, f"Override not saved: {error}")
-        return redirect(model_url(vehicle_model, year))
+        return model_page(request, vehicle_model, year, override_form=form)
     data = form.cleaned_data
     found = owner.set_override(
         vehicle_model, request.user, data["vehicle_class"], data["size_variant"], data["ask_size"],
@@ -305,10 +326,7 @@ def third_row(request, pk):
     form = ThirdRowForm(request.POST, auto_id="third-row-%s")
     year = parse_int(request.POST.get("year"))
     if not form.is_valid():
-        for errors in form.errors.values():
-            for error in errors:
-                messages.error(request, f"Third-row flag not saved: {error}")
-        return redirect(model_url(vehicle_model, year))
+        return model_page(request, vehicle_model, year, third_row_form=form)
     data = form.cleaned_data
     found = owner.set_third_row(vehicle_model, request.user, data["flag"], data["year_from"], data["year_to"], data["note"].strip())
     messages.success(request, f"Third-row flag saved. {changed_message(found)}")

@@ -373,6 +373,16 @@ test("a job opens on its first part, or on the part in the address", () => {
   assert.deepEqual(shown(), ["job", "bar"]);
 });
 
+test("a form that comes back to the part showing knows which it is", () => {
+  const { open, document } = jobScreen();
+  const field = { value: "" };
+  document.querySelectorAll = (selector) => (selector === "[data-shown-part]" ? [field] : []);
+  open();
+  assert.equal(field.value, "job");
+  open("#price");
+  assert.equal(field.value, "price");
+});
+
 test("the address of a fold opens its part and the fold", () => {
   const { open, shown, ids } = jobScreen();
   open("#times");

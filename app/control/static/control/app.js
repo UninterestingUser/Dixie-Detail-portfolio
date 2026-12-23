@@ -145,6 +145,8 @@ function showPart(name) {
   screen.querySelectorAll("[data-shows-part]").forEach((link) => {
     if (link.dataset.showsPart === name) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   });
+  // A form that comes back to the part that was showing (the pricebook's draft).
+  document.querySelectorAll("[data-shown-part]").forEach((field) => { field.value = name; });
 }
 
 // Something inside a part or a closed fold: show the part, open the fold,

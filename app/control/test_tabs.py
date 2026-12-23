@@ -338,18 +338,20 @@ class FormatTests(SimpleTestCase):
 
 class DecimalHourTests(SimpleTestCase):
     """No screen writes hours itself: a length of time goes through
-    format_minutes. The pricebook's own tables change in V2's task 9."""
+    format_minutes, and a table's hours through format_table_hours."""
 
     def test_no_template_prints_stored_hours(self):
         folder = Path(__file__).parent / "templates/control"
         found = {}
         for path in folder.glob("*.html"):
             for shown in re.findall(r"{{[^}]*hours[^}]*}}", path.read_text()):
-                if "duration" not in shown and "quiet_hours" not in shown:
+                if "duration" not in shown and "table_hours" not in shown and "quiet_hours" not in shown:
                     found.setdefault(path.name, set()).add(shown.strip("{} "))
         self.assertEqual(found, {
-            # The pricebook's tables, and their boxes in a draft.
-            "pricebook_version.html": {"price.one_person_service_hours.normalize", "rule.hours_percent.normalize"},
+            # A draft's box, filled by format_table_hours or with what was typed.
+            "_price_table.html": {"price.hours_box"},
+            # A percentage of another service's hours.
+            "pricebook_version.html": {"rule.hours_percent|percent", "rule.hours_box"},
             # How many hours ahead the banner looks: a whole number.
             "_unconfirmed_banner.html": {"unconfirmed_soon.hours"},
             # How many rows of hours the day has.

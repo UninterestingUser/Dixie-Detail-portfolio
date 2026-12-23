@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-23
 tags: [guides, control-app, ui, design]
-related: [docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
+related: [docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
 ---
 
 # The control app's UI guide
@@ -62,6 +62,7 @@ What's done often gets its own short screen, not a trip through a long form: **M
 - **Condition** reads "1: Regular", "2: +10%", "3: Custom" and starts at 1. **Crew** starts at the service's default.
 - **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Price & book and Move.
 - **A price** has one field, with Before tax and After tax beside it when the job has an address.
+- **Chips that pick one of many tables** (`pick-one`, on the pricebook) hide the others at every width. The tables stay in the one form, so a save sends them all, and a chip whose table holds a mistake is red.
 - **Service chips** use the short names in `app/control/service_names.py`, to show only.
 - **A customer's name** is followed by their city in gray wherever customers are listed: "Tom Hollis, Cleveland".
 - **Settings** each have a description of a few words under the name.
@@ -95,7 +96,7 @@ A color always comes with a word.
 
 One formatter each, in `app/core/formats.py`: `long_date` "Dec 22 – Tuesday", `short_date` "Dec 22 – Tue", `short_when` "Dec 22 – Tue, 8:00 AM", `clock` "8:00 AM", `short_clock` "8 PM". A date in another year carries it. A list of open days leaves the year out (`list_date`), so the times fit beside it. Start-time buttons leave out AM and PM (`button_clock`), and screen readers hear the full time; so does the end under a job's start in a list, "to 1:00". A job's two times together are "8:00 AM–1:00 PM" or "8:00–11:00 AM" (`time_span`). So do business hours: "8:00–6:00 · latest start 9:00".
 
-A length of time shows minutes, never decimals: "7 hours", "7 hours 30 min", "25 min" (`format_minutes`). A clock still running is "4 h 12 min" (`format_running`), and a table or menu of hours "6:30". Pricebook prices are whole dollars; job and payment screens show cents.
+A length of time shows minutes, never decimals: "7 hours", "7 hours 30 min", "25 min" (`format_minutes`). A clock still running is "4 h 12 min" (`format_running`), and a table or menu of hours "6:30" (`table_hours`). A box for hours takes "6:30" or "6.5". Pricebook prices are whole dollars, with cents only when a price has them (`dollars`); job and payment screens show cents.
 
 ## Size
 

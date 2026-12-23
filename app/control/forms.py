@@ -424,7 +424,7 @@ class ModelOverrideForm(SizeChoiceMixin, YearRangeMixin, forms.Form):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["year_from"].help_text = "Leave both years empty for every year of the model."
+        self.fields["year_from"].help_text = "Both empty: every year."
         self.fields["size"].choices = size_choices(VehicleClass.objects.offered())
 
     def clean(self):
@@ -434,11 +434,11 @@ class ModelOverrideForm(SizeChoiceMixin, YearRangeMixin, forms.Form):
 
 
 class ThirdRowForm(YearRangeMixin, forms.Form):
-    FLAGS = [("always", "Always has a third row"), ("never", "Never has a third row"),
-             ("optional", "Optional: ask the customer"), ("clear", "Clear: use the third-row list and NHTSA")]
+    # Ask: the third row is optional, so the customer is asked. Clear: back to the third-row list and NHTSA.
+    FLAGS = [("always", "Always"), ("never", "Never"), ("optional", "Ask"), ("clear", "Clear")]
     year_from = year_field("From model year")
     year_to = year_field("To model year")
-    flag = forms.ChoiceField(choices=FLAGS, label="Third row")
+    flag = forms.ChoiceField(choices=FLAGS, label="Third row", initial="always", widget=forms.RadioSelect)
     note = forms.CharField(required=False, max_length=500, widget=forms.Textarea(attrs={"rows": 2}), help_text="Why, for the history.")
 
     def clean(self):
@@ -458,7 +458,7 @@ class RuleForm(forms.ModelForm):
             "position": forms.NumberInput(attrs={"inputmode": "numeric"}),
             "note": forms.Textarea(attrs={"rows": 2}),
         }
-        help_texts = {"position": "Rules are tried from the lowest number up; 75 goes between 70 and 80."}
+        help_texts = {"position": "Tried from the lowest up; 75 goes between 70 and 80."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -469,7 +469,14 @@ class VehicleClassSettingsForm(forms.ModelForm):
     class Meta:
         model = VehicleClass
         fields = ["size_variant_measures", "booking", "photo_card", "photo"]
-        labels = {"size_variant_measures": "The size variant measures", "photo_card": "Photo card caption", "photo": "Photo card picture"}
+        labels = {"size_variant_measures": "Size measures", "photo_card": "Photo card caption", "photo": "Photo card picture"}
+        # Short, on the form only: the models' own help stays as it is.
+        help_texts = {
+            "size_variant_measures": "None: one price.",
+            "booking": "Online, or by asking for a quote.",
+            "photo_card": "Shown when a vehicle isn't in the catalog.",
+            "photo": "A static file path. Empty: a placeholder.",
+        }
 
 
 class TestPriceForm(forms.Form):
@@ -478,7 +485,7 @@ class TestPriceForm(forms.Form):
     size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
     condition_level = forms.TypedChoiceField(
         choices=[], coerce=int, initial=1, label="Condition",
-        help_text="Used by Full Detail and Interior Only. A level priced manually has no test price.",
+        help_text="Full Detail and Interior Only. Custom has no test price.",
     )
 
     def __init__(self, *args, **kwargs):
@@ -488,7 +495,7 @@ class TestPriceForm(forms.Form):
         ).order_by("kind", "name")
         self.fields["size_variant"].queryset = SizeVariant.objects.filter(active=True, vehicle_class__active=True, vehicle_class__pending=False).select_related("vehicle_class")
         self.fields["size_variant"].label_from_instance = lambda size: f"{size.vehicle_class}: {size.label}"
-        self.fields["condition_level"].choices = condition_choices(PricebookVersion.current())[0]
+        self.fields["condition_level"].choices = condition_chips(PricebookVersion.current())[0]
 
 
 class AddressForm(forms.ModelForm):

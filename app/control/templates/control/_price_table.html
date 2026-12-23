@@ -1,0 +1,23 @@
+{% load control %}{# A service's table in the pricebook: a line for each class and size, with boxes in a draft (editing). part: see parts_of in pricebook_views.py. #}
+{% if part.prices %}
+<table class="matrix{% if editing and not part.rule %} is-editing{% endif %}">
+  <thead><tr><th>Class</th><th class="num">Hours</th><th class="num">Price</th>{% if editing and not part.rule %}<th class="num">Remove</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for price in part.prices %}
+    {% with size=price.size_variant|table_size %}
+    <tr>
+      <td>{{ price.vehicle_class }}{% if size %} <span class="muted">{{ size }}</span>{% endif %}</td>
+      {% if editing and not part.rule %}
+      <td class="num hours{% if price.hours_wrong %} has-error{% endif %}"><input name="hours-{{ price.pk }}" value="{{ price.hours_box }}" inputmode="text" autocomplete="off" aria-label="{{ part.service }}, {{ price.vehicle_class }} {{ size }}: hours">{% if price.hours_wrong %}<span class="error">6:30 or 6.5</span>{% endif %}</td>
+      <td class="num money{% if price.price_wrong %} has-error{% endif %}"><input name="price-{{ price.pk }}" value="{{ price.price_box }}" inputmode="decimal" autocomplete="off" aria-label="{{ part.service }}, {{ price.vehicle_class }} {{ size }}: price">{% if price.price_wrong %}<span class="error">A number</span>{% endif %}</td>
+      <td class="num"><input type="checkbox" name="remove-{{ price.pk }}"{% if price.removing %} checked{% endif %} aria-label="Remove {{ part.service }}, {{ price.vehicle_class }} {{ size }}"></td>
+      {% else %}
+      <td class="num">{{ price.one_person_service_hours|table_hours }}</td>
+      <td class="num">{{ price.price|dollars }}</td>
+      {% endif %}
+    </tr>
+    {% endwith %}
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">No price.</p>{% endif %}

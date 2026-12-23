@@ -745,6 +745,22 @@ fieldset.bare { border: 0; border-radius: 0; padding: 0; background: none; } fie
 @media (max-width: 999px) { fieldset.cols { display: block; } .setting-folds { margin-top: 16px; } form > .setting-folds { margin-top: 0; } }
 @media (min-width: 1000px) { .job-screen > .seg:first-child { display: none; } .job-screen > .seg:first-child ~ * > [data-part]:first-child > section:first-child > .section-head { margin-top: 0; } .job-screen > .seg:first-child ~ * > [data-part] + [data-part] > section:first-child > .section-head { margin-top: 24px; } .job-main > [data-part] + [data-part] > section:first-child > .section-head { margin-top: 24px; } fieldset.cols { gap: 0 28px; } }
 
+/* Pricebook: the chips pick one service's table, at every width; the others stay in the form. */
+.pick-one[data-shown] [data-part]:not(.is-shown) { display: none; } .pick-one > .chips { margin-bottom: 12px; } .pick-one > section:not([id="rules"]):not([id="add-ons"]) > .help { margin: 8px 0 0; }
+.pick-one[data-shown] .part-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .chips .chip.is-wrong { border-color: var(--warn); color: var(--warn); } .chips .chip.is-wrong[aria-current] { color: var(--on-navy); background: var(--warn); }
+.versions { margin-bottom: 12px; } .versions > summary { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-top: -10px; cursor: pointer; list-style: none; } .versions > summary::-webkit-details-marker { display: none; }
+.versions > summary .link { color: var(--action); font-weight: 600; font-size: 0.9rem; text-decoration: underline; } .group .nav-row[aria-current] { background: var(--action-soft); }
+.matrix td { height: 40px; } .matrix .error { display: block; font-size: 0.8rem; white-space: nowrap; } .matrix .hours input, .matrix .money input { width: 4.6rem; } .matrix.is-editing th, .matrix.is-editing td { padding-inline: 6px; } .matrix.is-editing th:last-child { font-size: 0.8rem; }
+.percent-box { flex: none; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; } .set-row .percent-box input { width: 5rem; text-align: right; }
+.draft-notes { margin-top: 16px; } .log-choices { margin-top: 16px; } .warn-notice > p { margin: 0; } .warn-notice > ul { margin: 4px 0 0; padding-left: 18px; font-weight: 400; }
+/* A booked job a new version changes: chips for its price and time; the amount only with Custom. */
+.stack > .section-head { margin: 8px 0 -8px; } .stack > .section-head + .sub { margin: -4px 0 0; } .job-choice { margin-top: 10px; } .job-choice.card { margin-top: 0; } .custom-amount { margin-top: 10px; } .job-choice:not(:has(input[value="custom"]:checked)) .custom-amount { display: none; } .fold > .button-row { padding-top: 2px; }
+/* Vehicles: looking one up, a model's class first, then its folds; the queue, the rules and the approvals. */
+.model-class { font-size: 1.1rem; } .model-class strong { font-size: 1.35rem; } .fold > .group.plain { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0 -14px; } .group.plain .row { display: block; } .group.plain .row[aria-current] { background: var(--action-soft); } .group.plain + .panel, .fold > .empty + .panel { margin-top: 8px; } .fold > .panel + .panel { margin-top: 8px; }
+.fold .facts > div + div { border-top: 1px solid var(--line); padding-top: 10px; } .details.compact { margin: 8px 0 12px; } .fold > .button { margin-top: 0; }
+.pick-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; margin-bottom: 6px; font-weight: 600; } .queue-item.look-only { display: block; } .queue-item .queue-pick { margin-top: 4px; } .queue-pick > summary { color: var(--action); font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.pager-place { align-self: center; text-align: center; } .list.ranges { margin-top: 8px; } .list.ranges form { margin-top: 8px; } .approval-filters { grid-template-columns: 1fr auto; } .approval-filters > .field:first-child { grid-column: 1 / -1; }
+
 @media (min-width: 1000px) {
   .wide main { max-width: none; }
   .view-bar { display: inline-grid; } .view-bar a { flex-direction: row; gap: 6px; padding: 0 14px; font-size: 0.9rem; }

@@ -1,48 +1,44 @@
 {% extends "control/base.html" %}
-{% block title %}Review queue{% endblock %}
-{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="Classification queue" back=back back_label="Vehicles" %}{% endblock %}
+{% block title %}To classify{% endblock %}
+{% block head %}{% url 'catalog' as back %}{% include "control/_head.html" with title="To classify" back=back back_label="Vehicles" %}{% endblock %}
 {% block content %}
-<p class="help">Model years no rule settles. Each waits here, without going live, until you settle it. A model year that was live keeps its earlier class meanwhile; a new one shows the customer the photo cards.</p>
-
 <form method="get" class="filters">
   <div class="field"><label for="year-filter">Year</label>
-    <select id="year-filter" name="year"><option value="">All years</option>{% for found in years %}<option value="{{ found }}"{% if found == year %} selected{% endif %}>{{ found }}</option>{% endfor %}</select></div>
+    <select id="year-filter" name="year"><option value="">All</option>{% for found in years %}<option value="{{ found }}"{% if found == year %} selected{% endif %}>{{ found }}</option>{% endfor %}</select></div>
   <div class="field"><label for="reason-filter">Reason</label>
-    <select id="reason-filter" name="reason"><option value="">All reasons</option>{% for value, label in reasons %}<option value="{{ value }}"{% if value == reason %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <select id="reason-filter" name="reason"><option value="">All</option>{% for value, label in reasons %}<option value="{{ value }}"{% if value == reason %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
   <button type="submit">Filter</button>
 </form>
-
-<p class="muted">{{ total }} model year{{ total|pluralize }}{% if year or reason %} match{{ total|pluralize:"es," }}{% endif %}, newest first.</p>
+<div class="section-head"><h2>{{ total }} model year{{ total|pluralize }}</h2>{% include "control/_info.html" with words="No rule settles these. One that was live keeps its earlier class until you pick; a new one shows the customer the photo cards." %}</div>
 
 {% if items %}
 <form method="post" action="{% url 'review-act' %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ here }}">
-  {% if can_edit %}<label class="toggle"><span>Pick every model year on this page</span><input type="checkbox" class="pick-all" aria-label="Pick every model year on this page"></label>{% endif %}
-  <ul class="list" style="margin-top: 8px">
+  {% if can_edit %}<label class="pick-row"><input type="checkbox" class="pick-all"> Pick all on this page</label>{% endif %}
+  <ul class="list">
     {% for item in items %}
       {% with found=item.found %}
-      <li class="card queue-item">
-        {% if can_edit %}<input type="checkbox" name="selected" value="{{ found.pk }}" id="pick-{{ found.pk }}" aria-label="Pick {{ found.year }} {{ found.vehicle_model.make }} {{ found.vehicle_model.model }}">{% else %}<span></span>{% endif %}
+      <li class="card queue-item{% if not can_edit %} look-only{% endif %}">
+        {% if can_edit %}<input type="checkbox" name="selected" value="{{ found.pk }}" id="pick-{{ found.pk }}" aria-label="Pick {{ found.year }} {{ found.vehicle_model.make }} {{ found.vehicle_model.model }}">{% endif %}
         <div>
           <a href="{% url 'catalog' %}?model_id={{ found.vehicle_model_id }}&amp;year={{ found.year }}"><strong>{{ found.year }} {{ found.vehicle_model.make }} {{ found.vehicle_model.model }}</strong></a>
+          <span class="sub">{% if item.suggestion %}Suggested: <strong>{{ item.suggestion }}</strong>{% else %}No suggestion{% endif %}{% if item.live %} · now {{ item.live }}{% endif %}</span>
           {% for text in found.review_reasons %}<span class="sub warn">{{ text }}</span>{% endfor %}
           {% for source, lines in item.facts %}<span class="facts-line">{{ source }}: {% for label, text in lines %}{{ label }} {{ text }}{% if not forloop.last %}; {% endif %}{% endfor %}</span>{% endfor %}
-          {% if item.live %}<span class="sub">Live meanwhile: {{ item.live }}</span>{% endif %}
-          <span class="sub">{% if item.suggestion %}Suggested: <strong>{{ item.suggestion }}</strong>{% else %}No suggestion{% endif %}</span>
           {% if can_edit %}
           <div class="button-row">
             {% if item.suggestion %}<button type="submit" name="do" value="accept:{{ found.pk }}">Accept</button>{% endif %}
             <button type="submit" name="do" value="photo:{{ found.pk }}">Photo cards</button>
           </div>
-          <details class="panel" style="margin-top: 8px">
-            <summary>Pick another class or set the size</summary>
+          <details class="queue-pick">
+            <summary>Another class</summary>
             <div class="stack">
-              <div class="field"><label for="class-{{ found.pk }}">Vehicle class</label>
+              <div class="field"><label for="class-{{ found.pk }}">Class</label>
                 <select id="class-{{ found.pk }}" name="class-{{ found.pk }}">{% for vehicle_class in classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == found.suggested_class_id %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}</select></div>
               <div class="field"><label for="size-{{ found.pk }}">Size</label>
                 <select id="size-{{ found.pk }}" name="size-{{ found.pk }}">{% for value, label in sizes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
-              <button type="submit" name="do" value="pick:{{ found.pk }}">Save for {{ found.year }}</button>
+              <button type="submit" name="do" value="pick:{{ found.pk }}">Save class</button>
             </div>
           </details>
           {% endif %}
@@ -55,21 +51,20 @@
   {% if page.has_other_pages %}
   <nav class="pager" aria-label="Pages">
     {% if page.has_previous %}<a class="button" href="?year={{ year|default_if_none:'' }}&amp;reason={{ reason }}&amp;page={{ page.previous_page_number }}">‹ Newer</a>{% endif %}
-    <span class="muted" style="align-self: center; text-align: center">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+    <span class="muted pager-place">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
     {% if page.has_next %}<a class="button" href="?year={{ year|default_if_none:'' }}&amp;reason={{ reason }}&amp;page={{ page.next_page_number }}">Older ›</a>{% endif %}
   </nav>
   {% endif %}
 
   {% if can_edit %}
-  <div class="field"><label for="queue-note">Note for the history</label><input id="queue-note" name="note" maxlength="500"></div>
-  <div class="queue-bar">
-    <p class="count">For the model years you picked:</p>
-    <button type="submit" name="do" value="accept" class="primary">Accept suggestions</button>
+  <div class="field after-card"><label for="queue-note">Note</label><input id="queue-note" name="note" maxlength="500"><p class="help">For the history, with whatever you save.</p></div>
+  <div class="actions">
     <button type="submit" name="do" value="photo">Photo cards</button>
+    <button type="submit" name="do" value="accept" class="primary">Accept picked</button>
   </div>
-  {% else %}<p class="help">Only a manager can settle model years.</p>{% endif %}
+  {% else %}<p class="help">Managers only.</p>{% endif %}
 </form>
 {% else %}
-  <p class="notice">Nothing waits here{% if year or reason %} with these filters{% endif %}.</p>
+  <p class="empty">Nothing to classify{% if year or reason %} with these filters{% endif %}.</p>
 {% endif %}
 {% endblock %}

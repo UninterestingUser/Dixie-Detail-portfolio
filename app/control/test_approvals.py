@@ -238,14 +238,14 @@ class RetiredClassTests(DifferencesTestCase):
 
     def test_the_screen_proposes_a_class_and_the_owner_picks_one(self):
         page = self.client.get(reverse("differences"))
-        self.assertContains(page, "Left in a retired class")
+        self.assertContains(page, "Retired class")
         self.assertContains(page, "a minivan, proposed from its recorded class")
         response = self.client.post(reverse("retired-act", args=[self.minivan.pk]), {"vehicle_class": self.midsize.pk, "note": "Checked"})
         self.assertRedirects(response, reverse("differences"))
         self.minivan.refresh_from_db()
         self.assertEqual(self.minivan.vehicle_class, self.midsize)
         self.assertEqual(ClassificationChange.objects.get().kind, ClassificationChange.Kind.VEHICLE_CLASS)
-        self.assertNotContains(self.client.get(reverse("differences")), "Left in a retired class")
+        self.assertNotContains(self.client.get(reverse("differences")), "Retired class")
 
     def test_only_a_manager_picks(self):
         self.as_helper()
