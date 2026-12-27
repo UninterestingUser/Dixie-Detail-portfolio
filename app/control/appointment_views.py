@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST, require_safe
 
-from appointments import booking, confirmation, day_of
+from appointments import booking, confirmation, day_of, repricing
 from appointments.models import Appointment, Recorded
 from billing import payments as billing_payments
 from billing.tax import tax_line, tax_line_for_appointment, with_typed_cent
@@ -30,7 +30,7 @@ from staff.models import StaffMember
 
 from .blocked_time import rule_text
 from . import job_changes, job_view
-from .forms import AppointmentForm, FinalPriceForm
+from .forms import AppointmentForm, FinalPriceForm, condition_chips
 from .job_changes import JobChange, log_add_on_overrides, log_overrides, same_inputs, set_pricing_off, warn_overlaps
 from .next_step import next_step
 from .request_views import contact_links
@@ -302,7 +302,7 @@ def change_from(form, appointment):
 
 def appointment_edit(request, pk):
     appointment = get_object_or_404(Appointment.objects.select_related("customer"), pk=pk)
-    form = AppointmentForm(request.POST or None, customer=appointment.customer, editing=True, initial=edit_initial(appointment)[0],
+    form = AppointmentForm(request.POST or None, customer=appointment.customer, appointment=appointment, initial=edit_initial(appointment)[0],
                            is_manager=user_is_manager(request.user))
     alert = None
     if request.method == "POST" and form.is_valid():
@@ -337,8 +337,21 @@ def level_reference(form):
     return {"job": job, "stay": job.time_on_site} if job else None
 
 
+def level_prices(appointment, form):
+    """A booked job at each condition the pricebook has a price for, above a
+    custom price, from the version its service was priced from (decision 0188)."""
+    data = form.cleaned_data
+    service, vehicle_class = data.get("service"), data.get("vehicle_class")
+    if service is None or vehicle_class is None or data.get("date") is None:
+        return []
+    version = form.version_for(service, data)
+    names = dict(condition_chips(version)[0])
+    return [{"level": names.get(level, level), "price": job.job_total, "minutes": job.minutes}
+            for level, job in repricing.level_prices(appointment, form.inputs(), version, data["date"])]
+
+
 def live_job(inputs, day):
-    """The job as the pricing engine prices it on the day, with nothing saved."""
+    """A new job as the pricing engine prices it on the day, with nothing saved."""
     return price_job(
         inputs.service, inputs.vehicle_class, size_variant=inputs.size_variant, condition_level=inputs.condition_level,
         add_ons=inputs.add_ons, promotions=inputs.promotions, crew_size=inputs.crew_size, on=day, version=booking.version_for(day),
@@ -359,42 +372,40 @@ def appointment_price(request, customer_pk=None, pk=None):
     rules alert below the date and time, swapped in out of band (htmx)."""
     appointment = get_object_or_404(Appointment, pk=pk) if pk else None
     customer = appointment.customer if appointment else get_object_or_404(Customer, pk=customer_pk)
-    form = AppointmentForm(request.POST, customer=customer, editing=bool(appointment), is_manager=user_is_manager(request.user),
+    form = AppointmentForm(request.POST, customer=customer, appointment=appointment, is_manager=user_is_manager(request.user),
                            initial=edit_initial(appointment)[0] if appointment else None)
     context = {"errors": [], "job": None}
-    if form.is_valid() and form.inputs() is None:
+    inputs = form.inputs() if form.is_valid() else None
+    address, day = form.cleaned_data.get("address"), form.cleaned_data.get("date")
+    if form.is_valid() and inputs is None:
         context["errors"] = ["Not priced from the pricebook. Pick a service to price it."]
-    elif form.is_valid() and form.inputs().priced_by_hand:
-        inputs = form.inputs()
+    elif form.is_valid() and appointment is None and inputs.priced_by_hand:
         context["hand"] = {
             "description": hand_description(inputs.service, inputs.condition_level, inputs.add_ons),
             "amount": inputs.hand_amount,
             "minutes": inputs.hand_minutes,
             "crew_size": inputs.crew_size,
         }
-        address = form.cleaned_data.get("address")
-        if address is not None:
-            context["tax"] = live_tax(appointment, address, inputs.hand_amount, form.cleaned_data["date"])
-            context["total_with_tax"] = inputs.hand_amount + context["tax"].sales_tax
-        context["changes_price"] = appointment is not None and not same_inputs(booking.inputs_from_appointment(appointment), inputs)
+        context["before_tax"] = inputs.hand_amount
     elif form.is_valid():
-        inputs = form.inputs()
         try:
-            job = live_job(inputs, form.cleaned_data["date"])
+            # A booked job as the save would leave it, with the lines that stay.
+            job = repricing.work_out(appointment, inputs, day) if appointment else live_job(inputs, day)
         except PricingError as error:
             context["errors"] = [str(error)]
         else:
-            context["job"] = job
-            context["stay"] = job.time_on_site
-            address = form.cleaned_data.get("address")
-            if address is not None:
-                context["tax"] = live_tax(appointment, address, job.total_before_tax, form.cleaned_data["date"])
-                context["total_with_tax"] = job.total_before_tax + context["tax"].sales_tax
-            context["changes_price"] = appointment is not None and not same_inputs(booking.inputs_from_appointment(appointment), inputs)
+            context.update(job=job, stay=job.time_on_site, lines=[*job.lines, *job.kept] if appointment else job.lines,
+                           before_tax=job.job_total if appointment else job.total_before_tax,
+                           changes_price=bool(appointment and (job.words or not same_inputs(form.booked, inputs))))
     else:
         context["errors"] = [error for errors in form.errors.values() for error in errors]
-    if form.by_quote:
+    if address is not None and context.get("before_tax") is not None:
+        context["tax"] = live_tax(appointment, address, context["before_tax"], day)
+        context["total_with_tax"] = context["before_tax"] + context["tax"].sales_tax
+    if form.by_quote and appointment is None:
         context["reference"] = level_reference(form)
+    elif form.by_quote:
+        context["level_prices"] = level_prices(appointment, form)
     # The availability check, as the date, time or anything else that
     # affects it changes: the full check once the job can be priced, and
     # before that the rules the date and time break on their own.
@@ -410,7 +421,7 @@ def appointment_price(request, customer_pk=None, pk=None):
         context["alert"] = rules_alert(request, form, broken)
         context["alert_known"] = True
     minutes = context["hand"]["minutes"] if context.get("hand") else context["stay"].total_minutes if context.get("stay") else None
-    context.update(form=form, live_facts=booking_facts(form, minutes))
+    context.update(form=form, live_facts=booking_facts(form, minutes), boxes=form.boxes, swap_boxes=appointment is not None and form.boxes.moved)
     return render(request, "control/_live_price.html", context)
 
 

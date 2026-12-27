@@ -1,0 +1,2 @@
+{# The pricebook's price and time at conditions 1 and 2, above a custom price (decision 0188). #}
+<div id="reprice-levels"{% if oob %} hx-swap-oob="true"{% endif %}{% if not level_prices %} hidden{% endif %}>{% include "control/_level_prices.html" with has_add_ons=state.inputs.add_ons %}</div>

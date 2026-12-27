@@ -32,7 +32,9 @@ function showBookingFields(form) {
   if (!form.querySelector('[name="service"]') || !form.querySelector('[name="condition_level"]')) return;
   const service = pickedIn(form, "service"), level = pickedIn(form, "condition_level");
   const takesLevel = Boolean(service && service.dataset.takesLevel);
-  const byHand = takesLevel && Boolean(level && level.dataset.byQuote);
+  // A job with a custom price keeps its price fields where its service has no level.
+  const custom = Boolean(service && form.dataset.customService && form.dataset.customService === service.value);
+  const byHand = takesLevel ? Boolean(level && level.dataset.byQuote) : custom;
   form.querySelectorAll('[data-shows-with="condition"]').forEach((part) => { part.hidden = !takesLevel; });
   // Only a maintenance plan repeats; hidden, it isn't sent.
   form.querySelectorAll('[data-shows-with="repeat"]').forEach((part) => {

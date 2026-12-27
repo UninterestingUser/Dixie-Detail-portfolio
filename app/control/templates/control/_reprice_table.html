@@ -9,3 +9,5 @@
     {% if state.was_minutes or state.minutes %}<tr><td>On site</td><td class="amount">{% if state.was_minutes %}{{ state.was_minutes|duration }}{% else %}–{% endif %}</td><td class="amount"><strong>{% if state.minutes %}{{ state.minutes|duration }}{% else %}–{% endif %}</strong></td></tr>{% endif %}
   </tbody>
 </table>
+{# Paid ahead (decision 0170): what is over the new total. #}
+{% if state.paid_over %}<p class="notice paid-over" role="status">{{ state.paid_over|money }} paid over becomes a tip. Refund it if it isn’t.</p>{% endif %}

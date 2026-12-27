@@ -288,7 +288,7 @@ def catalog_price(request):
             except PricingError as error:
                 context["errors"] = [str(error)]
             else:
-                context.update(job=job, stay=job.time_on_site, test_price=True)
+                context.update(job=job, stay=job.time_on_site, lines=job.lines, before_tax=job.total_before_tax, test_price=True)
     return render(request, "control/_live_price.html", context)
 
 

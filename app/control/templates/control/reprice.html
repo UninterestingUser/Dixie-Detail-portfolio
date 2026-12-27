@@ -12,6 +12,8 @@
       {% if state.offers_services %}
       <div class="field" id="reprice-service" hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="change">{% include "control/_reprice_service.html" %}</div>
       {% include "control/_reprice_options.html" %}
+      {% url 'appointment-reprice-price' appointment.pk as check_url %}{% include "control/_add_on_prices.html" %}
+      {% include "control/_reprice_levels.html" %}
       {% include "control/_reprice_minutes.html" %}
       {% include "control/_rules_alert.html" %}
       {% endif %}

@@ -43,6 +43,13 @@ def hours_and_minutes(minutes):
 TIME_ON_SITE_CHOICES = [(minutes, hours_and_minutes(minutes)) for minutes in range(30, 12 * 60 + 1, 15)]
 
 
+def on_site_choices(minutes=None):
+    """The On site menu, with a time already on record outside the list."""
+    if not minutes or minutes in dict(TIME_ON_SITE_CHOICES):
+        return TIME_ON_SITE_CHOICES
+    return sorted([*TIME_ON_SITE_CHOICES, (minutes, hours_and_minutes(minutes))])
+
+
 class HandPriceForm(forms.Form):
     """The owner's price for a quote request: one price before tax, the time
     on site and the crew, which become a quote record (decision 0059). The
@@ -72,9 +79,7 @@ class HandPriceForm(forms.Form):
             member = default_staff()
             self.initial["crew"] = [member.pk] if member else []
         # A time priced earlier outside the list is kept as a choice.
-        minutes = self.initial.get("time_on_site_minutes")
-        if minutes and minutes not in dict(TIME_ON_SITE_CHOICES):
-            self.fields["time_on_site_minutes"].choices = sorted([*TIME_ON_SITE_CHOICES, (minutes, hours_and_minutes(minutes))])
+        self.fields["time_on_site_minutes"].choices = on_site_choices(self.initial.get("time_on_site_minutes"))
 
     def clean_crew(self):
         crew = list(self.cleaned_data["crew"])

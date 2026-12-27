@@ -13,14 +13,16 @@ from django.contrib import messages
 from django.db import transaction
 from django.utils import timezone
 
-from appointments import booking
+from appointments import booking, repricing
 from appointments.models import Appointment
+from appointments.repricing import rule_ids, same_inputs
+from billing import payments
 from calendars import sync as calendar_sync
 from geo.drive import drive_from_home
 from messaging import booking_texts
 from notifications import notify
-from scheduling import availability, changes as scheduling_changes
-from scheduling.models import CONTROL_APP, RuleOverride
+from scheduling import changes as scheduling_changes
+from scheduling.models import RuleOverride
 from staff.authorization import user_is_manager
 
 
@@ -50,9 +52,6 @@ class JobChange:
     # (billing.payments.price_for_total).
     typed: bool = False
     typed_total: Decimal | None = None
-    # Check the rules with the job's own booked length, as Move lists the
-    # days, rather than the length the price book gives it today.
-    own_length: bool = False
     # Measure the drive even when neither the time nor the address changed.
     measure_drive: bool = False
 
@@ -79,42 +78,24 @@ class JobChange:
         return self.start != self.appointment.scheduled_start or self.address != self.appointment.service_address
 
 
-def same_inputs(old, new):
-    return old is not None and (
-        old.service.pk, old.vehicle_class.pk, getattr(old.size_variant, "pk", None), old.condition_level,
-        sorted(a.pk for a in old.add_ons), old.crew_size, old.hand_amount, old.hand_minutes, old.customer_pricing,
-    ) == (
-        new.service.pk, new.vehicle_class.pk, getattr(new.size_variant, "pk", None), new.condition_level,
-        sorted(a.pk for a in new.add_ons), new.crew_size, new.hand_amount, new.hand_minutes, new.customer_pricing,
-    )
-
-
 def only_pricing_changed(old, new):
     """Whether only the customer pricing changed, not the services."""
     return old is not None and same_inputs(old, dataclasses.replace(new, customer_pricing=old.customer_pricing))
 
 
-def rule_ids(inputs, day):
-    """The customer pricing rules a job would get on the day (decision 0171)."""
-    if inputs is None or inputs.priced_by_hand:
-        return []
-    return sorted(rule.pk for rule in inputs.customer_rules(day))
-
-
 def rules_broken(change):
     """[(start, [Reason])] when the change puts the job outside the
-    scheduling rules: its date, time, address or services changed. A change
-    to anything else, such as the notes, is not checked. May raise
+    scheduling rules: every rule for a new date, time or address, and for a
+    job that keeps them, only what its new length can break (decision 0188).
+    A change to anything else, such as the notes, is not checked. May raise
     PricingError."""
     job = change.appointment
     old = booking.inputs_from_appointment(job)
-    services_changed = change.inputs is not None and not same_inputs(old, change.inputs)
-    if not (change.is_moved or services_changed):
-        return []
-    if change.own_length and not services_changed:
-        reasons = availability.check(availability.job_from(job), change.start, exclude=job.pk, channel=CONTROL_APP)
-        return [(change.start, reasons)] if reasons else []
-    return booking.rules_broken(change.inputs or old, [change.start], change.address, job)
+    if change.is_moved:
+        return booking.rules_broken(change.inputs or old, [change.start], change.address, job)
+    if change.inputs is not None and not same_inputs(old, change.inputs):
+        return booking.rules_broken_by_length(job, change.inputs)
+    return []
 
 
 def save(request, change, said):
@@ -153,16 +134,17 @@ def write(change, old_inputs, new_day):
     job = change.appointment
     if change.pricing_off is not None:
         set_pricing_off(job, *change.pricing_off)
+    # One entry in the job's log for the whole save (decision 0188).
+    before, words, reason = price_and_time(job), [], change.reason.strip()
     if change.changed_services:
-        reason = change.reason.strip()
-        if not reason and only_pricing_changed(old_inputs, change.inputs):
-            reason = "Customer pricing"
-        booking.reprice(job, change.inputs, reason, on=new_day)
+        only_pricing = not reason and only_pricing_changed(old_inputs, change.inputs)
+        words = booking.reprice(job, change.inputs, "Customer pricing" if only_pricing else reason, on=new_day, log=False).words
     if change.final_price is not None:
         booking.set_final_price(job, change.final_price, change.reason)
     if change.typed:
         booking.keep_typed_total(job, change.typed_total)
     job.refresh_from_db()
+    after = price_and_time(job)
     job.vehicle = change.vehicle
     job.service_address = change.address
     job.scheduled_start = change.start
@@ -171,12 +153,16 @@ def write(change, old_inputs, new_day):
         drive = drive_from_home(job.service_address, job.scheduled_start)
         job.drive_minutes = drive.minutes if drive else None
         job.drive_estimated = drive.estimated if drive else False
-    job._change_reason = change.reason or "Details changed"
+    job._change_reason = repricing.said(words, before, after, reason) or "Details changed"
     job.save()
     # A new address or day can change the sales tax, and so the total.
     booking.resplit_payments(job, f"Job changed: {change.reason}" if change.reason else "Job changed")
     if (change.moved or change.changed_services) and job.status == Appointment.Status.BOOKED and change.text_customer:
         change.texted = booking_texts.change_notice(job) is not None
+
+
+def price_and_time(job):
+    return payments.money(job.total_before_tax), job.time_on_site_minutes
 
 
 def set_pricing_off(appointment, off, words):

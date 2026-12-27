@@ -1,0 +1,22 @@
+{# A price box for each add-on being added to a booked job, on Reprice and Edit: its standard price, to type over (decision 0188). check_url is Reprice's; Edit's form checks itself. #}
+<div class="add-on-prices" id="add-on-prices"{% if oob %} hx-swap-oob="true"{% endif %}{% if not boxes.rows %} hidden{% endif %}>
+  <input type="hidden" name="add_on_boxes" value="{{ boxes.shown }}">
+  {% for box in boxes.rows %}
+  <div class="two">
+    <div class="field">
+      <label for="add-on-price-{{ box.pk }}">{{ box.name }} price</label>
+      <input type="text" id="add-on-price-{{ box.pk }}" name="add_on_price_{{ box.pk }}" inputmode="decimal" autocomplete="off" value="{{ box.price }}"{% if not box.standard %} required{% endif %}{% if check_url %} hx-post="{{ check_url }}" hx-trigger="input changed delay:300ms"{% endif %}>
+      <input type="hidden" name="add_on_standard_{{ box.pk }}" value="{{ box.standard }}">
+    </div>
+    {% if box.times %}
+    <div class="field">
+      <label for="add-on-time-{{ box.pk }}">{{ box.name }} time</label>
+      <select id="add-on-time-{{ box.pk }}" name="add_on_minutes_{{ box.pk }}" required{% if check_url %} hx-post="{{ check_url }}" hx-trigger="change"{% endif %}>
+        <option value="">Pick a time</option>
+        {% for minutes, text in box.times %}<option value="{{ minutes }}"{% if minutes|stringformat:"d" == box.minutes %} selected{% endif %}>{{ text }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>

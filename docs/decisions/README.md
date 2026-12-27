@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -115,7 +115,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0100](0100-public-api-quotes-and-bookings.md) | 2026-11-08 | booking | The public API: unguessable quotes, a day lock on booking, signed offline requests and test records | accepted |
 | [0101](0101-website-bookings-in-the-control-app.md) | 2026-11-08 | booking | Website bookings in the control app: how matching, the four actions, requests and the needs-you list work | accepted |
 | [0102](0102-removing-or-canceling-a-job-booked-from-a-request.md) | 2026-11-08 | booking | A job booked from a website request: removing it reopens the request, canceling it closes it | accepted |
-| [0103](0103-service-levels-for-interior-work-and-level-3-by-quote.md) | 2026-11-14 | pricing | Condition levels apply only to interior work, and Level 3 is booked by quote | accepted |
+| [0103](0103-service-levels-for-interior-work-and-level-3-by-quote.md) | 2026-11-14 | pricing | Condition levels apply only to interior work, and Level 3 is booked by quote | superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md) |
 | [0104](0104-portfolio-copy-leaves-out-unlicensed-pictures.md) | 2026-11-14 | repository | The public portfolio copy leaves out the vehicle class pictures | accepted |
 | [0105](0105-the-website-on-cloudflare-pages.md) | 2026-11-14 | website | The website on Cloudflare Pages: built from the API, a baked-in price table, and an offline piece in Pages Functions, KV and a scheduled Worker | accepted |
 | [0106](0106-add-ons-go-with-listed-services.md) | 2026-11-18 | pricing | Headlight Restoration is an add-on, and which add-ons go with which service is pricebook data | accepted |
@@ -180,13 +180,13 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0168](0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md) | 2026-12-10 | control-app | Current and Previous switches, address suggestions, and the catalog's class on a customer's vehicle | accepted |
 | [0169](0169-an-advance-reminder-for-jobs-booked-well-ahead.md) | 2026-12-11 | texting | An advance reminder days before a job booked well ahead | accepted |
 | [0170](0170-payments-recorded-by-amount-received.md) | 2026-12-11 | billing | Payments are recorded by the amount received, and the app works out the tip | accepted |
-| [0171](0171-customer-pricing-rules.md) | 2026-12-11 | pricing | Customers can have their own pricing rules, and each service gets at most one discount | accepted |
+| [0171](0171-customer-pricing-rules.md) | 2026-12-11 | pricing | Customers can have their own pricing rules, and each service gets at most one discount | superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md) |
 | [0172](0172-website-and-control-app-scheduling-windows.md) | 2026-12-13 | scheduling | Separate scheduling windows for the website and the control app | accepted |
 | [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md) | 2026-12-14 | tax | A weekly tax rate check that tells an unavailable source from a rate change | accepted |
 | [0174](0174-customer-contacts-in-quo.md) | 2026-12-17 | integrations | Customer contacts pushed one way to Quo, with every match left to the owner | accepted |
 | [0175](0175-quo-contacts-after-the-probe.md) | 2026-12-17 | integrations | Quo contacts after the probe and the first dry run | accepted |
 | [0176](0176-control-app-v2.md) | 2026-12-22 | control-app | Control app V2.0: Today, Book, More, the bell and few words | accepted |
-| [0177](0177-move-and-reprice.md) | 2026-12-22 | control-app | Move and Reprice, and a price typed after tax | accepted |
+| [0177](0177-move-and-reprice.md) | 2026-12-22 | control-app | Move and Reprice, and a price typed after tax | superseded in part by [0186](0186-quoted-not-booked-and-a-customers-own-alerts.md) and [0188](0188-a-changed-job-keeps-its-agreed-prices.md) |
 | [0178](0178-today-and-completed.md) | 2026-12-22 | control-app | Today, what the app opens on, and Completed for Departed | accepted |
 | [0179](0179-the-job-and-payment-screens.md) | 2026-12-22 | control-app | The job and payment screens, and Completed as the only way to finish | accepted |
 | [0180](0180-one-screen-for-price-and-open-times.md) | 2026-12-22 | control-app | One screen for price and open times, and a new customer saved in one form | accepted |
@@ -197,4 +197,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0185](0185-version-2-0-and-its-checks.md) | 2026-12-23 | control-app | Version 2.0 is finished, and the test run keeps its limits | accepted |
 | [0186](0186-quoted-not-booked-and-a-customers-own-alerts.md) | 2026-12-23 | control-app | Quoted, not booked, and a customer's own alerts | accepted |
 | [0187](0187-test-records-cleanup-keeps-what-is-in-use.md) | 2026-12-23 | control-app | The test records cleanup keeps what is in use and goes on | accepted |
+| [0188](0188-a-changed-job-keeps-its-agreed-prices.md) | 2026-12-27 | pricing | A changed job keeps its agreed prices | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

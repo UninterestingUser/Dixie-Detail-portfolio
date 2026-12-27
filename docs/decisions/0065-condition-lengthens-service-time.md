@@ -7,7 +7,7 @@ area: pricing
 status: superseded
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-14
+updated: 2026-12-27
 supersedes: []
 superseded_by: [docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md]
 related: [docs/reference/pricing.md, data/pricing-rules.yaml, docs/reference/booking-flow.md, docs/decisions/0013-condition-levels.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md]
@@ -15,7 +15,7 @@ related: [docs/reference/pricing.md, data/pricing-rules.yaml, docs/reference/boo
 
 # 0065: The condition level lengthens the main service's service time
 
-**Status:** superseded by [0103](0103-service-levels-for-interior-work-and-level-3-by-quote.md): the condition lengthens only Full Detail and Interior Only, and a Level 3 job's time is set by hand · **Date:** 2026-10-17 · **Area:** pricing
+**Status:** superseded by [0103](0103-service-levels-for-interior-work-and-level-3-by-quote.md): the condition lengthens only Full Detail and Interior Only, and a Level 3 job's time is set by hand. Amended by [0188](0188-a-changed-job-keeps-its-agreed-prices.md): on a booked job, the condition is figured from the version on the service's own line · **Date:** 2026-10-17 · **Area:** pricing
 
 ## Context
 

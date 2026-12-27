@@ -22,6 +22,10 @@ before tax and the service time, as docs/reference/pricing.md describes:
    lowest total is used (best_discounts). A discount is its own line, never
    below zero, and never changes the time.
 
+A booked job that is changed is not priced again as a whole: what is on it
+keeps its price, and only the lines that changed are worked out, by
+appointments.repricing from the pieces here (decision 0188).
+
 issue_hand_quote() stores a price and time on site the owner typed as a
 quote record too (decision 0059), for a quote request or a job at a
 condition level booked by quote.
@@ -44,7 +48,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from billing.tax import tax_line
-from core.scheduling import current_values, round_to_nearest, time_on_site
+from core.scheduling import TimeOnSite, current_values, round_to_nearest, time_on_site
 from vehicles.models import VehicleClass
 
 from .models import (
@@ -222,7 +226,7 @@ def crew_service_minutes(one_person_service_hours, crew_size, rules):
     return round_to_nearest(Decimal(one_person_service_hours) * 60 * factor, rules.service_time_rounding_minutes)
 
 
-def _service_line(version, service, vehicle_class, base, kind, condition_level=None):
+def service_line(version, service, vehicle_class, base, kind, condition_level=None):
     return LineDraft(
         kind=kind,
         description=service.name,
@@ -237,6 +241,79 @@ def _service_line(version, service, vehicle_class, base, kind, condition_level=N
         vehicle_class=vehicle_class,
         size_variant=base.size_variant,
     )
+
+
+def condition_line(line, level):
+    """The condition line a level adds to a main service's line: its
+    percentage of that line's price, rounded to the whole dollar, and of its
+    hours, unrounded (decision 0065)."""
+    adjustment = (line.amount * level.adjustment_percent / 100).quantize(DOLLAR, rounding=ROUND_HALF_UP)
+    hours = line.one_person_service_hours
+    return LineDraft(
+        kind=PricedLine.Kind.CONDITION,
+        description=f"Condition level {level.level} (+{format_percent(level.adjustment_percent)}%)",
+        amount=to_cents(adjustment),
+        one_person_service_hours=None if hours is None else hours * level.adjustment_percent / 100,
+        condition_level=level.level,
+        service=line.service,
+        pricebook_version=level.version,
+        vehicle_class_name=line.vehicle_class_name,
+        vehicle_class=line.vehicle_class,
+    )
+
+
+def discount_line(discount, amount, version):
+    """The line of a discount that takes amount off."""
+    return LineDraft(
+        kind=PricedLine.Kind.CUSTOMER_PRICE if discount.rule is not None else PricedLine.Kind.PROMOTION,
+        description=discount.name,
+        amount=-amount,
+        promotion=discount.promotion,
+        customer_price_rule=discount.rule,
+        pricebook_version=version,
+    )
+
+
+def level_of(version, service, number):
+    """The version's condition level with that number, for a service that
+    takes one. Raises BookedByQuote for one with no price."""
+    if number is None:
+        raise PricingError(f"{service} needs a condition level.")
+    level = ConditionLevel.objects.filter(version=version, level=number).first()
+    if level is None:
+        raise PricingError(f"Condition level {number} is not in pricebook version {version.number}.")
+    if level.booked_by_quote:
+        raise BookedByQuote(f"{service} at condition level {level.level} is priced by hand.")
+    return level
+
+
+def check_bookable(service):
+    if service.kind == Service.Kind.ADD_ON:
+        raise PricingError(f"{service} is an add-on: it can't be booked on its own.")
+    if service.kind not in (Service.Kind.MAIN, Service.Kind.MAINTENANCE_PLAN) or not service.on_price_list:
+        raise PricingError(f"{service} is not a service on the price list.")
+
+
+def check_vehicle(vehicle_class, size_variant):
+    if not vehicle_class.active:
+        raise PricingError(f"{vehicle_class} is retired and cannot be priced.")
+    if size_variant is not None:
+        if size_variant.vehicle_class_id != vehicle_class.pk:
+            raise PricingError(f"{size_variant} does not belong to {vehicle_class}.")
+        if not size_variant.active:
+            raise PricingError(f"{size_variant} is retired and cannot be priced.")
+
+
+def check_add_on(add_on):
+    if add_on.kind != Service.Kind.ADD_ON or not add_on.on_price_list:
+        raise PricingError(f"{add_on} is not an add-on on the price list.")
+
+
+def check_fit(version, service, add_ons):
+    """Raise AddOnNotOffered for the add-ons that don't go with the service."""
+    unfit = unfit_add_ons(version, service, add_ons)
+    if unfit:
+        raise AddOnNotOffered("; ".join(add_on_rule_text(add_on, service) for add_on in unfit) + ".", unfit)
 
 
 def promotion_valid_on(promotion, on):
@@ -272,20 +349,10 @@ def price_job(
         raise PricingError("No published pricebook version is in effect.")
     add_ons, promotions = list(add_ons), list(promotions)
 
-    if service.kind == Service.Kind.ADD_ON:
-        raise PricingError(f"{service} is an add-on: it can't be booked on its own.")
-    if service.kind not in (Service.Kind.MAIN, Service.Kind.MAINTENANCE_PLAN) or not service.on_price_list:
-        raise PricingError(f"{service} is not a service on the price list.")
-    if not vehicle_class.active:
-        raise PricingError(f"{vehicle_class} is retired and cannot be priced.")
-    if size_variant is not None:
-        if size_variant.vehicle_class_id != vehicle_class.pk:
-            raise PricingError(f"{size_variant} does not belong to {vehicle_class}.")
-        if not size_variant.active:
-            raise PricingError(f"{size_variant} is retired and cannot be priced.")
+    check_bookable(service)
+    check_vehicle(vehicle_class, size_variant)
     for add_on in add_ons:
-        if add_on.kind != Service.Kind.ADD_ON or not add_on.on_price_list:
-            raise PricingError(f"{add_on} is not an add-on on the price list.")
+        check_add_on(add_on)
     if len({add_on.pk for add_on in add_ons}) != len(add_ons):
         raise PricingError("An add-on is listed twice.")
     if len({promotion.pk for promotion in promotions}) != len(promotions):
@@ -296,9 +363,8 @@ def price_job(
     rules = PricingRules.objects.filter(version=version).first()
     if rules is None:
         raise PricingError(f"Pricebook version {version.number} has no pricing rules.")
-    unfit = unfit_add_ons(version, service, add_ons)
-    if unfit and not allow_any_add_on:
-        raise AddOnNotOffered("; ".join(add_on_rule_text(add_on, service) for add_on in unfit) + ".", unfit)
+    if not allow_any_add_on:
+        check_fit(version, service, add_ons)
 
     job = PricedJob(
         version=version,
@@ -319,18 +385,12 @@ def price_job(
     # its service no longer takes.
     level = None
     if version.takes_condition_level(service):
-        if condition_level is None:
-            raise PricingError(f"{service} needs a condition level.")
-        level = ConditionLevel.objects.filter(version=version, level=condition_level).first()
-        if level is None:
-            raise PricingError(f"Condition level {condition_level} is not in pricebook version {version.number}.")
-        if level.booked_by_quote:
-            raise BookedByQuote(f"{service} at condition level {level.level} is priced by hand.")
+        level = level_of(version, service, condition_level)
     else:
         job.condition_level = None
     base = base_price(version, service, vehicle_class, size_variant)
     job.lines.append(
-        _service_line(version, service, vehicle_class, base, PricedLine.Kind.SERVICE, level and level.level)
+        service_line(version, service, vehicle_class, base, PricedLine.Kind.SERVICE, level and level.level)
     )
 
     # 2. Condition adjustment: the level's percentage of the main service's
@@ -338,25 +398,12 @@ def price_job(
     # unrounded (decision 0065). Add-ons, maintenance plans, setup and
     # breakdown are never adjusted. A level that adds nothing has no line.
     if level is not None and level.adjustment_percent:
-        adjustment = (base.price * level.adjustment_percent / 100).quantize(DOLLAR, rounding=ROUND_HALF_UP)
-        job.lines.append(
-            LineDraft(
-                kind=PricedLine.Kind.CONDITION,
-                description=f"Condition level {level.level} (+{format_percent(level.adjustment_percent)}%)",
-                amount=to_cents(adjustment),
-                one_person_service_hours=base.one_person_service_hours * level.adjustment_percent / 100,
-                condition_level=level.level,
-                service=service,
-                pricebook_version=version,
-                vehicle_class_name=vehicle_class.name,
-                vehicle_class=vehicle_class,
-            )
-        )
+        job.lines.append(condition_line(job.lines[0], level))
 
     # 3. Add-ons, at their own price for the class and size variant.
     for add_on in add_ons:
         job.lines.append(
-            _service_line(
+            service_line(
                 version,
                 add_on,
                 vehicle_class,
@@ -381,16 +428,7 @@ def price_job(
             raise PricingError(f"{discount.promotion} does not apply to these services.")
     total = sum((line.amount for line in job.lines), ZERO)
     for discount, amount in best_discounts(units, discounts):
-        job.lines.append(
-            LineDraft(
-                kind=PricedLine.Kind.CUSTOMER_PRICE if discount.rule is not None else PricedLine.Kind.PROMOTION,
-                description=discount.name,
-                amount=-amount,
-                promotion=discount.promotion,
-                customer_price_rule=discount.rule,
-                pricebook_version=version,
-            )
-        )
+        job.lines.append(discount_line(discount, amount, version))
         total -= amount
 
     job.total_before_tax = total
@@ -536,8 +574,17 @@ def issue_quote(service, vehicle_class, address=None, tax_address=None, **inputs
     if not job.version.is_published:
         raise PricingError("Quotes are priced from a published pricebook version.")
     stay = job.time_on_site
+    quote = store_quote(
+        job, stay, address=address, tax_address=tax_address, on=inputs.get("on"), full_day=job.full_day,
+    )
+    return quote
+
+
+def store_quote(job, stay, *, address=None, tax_address=None, on=None, full_day=False, priced_by_hand=False):
+    """Store what a job was priced at as a quote, with its sales tax. job has
+    a PricedJob's fields; stay is its time on site."""
     taxed = address or tax_address
-    tax = tax_line(taxed, job.total_before_tax, inputs.get("on") or timezone.localdate()) if taxed else None
+    tax = tax_line(taxed, job.total_before_tax, on or timezone.localdate()) if taxed else None
     quote = Quote.objects.create(
         pricebook_version=job.version,
         service=job.service,
@@ -562,7 +609,8 @@ def issue_quote(service, vehicle_class, address=None, tax_address=None, **inputs
         setup_minutes=stay.setup_minutes,
         breakdown_minutes=stay.breakdown_minutes,
         time_on_site_minutes=stay.total_minutes,
-        full_day=job.full_day,
+        full_day=full_day,
+        priced_by_hand=priced_by_hand,
     )
     quote.add_ons.set(job.add_ons)
     quote.promotions.set(job.promotions)
@@ -598,54 +646,29 @@ def issue_hand_quote(service, vehicle_class, amount, minutes, *, description, cr
     version = version or PricebookVersion.current(on) or PricebookVersion.current()
     if version is None or not version.is_published:
         raise PricingError("No pricebook version is published.")
+    add_ons = list(add_ons)
+    line, stay = hand_line(version, service, vehicle_class, amount, minutes, description=description, crew_size=crew_size,
+                           size_variant=size_variant, condition_level=condition_level)
+    job = PricedJob(version, service, vehicle_class, size_variant, condition_level, add_ons, [], crew_size, lines=[line],
+                    total_before_tax=amount, one_person_service_hours=line.one_person_service_hours)
+    return store_quote(job, stay, address=address, on=on, full_day=hand_full_day(version, stay, crew_size), priced_by_hand=True)
+
+
+def hand_line(version, service, vehicle_class, amount, minutes, *, description, crew_size, size_variant=None, condition_level=None):
+    """(line, time on site) of a price and a time typed by hand: one line for
+    everything the price covers."""
     if amount is None or amount <= 0:
         raise PricingError("Enter the price before tax.")
     if minutes is None or minutes % 15:
         raise PricingError("Enter the time on site in steps of 15 minutes.")
     if crew_size not in (1, 2):
         raise PricingError("A crew is one or two people.")
-    add_ons = list(add_ons)
     setup, service_minutes, breakdown = split_minutes(minutes, crew_size)
-    one_person_hours = Decimal(service_minutes * crew_size) / 60
-    rules = PricingRules.objects.filter(version=version).first()
-    one_person_minutes = (setup + service_minutes + breakdown) * crew_size
-    full_day = bool(rules and one_person_minutes >= rules.full_day_time_on_site_hours * 60)
-    tax = tax_line(address, amount, on) if address is not None else None
-    quote = Quote.objects.create(
-        pricebook_version=version,
-        service=service,
-        vehicle_class=vehicle_class,
-        size_variant=size_variant,
-        condition_level=condition_level,
-        crew_size=crew_size,
-        total_before_tax=amount,
-        service_address=address,
-        tax_jurisdiction=tax.jurisdiction if tax else None,
-        taxable_amount=tax.taxable_amount if tax else ZERO,
-        state_rate=tax.state_rate if tax else Decimal("0"),
-        local_rate=tax.local_rate if tax else Decimal("0"),
-        state_tax=tax.state_tax if tax else ZERO,
-        local_tax=tax.local_tax if tax else ZERO,
-        tax_rate=tax.rate if tax else Decimal("0"),
-        sales_tax=tax.sales_tax if tax else ZERO,
-        tax_needs_check=tax.needs_check if tax else False,
-        total=amount + (tax.sales_tax if tax else ZERO),
-        one_person_service_hours=one_person_hours,
-        service_minutes=service_minutes,
-        setup_minutes=setup,
-        breakdown_minutes=breakdown,
-        time_on_site_minutes=minutes,
-        full_day=full_day,
-        priced_by_hand=True,
-    )
-    quote.add_ons.set(add_ons)
-    QuoteLine.objects.create(
-        quote=quote,
-        position=0,
+    line = LineDraft(
         kind=PricedLine.Kind.SERVICE,
         description=description,
         amount=amount,
-        one_person_service_hours=one_person_hours,
+        one_person_service_hours=Decimal(service_minutes * crew_size) / 60,
         vehicle_class_name=vehicle_class.name,
         size_variant_value=size_variant.value if size_variant else None,
         size_variant_label=size_variant.label if size_variant else "",
@@ -655,7 +678,12 @@ def issue_hand_quote(service, vehicle_class, amount, minutes, *, description, cr
         vehicle_class=vehicle_class,
         size_variant=size_variant,
     )
-    return quote
+    return line, TimeOnSite(setup, service_minutes, breakdown, minutes)
+
+
+def hand_full_day(version, stay, crew_size):
+    rules = PricingRules.objects.filter(version=version).first()
+    return bool(rules and stay.total_minutes * crew_size >= rules.full_day_time_on_site_hours * 60)
 
 
 def hand_description(service, condition_level=None, add_ons=(), reference=""):

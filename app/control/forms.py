@@ -15,6 +15,10 @@ from geo.verification import VerificationError, parse_location
 from pricebook.models import PricebookVersion, Service
 from vehicles.models import ClassificationRule, SizeVariant, Vehicle, VehicleClass
 
+from appointments.repricing import service_version, unfit_on_change
+
+from .add_on_boxes import AddOnBoxes
+from .request_forms import TIME_ON_SITE_CHOICES, on_site_choices
 from .service_names import in_order, short_name
 
 
@@ -147,9 +151,8 @@ class AppointmentForm(forms.Form):
         help_text="Your price for the whole job, add-ons included.",
     )
     hand_minutes = forms.IntegerField(
-        label="Minutes on site", min_value=45, max_value=24 * 60, required=False,
-        widget=forms.NumberInput(attrs={"step": 15}),
-        help_text="Setup and breakdown included, in steps of 15 minutes.",
+        label="On site", min_value=45, max_value=24 * 60, required=False, widget=forms.Select,
+        help_text="Setup and breakdown included.",
     )
     add_ons = forms.ModelMultipleChoiceField(queryset=Service.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
     # The service's default crew is preselected, here and when the service
@@ -161,7 +164,7 @@ class AppointmentForm(forms.Form):
     visits = forms.IntegerField(min_value=2, max_value=24, initial=12, required=False, help_text="How many visits in the series, the first included.")
     notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
     reason = forms.CharField(required=False, max_length=200, label="Reason for change",
-                             help_text="Needed when you change what a booked job is priced from.")
+                             help_text="Not needed for an add-on at its standard price.")
     # Changing a booked job's date, time, services or address texts the
     # customer a change notice unless this is ticked (decision 0133).
     no_text = forms.BooleanField(required=False, label="Don't text customer")
@@ -180,9 +183,16 @@ class AppointmentForm(forms.Form):
     no_customer_pricing = forms.BooleanField(required=False, label="Skip customer pricing")
     no_customer_pricing_reason = forms.CharField(required=False, max_length=300, label="Reason to skip")
 
-    def __init__(self, *args, customer, editing=False, is_manager=False, **kwargs):
+    def __init__(self, *args, customer, appointment=None, is_manager=False, **kwargs):
+        from appointments.booking import inputs_from_appointment
+
         super().__init__(*args, **kwargs)
-        self.customer, self.editing, self.is_manager = customer, editing, is_manager
+        self.customer, self.appointment, self.editing, self.is_manager = customer, appointment, appointment is not None, is_manager
+        editing = self.editing
+        # What a booked job is priced from now, and the add-ons being added
+        # to it (add_on_boxes.py).
+        self.booked = inputs_from_appointment(appointment) if editing else None
+        self.boxes = AddOnBoxes(None, [], None, None, None)
         # The add-ons outside the rules this booking adds, as the alert words
         # them, and whether the job is priced with them anyway.
         self.add_on_breaks, self.add_on_override = [], False
@@ -209,12 +219,32 @@ class AppointmentForm(forms.Form):
         self.fields["add_ons"].widget.choices = [(add_on.pk, short_name(add_on)) for add_on in in_order(add_ons)]
         # Which services take a level, and which level is priced by hand,
         # from the version in effect today; clean() checks the job's own day.
+        # A booked job's own service goes by the version it was priced from.
         version = PricebookVersion.current()
         takes_level = {str(pk) for pk in version.condition_service_ids()} if version else set()
+        if self.booked is not None and version is not None:
+            version = service_version(appointment, version)
+            takes_level.discard(str(self.booked.service.pk))
+            if version.takes_condition_level(self.booked.service):
+                takes_level.add(str(self.booked.service.pk))
         choices, by_quote = condition_choices(version)
         self.fields["condition_level"].choices = choices
         self.fields["condition_level"].widget = OptionDataChips(option_data=lambda key: {"by-quote": "1"} if key in by_quote else {})
         self.fields["condition_level"].widget.choices = condition_chips(version)[0]
+        # A job with a custom price keeps it; one with no level on record
+        # shows the level it amounts to, and keeps none unless it changes.
+        self.custom_service, self.shown_level = "", None
+        times = TIME_ON_SITE_CHOICES
+        if self.booked is not None:
+            custom = self.booked.priced_by_hand
+            self.shown_level = self.booked.condition_level or next(
+                (level for level, _ in choices if (str(level) in by_quote) == custom), None)
+            self.initial["condition_level"] = self.shown_level
+            if custom:
+                self.custom_service, times = str(self.booked.service.pk), on_site_choices(self.booked.hand_minutes)
+                self.fields["hand_price"].help_text = "As agreed. Added add-ons go on top."
+                self.fields["hand_minutes"].help_text = "As agreed. Added add-ons go on top."
+        self.fields["hand_minutes"].widget.choices = [("", "Pick a time"), *times]
         services = in_order(services)
         default_crews = {str(service.pk): str(service.default_crew_size) for service in services}
         repeating = {str(service.pk) for service in services if service.kind == Service.Kind.MAINTENANCE_PLAN}
@@ -256,6 +286,7 @@ class AppointmentForm(forms.Form):
             self.add_error("vehicle_class", "Pick the vehicle class to price the service.")
         self.check_condition(cleaned, service)
         self.check_add_ons(cleaned, service)
+        self.read_boxes(cleaned, service)
         if cleaned.get("repeat"):
             if service and service.kind != Service.Kind.MAINTENANCE_PLAN:
                 self.add_error("repeat", "Only a maintenance plan can repeat.")
@@ -268,15 +299,13 @@ class AppointmentForm(forms.Form):
         job's day (decision 0106). A manager can add another with a reason;
         anyone else picks another. A job being changed keeps the add-ons it
         was booked with, unless its service or add-ons change."""
-        from appointments.booking import version_for
-        from pricebook.pricing import add_on_rule_text, unfit_add_ons
+        from pricebook.pricing import add_on_rule_text
 
         add_ons = list(cleaned.get("add_ons") or [])
-        day = cleaned.get("date")
-        version = version_for(day) if day else PricebookVersion.current()
+        version = self.day_version(cleaned)
         if service is None or not add_ons or version is None:
             return
-        unfit = unfit_add_ons(version, service, add_ons)
+        unfit = unfit_on_change(self.booked, self.version_for(service, cleaned), version, service, add_ons)
         if not unfit:
             return
         if self.editing and self.unchanged_services(service, add_ons):
@@ -292,6 +321,37 @@ class AppointmentForm(forms.Form):
         self.add_on_override = True
         self.add_on_breaks = [add_on_rule_text(add_on, service) for add_on in unfit]
 
+    def day_version(self, cleaned):
+        from appointments.booking import version_for
+
+        day = cleaned.get("date")
+        return version_for(day) if day else PricebookVersion.current()
+
+    def version_for(self, service, cleaned):
+        """The version that prices the service: the one it was booked under
+        while a booked job keeps it, or the one in effect on the job's day."""
+        version = self.day_version(cleaned)
+        if self.booked is None or version is None or service != self.booked.service:
+            return version
+        return service_version(self.appointment, version)
+
+    @property
+    def keeps_custom_price(self):
+        """Whether the job stays at the custom price it has, with its added
+        add-ons on top, and isn't given a new price for the whole job."""
+        return self.by_quote and self.booked is not None and self.booked.priced_by_hand and self.cleaned_data.get("service") == self.booked.service
+
+    def read_boxes(self, cleaned, service):
+        """The price box of each add-on being added to a booked job."""
+        vehicle_class = cleaned.get("vehicle_class")
+        if self.booked is None or service is None or vehicle_class is None or (self.by_quote and not self.keeps_custom_price):
+            return
+        had = {add_on.pk for add_on in self.booked.add_ons}
+        added = [add_on for add_on in cleaned.get("add_ons") or [] if add_on.pk not in had]
+        self.boxes = AddOnBoxes(self.data, added, self.day_version(cleaned), vehicle_class, cleaned.get("size_variant"))
+        for words in self.boxes.missing:
+            self.add_error("add_ons", words)
+
     def unchanged_services(self, service, add_ons):
         initial_service = self.initial.get("service")
         initial_add_ons = {getattr(item, "pk", item) for item in self.initial.get("add_ons") or []}
@@ -299,22 +359,19 @@ class AppointmentForm(forms.Form):
 
     def check_condition(self, cleaned, service):
         """The condition level, only for a service that takes one in the
-        version in effect on the job's day; and for a level booked by quote,
-        the hand price and time on site (decision 0103)."""
-        from appointments.booking import version_for
-
-        day = cleaned.get("date")
-        version = version_for(day) if day else PricebookVersion.current()
+        version that prices it; and for a level booked by quote, or a job
+        with a custom price, the price and time on site (decision 0103)."""
+        version = self.version_for(service, cleaned)
         self.takes_level = bool(service and version and version.takes_condition_level(service))
-        self.by_quote = False
-        if not self.takes_level:
-            return
-        number = cleaned.get("condition_level")
-        if number is None:
-            self.add_error("condition_level", f"{service} needs a condition level.")
-            return
-        level = version.condition_levels.filter(level=number).first()
-        self.by_quote = bool(level and level.booked_by_quote)
+        self.by_quote = bool(service and self.custom_service == str(service.pk))
+        if self.takes_level:
+            number = cleaned.get("condition_level")
+            if number is None:
+                self.by_quote = False
+                self.add_error("condition_level", f"{service} needs a condition level.")
+                return
+            level = version.condition_levels.filter(level=number).first()
+            self.by_quote = bool(level and level.booked_by_quote)
         if not self.by_quote:
             return
         if cleaned.get("hand_price") is None:
@@ -322,7 +379,7 @@ class AppointmentForm(forms.Form):
         minutes = cleaned.get("hand_minutes")
         if minutes is None:
             self.add_error("hand_minutes", "Custom price: enter the time on site.")
-        elif minutes % 15:
+        elif minutes % 15 and not (self.booked is not None and minutes == self.booked.hand_minutes):
             self.add_error("hand_minutes", "Use steps of 15 minutes.")
 
     def inputs(self):
@@ -332,12 +389,19 @@ class AppointmentForm(forms.Form):
         service = data.get("service")
         if service is None:
             return None
+        level = data.get("condition_level") if self.takes_level else None
+        booked = self.booked
+        if booked is not None and service == booked.service and level == self.shown_level:
+            level = booked.condition_level
         return JobInputs(
             service=service,
             vehicle_class=data["vehicle_class"],
             size_variant=data.get("size_variant"),
-            condition_level=data.get("condition_level") if self.takes_level else None,
+            condition_level=level,
             add_ons=list(data.get("add_ons") or []),
+            promotions=list(booked.promotions) if booked is not None else [],
+            add_on_prices=self.boxes.prices,
+            add_on_minutes=self.boxes.minutes,
             crew_size=data.get("crew_size") or service.default_crew_size,
             hand_amount=data.get("hand_price") if self.by_quote else None,
             hand_minutes=data.get("hand_minutes") if self.by_quote else None,

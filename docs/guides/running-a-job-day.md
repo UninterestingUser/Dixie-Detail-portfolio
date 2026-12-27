@@ -4,7 +4,7 @@ summary: "How the day of a job works in the control app: the morning drive, the 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [guides, jobs, alerts, on-my-way, arrival, control-app]
 related: [docs/guides/taking-payments.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0023-time-to-leave-alert.md, docs/reference/scheduling-and-calendars.md, docs/reference/control-app.md, docs/reference/text-messages.md, docs/guides/installing-the-control-app.md, docs/guides/booking-a-job.md, docs/guides/assigning-staff.md]
 ---
@@ -63,6 +63,19 @@ At the arrival time your phone asks **Arrived?**; tap **Arrived**. At the expect
 - **Completed** marks the job completed, which starts the two-hour wait before the review request, and opens the job's payment screen ([taking-payments.md](taking-payments.md)).
 - Neither one texts the customer.
 - If you're signed out, or Tailscale is off, a notification button opens the job instead; tap the button there.
+
+## Changing the job when you get there
+
+The vehicle is dirtier than described, or the customer wants the seats done too. Open the job and tap **Reprice**. What was agreed keeps its price; only what you change is priced.
+
+1. **Dirtier than described:** tap **2: +10%**. **Was** and **Now** show the new price and time. Condition is already picked as the reason.
+2. **An add-on:** tap it. Its box shows the standard price. Type over it to charge something else, or 0 for no charge; a price you type needs a reason, the standard one doesn't.
+3. **Text customer** starts off for a new condition, since you're there with them, and on for anything else. Tap it to change it.
+4. Tap **Save**. The job's **Log** says what changed.
+
+- A job with a custom price keeps it, and the add-on goes on top.
+- A longer job that would run into the next one, or past closing as the day's second job, shows the rule and asks a manager for a reason.
+- If the customer paid ahead and the new total is less, a line says how much becomes a tip. Refund it if it isn't one ([taking-payments.md](taking-payments.md)).
 
 ## Correcting the times
 

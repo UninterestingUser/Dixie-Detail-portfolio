@@ -14,5 +14,5 @@
   <input type="hidden" name="price_in" value="{% if state.after_tax %}after{% else %}before{% endif %}">
   <input type="hidden" name="priced" value="{{ state.priced }}">
   <input type="hidden" name="kept_total" value="{{ state.kept_total }}">
-  <p class="help">{% if state.is_custom %}Your price for the whole job.{% else %}Type over it to set your own.{% endif %}</p>
+  <p class="help">{% if state.becoming %}Your price for the whole job.{% else %}Type over it to set your own.{% endif %}</p>
 </div>

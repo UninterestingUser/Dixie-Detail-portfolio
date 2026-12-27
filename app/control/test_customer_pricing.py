@@ -230,8 +230,7 @@ class BookingTests(RulesTestCase):
         self.client.post(reverse("appointment-edit", args=[job.pk]), {**self.booking_data(late), "no_text": "on"})
         job.refresh_from_db()
         self.assertEqual(job.total_before_tax, Decimal("200.00"))
-        self.assertEqual(job.history.first().history_change_reason, "Details changed")
-        self.assertEqual(job.history.all()[1].history_change_reason, "Customer pricing")
+        self.assertEqual(job.history.first().history_change_reason, "Customer pricing · $250.00 to $200.00 before tax")
 
     def test_a_series_checks_each_visits_date(self):
         first = open_day(14)

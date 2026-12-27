@@ -1,10 +1,12 @@
 <div id="reprice-minutes"{% if oob %} hx-swap-oob="true"{% endif %}{% if not state.is_custom %} hidden{% endif %}>
   {% if state.is_custom %}
   <div class="field">
-    <label for="hand-minutes">Minutes on site</label>
-    <input type="number" id="hand-minutes" name="hand_minutes" min="45" step="15" inputmode="numeric" value="{{ state.minutes_shown }}"
-           hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="input changed delay:300ms">
-    <p class="help">Setup and breakdown included, in steps of 15.</p>
+    <label for="hand-minutes">On site</label>
+    <select id="hand-minutes" name="hand_minutes" hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="change">
+      <option value="">Pick a time</option>
+      {% for minutes, text in state.time_choices %}<option value="{{ minutes }}"{% if minutes|stringformat:"d" == state.minutes_shown %} selected{% endif %}>{{ text }}</option>{% endfor %}
+    </select>
+    <p class="help">{% if state.becoming %}Setup and breakdown included.{% else %}As agreed. Added add-ons go on top.{% endif %}</p>
   </div>
   {% endif %}
 </div>

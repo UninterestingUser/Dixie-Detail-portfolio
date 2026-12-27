@@ -7,7 +7,7 @@ area: pricing
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-11-14
+updated: 2026-12-27
 supersedes: [docs/decisions/0013-condition-levels.md, docs/decisions/0065-condition-lengthens-service-time.md]
 superseded_by: []
 related: [docs/reference/pricing.md, docs/reference/booking-flow.md, docs/reference/public-api.md, docs/reference/pricebook-changes.md, docs/reference/control-app.md, data/pricing-rules.yaml, data/services.yaml, docs/decisions/0013-condition-levels.md, docs/decisions/0033-pricebook-versions-and-line-snapshots.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0099-quote-requests-with-photos.md]
@@ -15,7 +15,7 @@ related: [docs/reference/pricing.md, docs/reference/booking-flow.md, docs/refere
 
 # 0103: Condition levels apply only to interior work, and Level 3 is booked by quote
 
-**Status:** accepted · **Date:** 2026-11-14 · **Area:** pricing
+**Status:** superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md): a custom-priced job can carry add-on lines beside its price; the rest stands · **Date:** 2026-11-14 · **Area:** pricing
 
 ## Context
 

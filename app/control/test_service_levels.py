@@ -83,7 +83,7 @@ class BookingFormTests(JobsTestCase):
         # Editing it shows the hand price and leaves it alone.
         edit = self.client.get(reverse("appointment-edit", args=[job.pk])).content.decode()
         self.assertIn('name="hand_price" value="425.00"', edit)
-        self.assertIn('name="hand_minutes" value="480"', edit)
+        self.assertIn('<option value="480" selected>8:00</option>', edit)
         self.client.post(reverse("appointment-edit", args=[job.pk]), {**data, "notes": "Gate code 1234"})
         job.refresh_from_db()
         self.assertEqual((job.quote_id, job.notes), (quote.pk, "Gate code 1234"))
