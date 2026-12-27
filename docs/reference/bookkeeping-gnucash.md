@@ -4,7 +4,7 @@ summary: How paid jobs, fees, payouts, refunds and gift cards become balanced Gn
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-27
 tags: [bookkeeping, gnucash, accounting, export]
 related: [docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, data/gnucash-accounts.yaml, docs/reference/payments.md, docs/reference/sales-tax.md, docs/decisions/0010-gnucash-stays.md, docs/decisions/0035-gnucash-account-mapping.md, docs/decisions/0054-gift-cards-and-vouchers.md]
 ---
@@ -40,7 +40,7 @@ GnuCash stays the general ledger. The system keeps the sales side and hands GnuC
 | Gift card voided | Not posted yet: the entry is settled in Phase 6 | Not posted yet |
 | Free voucher given | Nothing is posted | Nothing |
 | Free voucher used on a job | Income:Discounts & Refunds, the value used, as an extra split | None; tax is charged on the reduced price |
-| Promotion or discount on a job | Income:Discounts & Refunds, as an extra split | None; tax is charged on the discounted price |
+| Promotion on a job (its own line kind, decision 0189), or another discount | Income:Discounts & Refunds, as an extra debit split | None; tax is charged on the discounted price |
 | Customer pricing on a job (a customer's own price, decision 0171) | Income:Discounts & Refunds, as an extra split | None; tax is charged on the lower price |
 | Stripe fee on a payment | Expenses:Fees:Payment Processing Fees | Assets:Current Assets:Stripe |
 | Stripe payout to the bank | Assets:Current Assets:Checking Account | Assets:Current Assets:Stripe |

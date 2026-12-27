@@ -1,7 +1,7 @@
 meta:
   title: GnuCash account mapping
   summary: Which GnuCash accounts each payment, fee, payout, discount and refund posts to, by full account name, for the CSV export.
-  updated: 2026-11-29
+  updated: 2026-12-27
   status: current
   explained_in: docs/reference/bookkeeping-gnucash.md
 
@@ -34,7 +34,7 @@ credit_accounts:
 other_postings:
   discount_or_promotion:
     debit: Income:Discounts & Refunds
-    note: Extra split; tax is charged on the discounted price
+    note: Extra split; tax is charged on the discounted price. A promotion is its own line kind (decision 0189)
   stripe_fee:
     debit: Expenses:Fees:Payment Processing Fees
     credit: Assets:Current Assets:Stripe

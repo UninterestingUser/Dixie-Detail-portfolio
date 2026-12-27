@@ -200,6 +200,7 @@ answers:
       level: number
     effective_date: string
     pricebook_version: number
+    sale_prices_until: string
     services:
     - add_ons:
       - number
@@ -212,6 +213,7 @@ answers:
       prices:
       - class_id: number
         price: string
+        sale_price: null|string
         size: null|number
   vehicles/lookup:
     booked_by_quote: boolean

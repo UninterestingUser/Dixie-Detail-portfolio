@@ -4,7 +4,7 @@ summary: The eight build phases, what each delivers, the test that ends it, and 
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-27
 tags: [roadmap, phases, status]
 related: [docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, data/phases.yaml, docs/operations/phase-0-foundations-runbook.md, docs/operations/phase-1-core-data-runbook.md, docs/operations/phase-2-vehicle-catalog-runbook.md, docs/operations/phase-3-scheduling-and-website-runbook.md, docs/operations/phase-4-texts-alerts-and-payments-runbook.md, docs/operations/phase-5-launch-runbook.md, docs/decisions/README.md]
 ---
@@ -71,7 +71,7 @@ The class photo cards carried over from Phase 2 show their pictures. The possibl
 - **Before the launch:** the control app's five tabs, Check availability, the Price and Alerts tabs, business hours and two jobs a day (#128 to #134, decisions 0152 to 0158), the Small/Medium line (#135, decision 0159), and Monthly Maintenance hours with the two-person crew factor (#137, decision 0161).
 - Side tasks: the final-import test's clock (#144), the home map view and booking flow wording (#145), and the import guide's host (#157).
 
-**Phase 6, the back office, is next,** after the [after-launch list](#the-after-launch-list-before-phase-6). Promotions come first in it ([below](#promotions-first-in-phase-6)).
+**Phase 6, the back office, is next,** after the [after-launch list](#the-after-launch-list-before-phase-6). Its first steps, changing a booked job at its agreed prices and [promotions](#promotions-first-in-phase-6), are built.
 
 Phase 1 started with two carry-overs from Phase 0, both done: `DEPLOY_REMOTE` and `DEPLOY_BRANCH` are in the server's `.env` and `ops/deploy.sh` works (confirmed by the owner 2026-10-17; the deploy key secret was renamed from `DEPLOY_KEY` to `DEPLOY_SSH_KEY` on 2026-10-13), and the restore test passed on 2026-10-14. Two more were done in the documentation migration on 2026-10-13: `BWS_SERVER_URL` is in `.env.example` and every script that calls `bws` uses it, and the secret names in `.env.example` and [data/configuration.yaml](../../data/configuration.yaml) match what the scripts fetch.
 
@@ -114,13 +114,7 @@ The companion Android app and, last of all, the Stripe API upgrade are under [La
 
 ## Promotions, first in Phase 6
 
-Promotions come first in Phase 6: the owner needs them, and the screens to run them aren't built yet. Until then, a sale is an on-site adjustment with the same reason on each job. The working notes, which the owner hasn't answered yet:
-
-- promotions on the Price tab;
-- a promotion line in the pricing engine;
-- a promotion picker and "Set price by hand" on booking;
-- "Apply promotion" on existing jobs;
-- the better of a customer rule and a promotion, which is already decided ([decision 0171](../decisions/0171-customer-pricing-rules.md)).
+Built in Phase 6, Step 2 ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)): the Promotions screen under More, promotions priced into every booking made while they run, sale prices on the booking page, the Promotion chips on Price & book, the booking screen and Reprice, Custom price on the booking screen, and a command for the jobs priced with a sale the old way. The steps are in [../guides/running-a-promotion.md](../guides/running-a-promotion.md).
 
 ## Where the plan review of 2026-10-17 lands
 
@@ -144,7 +138,7 @@ Before Phase 1 Step 3 the owner reviewed the plan and agreed ten changes, record
 | 3. Scheduling and website | Scheduling settings screen, the availability check, Google Calendar sync and conflict rules, staff assignment for website bookings, sales tax, booking API, quiet customer matching with its review queue (moved from Phase 1), the Astro site with the estimate card on a staging address (carrier registration, planned here, starts now and is carried into Phase 4) | The owner completes test bookings on the phone, estimates match the owner's own math, and the design is approved | Done (2026-11-19) |
 | 4. Texts, alerts and payments | Quo messages, STOP and HELP handling, sending the queued confirmation requests and confirming a job from a YES reply (decision 0112), time-to-leave alerts, arrival and departure taps, Stripe links and Tap to Pay matching, "paid" buttons, invoices and receipts | One test appointment runs from booking through reminder, payment by every method and review request | Done (2026-12-02) |
 | 5. Launch | Redirects from WordPress, DNS cutover, Search Console check, Setmore retired | Old links redirect, a real customer books, and Setmore is switched off | Done (2026-12-19) |
-| 6. Back office | Promotions first, then the GnuCash export, sales tax reports, marketing campaigns, staff records and pay | A month's export imports cleanly into GnuCash and matches the bank deposits | Next |
+| 6. Back office | Promotions (built), then the GnuCash export, sales tax reports, marketing campaigns, staff records and pay | A month's export imports cleanly into GnuCash and matches the bank deposits | Next |
 | 7. Bitcoin | BTCPay Server, the Lightning decision, automatic Bitcoin invoices, a GnuCash bitcoin account | A test Bitcoin invoice marks its appointment paid | Planned |
 
 ## Why the database covers everything from Phase 1

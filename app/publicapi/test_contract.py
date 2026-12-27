@@ -22,7 +22,9 @@ shapes as they are now. Put them in the file, and update the fake to match.
 import yaml
 from django.conf import settings
 from django.test import SimpleTestCase
+from django.utils import timezone
 
+from promotions.models import Promotion
 from vehicles.models import VehicleClass
 
 from .testing import BASE, CLEVELAND, GOOD_TOKEN, KNOXVILLE, ApiTestCase, jpeg, lookup_session
@@ -136,6 +138,9 @@ class ContractTests(ApiTestCase):
             self.assertEqual(response.status_code, status, response.content)
             found.setdefault(name, []).append(response.json())
 
+        # A sale on one service, so a price comes with and without one.
+        today = timezone.localdate()
+        Promotion.objects.create(name="Invented Sale", kind="percent_off", value=10, starts_on=today, ends_on=today).services.set([self.exterior])
         keep("services", client.get_api("services"), 200)
         keep("booking-options", client.get_api("booking-options"), 200)
         keep("price-table", client.get_api("price-table"), 200)

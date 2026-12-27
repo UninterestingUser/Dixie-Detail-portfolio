@@ -247,7 +247,7 @@ class MoreTests(JobsTestCase):
         self.assertEqual(re.findall(r'<h2 id="group-\w+">([^<]+)</h2>', page),
                          ["Money", "Pricing", "Website", "Messages", "Business", "Team", "You"])
         self.assertEqual(list(self.rows()), [
-            "Unpaid", "Stripe payments", "Gift cards", "Sales tax", "Payments", "Price check", "Pricebook", "Vehicles",
+            "Unpaid", "Stripe payments", "Gift cards", "Sales tax", "Payments", "Price check", "Pricebook", "Promotions", "Vehicles",
             "Requests", "Matches", "Reviews", "Texts", "Consent", "Quo contacts", "Notifications",
             "Booking rules", "Locations", "Time on site", "Staff", "Lockouts", "owner", "Opens on", "Sign out"])
 
@@ -262,7 +262,7 @@ class MoreTests(JobsTestCase):
         rows = self.rows()
         for name, value in {
             "Unpaid": "None", "Stripe payments": "None", "Gift cards": "$0.00 out", "Sales tax": "Up to date", "Payments": "Not live",
-            "Pricebook": "Version 1", "Vehicles": "All classified", "Requests": "None", "Matches": "None", "Reviews": "0 shown",
+            "Pricebook": "Version 1", "Promotions": "None", "Vehicles": "All classified", "Requests": "None", "Matches": "None", "Reviews": "0 shown",
             "Texts": "Test mode", "Consent": "None", "Notifications": "Off", "Booking rules": "Mon–Sat · 2-day lead",
             "Locations": "No home base", "Time on site": "None", "Staff": "3 active", "Lockouts": "None", "Price check": "",
         }.items():
@@ -279,7 +279,7 @@ class MoreTests(JobsTestCase):
     def test_a_helper_sees_only_the_rows_for_everyone(self):
         managers = set(self.rows())
         self.client.force_login(self.helper_user)
-        self.assertEqual(managers - set(self.rows()) - {"owner"}, {"Locations", "Reviews", "Lockouts"})
+        self.assertEqual(managers - set(self.rows()) - {"owner"}, {"Locations", "Reviews", "Lockouts", "Promotions"})
 
     def test_django_admin_is_for_superusers(self):
         self.assertNotIn("Django admin", self.rows())

@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -51,7 +51,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Pricing engine.** The one module on the server that works out every price, line and service time from the pricebook. Nothing else does price arithmetic.
 
-**Promotion.** A named offer, such as Friends & Family, Multi-Vehicle or a seasonal offer, defined as a percentage off, a dollar amount off or a fixed price. It appears on a job as its own line.
+**Promotion.** A named sale, such as "Christmas Sale 20%", with a first and last day, a percentage or dollar amount off, and the services it covers. It is priced into every booking made while it runs and appears on a job as its own line ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)).
 
 **Push notification.** A notice from the control app on a staff member's phone or computer, even when the app is closed: a new website booking, a new action item or the 7 AM summary. It shows only a customer's first name, the service and the date. Each person turns them on per device on **More, Notifications** ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)).
 

@@ -1,0 +1,1 @@
+<div id="reprice-promotion" hx-post="{% url 'appointment-reprice-price' appointment.pk %}" hx-trigger="change"{% if oob %} hx-swap-oob="true"{% endif %}>{% include "control/_promotion_chips.html" with row=state.promotion_row %}</div>

@@ -132,7 +132,7 @@ def read_json(request):
 def api_view(methods, limit, cache_seconds=None):
     """A public API view: no sign-in, no CSRF cookie (no cookies at all),
     CORS for the site's origins, a rate limit of the given kind, and JSON
-    errors. The view returns a dict (200), a (status, dict) pair or a
+    errors. cache_seconds is a number, or a function that gives one. The view returns a dict (200), a (status, dict) pair or a
     response."""
     methods = tuple(methods)
 
@@ -169,7 +169,8 @@ def api_view(methods, limit, cache_seconds=None):
                 else:
                     response = JsonResponse(answer)
             if cache_seconds and response.status_code == 200:
-                response["Cache-Control"] = f"public, max-age={cache_seconds}"
+                seconds = cache_seconds() if callable(cache_seconds) else cache_seconds
+                response["Cache-Control"] = f"public, max-age={seconds}"
             elif not response.has_header("Cache-Control"):
                 response["Cache-Control"] = "no-store"
             return with_cors(request, response, methods)

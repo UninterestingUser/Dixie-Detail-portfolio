@@ -11,12 +11,12 @@ updated: 2026-12-27
 supersedes: []
 superseded_by: []
 tags: [pricing, reprice, add-ons, control-app]
-related: [app/appointments/repricing.py, app/appointments/booking.py, app/pricebook/pricing.py, app/pricebook/customer_pricing.py, app/control/add_on_boxes.py, app/control/reprice_views.py, app/control/job_changes.py, docs/reference/pricing.md, docs/reference/pricebook-changes.md, docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0177-move-and-reprice.md]
+related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, app/appointments/repricing.py, app/appointments/booking.py, app/pricebook/pricing.py, app/pricebook/customer_pricing.py, app/control/add_on_boxes.py, app/control/reprice_views.py, app/control/job_changes.py, docs/reference/pricing.md, docs/reference/pricebook-changes.md, docs/reference/control-app.md, docs/guides/booking-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0177-move-and-reprice.md]
 ---
 
 # 0188: A changed job keeps its agreed prices
 
-**Status:** accepted · **Date:** 2026-12-27 · **Area:** pricing
+**Status:** superseded in part by [0189](0189-promotions-apply-by-the-day-a-price-is-set.md): an added service can also get the promotion running that day; the rest stands · **Date:** 2026-12-27 · **Area:** pricing
 
 ## Context
 

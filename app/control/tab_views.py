@@ -24,6 +24,7 @@ from marketing.models import Review
 from messaging import outbox
 from notifications.models import Subscription
 from pricebook.models import PricebookVersion
+from promotions import offers
 from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
 from scheduling.models import OpenWeekday, SchedulingSettings
 from staff.authorization import user_is_manager
@@ -157,6 +158,11 @@ def pricebook_summary():
     return f"Version {current.number}" if current else "None in effect", current is None, 0
 
 
+def promotions_summary():
+    running = len(offers.active_at())
+    return f"{running} active" if running else "None", False, 0
+
+
 def vehicles_summary():
     waiting = queue_count()
     return f"{waiting} to classify" if waiting else "All classified", False, 0
@@ -213,6 +219,7 @@ def more_groups(user):
         ("Pricing", [
             row("Price check", "price", "sell", NO_VALUE, "quick price quote cost how much"),
             row("Pricebook", "pricebook", "book", pricebook_summary(), "prices services add-ons hours condition surcharge version draft publish"),
+            *([row("Promotions", "promotions", "redeem", promotions_summary(), "sale discount percent dollars off offer")] if manager else []),
             row("Vehicles", "catalog", "directions_car", vehicles_summary(),
                 "vehicle catalog classes sizes classify queue rules differences approvals override third row model"),
         ]),

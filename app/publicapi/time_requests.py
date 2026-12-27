@@ -11,7 +11,8 @@ each replay with the Bitwarden secret OFFLINE_REQUESTS_SIGNING_KEY:
     X-Dixie-Signature: hex HMAC-SHA256 of "<timestamp>.<raw body>"
 
 A request is not an appointment. It is priced on arrival from the pricebook
-in effect, and flagged for the owner when that price differs from the one
+in effect, with the promotions running when the customer sent it (decision
+0189), and flagged for the owner when that price differs from the one
 the customer saw. The website's request id makes a second replay harmless.
 
 The address is a Google place id, looked up on arrival, or, when the
@@ -31,6 +32,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from billing.methods import saved_method
+from promotions import offers
 
 from . import bookings, catalog, consent, lenient, quotes, validate
 from .http import ApiError, bad_request
@@ -126,6 +128,13 @@ def unchecked_address(text):
     return f"Address typed while address suggestions were down, not checked: {text}"
 
 
+def sent_at(submitted_at):
+    """When the customer sent it: never later than now, whatever clock their
+    browser goes by, and now when it couldn't be read."""
+    now = timezone.now()
+    return min(submitted_at or now, now)
+
+
 def price_on_arrival(form):
     """(place or None, web quote or None, problem): the request priced now.
     The address is looked up from the server's reserve of Google calls, not
@@ -143,7 +152,8 @@ def price_on_arrival(form):
         return place, None, "; ".join(filter(None, [problem, "Not priced: the vehicle or service couldn't be read"]))
     try:
         found = catalog.resolve(form["vehicle"], form["size"])
-        web = quotes.issue(found, form["service"], form["condition"], form["add_ons"], place, answered=form["size"])
+        web = quotes.issue(found, form["service"], form["condition"], form["add_ons"], place, answered=form["size"],
+                           promotions=offers.active_at(sent_at(form["submitted_at"])))
     except ApiError as error:
         return place, None, "; ".join(filter(None, [problem, f"Not priced: {error.message}"]))
     return place, web, problem

@@ -913,3 +913,73 @@ test("once the day's public lookups are used up, the address is typed and the bo
   await expect(page.locator("[data-banner]")).toContainText("We can't look up addresses online any more today");
   await expect(page.locator("#address-typed")).toBeVisible();
 });
+
+const SALE = { name: "Invented Sale", percent: 20, services: [10, 21] };
+
+test("on sale, a service and an add-on show both prices from the server, and the estimate names the promotion @phone", async ({ page, request }) => {
+  // In odd mode the sale prices and totals are ones no browser could work out.
+  await fake(request, { sale: SALE, odd: true });
+  await pickVehicle(page, 2019, "Toyota", "RAV4");
+  await cont(page, 1).click();
+  const full = page.locator('[data-service="Full Detail"]');
+  await expect(full.locator("[data-was]")).toHaveText("Regular price $250");
+  await expect(full.locator("[data-was]")).toHaveCSS("text-decoration-line", "line-through");
+  await expect(full.locator("[data-sale]")).toHaveText("$200.03");
+  await expect(page.locator('[data-service="Exterior Only"] [data-sale]')).toHaveCount(0);
+  await expect(page.locator('[data-service="Exterior Only"]')).toContainText("$120");
+  await full.click();
+  const seats = page.locator(".tick", { hasText: "Seat Extraction" });
+  await expect(seats.locator("[data-was]")).toHaveText("Regular price $80");
+  await expect(seats.locator("[data-sale]")).toHaveText("$64.03");
+  await expect(page.locator(".tick", { hasText: "Carpet Extraction" }).locator("[data-sale]")).toHaveCount(0);
+  await page.locator('[data-add-on="Seat Extraction"]').check();
+  const line = page.locator("[data-estimate] .line", { hasText: "Invented Sale" });
+  await expect(line).toContainText("-$66.00");
+  await expect(page.locator("[data-estimate] [data-total]")).toHaveText("$264.37");
+});
+
+test("a sale that ends while the page is open goes away without a reload", async ({ page, request }) => {
+  await page.clock.install();
+  await fake(request, { sale: SALE, saleEnds: new Date(Date.now() + 3000).toISOString() });
+  await pickVehicle(page, 2019, "Toyota", "RAV4");
+  await cont(page, 1).click();
+  await expect(page.locator('[data-service="Full Detail"] [data-sale]')).toHaveText("$200");
+  await new Promise((resolve) => setTimeout(resolve, 3200));
+  await page.clock.fastForward(61000);
+  await expect(page.locator('[data-service="Full Detail"] [data-sale]')).toHaveCount(0);
+  await expect(page.locator('[data-service="Full Detail"]')).toContainText("$250");
+});
+
+test("offline, prices are the regular ones, as the request's total is", async ({ page, request }) => {
+  await fake(request, { sale: SALE, offline: true });
+  await page.goto("/book/");
+  await expect(page.locator("[data-banner]")).toBeVisible();
+  await expect(page.locator("[data-sale]")).toHaveCount(0);
+});
+
+test("a visitor whose clock is weeks behind asks for the sale prices once", async ({ page, request }) => {
+  await page.clock.setFixedTime(new Date(Date.now() - 40 * 86400000));
+  await fake(request, { sale: SALE });
+  let asked = 0;
+  page.on("request", (sent) => { if (sent.url().endsWith("/v1/services")) asked += 1; });
+  await pickVehicle(page, 2019, "Toyota", "RAV4");
+  await cont(page, 1).click();
+  await expect(page.locator('[data-service="Full Detail"] [data-sale]')).toHaveText("$200");
+  await page.waitForTimeout(500);
+  expect(asked).toBe(1);
+});
+
+test("a server that doesn't send sale prices yet is asked once, and the regular prices show", async ({ page }) => {
+  let asked = 0;
+  await page.route("**/v1/services", async (route) => {
+    asked += 1;
+    const response = await route.fetch();
+    const { sale_prices_until: _, ...older } = await response.json();
+    await route.fulfill({ response, json: older });
+  });
+  await pickVehicle(page, 2019, "Toyota", "RAV4");
+  await cont(page, 1).click();
+  await expect(page.locator('[data-service="Full Detail"]')).toContainText("$250");
+  await page.waitForTimeout(500);
+  expect(asked).toBe(1);
+});

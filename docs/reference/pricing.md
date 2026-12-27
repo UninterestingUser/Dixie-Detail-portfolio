@@ -6,7 +6,7 @@ visibility: internal
 status: current
 updated: 2026-12-27
 tags: [pricing, pricebook, crew, quote]
-related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
+related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
 ---
 
 # Pricing rules
@@ -60,7 +60,21 @@ Doors no longer set a price ([decision 0082](../decisions/0082-size-based-vehicl
 
 ## How promotions apply to a job
 
-A promotion takes its discount off the lines for the services it applies to: the main service with its condition adjustment, and any add-ons. A promotion with no services listed applies to the whole job. A percentage is rounded to the nearest cent, an exact half cent up ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)). A dollar amount or a voucher never takes off more than those lines come to. A promotion that is inactive, outside its dates or for none of the job's services is refused.
+A promotion is a named sale, such as "Christmas Sale 20%", priced into every booking made while it runs ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)). Managers add them on **More → Promotions**; the steps are in [running-a-promotion.md](../guides/running-a-promotion.md).
+
+- **Which apply:** those active on the day the price is set, in Eastern time: the day the job is booked, or the day a service is added to it. The job's own date doesn't count. The first and last day both count, up to midnight.
+- **Only a whole one applies by itself:** percent or dollars off, with both dates, at least one service and no promo code. Promotions imported with past jobs have no dates or services, so they never do.
+- **What it comes off:** the lines for the services it covers, a main service with its condition line. It comes after the condition and the add-ons and before sales tax, so the tax is on the lower price.
+- **A percentage** is rounded to the nearest cent, an exact half cent up ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)).
+- **A dollar amount** comes off once for each job, never more than the services it covers come to.
+- **A maintenance plan** gets one only when the plan is picked on the promotion, and only the first visit of a series does.
+- **A price the owner typed** gets no discount.
+- **A quote** keeps its promotion until it expires. An offline request gets those that were active when the customer sent it.
+- **Booked jobs keep their price** when a promotion is added, edited or ended.
+
+Example: a two-row Medium Full Detail at condition level 2 is $250 + $25 = $275. With 20% off Full Detail, $55.00 comes off, and the 9.75% sales tax is on $220.00: $21.45.
+
+A free voucher's dollar value also never takes off more than the lines come to.
 
 ## Customer pricing rules
 
@@ -94,7 +108,7 @@ What is on a booked job keeps its price, and what is added gets the current one 
 
 | What changes | What is priced | From which pricebook version |
 | --- | --- | --- |
-| An add-on is added | Its own line, less a customer pricing rule that names it | The one in effect on the job's day |
+| An add-on is added | Its own line, less a customer pricing rule that names it or a promotion running today that covers it | The one in effect on the job's day |
 | An add-on is taken off | Its own lines go, with its part of a discount | None |
 | Another main service | That service and its condition line | The one in effect on the job's day |
 | The condition | The condition line, and the discount figured on that service | The one on the service's own line |
@@ -102,8 +116,9 @@ What is on a booked job keeps its price, and what is added gets the current one 
 | The date | Nothing, unless a customer pricing rule starts or ends between the two days: then the discounts | None |
 
 - **Example:** a two-row Medium Full Detail was booked at $250 at condition level 1. A new pricebook since has it at $280, level 2 at 20% and Seat Extraction $30 dearer. Changing the job to level 2 adds 10%, $25. Adding Seat Extraction adds the new, dearer price. The $250 stays.
-- **A typed add-on price** is the line's price before tax, $0 included. No customer pricing rule comes off it, and later changes to the job keep it. An add-on with no standard price, such as on Full-size Vans, needs a price and a time.
-- **A custom price** (condition level 3, or a quote request) stays as agreed, with its time. An added add-on goes on top as its own line with its own price and time. An add-on the custom price already covers has no line, so taking it off changes neither.
+- **A promotion on the job** stays as it was given. Reprice can add one that is running, or take one off, by hand; the other lines keep their prices.
+- **A typed add-on price** is the line's price before tax, $0 included. No promotion or customer pricing rule comes off it, and later changes to the job keep it. An add-on with no standard price, such as on Full-size Vans, needs a price and a time.
+- **A custom price** (condition level 3, a quote request, or typed on the booking) stays as agreed, with its time. An added add-on goes on top as its own line with its own price and time. An add-on the custom price already covers has no line, so taking it off changes neither.
 - **An on-site adjustment** stays when the services change.
 - **The time on site** moves only by the hours of the lines that changed, with the crew rules in effect on the job's day.
 - **A whole job moves to a newer pricebook version** only with **New** in the pricebook's review of booked jobs ([pricebook-changes.md](pricebook-changes.md)).

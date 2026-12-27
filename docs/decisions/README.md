@@ -180,7 +180,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0168](0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md) | 2026-12-10 | control-app | Current and Previous switches, address suggestions, and the catalog's class on a customer's vehicle | accepted |
 | [0169](0169-an-advance-reminder-for-jobs-booked-well-ahead.md) | 2026-12-11 | texting | An advance reminder days before a job booked well ahead | accepted |
 | [0170](0170-payments-recorded-by-amount-received.md) | 2026-12-11 | billing | Payments are recorded by the amount received, and the app works out the tip | accepted |
-| [0171](0171-customer-pricing-rules.md) | 2026-12-11 | pricing | Customers can have their own pricing rules, and each service gets at most one discount | superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md) |
+| [0171](0171-customer-pricing-rules.md) | 2026-12-11 | pricing | Customers can have their own pricing rules, and each service gets at most one discount | superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md) and [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) |
 | [0172](0172-website-and-control-app-scheduling-windows.md) | 2026-12-13 | scheduling | Separate scheduling windows for the website and the control app | accepted |
 | [0173](0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md) | 2026-12-14 | tax | A weekly tax rate check that tells an unavailable source from a rate change | accepted |
 | [0174](0174-customer-contacts-in-quo.md) | 2026-12-17 | integrations | Customer contacts pushed one way to Quo, with every match left to the owner | accepted |
@@ -197,5 +197,6 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0185](0185-version-2-0-and-its-checks.md) | 2026-12-23 | control-app | Version 2.0 is finished, and the test run keeps its limits | accepted |
 | [0186](0186-quoted-not-booked-and-a-customers-own-alerts.md) | 2026-12-23 | control-app | Quoted, not booked, and a customer's own alerts | accepted |
 | [0187](0187-test-records-cleanup-keeps-what-is-in-use.md) | 2026-12-23 | control-app | The test records cleanup keeps what is in use and goes on | accepted |
-| [0188](0188-a-changed-job-keeps-its-agreed-prices.md) | 2026-12-27 | pricing | A changed job keeps its agreed prices | accepted |
+| [0188](0188-a-changed-job-keeps-its-agreed-prices.md) | 2026-12-27 | pricing | A changed job keeps its agreed prices | superseded in part by [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) |
+| [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) | 2026-12-27 | pricing | Promotions apply by the day a price is set | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

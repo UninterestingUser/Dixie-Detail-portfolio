@@ -6,12 +6,12 @@ visibility: internal
 status: current
 updated: 2026-12-27
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
-related: [docs/decisions/0180-one-screen-for-price-and-open-times.md, docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
+related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, docs/decisions/0180-one-screen-for-price-and-open-times.md, docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
 
 # Booking a job
 
-The control app opens on **Today** ([running-a-job-day.md](running-a-job-day.md)); the jobs are on **Schedule**. Every price is worked out by the pricing engine from the pricebook; you never type a price, except a Custom one or your own on **Reprice**.
+The control app opens on **Today** ([running-a-job-day.md](running-a-job-day.md)); the jobs are on **Schedule**. Every price is worked out by the pricing engine from the pricebook; you never type a price, except a custom one or your own on **Reprice**.
 
 ## Read the schedule
 
@@ -34,6 +34,8 @@ Weeks start on Sunday. Every view has **Today** and **‹** and **›** for the 
 3. **Address:** open it and type the street. After 3 letters, Google's suggestions appear; pick one and the ZIP fills in, with the county and tax rate under it. Or type the street and ZIP. The address adds the sales tax and counts the drive to or from a job already booked that day. Without it, the days use the 60-minute minimum buffer.
 
 The **price** shows each line, the total before tax, the time on site for one person and for two, and the total with tax once there is an address. On a phone, the price and service stay at the top while you scroll the days. On a computer, they stay with the **Open days** heading.
+
+**Promotion** shows while a sale covers the job. The best one is already picked; tap **None** or another to change it. Your pick goes to the booking ([running-a-promotion.md](running-a-promotion.md)).
 
 **Custom price** shows for a vehicle class or condition with no set price. Tap **Book** and set the price and time on the booking. It has no open days, because its length isn't known yet.
 
@@ -61,8 +63,9 @@ If the customer you picked doesn't have that vehicle on record, the booking says
    - **Add-ons** each go only with some services (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)).
    - **Crew** goes to the new service's default when you pick another service; change it only if you know otherwise.
 3. **Date, time, address and notes.** Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)). **Repeat** shows for the maintenance services.
-4. The **Price** box updates as you change anything: each line, the total before tax, the **service time** for the crew and the **time on site** with setup and breakdown. "Full day: consider a second person" appears for 8 or more hours on site for one person. Sales tax is added once the address is picked. The total also stays beside the **Book** button.
-5. Tap **Book**. The job opens with the default staff assigned ("Assigned Kris Grassman, the default staff."), whoever else qualifies. Change the crew on the job if someone else is going, or add the second person to a two-person job, as in [assigning-staff.md](assigning-staff.md). A warning appears if the job overlaps another that day.
+4. **Custom price** sets your own price before tax for the whole job, with a reason. No promotion or customer pricing comes off it. In a series, every visit gets it. It isn't there for Condition 3, which has its own price box.
+5. The **Price** box updates as you change anything: each line, the total before tax, the **service time** for the crew and the **time on site** with setup and breakdown. "Full day: consider a second person" appears for 8 or more hours on site for one person. Sales tax is added once the address is picked. The total also stays beside the **Book** button. While a sale covers the job, it has the **Promotion** row too.
+6. Tap **Book**. The job opens with the default staff assigned ("Assigned Kris Grassman, the default staff."), whoever else qualifies. Change the crew on the job if someone else is going, or add the second person to a two-person job, as in [assigning-staff.md](assigning-staff.md). A warning appears if the job overlaps another that day.
 
 A job you book is confirmed, and the customer is texted a booking confirmation if they agreed to texts: one for a whole maintenance series. The job's **Texts** section shows whether it went, or why not ([../reference/text-messages.md](../reference/text-messages.md)).
 
@@ -127,10 +130,11 @@ Open the job, or its **Payment** screen, and tap **Reprice**.
 - **What was agreed keeps its price,** even if the pricebook has changed since. Only what you add or change is priced, at today's prices.
 - **Each add-on you add** has a box with its standard price. Type over it to change it, or 0 for no charge. On a Full-size Van the box starts empty: type a price and pick a time.
 - **A job with a custom price** keeps its price and time, and an added add-on goes on top.
+- **Promotion** shows when one is on the job or could be. Tap one to add it, or **None** to take it off. An add-on you add gets the sale running today by itself, if it is on sale.
 - **Price:** type over it to set your own, for a discount or extra work. The difference shows as one "On-site adjustment" line on the job, with the reason. Tapping another service, condition or add-on works the price out again.
 - **Before tax or After tax:** pick **After tax** to type what the customer pays, such as 400. The total comes to exactly that. Switching converts the number shown. A job with no address has no tax yet, so there is no switch.
-- **Reason:** Condition, Discount, or Other to type one. Condition picks itself when only the condition changed. An add-on added or taken off at its standard price needs none. The job's **Log** keeps the reason, with what changed.
-- **Text customer** shows when the services change. It starts off when only the condition changed, and on otherwise. A new price alone never sends a text.
+- **Reason:** Condition, Discount, or Other to type one. Condition picks itself when only the condition changed, and Discount when you pick a promotion. An add-on added or taken off at its standard price needs none. The job's **Log** keeps the reason, with what changed.
+- **Text customer** shows when the services change. It starts off when only the condition or the promotion changed, and on otherwise. A new price alone never sends a text.
 - **Paid ahead:** if the new total is less than what was paid, a line says how much becomes a tip. Refund it if it isn't one.
 
 If the longer job runs into the next one, or past closing as the day's second job, the rules show with a box for a manager's reason, as when booking. An on-site adjustment already on the job stays when you change its services; type a price to replace it.

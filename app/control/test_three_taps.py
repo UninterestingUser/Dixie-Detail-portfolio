@@ -22,6 +22,7 @@ from marketing.models import Review
 from messaging.models import Message
 from pricebook import publishing
 from pricebook.models import CustomerPriceRule, PricebookVersion
+from promotions.models import Promotion
 from publicapi.models import SecondVehicleRequest, WebQuote
 from scheduling.models import AffectedJob, DateException, SettingsChange, TimeOffEvent
 from vehicles.models import ClassificationRule, VehicleClass
@@ -86,6 +87,8 @@ class ThreeTapsTests(AlertsTestCase):
             same_day_appointment=job, start=job.scheduled_start + datetime.timedelta(hours=4))
         gift_cards.sell(amount=Decimal("50.00"), method=PaymentMethod.CASH, buyer=self.customer, user=self.owner_user)
         CustomerPriceRule.objects.create(customer=self.customer, name="Invented", kind=CustomerPriceRule.Kind.PERCENT_OFF, value=10, all_vehicles=True)
+        sale = Promotion.objects.create(name="Invented Sale", kind=Promotion.Kind.PERCENT_OFF, value=10, starts_on=today, ends_on=today)
+        sale.services.set([self.full_detail])
         Review.objects.create(name="Lee Z.", text="Invented.", reviewed_on=today)
         # A published version with a booked job still to decide, and a draft.
         version = PricebookVersion.new_draft()

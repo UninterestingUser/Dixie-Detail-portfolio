@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, move_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, record_switches, reprice_views, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, move_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, promotion_views, record_switches, reprice_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, today_views, vehicle_picker, views,
 )
 
@@ -159,6 +159,12 @@ urlpatterns = [
     path("services/", staff_views.service_list, name="services"),
     path("services/<int:pk>/", staff_views.service, name="service"),
     path("staff/<int:staff_pk>/services/<int:service_pk>/", staff_views.authorization_toggle, name="authorization"),
+    # Promotions (decision 0189).
+    path("promotions/", promotion_views.promotions, name="promotions"),
+    path("promotions/new/", promotion_views.promotion_form, name="promotion-new"),
+    path("promotions/<int:pk>/", promotion_views.promotion_form, name="promotion"),
+    path("promotions/<int:pk>/end/", promotion_views.promotion_end, name="promotion-end"),
+    path("promotions/<int:pk>/delete/", promotion_views.promotion_delete, name="promotion-delete"),
     # The pricebook.
     path("pricebook/", pricebook_views.pricebook, name="pricebook"),
     path("pricebook/draft/", pricebook_views.pricebook_new_draft, name="pricebook-new-draft"),

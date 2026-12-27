@@ -141,18 +141,10 @@ phases:
   - number: 6
     name: Back office
     status: next
-    note: The after-launch list (after_launch_list) comes first, then Phase 6. Promotions are the first item in Phase 6. Until they are built, a sale is an on-site adjustment with the same reason on each job
+    note: The after-launch list (after_launch_list) comes first, then Phase 6.
     built:
       - "Step 1: changing a booked job keeps its agreed prices, a price box for each added add-on, custom prices kept, and a log that says what changed (decision 0188)"
-    first_item:
-      name: Promotions
-      why: The owner needs them and they aren't built yet
-      working_notes:       # not answered by the owner yet, except where marked
-        - Promotions on the Price tab
-        - A promotion line in the pricing engine
-        - A promotion picker and "Set price by hand" on booking
-        - '"Apply promotion" on existing jobs'
-        - The better of a customer rule and a promotion (already decided, decision 0171)
+      - "Step 2: promotions, priced into every booking made while they run, with their screen, sale prices on the booking page, chips on Price & book, the booking screen and Reprice, and Custom price on booking (decision 0189)"
     done_when: A month's export imports cleanly into GnuCash and matches the bank deposits
   - number: 7
     name: Bitcoin

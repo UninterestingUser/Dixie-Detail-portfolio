@@ -15,7 +15,7 @@ the control app after a warning naming it, with a reason that is logged
 
 import calendar
 import datetime
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
 from django.db import models, transaction
@@ -25,12 +25,13 @@ from django.utils import timezone
 from core.scheduling import time_on_site
 from geo.drive import drive_from_home
 from pricebook.models import PricebookVersion, PricedLine, PricingRules, Quote, Service
-from pricebook.pricing import PricingError, crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job, store_quote
+from pricebook.pricing import PricingError, crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job, promotion_row, store_quote
+from promotions import offers
 from scheduling import availability
 from scheduling.models import CONTROL_APP, WEBSITE, RuleOverride
 
 from .models import Appointment, AppointmentLine, MatchFlag, RecurringSeries
-from .repricing import QUOTED_KINDS, booked_lines, main_line, own_minutes, work_out
+from .repricing import QUOTED_KINDS, booked_lines, main_line, own_minutes, promotions_given, work_out
 
 ZERO = Decimal("0.00")
 
@@ -59,7 +60,9 @@ class JobInputs:
     size_variant: object = None
     condition_level: int = None
     add_ons: list = field(default_factory=list)
-    promotions: list = field(default_factory=list)
+    # The promotions to price with: a booked job's own, or for a new job, None
+    # for the ones running when the price is set (decision 0189).
+    promotions: list = None
     crew_size: int = None
     hand_amount: Decimal = None
     hand_minutes: int = None
@@ -75,6 +78,12 @@ class JobInputs:
     # before tax, and the minutes of one with no standard price.
     add_on_prices: dict = field(default_factory=dict)
     add_on_minutes: dict = field(default_factory=dict)
+    # For a booked job, the promotions picked by hand on Reprice, in place of
+    # the ones it has. None leaves them, and an added service gets today's.
+    picked_promotions: list = None
+    # When the customer asked for the price, for a request that waited; now
+    # when None.
+    priced_at: datetime.datetime = None
 
     def customer_rules(self, on):
         """The customer's pricing rules in effect on the day for the vehicle."""
@@ -85,6 +94,39 @@ class JobInputs:
     @property
     def priced_by_hand(self):
         return self.hand_amount is not None
+
+    def running_promotions(self):
+        """The promotions to price a new job with."""
+        if self.promotions is not None:
+            return self.promotions
+        return offers.covering(offers.active_at(self.priced_at), [self.service, *self.add_ons])
+
+    def priced(self, on, **changes):
+        """The new job as the pricing engine prices it, nothing saved."""
+        return price_job(**{**self.engine_inputs(on), **changes})
+
+    def engine_inputs(self, on, version=None):
+        return {
+            "service": self.service, "vehicle_class": self.vehicle_class, "size_variant": self.size_variant,
+            "condition_level": self.condition_level, "add_ons": self.add_ons, "promotions": self.running_promotions(),
+            "crew_size": self.crew_size, "on": on, "version": version or version_for(on), "check_promotion_dates": False,
+            "allow_any_add_on": self.add_on_override, "customer_rules": self.customer_rules(on),
+        }
+
+    def pick_promotions(self, on, sent="", sent_auto=""):
+        """Price a new job with the chip sent, or the promotions that pick
+        themselves. Returns the chip row (promotions.offers.Row). May raise
+        PricingError."""
+        if self.priced_by_hand:
+            self.promotions = []
+            return offers.Row()
+        running = self.running_promotions()
+        # The ones a customer pricing rule beats are kept on the quote too, so
+        # they count if the rule goes.
+        units = self.priced(on, promotions=[]).units if running else []
+        row = promotion_row(units, self.customer_rules(on), running, sent, sent_auto)
+        self.promotions = row.promotions if row.by_hand else running
+        return row
 
     def quote(self, on, version=None, address=None):
         if self.priced_by_hand:
@@ -102,21 +144,7 @@ class JobInputs:
                 on=on,
                 version=version or version_for(on),
             )
-        return issue_quote(
-            self.service,
-            self.vehicle_class,
-            address=address,
-            size_variant=self.size_variant,
-            condition_level=self.condition_level,
-            add_ons=self.add_ons,
-            promotions=self.promotions,
-            crew_size=self.crew_size,
-            on=on,
-            version=version or version_for(on),
-            check_promotion_dates=False,
-            allow_any_add_on=self.add_on_override,
-            customer_rules=self.customer_rules(on),
-        )
+        return issue_quote(address=address, **self.engine_inputs(on, version))
 
 
 def version_for(day):
@@ -423,7 +451,8 @@ def series_starts(first_start, frequency, visits):
 def book_series(customer, vehicle, first_start, inputs, frequency, visits, *, address=None, notes=""):
     """Book a repeating Monthly or Quarterly Maintenance series: one job per
     visit at the same time of day, each priced from the pricebook in effect
-    on its own date."""
+    on its own date. A promotion comes off the first visit only (decision
+    0189)."""
     if inputs.service.kind != Service.Kind.MAINTENANCE_PLAN:
         raise BookingError("Only a maintenance plan can be booked as a repeating series.")
     if not 2 <= visits <= 24:
@@ -437,6 +466,7 @@ def book_series(customer, vehicle, first_start, inputs, frequency, visits, *, ad
     for day in dates:
         start = timezone.make_aware(datetime.datetime.combine(day, first.time().replace(tzinfo=None)))
         book(customer, vehicle, start, inputs, address=address, notes=notes, series=series)
+        inputs = replace(inputs, promotions=[])
     return series
 
 
@@ -473,6 +503,8 @@ def reprice(appointment, inputs, reason="", version=None, on=None, rediscount=Fa
     if not reason and (job is None or job.needs_reason):
         raise BookingError("Give a reason for changing the job's services.")
     if job is None:
+        # The whole job from another version, with its promotions as given.
+        inputs = replace(inputs, promotions=promotions_given(appointment))
         quote = inputs.quote(on=on, version=version, address=appointment.service_address)
     else:
         quote = store_quote(job, job.time_on_site, address=appointment.service_address, on=on, full_day=job.full_day,
@@ -529,7 +561,7 @@ def crew_hours(appointment, rules):
     try:
         job = price_job(
             inputs.service, inputs.vehicle_class, size_variant=inputs.size_variant, condition_level=inputs.condition_level,
-            add_ons=inputs.add_ons, promotions=inputs.promotions, crew_size=1, version=rules.version,
+            add_ons=inputs.add_ons, crew_size=1, version=rules.version,
             check_promotion_dates=False, allow_any_add_on=True,
         )
     except (PricingError, ValueError):

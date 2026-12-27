@@ -56,7 +56,7 @@ SCREENS = {
         "review-queue", "review-act", "differences", "difference-act", "retired-act", "approvals", "approval-act",
     ],
     "more": [
-        "settings", "account", "price", "sign-in-lockout", "notification", "location-settings", "texts-settings",
+        "settings", "account", "price", "promotion", "sign-in-lockout", "notification", "location-settings", "texts-settings",
         "text-template", "preparation-note", "message-", "sales-tax", "rate-", "state-rate",
         "scheduling-", "date-exception", "staff", "services", "service", "authorization", "site-review",
         "time-on-site", "payment-settings", "quo-contacts", "opens-on",

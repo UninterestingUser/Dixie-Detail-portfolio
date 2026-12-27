@@ -14,8 +14,10 @@
   <p class="help">Custom price, saved as the job's quote.{% if not tax %} Pick the address for tax.{% endif %}</p>
   {% elif job %}
   {% if level_prices %}{% include "control/_level_prices.html" with has_add_ons=job.add_ons %}{% endif %}
+  {% if promotion_row %}{% include "control/_promotion_chips.html" with row=promotion_row %}{% endif %}
   <table class="lines">
     {% for line in lines %}<tr><td>{{ line.description }}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
+    {% if adjustment %}<tr><td>On-site adjustment</td><td class="amount">{{ adjustment|money }}</td></tr>{% endif %}
     <tr class="total"><td>Total before tax</td><td class="amount">{{ before_tax|money }}</td></tr>
     {% if tax %}{% include "control/_tax_rows.html" %}{% endif %}
   </table>

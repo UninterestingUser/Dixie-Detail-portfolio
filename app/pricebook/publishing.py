@@ -197,6 +197,9 @@ def _reprice(appointment, version):
         vehicle_class, size_variant = found
         result.new_class, result.new_size = vehicle_class, size_variant
         result.price_choice = True
+    # Imported here: it prices with this package.
+    from appointments.repricing import promotions_given
+
     add_ons = [line.service for line in lines if line.kind == PricedLine.Kind.ADD_ON]
     unfit = unfit_add_ons(version, main.service, [add_on for add_on in add_ons if add_on is not None])
     if unfit and not has_add_on_override(appointment):
@@ -210,7 +213,7 @@ def _reprice(appointment, version):
             condition_level=main.condition_level,
             add_ons=add_ons,
             allow_any_add_on=True,
-            promotions=booked_promotions(appointment, lines),
+            promotions=promotions_given(appointment),
             crew_size=appointment.crew_size,
             version=version,
             check_promotion_dates=False,
@@ -238,15 +241,6 @@ def _reprice(appointment, version):
         result.new_service_minutes = job.service_minutes
         result.new_time_on_site_minutes = appointment.time_on_site_minutes - appointment.service_minutes + job.service_minutes
     return result if (result.reasons or result.time_changes) else None
-
-
-def booked_promotions(appointment, lines):
-    """The promotions the job was priced with: its quote's, so one a
-    customer pricing rule beat on the job still counts (decision 0171), or
-    for a job without a quote, those on its lines."""
-    if appointment.quote_id is not None:
-        return list(appointment.quote.promotions.all())
-    return [line.promotion for line in lines if line.kind == PricedLine.Kind.PROMOTION]
 
 
 def has_add_on_override(appointment):

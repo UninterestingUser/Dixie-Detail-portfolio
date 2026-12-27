@@ -17,7 +17,8 @@ before tax and the service time, as docs/reference/pricing.md describes:
    (AddOnFit, decision 0106): price_job refuses any other with
    AddOnNotOffered, unless a manager's override allows it.
 4. Discounts: the promotions given and the customer's pricing rules in
-   effect (decision 0171). Each service, with its condition line, gets at
+   effect (decision 0171). Which promotions a price gets is
+   promotions.offers (decision 0189). Each service, with its condition line, gets at
    most one discount; when several could apply, the combination with the
    lowest total is used (best_discounts). A discount is its own line, never
    below zero, and never changes the time.
@@ -49,6 +50,7 @@ from django.utils import timezone
 
 from billing.tax import tax_line
 from core.scheduling import TimeOnSite, current_values, round_to_nearest, time_on_site
+from promotions.offers import make_row
 from vehicles.models import VehicleClass
 
 from .models import (
@@ -203,6 +205,8 @@ class PricedJob:
     # Service time for the crew, rounded to the nearest 15 minutes.
     service_minutes: int = 0
     full_day_time_on_site_hours: Decimal = None
+    # What a discount can come off (Unit).
+    units: list = field(default_factory=list)
 
     @property
     def time_on_site(self):
@@ -316,12 +320,6 @@ def check_fit(version, service, add_ons):
         raise AddOnNotOffered("; ".join(add_on_rule_text(add_on, service) for add_on in unfit) + ".", unfit)
 
 
-def promotion_valid_on(promotion, on):
-    return not (promotion.starts_on and on < promotion.starts_on) and not (
-        promotion.ends_on and on > promotion.ends_on
-    )
-
-
 def price_job(
     service,
     vehicle_class,
@@ -342,7 +340,9 @@ def price_job(
     that doesn't go with the service, unless allow_any_add_on (a manager's
     override in the control app, decision 0106). customer_rules are the
     customer's pricing rules for the job's vehicle (pricebook.customer_pricing);
-    those not in effect on `on` are left out."""
+    those not in effect on `on` are left out. A promotion must be running
+    today, the day the price is set, whatever `on` is (decision 0189), unless
+    check_promotion_dates is off."""
     on = on or timezone.localdate()
     version = version or PricebookVersion.current(on)
     if version is None:
@@ -417,9 +417,9 @@ def price_job(
     for promotion in promotions:
         if not promotion.active:
             raise PricingError(f"{promotion} is not active.")
-        if check_promotion_dates and not promotion_valid_on(promotion, on):
-            raise PricingError(f"{promotion} is not valid on {on}.")
-    units = priced_units(job.lines, level.adjustment_percent if level is not None else None)
+        if check_promotion_dates and not promotion.runs_on(timezone.localdate()):
+            raise PricingError(f"{promotion} is not running today.")
+    units = job.units = priced_units(job.lines, level.adjustment_percent if level is not None else None)
     discounts = [Discount(promotion=promotion) for promotion in promotions] + [
         Discount(rule=rule) for rule in job.customer_rules
     ]
@@ -476,15 +476,18 @@ class Discount:
 
     promotion: object = None
     rule: object = None
+    # The ids of the services it may come off, when not all it names.
+    only: frozenset = None
 
     @property
     def name(self):
         return (self.promotion or self.rule).name
 
     def covers(self, unit):
+        if self.only is not None:
+            return unit.service.pk in self.only
         if self.promotion is not None:
-            eligible = {service.pk for service in self.promotion.services.all()}
-            return not eligible or unit.service.pk in eligible
+            return self.promotion.covers([unit.service.pk])
         return any(service.pk == unit.service.pk for service in self.rule.services.all())
 
     def amount_on(self, units):
@@ -534,6 +537,18 @@ def best_discounts(units, discounts):
         if key < best_key:
             best, best_key = result, key
     return best
+
+
+def promotion_row(units, customer_rules, promotions, sent="", sent_auto=""):
+    """The promotion chips for a job not booked yet (promotions.offers): the
+    ones the lowest total takes, and each other that would come off alone."""
+    rules = [Discount(rule=rule) for rule in customer_rules]
+
+    def taken(given):
+        found = best_discounts(units, [Discount(promotion=promotion) for promotion in given] + rules)
+        return [discount.promotion for discount, _ in found if discount.promotion is not None]
+
+    return make_row(taken(promotions), [promotion for promotion in promotions if taken([promotion])], sent, sent_auto)
 
 
 def best_single(unit, options):
@@ -613,7 +628,8 @@ def store_quote(job, stay, *, address=None, tax_address=None, on=None, full_day=
         priced_by_hand=priced_by_hand,
     )
     quote.add_ons.set(job.add_ons)
-    quote.promotions.set(job.promotions)
+    # By id: one may be a copy as it once stood (promotions.offers.as_it_was).
+    quote.promotions.set([promotion.pk for promotion in job.promotions])
     for position, line in enumerate(job.lines):
         QuoteLine.objects.create(quote=quote, position=position, **vars(line))
     return quote

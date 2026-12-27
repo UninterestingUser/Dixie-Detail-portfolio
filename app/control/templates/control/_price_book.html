@@ -69,6 +69,7 @@
         {% for value, text in crew_choices %}<label class="chip"><input type="radio" name="crew_size" id="crew-{{ value }}" value="{{ value }}"{% if value == search.crew_shown %} checked{% endif %}>{{ text }}</label>{% endfor %}
       </div>
     </div>
+    {% include "control/_promotion_chips.html" with row=search.promotion_row %}
   </div>
   {% endif %}
 

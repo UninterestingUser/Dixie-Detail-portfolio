@@ -177,6 +177,43 @@ function cellPrice(serviceId) {
   return exact ? exact.price : null;
 }
 
+// Sale prices (decision 0189). The page is built ahead of time, so what is on
+// sale is asked of the server: each price with its sale price, both the
+// server's own text. They hold until midnight Eastern, when a sale can start
+// or end; then they are asked for again. Without them, prices show as built.
+let sales = new Map();
+let salesTimer = null;
+const saleKey = (serviceId, classId, size) => `${serviceId}:${classId}:${size ?? ""}`;
+
+async function loadSales() {
+  clearTimeout(salesTimer);
+  let answer;
+  try {
+    answer = await get("services");
+  } catch {
+    return;
+  }
+  // The site can be published before the server that sends sale prices.
+  if (!answer.sale_prices_until) return;
+  const none = !sales.size;
+  sales = new Map(answer.services.flatMap((service) => service.prices.filter((cell) => cell.sale_price)
+    .map((cell) => [saleKey(service.id, cell.class_id, cell.size), cell])));
+  // Between a minute and a day, for a visitor whose clock is wrong.
+  const wait = new Date(answer.sale_prices_until).getTime() - Date.now(); // not money: a time of day
+  salesTimer = setTimeout(() => loadSales(), Math.min(Math.max(wait + 1000, 60000), 86400000));
+  if (!none || sales.size) render();
+}
+
+// A service's or add-on's price: on sale, the regular price crossed out and
+// the sale price. The offline form's totals are regular prices.
+function priceShown(serviceId) {
+  const c = vehicleClass();
+  const cell = S.mode === "offline" ? null : sales.get(saleKey(serviceId, c.id, sizeValue())) || sales.get(saleKey(serviceId, c.id, null));
+  if (!cell) return [dollars(cellPrice(serviceId))];
+  return [h("s", { class: "was", "data-was": "" }, h("span", { class: "visually-hidden" }, "Regular price "), dollars(cell.price)), " ",
+    h("span", { class: "visually-hidden" }, "Sale price "), h("span", { class: "sale", "data-sale": "" }, dollars(cell.sale_price))];
+}
+
 // The server's own total for this job, from the price table (offline).
 function builtInJob() {
   const c = vehicleClass();
@@ -455,7 +492,7 @@ function renderStep2() {
     h("div", { class: "choices" }, mains.map((service) => h("button", {
       type: "button", class: "choice", "aria-pressed": S.service === service.id ? "true" : "false", "data-service": service.name,
       onclick: () => { S.service = service.id; S.condition = 1; S.addOns = S.addOns.filter((id) => fits(service.id, id)); reopen(2); requote(); },
-    }, h("span", { class: "top" }, h("span", { class: "name" }, service.name), h("span", { class: "price" }, dollars(cellPrice(service.id)))),
+    }, h("span", { class: "top" }, h("span", { class: "name" }, service.name), h("span", { class: "price" }, ...priceShown(service.id))),
     h("span", { class: "desc" }, text(service.name).card || service.description)))),
     addOns.length ? h("div", { class: "stack", style: "gap:10px" }, h("h3", { style: "margin:0;font-size:19px" }, "Available add-ons"),
       addOns.map((service) => h("label", { class: "tick" },
@@ -464,7 +501,7 @@ function renderStep2() {
           reopen(2);
           requote();
         } }),
-        h("span", { class: "body" }, h("span", { class: "top", style: "display:flex;justify-content:space-between;gap:12px" }, h("strong", {}, service.name), h("strong", { class: "add-on-price" }, `+ ${dollars(cellPrice(service.id))}`)),
+        h("span", { class: "body" }, h("span", { class: "top", style: "display:flex;justify-content:space-between;gap:12px" }, h("strong", {}, service.name), h("strong", { class: "add-on-price" }, "+ ", ...priceShown(service.id))),
           h("span", { class: "desc", style: "font-size:15px;color:var(--text)" }, text(service.name).card || service.description))))) : null,
     S.quoteError ? h("p", { class: "error", role: "alert" }, S.quoteError) : null);
   const intro = `Prices for your ${vehicleName() || c.name}, before any condition adjustment.`;
@@ -1203,6 +1240,7 @@ $("[data-confirm-start-over-yes]").addEventListener("click", () => {
 async function start() {
   const params = new URLSearchParams(location.search);
   render();
+  loadSales();
   try {
     S.years = (await get("vehicles/years")).years;
   } catch (error) {

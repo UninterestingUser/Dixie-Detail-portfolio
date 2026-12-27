@@ -26,6 +26,7 @@ from geo import google, service_area
 from geo.verification import VerificationError, address_from_place, split_line1
 from pricebook.models import PricebookVersion, Service
 from pricebook.pricing import BookedByQuote, NotPriced, PricingError, issue_quote
+from promotions import offers
 from scheduling import availability
 from scheduling.models import WEBSITE, SchedulingSettings
 
@@ -237,8 +238,9 @@ def level_by_quote(service, level, add_ons):
 
 
 @transaction.atomic
-def issue(found, service, condition_level, add_ons, place=None, on=None, answered=None):
-    """Price the job and keep it as a website quote. answered is the
+def issue(found, service, condition_level, add_ons, place=None, on=None, answered=None, promotions=None):
+    """Price the job and keep it as a website quote, with the promotions
+    running now, or the ones given (decision 0189). answered is the
     customer's answer to the size question, kept to price it again. A
     condition level booked by quote is refused with ask_for_quote: it has no
     price or time, and goes to a quote request (decision 0103)."""
@@ -256,6 +258,8 @@ def issue(found, service, condition_level, add_ons, place=None, on=None, answere
             condition_level=condition_level,
             add_ons=add_ons,
             on=on,
+            promotions=offers.covering(offers.active_at() if promotions is None else promotions, [service, *add_ons]),
+            check_promotion_dates=False,
         )
     except NotPriced as error:
         raise ApiError(422, "not_offered", "That service or add-on isn't offered for this vehicle.") from error
@@ -287,12 +291,19 @@ def vehicle_input(web):
 
 def reissue(web, on=None):
     """A fresh quote for the same inputs, priced now (or for the day on).
-    The vehicle is looked up again, so a class changed since is used."""
+    The vehicle is looked up again, so a class changed since is used. Until
+    the quote expires, a fresh one for another day keeps its promotions as
+    they were quoted; after that, it gets the ones running now."""
     quote = web.quote
+    promotions = None
+    if not web.expired:
+        quoted = [offers.as_it_was(promotion, quote.created_at) for promotion in quote.promotions.all()]
+        promotions = [promotion for promotion in quoted if promotion is not None]
     found = catalog.resolve(vehicle_input(web), (web.size_answer or {}).get("size"))
     if found.question is not None and quote.size_variant is not None:
         found = catalog.settle(found, quote.size_variant.value)
-    return issue(found, quote.service, quote.condition_level, list(quote.add_ons.all()), web.place, on=on, answered=(web.size_answer or {}).get("size"))
+    return issue(found, quote.service, quote.condition_level, list(quote.add_ons.all()), web.place, on=on,
+                 answered=(web.size_answer or {}).get("size"), promotions=promotions)
 
 
 def changed_for_day(web, day):

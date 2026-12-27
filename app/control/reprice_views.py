@@ -19,6 +19,7 @@ from appointments.models import Appointment
 from billing import payments
 from pricebook.models import Service
 from pricebook.pricing import PricingError, add_on_rule_text
+from promotions import offers
 from staff.authorization import user_is_manager
 
 from . import job_changes
@@ -35,10 +36,10 @@ REASONS = ("Condition", "Discount", "Other")
 # The job's change history holds this many characters of a reason.
 REASON_LENGTH = 100
 # The parts of the screen the taps come from (their element ids).
-SERVICE, PRICE = "reprice-service", "price"
+SERVICE, PRICE, PROMOTION = "reprice-service", "price", "reprice-promotion"
 # A tap on one of these changes what the job is priced from, so the price
 # goes back to the price book's.
-CHOICES = (SERVICE, "reprice-options")
+CHOICES = (SERVICE, "reprice-options", PROMOTION)
 
 
 class OverrideForm(forms.Form):
@@ -76,8 +77,10 @@ class Repricing:
         self.takes_level = self.is_custom = self.becoming = False
         self.services, self.levels, self.add_ons, self.level_prices = [], [], [], []
         self.boxes = AddOnBoxes(None, [], None, None, None)
+        self.promotion_row = offers.Row()
         if self.offers_services:
             self.read_services()
+            self.read_promotion()
         self.changed = self.offers_services and not same_inputs(self.original, self.inputs)
         self.minutes = self.was_minutes
         self.price = self.total = None
@@ -134,6 +137,36 @@ class Repricing:
         if unfit and not (same_service and own == {add_on.pk for add_on in add_ons}):
             words = "; ".join(add_on_rule_text(add_on, service) for add_on in unfit)
             self.errors.append(f"{words}. Take it off, or change the job with Edit.")
+
+    def read_promotion(self):
+        """The promotion chips: the ones on the job as it becomes, which pick
+        themselves, and any other running now that would come off it. One
+        picked by hand replaces them."""
+        if self.becoming or self.boxes.missing or self.errors:
+            return
+        inputs = self.inputs
+        if self.is_custom and self.missing_minutes:
+            inputs = dataclasses.replace(inputs, hand_minutes=self.original.hand_minutes)
+
+        def taken(**picked):
+            job = repricing.work_out(self.job, dataclasses.replace(inputs, **picked), self.day)
+            return [line.promotion for line in job.lines if line.promotion is not None]
+
+        own, running = repricing.promotions_given(self.job), offers.active_at()
+        if not own and not running:
+            return
+        try:
+            auto = taken()
+            known = {promotion.pk for promotion in own}
+            offered = own + [promotion for promotion in running if promotion.pk not in known]
+            others = [promotion for promotion in offered if promotion.active and taken(picked_promotions=[promotion])]
+        except PricingError:
+            # Said with the price.
+            return
+        self.promotion_row = offers.make_row(auto, others, self.get("promotion"), self.get("promotion_auto"))
+        if self.promotion_row.by_hand:
+            as_offered = {promotion.pk: promotion for promotion in offered}
+            self.inputs.picked_promotions = [as_offered.get(promotion.pk, promotion) for promotion in self.promotion_row.promotions]
 
     def read_level(self, service, same_service):
         """The condition chips. A job with no level on record, such as an
@@ -283,20 +316,26 @@ class Repricing:
     # The reason -----------------------------------------------------------------
 
     def read_reason(self):
-        """Condition picks itself while the condition is all that changed."""
+        """Condition picks itself while the condition is all that changed, and
+        Discount when a promotion is picked."""
         sent, self.reason_text = self.get("reason"), self.get("reason_text").strip()
-        auto = self.get("reason_auto") == "1" and sent == "Condition"
+        auto = self.get("reason_auto") == "1" and sent in ("Condition", "Discount")
         picked = "" if auto else sent
-        self.reason_auto = self.only_condition and self.final_price is None and not picked
-        self.reason_picked = "Condition" if self.reason_auto else picked if picked in REASONS else ""
+        own = "Discount" if self.promotion_row.by_hand else "Condition" if self.only_condition else ""
+        self.reason_auto = bool(own) and self.final_price is None and not picked
+        self.reason_picked = own if self.reason_auto else picked if picked in REASONS else ""
         # Shown again only when the pick changed, so typing isn't interrupted.
         self.reason_moved = self.reason_picked != sent
 
     @property
     def only_condition(self):
         """Whether the condition is all that is picked anew."""
-        return self.changed and self.inputs.condition_level != self.original.condition_level and (
-            self.inputs.service, {a.pk for a in self.inputs.add_ons}) == (self.original.service, {a.pk for a in self.original.add_ons})
+        return self.inputs is not None and self.inputs.condition_level != self.original.condition_level and self.same_services and (
+            self.changed and not self.promotion_row.by_hand)
+
+    @property
+    def same_services(self):
+        return (self.inputs.service, {a.pk for a in self.inputs.add_ons}) == (self.original.service, {a.pk for a in self.original.add_ons})
 
     @property
     def needs_reason(self):
@@ -307,10 +346,10 @@ class Repricing:
     # Text customer ---------------------------------------------------------------
 
     def read_text(self):
-        """Off while only the condition changed, on otherwise, until someone
-        taps it: then it stays as tapped. text_shown is how the switch was
+        """Off while only the condition or the promotion changed, on otherwise,
+        until someone taps it: then it stays as tapped. text_shown is how the switch was
         last set by the screen."""
-        self.text_customer = self.text_shown = not self.only_condition
+        self.text_customer = self.text_shown = not (self.only_condition or self.promotion_row.by_hand and self.same_services)
         if self.data is None:
             return
         sent = bool(self.get("text_customer"))
@@ -411,5 +450,6 @@ def appointment_reprice_price(request, pk):
     state = Repricing(job_of(pk), request.POST, tapped=tapped)
     return render(request, "control/_reprice_now.html", context_for(
         request, state, oob=True, swap_options=tapped == SERVICE, swap_price=tapped != PRICE, swap_minutes=tapped != "hand-minutes",
+        swap_promotion=tapped != PROMOTION,
         swap_boxes=state.boxes.moved,
         **rules_alert(request, state)))
