@@ -12,6 +12,9 @@
 //   POST /__fake/mode {"offline": true, "odd": true, "outage": false,
 //                      "requested": true, "known": true}
 //     requested: every booking is taken as a request, answered 202 (decision 0113);
+//     sale: {name, percent, services: [ids]}: a sale on those services
+//     (decision 0189); saleEnds: when it ends (an ISO time), in place of
+//     midnight.
 //     known: bookings come back "confirmed", as for a known customer (decision 0112).
 //     lookupLimit: lookups a session allows (10); lookupsUsedUp: the day's
 //     public share is used, so every lookup is answered lookups_used_up (decision 0115).
@@ -115,9 +118,22 @@ function cell(serviceId, classId, size) {
 const cents = (text) => Math.round(Number(text) * 100);
 const text = (value) => (value / 100).toFixed(2);
 
-function pricebook() {
+const onSale = (sale, serviceId) => !!sale && sale.services.includes(serviceId);
+const saleOff = (sale, amount) => Math.round((amount * sale.percent) / 100);
+
+// The sale running now, if the tests set one.
+function saleNow(mode) {
+  return mode.sale && (!mode.saleEnds || Date.now() < new Date(mode.saleEnds).getTime()) ? mode.sale : null;
+}
+
+function pricebook(mode = {}) {
+  const sale = saleNow(mode);
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
   const services = SERVICES.map((service) => {
-    const prices = CELLS.filter((c) => c[0] === service.id).map((c) => ({ class_id: c[1], size: c[2], price: c[3] }));
+    const prices = CELLS.filter((c) => c[0] === service.id).map((c) => ({
+      class_id: c[1], size: c[2], price: c[3], sale_price: onSale(sale, service.id) ? text(cents(c[3]) - saleOff(sale, cents(c[3])) + (mode.odd ? 3 : 0)) : null,
+    }));
     const from = prices.map((p) => p.price).sort((a, b) => cents(a) - cents(b))[0];
     const addOns = service.kind === "service" ? SERVICES.filter((item) => item.kind === "add_on" && goesWith(service.id, item.id)).map((item) => item.id) : [];
     return { ...service, add_ons: addOns, from_price: from, prices };
@@ -125,6 +141,7 @@ function pricebook() {
   return {
     pricebook_version: 7,
     effective_date: "2026-11-14",
+    sale_prices_until: sale && mode.saleEnds ? mode.saleEnds : midnight.toISOString(),
     classes: CLASSES.map((c) => {
       const mains = CELLS.filter((x) => x[1] === c.id && serviceById(x[0]).kind === "service").map((x) => x[3]).sort((a, b) => cents(a) - cents(b));
       return { id: c.id, name: c.name, booked_by_quote: c.booked_by_quote, photo_card: c.photo_card, examples: c.examples, sizes: c.sizes, from_price: mains[0] || null };
@@ -134,7 +151,7 @@ function pricebook() {
   };
 }
 
-function priceJob({ serviceId, classId, size, level, addOns, odd }) {
+function priceJob({ serviceId, classId, size, level, addOns, odd, sale = null }) {
   const main = cell(serviceId, classId, size);
   if (!main) return null;
   const service = serviceById(serviceId);
@@ -153,6 +170,12 @@ function priceJob({ serviceId, classId, size, level, addOns, odd }) {
     lines.push({ kind: "add_on", description: serviceById(id).name, amount: extra[3] });
     total += cents(extra[3]);
     minutes += extra[4];
+  }
+  const covered = lines.filter((line, index) => onSale(sale, index === 0 || line.kind === "condition" ? serviceId : SERVICES.find((s) => s.name === line.description)?.id));
+  if (covered.length) {
+    const off = saleOff(sale, covered.reduce((sum, line) => sum + cents(line.amount), 0));
+    lines.push({ kind: "promotion", description: sale.name, amount: `-${text(off)}` });
+    total -= off;
   }
   if (odd) total += 37; // A total no browser could work out from the lines.
   return { lines, total, minutes };
@@ -236,7 +259,7 @@ export function createFakeApi() {
     const unfit = addOns.filter((id) => !goesWith(service.id, id));
     if (unfit.length) return [400, { error: "bad_request", field: "add_ons", message: `${unfit.map((id) => serviceById(id).name).join(" and ")} can't be added to ${service.name}.` }];
     if (body.condition === 3) return [422, { error: "ask_for_quote", message: `${service.name} at condition level 3 is priced by hand. Ask for a quote and we'll reply with a price.`, quote_request: { service: service.id, condition: 3, add_ons: addOns } }];
-    const job = priceJob({ serviceId: service.id, classId: c.id, size, level: body.condition, addOns, odd: state.mode.odd });
+    const job = priceJob({ serviceId: service.id, classId: c.id, size, level: body.condition, addOns, odd: state.mode.odd, sale: saleNow(state.mode) });
     if (!job) return [422, { error: "not_offered", message: "That service or add-on isn't offered for this vehicle." }];
     const place = body.place ? state.places.get(body.place) : null;
     const minutes = job.minutes;
@@ -327,7 +350,7 @@ export function createFakeApi() {
     if (req.method === "OPTIONS") return send(res, 204, {});
     if (url.pathname === "/__fake/mode") { Object.assign(state.mode, JSON.parse((await readBody(req)).toString() || "{}")); return send(res, 200, state.mode); }
     if (url.pathname === "/__fake/log") return send(res, 200, state.log);
-    if (url.pathname === "/__fake/reset") { state.mode = { offline: false, odd: false, requested: false, known: false, lookupLimit: 10, lookupsUsedUp: false }; state.lookups = new Map(); state.log = []; return send(res, 200, {}); }
+    if (url.pathname === "/__fake/reset") { state.mode = { sale: null, saleEnds: null, offline: false, odd: false, requested: false, known: false, lookupLimit: 10, lookupsUsedUp: false }; state.lookups = new Map(); state.log = []; return send(res, 200, {}); }
 
     // The Cloudflare offline piece, as the site calls it (functions/offline).
     if (url.pathname.startsWith("/offline/")) {
@@ -343,7 +366,7 @@ export function createFakeApi() {
     const body = raw ? JSON.parse(raw) : {};
     if (req.method !== "GET") state.log.push({ to: path, method: req.method, body: path.endsWith("/photos") ? "photo" : body });
     const p = url.searchParams;
-    if (path === "services") return send(res, 200, pricebook());
+    if (path === "services") return send(res, 200, pricebook(state.mode));
     if (path === "price-table") return send(res, 200, priceTable());
     if (path === "reviews") return send(res, 200, { reviews: REVIEWS });
     if (path === "booking-options") return send(res, 200, {

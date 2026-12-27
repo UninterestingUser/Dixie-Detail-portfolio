@@ -42,6 +42,8 @@ function showBookingFields(form) {
     part.disabled = part.hidden;
   });
   form.querySelectorAll('[data-shows-with="hand-price"]').forEach((part) => { part.hidden = !byHand; });
+  // A condition priced by hand has its own price box.
+  form.querySelectorAll('[data-shows-with="custom-price"]').forEach((part) => { part.hidden = byHand; });
 }
 // On Price & book, picking another service leaves the crew out of the
 // request (a disabled field isn't sent), so the screen comes back with the

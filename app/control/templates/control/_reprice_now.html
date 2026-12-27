@@ -8,6 +8,7 @@
 {% if swap_boxes %}{% url 'appointment-reprice-price' appointment.pk as check_url %}{% include "control/_add_on_prices.html" %}{% endif %}
 {% include "control/_reprice_levels.html" %}
 {% if swap_minutes %}{% include "control/_reprice_minutes.html" %}{% endif %}
+{% if swap_promotion %}{% include "control/_reprice_promotion.html" %}{% endif %}
 {% include "control/_rules_alert.html" %}
 {% include "control/_reprice_text.html" %}
 {% endif %}

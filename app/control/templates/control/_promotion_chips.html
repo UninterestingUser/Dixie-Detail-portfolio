@@ -1,0 +1,10 @@
+{# The promotion on the job (decision 0189), on Price & book, the booking screen and Reprice: shown only when one applies. It picks itself; promotion_auto is what it picked, so the server can tell a pick by hand. #}
+{% if row.options %}
+<div class="field">
+  <span class="label" id="promotion-label">Promotion</span>
+  <div class="chips" role="radiogroup" aria-labelledby="promotion-label">
+    {% for value, label in row.options %}<label class="chip"><input type="radio" name="promotion" id="promotion-{{ value }}" value="{{ value }}"{% if value == row.value %} checked{% endif %}>{{ label }}</label>{% endfor %}
+  </div>
+  <input type="hidden" name="promotion_auto" value="{{ row.auto }}">
+</div>
+{% endif %}

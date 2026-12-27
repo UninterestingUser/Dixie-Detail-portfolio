@@ -138,11 +138,13 @@ def book_quote_request(item, start, user, may_override=False, override_reason=""
 
 def offline_inputs(item):
     """What the offline request was priced from on arrival, to price it again
-    for the day the owner picks, or None when it couldn't be priced."""
+    for the day the owner picks, with the promotions running when the customer
+    sent it, or None when it couldn't be priced."""
     quote = item.quote
     if quote is None:
         return None
-    return booking.JobInputs(quote.service, quote.vehicle_class, quote.size_variant, quote.condition_level, list(quote.add_ons.all()))
+    return booking.JobInputs(quote.service, quote.vehicle_class, quote.size_variant, quote.condition_level, list(quote.add_ons.all()),
+                             priced_at=min(item.submitted_at, timezone.now()))
 
 
 def price_for_day(item, day):

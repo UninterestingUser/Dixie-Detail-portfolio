@@ -9,7 +9,7 @@
 {# Who, vehicle and service on top, each a fold with its choices; the live price (_live_price.html) keeps their words, the rules alert and the total up to date. #}
 <form method="post" novalidate data-booking-form{% if form.custom_service %} data-custom-service="{{ form.custom_service }}"{% endif %}
       hx-post="{% if appointment %}{% url 'appointment-price' appointment.pk %}{% else %}{% url 'appointment-price-new' customer.pk %}{% endif %}"
-      hx-trigger="change[target.name!='override_reason'&&target.name!='add_on_reason'&&target.name!='no_customer_pricing_reason'], load" hx-target="#price" hx-sync="this:replace">
+      hx-trigger="change[target.name!='override_reason'&&target.name!='add_on_reason'&&target.name!='no_customer_pricing_reason'&&target.name!='custom_reason'], load" hx-target="#price" hx-sync="this:replace">
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   <div class="cols">
@@ -57,6 +57,15 @@
         {% include "control/_field.html" with field=form.time %}
       </div>
       {% include "control/_rules_alert.html" %}
+      {% if form.custom_price %}
+      <details class="fold" data-shows-with="custom-price"{% if form.custom_price.value or form.custom_price.errors or form.custom_reason.errors %} open{% endif %}>
+        <summary>Custom price<span class="sub">None</span></summary>
+        <div class="two">
+          {% include "control/_field.html" with field=form.custom_price %}
+          {% include "control/_field.html" with field=form.custom_reason %}
+        </div>
+      </details>
+      {% endif %}
       {% if form.repeat %}
       <fieldset data-shows-with="repeat" class="two">
         <legend class="visually-hidden">Repeat</legend>
@@ -74,7 +83,7 @@
       </div>
       {% endif %}
     </div>
-    <div><section id="price" class="card price" aria-live="polite">{% include "control/_live_price.html" %}</section></div>
+    <div><section id="price" class="card price" aria-live="polite">{% if not appointment %}{# The chip picked so far, until the live price brings the row. #}<input type="hidden" name="promotion" value="{{ kept_promotion }}"><input type="hidden" name="promotion_auto" value="{{ kept_auto }}">{% endif %}{% include "control/_live_price.html" %}</section></div>
   </div>
   <div class="actions"><span class="sum" id="booking-sum">{% include "control/_booking_sum.html" %}</span><button type="submit" class="primary">{% if appointment %}Save{% else %}Book{% endif %}</button></div>
 </form>

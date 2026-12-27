@@ -154,6 +154,14 @@ class AppointmentForm(forms.Form):
         label="On site", min_value=45, max_value=24 * 60, required=False, widget=forms.Select,
         help_text="Setup and breakdown included.",
     )
+    # Any other job at a price the owner sets, with the reason kept on the
+    # job's adjustment line. It gets no discount (decision 0189).
+    custom_price = forms.DecimalField(
+        label="Price before tax", min_value=Decimal("0"), max_digits=8, decimal_places=2, required=False,
+        widget=forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}),
+        help_text="For the whole job. No discount comes off it.",
+    )
+    custom_reason = forms.CharField(required=False, max_length=100, label="Reason")
     add_ons = forms.ModelMultipleChoiceField(queryset=Service.objects.none(), required=False, widget=forms.CheckboxSelectMultiple)
     # The service's default crew is preselected, here and when the service
     # changes (app.js).
@@ -267,7 +275,7 @@ class AppointmentForm(forms.Form):
         self.fields["service"].widget = service_widget
         self.takes_level = self.by_quote = False
         if editing:
-            del self.fields["repeat"], self.fields["visits"]
+            del self.fields["repeat"], self.fields["visits"], self.fields["custom_price"], self.fields["custom_reason"]
             # A job not priced from the pricebook, such as an imported custom
             # job, can be edited without giving it a service.
             self.fields["service"].required = False
@@ -287,6 +295,8 @@ class AppointmentForm(forms.Form):
         self.check_condition(cleaned, service)
         self.check_add_ons(cleaned, service)
         self.read_boxes(cleaned, service)
+        if self.custom_amount(cleaned) is not None and not cleaned.get("custom_reason", "").strip():
+            self.add_error("custom_reason", "Give the reason for the price.")
         if cleaned.get("repeat"):
             if service and service.kind != Service.Kind.MAINTENANCE_PLAN:
                 self.add_error("repeat", "Only a maintenance plan can repeat.")
@@ -382,6 +392,25 @@ class AppointmentForm(forms.Form):
         elif minutes % 15 and not (self.booked is not None and minutes == self.booked.hand_minutes):
             self.add_error("hand_minutes", "Use steps of 15 minutes.")
 
+    def custom_amount(self, cleaned):
+        """The price typed for a new job, or None. A condition priced by hand
+        has its own box, so this one is hidden then."""
+        return None if self.by_quote else cleaned.get("custom_price")
+
+    def priced_inputs(self):
+        """A new job's inputs with its promotions: the chip picked, or the
+        ones that pick themselves (promotion_row). A price the owner typed
+        gets no discount. May raise PricingError."""
+        inputs = self.inputs()
+        self.promotion_row = None
+        if inputs is None or self.editing:
+            return inputs
+        if self.custom_amount(self.cleaned_data) is not None:
+            inputs.promotions, inputs.customer_pricing = [], False
+            return inputs
+        self.promotion_row = inputs.pick_promotions(self.cleaned_data["date"], self.data.get("promotion", ""), self.data.get("promotion_auto", ""))
+        return inputs
+
     def inputs(self):
         from appointments.booking import JobInputs
 
@@ -399,7 +428,7 @@ class AppointmentForm(forms.Form):
             size_variant=data.get("size_variant"),
             condition_level=level,
             add_ons=list(data.get("add_ons") or []),
-            promotions=list(booked.promotions) if booked is not None else [],
+            promotions=list(booked.promotions) if booked is not None else None,
             add_on_prices=self.boxes.prices,
             add_on_minutes=self.boxes.minutes,
             crew_size=data.get("crew_size") or service.default_crew_size,

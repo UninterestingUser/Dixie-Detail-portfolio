@@ -1,0 +1,22 @@
+{% extends "control/base.html" %}
+{% block title %}Promotions{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Promotions" back=back back_label="More" %}{% endblock %}
+{% block content %}
+{# The sales priced into every booking made while they run (decision 0189). #}
+{% for heading, rows in groups %}
+<section aria-labelledby="promotions-{{ forloop.counter }}">
+  <div class="section-head"><h2 id="promotions-{{ forloop.counter }}">{{ heading }}</h2>{% if forloop.first %}{% include "control/_info.html" with words="Priced into every booking made on these days, whatever the job’s own date. Booked jobs keep their price." %}{% endif %}</div>
+  {% if rows %}
+  <ul class="group">
+    {% for row in rows %}
+    <li><a class="row{% if heading == 'Ended' %} faded{% endif %}" href="{% url 'promotion' row.promotion.pk %}">
+      <span class="card-head"><strong>{{ row.promotion.name }}</strong><strong>{{ row.amount }}</strong></span>
+      <span class="sub">{{ row.dates }} · {{ row.services }}</span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">None</p>{% endif %}
+</section>
+{% endfor %}
+<div class="actions"><a class="button primary" href="{% url 'promotion-new' %}">Add promotion</a></div>
+{% endblock %}

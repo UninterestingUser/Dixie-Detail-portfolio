@@ -13,11 +13,12 @@ class PricebookTests(ApiTestCase):
     def test_services_and_prices_come_from_the_published_pricebook(self):
         response = self.client.get_api("services")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response["Cache-Control"], "public, max-age=300")
+        # Up to five minutes, never past midnight.
+        self.assertLessEqual(int(response["Cache-Control"].removeprefix("public, max-age=")), 300)
         data = response.json()
         version = PricebookVersion.current()
         self.assertEqual(data["pricebook_version"], version.number)
-        self.assertEqual(set(data), {"pricebook_version", "effective_date", "classes", "condition_levels", "services"})
+        self.assertEqual(set(data), {"pricebook_version", "effective_date", "sale_prices_until", "classes", "condition_levels", "services"})
         names = [service["name"] for service in data["services"]]
         self.assertIn("Full Detail", names)
         self.assertIn("Seat Extraction", names)
@@ -30,7 +31,8 @@ class PricebookTests(ApiTestCase):
         self.assertTrue(full["condition_applies"])
         self.assertEqual(full["kind"], "service")
         for price in full["prices"]:
-            self.assertEqual(set(price), {"class_id", "size", "price"})
+            self.assertEqual(set(price), {"class_id", "size", "price", "sale_price"})
+            self.assertIsNone(price["sale_price"])
         # Level 3 has no percentage: it is booked by quote (decision 0103).
         self.assertEqual([level["adds_percent"] for level in data["condition_levels"]], ["0", "10", None])
         self.assertEqual([level["booked_by_quote"] for level in data["condition_levels"]], [False, False, True])

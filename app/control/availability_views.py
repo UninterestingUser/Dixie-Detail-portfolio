@@ -32,6 +32,7 @@ from geo import census, http as geo_http, service_area
 from geo.verification import VerificationError, parse_location
 from pricebook.models import PricebookVersion, Service
 from pricebook.pricing import BookedByQuote, NotPriced, PricingError, price_job
+from promotions import offers
 from publicapi import catalog
 from publicapi.http import ApiError
 from staff.authorization import user_is_manager
@@ -51,7 +52,7 @@ from .vehicle_picker import Picker
 # as checked, to pick the customer's own vehicle record, and the address
 # typed, for a new customer.
 BOOK_KEYS = ("date", "time", "override", "service", "vehicle_class", "size_variant", "condition_level", "add_ons",
-             "crew_size", "year", "make", "model", "street", "zip", "place_id")
+             "crew_size", "promotion", "year", "make", "model", "street", "zip", "place_id")
 # "1 person", "2 people": the crew sizes a job can have, the service's
 # default preselected.
 CREW_CHOICES = [(str(size), "1 person" if size == 1 else f"{size} people") for size, _ in Service._meta.get_field("default_crew_size").choices]
@@ -223,6 +224,7 @@ class Search:
         self.own_vehicle = self.customers_vehicle()
         self.place = self.job = self.to_place = self.tax = None
         self.priced = {}
+        self.promotion_row = offers.Row()
         self.find_address()
         if self.service is not None and not (self.takes_level and self.level is None):
             self.price()
@@ -318,14 +320,11 @@ class Search:
         today = timezone.localdate()
         inputs = booking.JobInputs(self.service, self.vehicle_class, self.size_variant, self.level, self.chosen_add_ons, crew_size=self.crew,
                                    customer=self.customer, vehicle=self.own_vehicle)
-        # The customer's own pricing, as their booking takes it.
-        rules = inputs.customer_rules(today) if self.customer is not None else []
+        # With the customer's own pricing and the promotion, as the booking takes them.
         try:
+            self.promotion_row = inputs.pick_promotions(today, self.params.get("promotion", ""), self.params.get("promotion_auto", ""))
             for crew in (None, 1, 2):
-                self.priced[crew] = price_job(
-                    self.service, self.vehicle_class, size_variant=self.size_variant, condition_level=self.level,
-                    add_ons=self.chosen_add_ons, crew_size=crew, on=today, version=self.version, customer_rules=rules,
-                )
+                self.priced[crew] = inputs.priced(today, crew_size=crew)
             self.to_place = replace(booking.job_to_place(inputs, today), point=self.place.point if self.place else None)
         except BookedByQuote:
             self.custom, self.priced = True, {}
@@ -380,6 +379,8 @@ class Search:
                  ("condition_level", level or "")]
         pairs += [("add_ons", add_on.pk) for add_on in self.chosen_add_ons]
         pairs += [("crew_size", self.crew or "")]
+        if self.promotion_row.by_hand:
+            pairs += [("promotion", self.promotion_row.value)]
         if self.make and self.model:
             pairs += [("year", self.year or ""), ("make", self.make), ("model", self.model)]
         return pairs
@@ -447,9 +448,10 @@ def job_words(params):
             if service is None:
                 parts.append(CUSTOM)
             else:
-                job = price_job(service, vehicle_class, size_variant=one(SizeVariant, params, "size_variant"), condition_level=number(params, "condition_level"),
-                                add_ons=list(Service.objects.filter(pk__in=[pk for pk in params.getlist("add_ons") if pk.isdigit()])))
-                parts.append(money(job.total_before_tax))
+                inputs = booking.JobInputs(service, vehicle_class, one(SizeVariant, params, "size_variant"), number(params, "condition_level"),
+                                           list(Service.objects.filter(pk__in=[pk for pk in params.getlist("add_ons") if pk.isdigit()])))
+                inputs.pick_promotions(timezone.localdate(), params.get("promotion", ""))
+                parts.append(money(inputs.priced(timezone.localdate()).total_before_tax))
         except BookedByQuote:
             parts.append(CUSTOM)
         except PricingError:

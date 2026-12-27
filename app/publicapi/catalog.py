@@ -3,12 +3,16 @@ pricebook, the year, make and model lists, the classify() lookup and the
 photo cards (public-api.md). Everything here is public and the same for
 every visitor, so it is cacheable."""
 
+import datetime
 from dataclasses import dataclass
 
 from django.conf import settings
+from django.utils import timezone
 
 from billing.methods import website_methods
 from pricebook.models import ConditionLevel, Price, PricebookVersion, Service
+from pricebook.pricing import Discount, PricingError, Unit, best_discounts, price_job
+from promotions import offers
 from vehicles.classification.lookup import Choice, Question, classify, first_catalog_year, photo_cards, question_for
 from vehicles.models import ModelYearClassification, VehicleClass, VehicleModel
 from vehicles.vehicle_data.names import load_names
@@ -49,21 +53,51 @@ def size_json(size_variant):
     return {"value": size_variant.value, "label": size_variant.label} if size_variant else None
 
 
+def next_midnight():
+    """The Eastern midnight that ends today, when a promotion can start or end."""
+    return timezone.make_aware(datetime.datetime.combine(timezone.localdate() + datetime.timedelta(days=1), datetime.time()))
+
+
+def shown_on(promotion, service, fits):
+    """Whether a card can show the promotion's price for the service. Dollars
+    come off once a job, so an add-on's card shows them only when nothing
+    else they cover can be on the same job."""
+    if not promotion.covers([service.pk]):
+        return False
+    if promotion.kind != promotion.Kind.AMOUNT_OFF or service.kind != Service.Kind.ADD_ON:
+        return True
+    together = set()
+    for main, add_ons in fits.items():
+        if service.pk in add_ons:
+            together |= {main, *add_ons}
+    return not promotion.covers(together - {service.pk})
+
+
+def sale_price(price, promotions):
+    """What the service alone comes to with the best of the promotions, or
+    None when none comes off it."""
+    found = best_discounts([Unit(price.service, price.price, price.price)], [Discount(promotion=promotion) for promotion in promotions])
+    return price.price - found[0][1] if found else None
+
+
 def pricebook():
     """The published pricebook: services, classes, size variants, condition
     levels, "from" prices, and the add-ons that go with each service
-    (decision 0106)."""
+    (decision 0106). Each price comes with its sale price today, for the
+    booking page; "from" prices are always the regular ones (decision 0189)."""
     version = published_version()
     classes = list(VehicleClass.objects.offered().prefetch_related("size_variants"))
     services = list(bookable_services().order_by("kind", "name"))
     prices = list(
         Price.objects.filter(version=version, service__in=services, vehicle_class__in=classes)
-        .select_related("size_variant")
+        .select_related("size_variant", "service")
         .order_by("price")
     )
     takes_level = version.condition_service_ids()
     fits = version.add_on_fit_map()
     add_on_ids = [service.pk for service in sorted(services, key=lambda item: item.name) if service.kind == Service.Kind.ADD_ON]
+    running = offers.active_at()
+    on_sale = {service.pk: [promotion for promotion in running if shown_on(promotion, service, fits)] for service in services}
     by_service, by_class = {}, {}
     for price in prices:
         by_service.setdefault(price.service_id, []).append(price)
@@ -73,6 +107,7 @@ def pricebook():
     return {
         "pricebook_version": version.number,
         "effective_date": version.effective_date.isoformat(),
+        "sale_prices_until": next_midnight().isoformat(),
         "classes": [
             {
                 **class_json(vehicle_class),
@@ -106,7 +141,8 @@ def pricebook():
                 "add_ons": [pk for pk in add_on_ids if pk in fits.get(service.pk, set()) and pk in by_service],
                 "from_price": money(by_service[service.pk][0].price) if service.pk in by_service else None,
                 "prices": [
-                    {"class_id": price.vehicle_class_id, "size": price.size_variant.value if price.size_variant else None, "price": money(price.price)}
+                    {"class_id": price.vehicle_class_id, "size": price.size_variant.value if price.size_variant else None,
+                     "price": money(price.price), "sale_price": money(sale_price(price, on_sale[service.pk]))}
                     for price in sorted(by_service.get(service.pk, []), key=lambda price: (price.vehicle_class_id, price.size_variant.value if price.size_variant else 0))
                 ],
             }
@@ -123,10 +159,9 @@ def price_table():
     every set of the add-ons that go with the service (decision 0106). The website bakes it in at build time
     for the "request a time" form, which shows these totals while the server
     is offline; the browser only looks a total up, never works one out
-    (decision 0059). Combinations the pricebook doesn't price are left out."""
+    (decision 0059). Regular prices: the site isn't rebuilt when a promotion
+    starts or ends (decision 0189). Combinations the pricebook doesn't price are left out."""
     from itertools import combinations
-
-    from pricebook.pricing import PricingError, price_job
 
     version = published_version()
     services = list(bookable_services().order_by("name"))

@@ -1,5 +1,5 @@
-"""Named promotions, such as Friends & Family, Multi-Vehicle or a seasonal
-offer, and free vouchers (decision 0054)."""
+"""Named promotions, such as a seasonal sale, and free vouchers (decision
+0054). When a promotion applies is in promotions.offers (decision 0189)."""
 
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -26,10 +26,10 @@ class Promotion(models.Model):
     promo_code = models.CharField(max_length=40, unique=True, null=True, blank=True)
     banner_text = models.CharField(max_length=200, blank=True)
     on_website = models.BooleanField(
-        default=False, help_text="Usable in online booking. Otherwise the owner applies it."
+        default=False, help_text="Decides nothing: an active promotion applies everywhere (decision 0189)."
     )
     services = models.ManyToManyField(
-        "pricebook.Service", blank=True, help_text="Leave empty to apply to every service."
+        "pricebook.Service", blank=True, help_text="A promotion with none never applies by itself."
     )
     active = models.BooleanField(default=True)
     notes = models.TextField(blank=True)
@@ -54,8 +54,42 @@ class Promotion(models.Model):
             ),
         ]
 
+    # The kinds that apply by themselves (decision 0189).
+    SALES = (Kind.PERCENT_OFF, Kind.AMOUNT_OFF)
+    # The services of a copy as it once stood (promotions.offers.as_it_was).
+    services_then = None
+
     def __str__(self):
         return self.name
+
+    @property
+    def service_ids(self):
+        return self.services_then if self.services_then is not None else {service.pk for service in self.services.all()}
+
+    def covers(self, service_ids):
+        """Whether it comes off any of the services; one with none listed,
+        such as an imported one, comes off every service."""
+        own = self.service_ids
+        return not own or bool(own & set(service_ids))
+
+    @property
+    def applies_by_itself(self):
+        """Whether it is a sale the owner set up in full. The ones imported
+        with past jobs never are, nor one that asks for a code."""
+        return bool(self.active and not self.promo_code and self.kind in self.SALES and self.starts_on and self.ends_on and self.service_ids)
+
+    def runs_on(self, day):
+        """Whether the day is one of its days, the first and last included."""
+        return not (self.starts_on and day < self.starts_on) and not (self.ends_on and day > self.ends_on)
+
+    @property
+    def is_used(self):
+        """Whether a job or a quote has it, so it can be ended, not deleted."""
+        from appointments.models import AppointmentLine
+        from pricebook.models import Quote, QuoteLine
+
+        return (AppointmentLine.objects.filter(promotion=self).exists() or QuoteLine.objects.filter(promotion=self).exists()
+                or Quote.objects.filter(promotions=self).exists())
 
     def discount_on(self, amount):
         """How much this promotion takes off an amount before tax, never more

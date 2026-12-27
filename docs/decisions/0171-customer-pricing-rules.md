@@ -10,12 +10,12 @@ visibility: internal
 updated: 2026-12-27
 supersedes: []
 superseded_by: []
-related: [app/pricebook/pricing.py, app/pricebook/customer_pricing.py, app/pricebook/models.py, app/appointments/booking.py, app/publicapi/bookings.py, app/control/price_rule_views.py, docs/reference/pricing.md, docs/reference/returning-customers.md, docs/reference/bookkeeping-gnucash.md, docs/architecture/data-model.md, docs/guides/finding-a-customer.md, docs/guides/booking-a-job.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0170-payments-recorded-by-amount-received.md]
+related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, app/pricebook/pricing.py, app/pricebook/customer_pricing.py, app/pricebook/models.py, app/appointments/booking.py, app/publicapi/bookings.py, app/control/price_rule_views.py, docs/reference/pricing.md, docs/reference/returning-customers.md, docs/reference/bookkeeping-gnucash.md, docs/architecture/data-model.md, docs/guides/finding-a-customer.md, docs/guides/booking-a-job.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, docs/decisions/0034-quiet-customer-matching.md, docs/decisions/0170-payments-recorded-by-amount-received.md]
 ---
 
 # 0171: Customers can have their own pricing rules, and each service gets at most one discount
 
-**Status:** superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md): on a booked job, a rule comes off only what is added, and discounts already given stay; the rest stands · **Date:** 2026-12-11 · **Area:** pricing
+**Status:** superseded in part by [0188](0188-a-changed-job-keeps-its-agreed-prices.md): on a booked job, a rule comes off only what is added, and discounts already given stay; and by [0189](0189-promotions-apply-by-the-day-a-price-is-set.md): a promotion's dates are checked against the day the price is set; the rest stands · **Date:** 2026-12-11 · **Area:** pricing
 
 ## Context
 

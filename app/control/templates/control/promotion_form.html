@@ -1,0 +1,36 @@
+{% extends "control/base.html" %}
+{% block title %}{% if promotion %}{{ promotion.name }}{% else %}New promotion{% endif %}{% endblock %}
+{% block head %}{% url 'promotions' as back %}{% if promotion %}{% include "control/_head.html" with title="Edit promotion" back=back back_label="Promotions" %}{% else %}{% include "control/_head.html" with title="New promotion" back=back back_label="Promotions" %}{% endif %}{% endblock %}
+{% block content %}
+{% if ended_early %}<p class="notice" role="status">Ended. New dates start it again.</p>{% endif %}
+<form method="post" class="stack" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  {% include "control/_field.html" with field=form.name %}
+  <div class="two">
+    {% include "control/_field.html" with field=form.starts_on %}
+    {% include "control/_field.html" with field=form.ends_on %}
+  </div>
+  {% include "control/_chips_field.html" with field=form.kind %}
+  {% include "control/_field.html" with field=form.value %}
+  <fieldset class="stack{% if form.services.errors %} has-error{% endif %}">
+    <legend class="label">Services</legend>
+    {% for heading, chips in form.service_groups %}{% if chips %}
+    <div class="field">
+      <span class="label sub" id="services-{{ forloop.counter }}">{{ heading }}</span>
+      <div class="chips" role="group" aria-labelledby="services-{{ forloop.counter }}">{% for chip in chips %}<label class="chip">{{ chip.tag }}{{ chip.choice_label }}</label>{% endfor %}</div>
+    </div>
+    {% endif %}{% endfor %}
+    {% for error in form.services.errors %}<p class="error">{{ error }}</p>{% endfor %}
+  </fieldset>
+  <p class="help">Booked jobs keep their price.</p>
+  <div class="actions"><button type="submit" class="primary">Save</button></div>
+</form>
+{% if promotion %}
+<div class="button-row">
+  {% if state != "ended" %}<form method="post" action="{% url 'promotion-end' promotion.pk %}">{% csrf_token %}<button type="submit">End now</button></form>{% endif %}
+  {% if not is_used %}<form method="post" action="{% url 'promotion-delete' promotion.pk %}">{% csrf_token %}<button type="submit" class="danger">Delete</button></form>{% endif %}
+</div>
+{% if is_used %}<p class="help">It has been used, so it can’t be deleted.</p>{% endif %}
+{% endif %}
+{% endblock %}

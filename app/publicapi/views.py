@@ -7,6 +7,7 @@ import logging
 
 from django.contrib.auth.decorators import login_not_required
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from . import bookings, catalog, lookups, quote_requests, quotes, time_requests, validate
@@ -19,7 +20,14 @@ log = logging.getLogger("publicapi")
 CACHE_SECONDS = 300
 
 
-@api_view(["GET"], "read", cache_seconds=CACHE_SECONDS)
+def until_midnight():
+    """How long an answer with sale prices may be kept: never past midnight,
+    when a sale can start or end (decision 0189)."""
+    left = (catalog.next_midnight() - timezone.now()).total_seconds()
+    return max(0, min(CACHE_SECONDS, int(left)))
+
+
+@api_view(["GET"], "read", cache_seconds=until_midnight)
 def services(request):
     return catalog.pricebook()
 
