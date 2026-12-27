@@ -4,7 +4,7 @@ summary: How every price is built from the price matrix, which add-ons go with w
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-11
+updated: 2026-12-27
 tags: [pricing, pricebook, crew, quote]
 related: [docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
 ---
@@ -80,11 +80,33 @@ How each kind works on a service it covers:
 
 The rule's discount is its own line on the job, of kind "Customer pricing," described by the rule's name and linked to the rule. The regular price stays on the service's line above it, and the sales tax is on the lower total. Rules never change the time a job takes.
 
-Rules apply on their own wherever a job is priced from the pricebook: booking and changing a job in the control app, each visit of a series on its own date, re-pricing booked jobs when a new pricebook version is published, and a website booking from a returning customer ([returning-customers.md](returning-customers.md)). A manager can turn them off for one job, with a reason logged on the job. A job priced by hand, such as condition level 3 or a quote request, never changes.
+Rules apply on their own wherever a job is priced from the pricebook: booking a job in the control app, a service or add-on added to a booked job when the rule names it, each visit of a series on its own date, re-pricing booked jobs when a new pricebook version is published, and a website booking from a returning customer ([returning-customers.md](returning-customers.md)). A manager can turn them off for one job, with a reason logged on the job. A job priced by hand, such as condition level 3 or a quote request, never changes.
+
+A discount already on a booked job stays as it was given, whatever has changed since in the rule ([decision 0188](../decisions/0188-a-changed-job-keeps-its-agreed-prices.md)). **Update jobs** after a change to a rule works out only the discounts of the jobs picked.
 
 ## Combining discounts on a job
 
 Each service on a job, together with its condition line, gets at most one discount: one promotion or one customer pricing rule. When several could apply, the pricing engine picks the combination with the lowest job total, never two discounts on the same service. Two rules or promotions on different services both apply. Before decision 0171, promotions on one job were applied one after another on what was left; that stacking is gone.
+
+## Changing a booked job's services
+
+What is on a booked job keeps its price, and what is added gets the current one ([decision 0188](../decisions/0188-a-changed-job-keeps-its-agreed-prices.md)). Reprice, Edit and the save work it out line by line with one function, so the price shown is the price saved.
+
+| What changes | What is priced | From which pricebook version |
+| --- | --- | --- |
+| An add-on is added | Its own line, less a customer pricing rule that names it | The one in effect on the job's day |
+| An add-on is taken off | Its own lines go, with its part of a discount | None |
+| Another main service | That service and its condition line | The one in effect on the job's day |
+| The condition | The condition line, and the discount figured on that service | The one on the service's own line |
+| The vehicle class or size | Every service and add-on, for the new class | The one on each line; the day's when that one has no price for the class |
+| The date | Nothing, unless a customer pricing rule starts or ends between the two days: then the discounts | None |
+
+- **Example:** a two-row Medium Full Detail was booked at $250 at condition level 1. A new pricebook since has it at $280, level 2 at 20% and Seat Extraction $30 dearer. Changing the job to level 2 adds 10%, $25. Adding Seat Extraction adds the new, dearer price. The $250 stays.
+- **A typed add-on price** is the line's price before tax, $0 included. No customer pricing rule comes off it, and later changes to the job keep it. An add-on with no standard price, such as on Full-size Vans, needs a price and a time.
+- **A custom price** (condition level 3, or a quote request) stays as agreed, with its time. An added add-on goes on top as its own line with its own price and time. An add-on the custom price already covers has no line, so taking it off changes neither.
+- **An on-site adjustment** stays when the services change.
+- **The time on site** moves only by the hours of the lines that changed, with the crew rules in effect on the job's day.
+- **A whole job moves to a newer pricebook version** only with **New** in the pricebook's review of booked jobs ([pricebook-changes.md](pricebook-changes.md)).
 
 ## Condition adjustment
 
@@ -150,9 +172,9 @@ The price matrix holds **service time** only: the hours spent working on the veh
 The website and the control app show the same price from one source, and the owner is told about any change between booking and the appointment ([decision 0059](../decisions/0059-quoted-price-is-price-of-record.md)).
 
 - **One source.** Only the server's pricing engine computes prices. The website's estimate card and the control app display its results and do no arithmetic of their own.
-- **A price set by hand is a quote record too.** A quote request, or a job at a condition level booked by quote, gets its price and time on site from the owner, stored as a quote record marked priced by hand, with one line for the whole job. A pricebook change never re-prices it ([decision 0103](../decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md)).
-- **The price shown is the price booked.** The server issues a quote record holding the inputs, lines, totals, pricebook version, tax rate, service time and time on site. A quote never changes once issued. A booking refers to the quote, never to a price sent from the browser, and the quote's lines become the appointment's line snapshot exactly ([decision 0033](../decisions/0033-pricebook-versions-and-line-snapshots.md)). A quote books one appointment. The control app never re-prices a booked job. The quote record exists since Phase 1 Step 3, and the website has used it since Phase 3.
-- **The owner is notified of any change.** If a booked job's price changes for any reason other than a choice the owner made, such as a sales tax rate change, the owner gets a push alert and the control app shows the booked total beside the new one. The owner's own edits need a reason and are logged.
+- **A price set by hand is a quote record too.** A quote request, or a job at a condition level booked by quote, gets its price and time on site from the owner, stored as a quote record marked priced by hand, with one line for the whole job and a line of its own for each add-on added since. A pricebook change never re-prices it ([decision 0103](../decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md)).
+- **The price shown is the price booked.** The server issues a quote record holding the inputs, lines, totals, pricebook version, tax rate, service time and time on site. A quote never changes once issued. A booking refers to the quote, never to a price sent from the browser, and the quote's lines become the appointment's line snapshot exactly ([decision 0033](../decisions/0033-pricebook-versions-and-line-snapshots.md)). A quote books one appointment. Changing a booked job's services issues a new quote that keeps the agreed prices of what was on it ([decision 0188](../decisions/0188-a-changed-job-keeps-its-agreed-prices.md)). The quote record exists since Phase 1 Step 3, and the website has used it since Phase 3.
+- **The owner is notified of any change.** If a booked job's price changes for any reason other than a choice the owner made, such as a sales tax rate change, the owner gets a push alert and the control app shows the booked total beside the new one. The owner's own edits are logged, with a reason for all but an add-on at its standard price.
 - **Sales tax** is charged at the rate on the day of service. If the rate changes after booking, the new rate applies and the owner is notified; the price before tax never changes. See [sales-tax.md](sales-tax.md).
 - **Nothing extra.** There is no customer re-confirmation step, no quote-number text, no nightly price check and no end-to-end booking test; the normal test suite covers pricing.
 

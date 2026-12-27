@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-12-20
+  updated: 2026-12-27
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -142,6 +142,8 @@ phases:
     name: Back office
     status: next
     note: The after-launch list (after_launch_list) comes first, then Phase 6. Promotions are the first item in Phase 6. Until they are built, a sale is an on-site adjustment with the same reason on each job
+    built:
+      - "Step 1: changing a booked job keeps its agreed prices, a price box for each added add-on, custom prices kept, and a log that says what changed (decision 0188)"
     first_item:
       name: Promotions
       why: The owner needs them and they aren't built yet

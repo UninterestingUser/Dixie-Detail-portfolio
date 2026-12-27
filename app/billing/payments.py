@@ -205,6 +205,25 @@ def never_changes(payment):
                 or payment.method == PaymentMethod.GIFT_CARD)
 
 
+def splits(rows, total):
+    """[(payment, toward, tip)] of a job's payments, in the order they were
+    made, for a total: each puts up to what is still owed toward the job, and
+    the rest is its tip. One that never changes keeps its split."""
+    found, left = [], total
+    for payment in rows:
+        toward, tip = (payment.amount, payment.tip) if never_changes(payment) else split(payment.received, left)
+        left -= toward
+        found.append((payment, toward, tip))
+    return found
+
+
+def becomes_tip(job, total):
+    """How much more of what was paid would be a tip if the job's total with
+    tax were this: what was paid over it (decisions 0170 and 0188)."""
+    rows = list(job.payments.order_by("paid_at", "pk"))
+    return max(sum((tip - payment.tip for payment, _, tip in splits(rows, money(total))), ZERO), ZERO)
+
+
 def resplit(job, cause, user=None):
     """Work out the split of the job's payments again, in the order they
     were made, after its total changed: each puts up to what is still owed
@@ -219,14 +238,8 @@ def resplit(job, cause, user=None):
         rows = list(job.payments.select_for_update().order_by("paid_at", "pk"))
         if not rows:
             return []
-        left = bill(job).total
         changes = []
-        for payment in rows:
-            if never_changes(payment):
-                left -= payment.amount
-                continue
-            amount, tip = split(payment.received, left)
-            left -= amount
+        for payment, amount, tip in splits(rows, bill(job).total):
             if (amount, tip) == (payment.amount, payment.tip):
                 continue
             changes.append(SplitChange(payment=payment, old_amount=payment.amount, old_tip=payment.tip,

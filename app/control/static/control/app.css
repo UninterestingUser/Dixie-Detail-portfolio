@@ -157,6 +157,7 @@ section > h2:first-child { margin-top: 24px; }
 .messages li { background: var(--ok-soft); border: 1px solid var(--ok-line); border-radius: var(--radius); padding: 10px 14px; }
 .notice { background: var(--notice); border: 1px solid var(--notice-line); border-radius: var(--radius); padding: 10px 14px; margin: 0 0 12px; }
 .notice.error { color: var(--ink); font-weight: 400; }
+.paid-over { margin: 12px 0 0; }
 .warn-notice { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); font-weight: 600; }
 
 /* An "i" beside a heading or label: one tap shows the explanation. */

@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from django.utils import timezone
 
 from appointments import booking, day_of
+from appointments.repricing import service_version
 from calendars.models import CalendarFlag
 from core import formats
 
@@ -34,7 +35,7 @@ def condition_words(job):
     inputs = booking.inputs_from_appointment(job)
     if inputs is None or not inputs.condition_level:
         return ""
-    chips, _ = condition_chips(booking.version_for(timezone.localdate(job.scheduled_start)))
+    chips, _ = condition_chips(service_version(job, booking.version_for(timezone.localdate(job.scheduled_start))))
     return dict(chips).get(inputs.condition_level, f"Level {inputs.condition_level}")
 
 
@@ -51,6 +52,13 @@ def flag_entry(flag, is_manager):
     return LogEntry(flag.created_at, f"Time Off: {flag.summary}" if is_manager else "Time off", kind="calendar", lines=[said])
 
 
+def change_entry(record):
+    """A change to the job: what changed, with any reason on a line under it
+    (decision 0188)."""
+    title, *under = (record.history_change_reason or "").split("\n")
+    return LogEntry(record.history_date, day_of.change_words(title) or record.get_history_type_display(), record.history_user, lines=under)
+
+
 def log(job, overrides, is_manager):
     """Overrides, calendar notes, changes to the times and the job's own
     history in one list, newest first."""
@@ -62,6 +70,5 @@ def log(job, overrides, is_manager):
     entries += [flag_entry(flag, is_manager) for flag in job.calendar_flags.select_related("closed_by")]
     entries += [LogEntry(e.edited_at, day_of.WORDS.get(e.which, e.which), e.edited_by, "time", before=e.before, after=e.after)
                 for e in job.visit_time_edits.select_related("edited_by")]
-    entries += [LogEntry(r.history_date, day_of.change_words(r.history_change_reason) or r.get_history_type_display(), r.history_user)
-                for r in job.history.select_related("history_user").order_by("-history_date")[:HISTORY_SHOWN]]
+    entries += [change_entry(r) for r in job.history.select_related("history_user").order_by("-history_date")[:HISTORY_SHOWN]]
     return sorted(entries, key=lambda entry: entry.at, reverse=True)

@@ -1,1 +1,1 @@
-{% load control %}<span class="mid">{% if tax %}{{ total_with_tax|money }}{% elif job %}{{ job.total_before_tax|money }}{% elif hand %}{{ hand.amount|money }}{% else %}–{% endif %}</span><span class="sub">{% if tax %}with tax{% else %}before tax{% endif %}</span>
+{% load control %}<span class="mid">{% if tax %}{{ total_with_tax|money }}{% elif job %}{{ before_tax|money }}{% elif hand %}{{ hand.amount|money }}{% else %}–{% endif %}</span><span class="sub">{% if tax %}with tax{% else %}before tax{% endif %}</span>

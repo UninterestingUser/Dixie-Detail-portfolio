@@ -199,7 +199,9 @@ class Appointment(models.Model):
     departed_how = models.CharField(max_length=12, choices=Recorded.choices, blank=True)
     departed_distance_meters = models.PositiveIntegerField(null=True, blank=True)
 
-    history = HistoricalRecords()
+    # The reason is text: the log says what changed on a job, its price and
+    # its time as well as why (decision 0188).
+    history = HistoricalRecords(history_change_reason_field=models.TextField(null=True))
 
     class Meta:
         ordering = ["-scheduled_start"]

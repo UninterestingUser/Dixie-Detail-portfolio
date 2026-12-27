@@ -159,29 +159,22 @@ def open_jobs(customer):
 
 
 def new_price(appointment):
-    """The job's priced lines as they would be now, with the customer's
-    rules: (old total before tax, new total before tax), or None when the
-    job is priced by hand or can't be priced."""
-    from appointments import booking
+    """What the job would come to with the customer's rules as they are now,
+    nothing but its discounts worked out again (decision 0188): (old total
+    before tax, new total before tax), or None when the job is priced by
+    hand or can't be priced."""
+    from appointments import booking, repricing
 
-    from .pricing import PricingError, price_job
+    from .pricing import PricingError
 
     inputs = booking.inputs_from_appointment(appointment)
-    if inputs is None or inputs.priced_by_hand or (appointment.quote_id and appointment.quote.priced_by_hand):
+    if inputs is None or inputs.priced_by_hand:
         return None
-    day = booking.local_date(appointment.scheduled_start)
     try:
-        job = price_job(
-            inputs.service, inputs.vehicle_class, size_variant=inputs.size_variant, condition_level=inputs.condition_level,
-            add_ons=inputs.add_ons, promotions=inputs.promotions, crew_size=inputs.crew_size, on=day,
-            version=booking.version_for(day), check_promotion_dates=False, allow_any_add_on=True,
-            customer_rules=inputs.customer_rules(day),
-        )
+        job = repricing.work_out(appointment, inputs, rediscount=True)
     except (PricingError, ValueError):
         return None
-    quoted = sum((line.amount for line in appointment.lines.all() if line.kind in booking.QUOTED_KINDS), ZERO)
-    old = appointment.total_before_tax
-    return old, old - quoted + job.total_before_tax
+    return appointment.total_before_tax, job.job_total
 
 
 def affected_jobs(customer):
@@ -195,9 +188,9 @@ def affected_jobs(customer):
 
 
 def update_jobs(customer, ids, rule_name):
-    """Re-quote the chosen jobs with the customer's rules, with the reason
-    "Customer pricing: <name>". Their payments' splits are worked out again
-    (billing.payments.resplit). Nothing is texted. Returns how many changed."""
+    """Re-quote the chosen jobs with the customer's rules, changing only their
+    discounts, with the reason "Customer pricing: <name>". Their payments'
+    splits are worked out again (billing.payments.resplit). Nothing is texted. Returns how many changed."""
     from appointments import booking
 
     changed = 0
@@ -206,9 +199,8 @@ def update_jobs(customer, ids, rule_name):
         inputs = booking.inputs_from_appointment(appointment)
         if inputs is None or inputs.priced_by_hand:
             continue
-        inputs.add_on_override = True
         with transaction.atomic():
-            booking.reprice(appointment, inputs, f"Customer pricing: {rule_name}")
+            booking.reprice(appointment, inputs, f"Customer pricing: {rule_name}", rediscount=True)
         changed += 1
     return changed
 
@@ -233,9 +225,8 @@ def apply_to_website_booking(appointment, reason="Customer pricing applied to a 
         return False
     website = appointment.quote
     inputs = booking.inputs_from_appointment(appointment)
-    inputs.add_on_override = True
     with transaction.atomic():
-        booking.reprice(appointment, inputs, reason)
+        booking.reprice(appointment, inputs, reason, rediscount=True)
         appointment.website_quote = website
         appointment.save(update_fields=["website_quote", "customer_pricing_pending"])
     return True

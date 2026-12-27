@@ -41,7 +41,7 @@ def rules_for(job, picked, is_manager):
     """The rules the picked time breaks, in words. May raise PricingError."""
     if picked.start is None or picked.start == job.scheduled_start:
         return []
-    change = JobChange.keeping(job, start=picked.start, own_length=True)
+    change = JobChange.keeping(job, start=picked.start)
     return [rule_text(reason.text, is_manager) for _, reasons in job_changes.rules_broken(change) for reason in reasons]
 
 
@@ -93,7 +93,7 @@ def save_move(request, job, picked, text_customer):
         return ["Pick a time first."], None
     if picked.start == job.scheduled_start:
         return ["The job is already at that time."], None
-    change = JobChange.keeping(job, start=picked.start, own_length=True, text_customer=text_customer, override_reason=picked.reason)
+    change = JobChange.keeping(job, start=picked.start, text_customer=text_customer, override_reason=picked.reason)
     try:
         job_changes.save(request, change, lambda done: (
             f"Moved to {formats.short_when(picked.start)}." + (" The job was re-priced." if done.changed_services else "")))

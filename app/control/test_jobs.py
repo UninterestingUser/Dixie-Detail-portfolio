@@ -193,7 +193,7 @@ class ChangingAJobTests(JobsTestCase):
         job = price_job(self.full_detail, self.crossover, self.two_rows, condition_level=2)
         self.assertEqual(self.job.total_before_tax, job.total_before_tax)
         self.assertEqual(self.job.service_minutes, job.service_minutes)
-        self.assertTrue(self.job.history.filter(history_change_reason="Heavier soiling than described").exists())
+        self.assertTrue(self.job.history.filter(history_change_reason__endswith="\nReason: Heavier soiling than described").exists())
 
     def test_status_booked_and_completed(self):
         for status in ("completed", "booked"):

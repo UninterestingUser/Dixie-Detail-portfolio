@@ -440,6 +440,7 @@ test("a switch marked to save submits its form", () => {
 // The same three hooks with the service, condition and crew as chips.
 function chipForm(chips, parts = {}) {
   const form = {
+    dataset: {},
     querySelector: (selector) => {
       const [, name, rest] = selector.match(/^(?:\w*)\[name="(\w+)"\](.*)$/) ?? [];
       if (!name || selector.startsWith("select")) return null;
@@ -478,4 +479,19 @@ test("a service chip on the booking picks its crew and shows what it needs", () 
   pick(full, "service");
   assert.deepEqual(shown(), { condition: true, "hand-price": true, repeat: false });
   assert.equal(parts.repeat[0].disabled, true);
+});
+
+test("a booked job with a custom price keeps its price fields on a service with no level", () => {
+  const { fire } = load();
+  const van = chip("7", {}, true), other = chip("8");
+  const parts = { condition: [{}], "hand-price": [{}] };
+  const form = chipForm({ service: [van, other], condition_level: [chip("1", {}, true)], crew_size: [] }, parts);
+  form.dataset.customService = "7";
+  const pick = (one) => fire("change", { target: Object.assign(one, { form, matches: (selector) => selector === 'input[name="service"]',
+    closest: (selector) => (selector === "[data-booking-form]" ? form : null) }) });
+  pick(van);
+  assert.deepEqual([parts.condition[0].hidden, parts["hand-price"][0].hidden], [true, false]);
+  van.checked = false; other.checked = true;
+  pick(other);
+  assert.equal(parts["hand-price"][0].hidden, true);
 });

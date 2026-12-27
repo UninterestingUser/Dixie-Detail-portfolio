@@ -4,7 +4,7 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
 related: [docs/decisions/0180-one-screen-for-price-and-open-times.md, docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
@@ -57,7 +57,7 @@ If the customer you picked doesn't have that vehicle on record, the booking says
 
 1. Tap a time on **Price & book**, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book job** on their page: Price & book opens with their newest current vehicle and address, and a time goes straight to the booking. **Blank booking** there opens the booking form with nothing chosen.
 2. **At the top** are the customer, the vehicle and the service. Tap **Change** to change one. The vehicle's class and size come from its record; change them if they are wrong.
-   - **Condition 3: Custom** has no set price: type your price before tax for the whole job, add-ons included, and the **Minutes on site** in steps of 15, setup and breakdown included. The Level 2 price shows for reference, and your price is kept as the job's quote.
+   - **Condition 3: Custom** has no set price: type your price before tax for the whole job, add-ons included, and pick the time **On site**, setup and breakdown included. The Level 2 price shows for reference, and your price is kept as the job's quote.
    - **Add-ons** each go only with some services (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)).
    - **Crew** goes to the new service's default when you pick another service; change it only if you know otherwise.
 3. **Date, time, address and notes.** Any date and time can be booked, but one outside the scheduling rules needs a reason (see [Book off hours](#book-off-hours)). **Repeat** shows for the maintenance services.
@@ -123,13 +123,17 @@ You go back to the screen you came from, with "Moved to Dec 29 – Tue, 8:30 AM.
 
 Open the job, or its **Payment** screen, and tap **Reprice**.
 
-- **Service, Condition and Add-ons:** tap what changed. Beside or below, **Was** and **Now** show the price, the total with tax and the time on site. **3: Custom** asks for your price for the whole job and the minutes on site.
+- **Service, Condition and Add-ons:** tap what changed. Beside or below, **Was** and **Now** show the price, the total with tax and the time on site. **3: Custom** asks for your price for the whole job and the time **On site**, with the prices at conditions 1 and 2 above.
+- **What was agreed keeps its price,** even if the pricebook has changed since. Only what you add or change is priced, at today's prices.
+- **Each add-on you add** has a box with its standard price. Type over it to change it, or 0 for no charge. On a Full-size Van the box starts empty: type a price and pick a time.
+- **A job with a custom price** keeps its price and time, and an added add-on goes on top.
 - **Price:** type over it to set your own, for a discount or extra work. The difference shows as one "On-site adjustment" line on the job, with the reason. Tapping another service, condition or add-on works the price out again.
 - **Before tax or After tax:** pick **After tax** to type what the customer pays, such as 400. The total comes to exactly that. Switching converts the number shown. A job with no address has no tax yet, so there is no switch.
-- **Reason:** Condition, Discount, or Other to type one. Condition picks itself when only the condition changed. The reason is kept in the job's **Log**.
-- **Text customer** shows when the services change. A new price alone never sends a text.
+- **Reason:** Condition, Discount, or Other to type one. Condition picks itself when only the condition changed. An add-on added or taken off at its standard price needs none. The job's **Log** keeps the reason, with what changed.
+- **Text customer** shows when the services change. It starts off when only the condition changed, and on otherwise. A new price alone never sends a text.
+- **Paid ahead:** if the new total is less than what was paid, a line says how much becomes a tip. Refund it if it isn't one.
 
-If the longer job no longer fits its day, the rules show with a box for a manager's reason, as when booking. An on-site adjustment already on the job stays when you change its services; type a price to replace it.
+If the longer job runs into the next one, or past closing as the day's second job, the rules show with a box for a manager's reason, as when booking. An on-site adjustment already on the job stays when you change its services; type a price to replace it.
 
 A completed job, or one not priced from the price book, such as an imported one, offers only the price and the reason. A canceled job offers neither.
 
@@ -140,7 +144,7 @@ Open the job and tap **Edit**.
 It is the booking form, with the vehicle and service at the top under **Change**.
 
 - **Vehicle, address or notes,** the vehicle's class and size, the crew, or everything at once: change them and tap **Save**. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking. A job listed after a scheduling settings change is marked rescheduled when you move it, here or with **Move**.
-- **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price and says the job will be re-priced. Give a reason, such as "Customer added seat extraction", and tap **Save**. Completed and canceled jobs keep their prices.
+- **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price, with what was agreed kept as on [Reprice](#reprice-a-job). Give a reason, such as "Larger vehicle than booked", unless you only added or took off an add-on at its standard price, and tap **Save**. Completed and canceled jobs keep their prices.
 - **Texting the customer:** a new date, time, services or address texts the customer a change notice, if they agreed to texts. Tick **Don't text customer** first if you have already told them, or the change is only a correction. Notes and the vehicle never send a text.
 
 ## Mark it completed

@@ -7,7 +7,7 @@
 {% if override %}<p class="notice" role="status">Override: pick the time. Your reason is logged.</p>{% endif %}
 {% if time_off_warning %}<p class="notice warn-notice" role="status">{{ time_off_warning }}</p>{% endif %}
 {# Who, vehicle and service on top, each a fold with its choices; the live price (_live_price.html) keeps their words, the rules alert and the total up to date. #}
-<form method="post" novalidate data-booking-form
+<form method="post" novalidate data-booking-form{% if form.custom_service %} data-custom-service="{{ form.custom_service }}"{% endif %}
       hx-post="{% if appointment %}{% url 'appointment-price' appointment.pk %}{% else %}{% url 'appointment-price-new' customer.pk %}{% endif %}"
       hx-trigger="change[target.name!='override_reason'&&target.name!='add_on_reason'&&target.name!='no_customer_pricing_reason'], load" hx-target="#price" hx-sync="this:replace">
   {% csrf_token %}
@@ -38,6 +38,7 @@
               {% include "control/_field.html" with field=form.hand_minutes %}
             </div>
             {% include "control/_chips_field.html" with field=form.add_ons label="Add-ons" %}
+            {% if appointment %}{% include "control/_add_on_prices.html" with boxes=form.boxes %}{% endif %}
             {% if form.add_on_reason %}{% include "control/_field.html" with field=form.add_on_reason %}{% endif %}
             {% include "control/_chips_field.html" with field=form.crew_size %}
             {% if form.no_customer_pricing and customer.price_rules.exists %}

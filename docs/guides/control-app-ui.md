@@ -4,7 +4,7 @@ summary: The rules every control app screen follows in V2.0 - Today and the tabs
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [guides, control-app, ui, design]
 related: [docs/decisions/0186-quoted-not-booked-and-a-customers-own-alerts.md, docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
 ---
@@ -71,6 +71,7 @@ Every screen is three taps from Today at most. `app/control/test_three_taps.py` 
 - **Condition** reads "1: Regular", "2: +10%", "3: Custom" and starts at 1. **Crew** starts at the service's default.
 - **Start times:** up to three fit the row. More swipe sideways on a phone, with Override in place, and wrap on a wide screen. One partial, `_open_days.html`, lists them on Price & book, Move and a quote request. Where a tap picks a time rather than opening the booking, `_pick_day.html` holds them, and a pinned bar shows the time with the button.
 - **A price** has one field, with Before tax and After tax beside it when the job has an address.
+- **An add-on being added to a job** has its price in a box, filled in, with a time menu beside it when it has no standard price (`_add_on_prices.html`, on Reprice and Edit).
 - **Chips that pick one of many tables** (`pick-one`, on the pricebook) hide the others at every width. The tables stay in the one form, so a save sends them all, and a chip whose table holds a mistake is red.
 - **Service chips** use the short names in `app/control/service_names.py`, to show only.
 - **A customer's name** is followed by their city in gray wherever customers are listed: "Tom Hollis, Cleveland".

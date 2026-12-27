@@ -4,7 +4,7 @@ summary: How pricebook edits are published as versions with an effective date, w
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [pricing, pricebook, versioning]
 related: [docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, docs/guides/editing-the-pricebook.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/reference/pricing.md, docs/decisions/0033-pricebook-versions-and-line-snapshots.md, docs/architecture/data-model.md]
 ---
@@ -20,6 +20,8 @@ The pricebook screens in the control app do steps 1 to 5 and 7 below: the prices
 ## Every appointment keeps its own copy of its prices
 
 When a job is booked, each line is copied onto the appointment: the service, price, hours, condition level and any promotion. This line snapshot means a later pricebook edit cannot reach back into a booked or completed job. The lines come from the server's quote, so the price the customer saw is the price booked, and the control app never re-prices a booked job on its own ([decision 0059](../decisions/0059-quoted-price-is-price-of-record.md)). The choices below are the owner's, so they raise no price-change alert; they are logged instead.
+
+Changing a booked job later keeps these copies too ([decision 0188](../decisions/0188-a-changed-job-keeps-its-agreed-prices.md)). Each line keeps the version it was priced from, and only what is added gets the version in effect on the job's day, so one job can hold lines from more than one version. **New** in the review of booked jobs below is the only thing that moves a whole job to a newer version. It prices every service and add-on again, an add-on with a typed price included.
 
 ## Publishing a pricebook change
 

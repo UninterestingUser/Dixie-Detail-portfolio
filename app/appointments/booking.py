@@ -2,7 +2,8 @@
 
 Every price comes from the pricing engine through a quote (decision 0059):
 booking issues a quote and copies its lines, and changing a job's services
-issues a new quote, with the owner's reason kept in the change history.
+issues a new quote, with the reason kept in the change history. What is on
+the job keeps its price then (appointments.repricing, decision 0188).
 
 Every booking is checked against the scheduling rules (scheduling.availability),
 with the website's scheduling window for a booking from the website and the
@@ -24,16 +25,13 @@ from django.utils import timezone
 from core.scheduling import time_on_site
 from geo.drive import drive_from_home
 from pricebook.models import PricebookVersion, PricedLine, PricingRules, Quote, Service
-from pricebook.pricing import PricingError, crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job
+from pricebook.pricing import PricingError, crew_service_minutes, hand_description, issue_hand_quote, issue_quote, price_job, store_quote
 from scheduling import availability
 from scheduling.models import CONTROL_APP, WEBSITE, RuleOverride
 
 from .models import Appointment, AppointmentLine, MatchFlag, RecurringSeries
+from .repricing import QUOTED_KINDS, booked_lines, main_line, own_minutes, work_out
 
-# The lines a quote gives a job. Custom, on-site adjustment and no-charge
-# lines are the owner's own and are kept when a job is re-priced.
-QUOTED_KINDS = [PricedLine.Kind.SERVICE, PricedLine.Kind.ADD_ON, PricedLine.Kind.CONDITION, PricedLine.Kind.PROMOTION,
-                PricedLine.Kind.CUSTOMER_PRICE]
 ZERO = Decimal("0.00")
 
 
@@ -51,8 +49,10 @@ class RulesBroken(BookingError):
 
 @dataclass
 class JobInputs:
-    """What a job is priced from. A job at a condition level booked by quote
-    carries the owner's hand price and time on site instead (decision 0103)."""
+    """What a job is priced from. A job at a condition level booked by quote,
+    or booked from a quote request, carries the owner's hand price and time on
+    site instead (decision 0103), without the add-ons added since, which have
+    lines of their own (decision 0188)."""
 
     service: Service
     vehicle_class: object
@@ -71,6 +71,10 @@ class JobInputs:
     customer: object = None
     vehicle: object = None
     customer_pricing: bool = True
+    # For add-ons being added to a booked job, by service id: a typed price
+    # before tax, and the minutes of one with no standard price.
+    add_on_prices: dict = field(default_factory=dict)
+    add_on_minutes: dict = field(default_factory=dict)
 
     def customer_rules(self, on):
         """The customer's pricing rules in effect on the day for the vehicle."""
@@ -127,8 +131,15 @@ def inputs_from_appointment(appointment):
     nothing on it came from the pricebook."""
     quote = appointment.quote
     if quote is not None:
-        # A job at a condition level booked by quote keeps its hand price.
-        by_hand = quote.priced_by_hand and quote.condition_level is not None
+        hand_amount = hand_minutes = None
+        if quote.priced_by_hand:
+            # The agreed price and time, without the add-ons added since.
+            lines = booked_lines(appointment)
+            hand = main_line(lines)
+            hand_amount = hand.amount if hand else quote.total_before_tax
+            minutes = appointment.time_on_site_minutes
+            hand_minutes = (quote.time_on_site_minutes if minutes is None else minutes) - sum(
+                own_minutes(line, appointment.crew_size, quote.pricebook_version) for line in lines if line.kind == PricedLine.Kind.ADD_ON)
         return JobInputs(
             quote.service,
             quote.vehicle_class,
@@ -137,12 +148,12 @@ def inputs_from_appointment(appointment):
             list(quote.add_ons.all()),
             list(quote.promotions.all()),
             appointment.crew_size,
-            hand_amount=quote.total_before_tax if by_hand else None,
-            hand_minutes=quote.time_on_site_minutes if by_hand else None,
+            hand_amount=hand_amount,
+            hand_minutes=hand_minutes,
             **whose(appointment),
         )
     lines = list(appointment.lines.select_related("service", "vehicle_class", "size_variant", "promotion"))
-    main = next((line for line in lines if line.kind == PricedLine.Kind.SERVICE and line.service), None)
+    main = main_line(lines)
     if main is None or main.vehicle_class is None:
         return None
     return JobInputs(
@@ -169,12 +180,15 @@ def local_date(moment):
 
 def job_to_place(inputs, day, address=None, appointment=None):
     """The job as the availability check sees it: the time on site priced
-    for its date, its main service and its address's location. A job not
-    priced from the pricebook keeps its booked time on site."""
+    for its date, its main service and its address's location. A booked job
+    takes the time its change gives it (repricing.work_out), and one not
+    priced from the pricebook its booked time."""
     point = address.point if address is not None else None
     if inputs is None:
         minutes = appointment.time_on_site_minutes if appointment is not None else None
         return availability.Job(minutes or 0, point=point)
+    if appointment is not None:
+        return availability.Job(work_out(appointment, inputs, day).minutes, inputs.service.pk, inputs.service.name, point)
     if inputs.priced_by_hand:
         return availability.Job(inputs.hand_minutes, inputs.service.pk, inputs.service.name, point)
     job = price_job(
@@ -211,6 +225,24 @@ def rules_broken_without_services(start, address=None, appointment=None):
     exclude = appointment.pk if appointment is not None else None
     reasons = [reason for reason in availability.check(job, start, exclude=exclude, channel=CONTROL_APP)
                if reason.rule in RULES_WITHOUT_SERVICES]
+    return [(start, reasons)] if reasons else []
+
+
+# What a job that keeps its date, time and address can break: only what its new
+# length runs into, closing time and the job buffer (decision 0188).
+RULES_OF_LENGTH = set(availability.RULE_NAMES) - RULES_WITHOUT_SERVICES
+
+
+def rules_broken_by_length(appointment, inputs):
+    """[(start, [Reason])] when a job staying where it is gets longer and its
+    new length doesn't fit; a job no longer than booked is not checked."""
+    start = appointment.scheduled_start
+    day = local_date(start)
+    job = job_to_place(inputs, day, appointment.service_address, appointment)
+    if job.minutes <= (appointment.time_on_site_minutes or 0):
+        return []
+    found = availability.check(job, start, rules=availability.load_rules(day, day), exclude=appointment.pk, window=False)
+    reasons = [reason for reason in found if reason.rule in RULES_OF_LENGTH]
     return [(start, reasons)] if reasons else []
 
 
@@ -425,16 +457,26 @@ def _replace_quoted_lines(appointment, quote):
 
 
 @transaction.atomic
-def reprice(appointment, inputs, reason, version=None, on=None):
+def reprice(appointment, inputs, reason="", version=None, on=None, rediscount=False, log=True):
     """Change a booked job's services: issue a new quote and replace the lines
-    it priced. The owner's reason is kept in the job's change history. on is
-    the job's new date when it is moving too, for the customer pricing rules
-    in effect then (decision 0171)."""
+    it priced. What is on the job keeps its price (repricing.work_out); a
+    version prices the whole job again from it, only for the pricebook's
+    booked-jobs review. rediscount works out its discounts again. The reason
+    is kept in the job's change history, with log off by the caller; adding or
+    taking off an add-on at its standard price needs none. on is the job's new
+    date when it is moving too. Returns what the job became, or None with a
+    version."""
     if appointment.status != Appointment.Status.BOOKED:
         raise BookingError("Only a booked job can be re-priced.")
-    if not reason.strip():
+    reason, on = reason.strip(), on or local_date(appointment.scheduled_start)
+    job = None if version is not None else work_out(appointment, inputs, on, rediscount)
+    if not reason and (job is None or job.needs_reason):
         raise BookingError("Give a reason for changing the job's services.")
-    quote = inputs.quote(on=on or local_date(appointment.scheduled_start), version=version, address=appointment.service_address)
+    if job is None:
+        quote = inputs.quote(on=on, version=version, address=appointment.service_address)
+    else:
+        quote = store_quote(job, job.time_on_site, address=appointment.service_address, on=on, full_day=job.full_day,
+                            priced_by_hand=job.priced_by_hand)
     _replace_quoted_lines(appointment, quote)
     appointment.quote = quote
     appointment.crew_size = quote.crew_size
@@ -442,10 +484,14 @@ def reprice(appointment, inputs, reason, version=None, on=None):
     appointment.service_minutes = quote.service_minutes
     appointment.breakdown_minutes = quote.breakdown_minutes
     appointment.typed_total = None
-    appointment._change_reason = reason.strip()
-    appointment.save()
-    resplit_payments(appointment, f"Re-priced: {reason.strip()}")
-    return appointment
+    why = reason or " · ".join(job.words)
+    appointment._change_reason = why
+    if log:
+        appointment.save()
+    else:
+        appointment.save_without_historical_record()
+    resplit_payments(appointment, f"Re-priced: {why}"[:300])
+    return job
 
 
 def resplit_payments(appointment, cause):

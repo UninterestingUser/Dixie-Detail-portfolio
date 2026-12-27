@@ -1,2 +1,2 @@
 {# Shown only when the services change, the only reprice that texts the customer. #}
-<div class="card flush" id="reprice-text"{% if oob %} hx-swap-oob="true"{% endif %}{% if not state.changed %} hidden{% endif %}>{% include "control/_text_customer.html" %}</div>
+<div class="card flush" id="reprice-text"{% if oob %} hx-swap-oob="true"{% endif %}{% if not state.changed %} hidden{% endif %}><input type="hidden" name="text_shown" value="{% if state.text_shown %}on{% else %}off{% endif %}">{% include "control/_text_customer.html" %}</div>

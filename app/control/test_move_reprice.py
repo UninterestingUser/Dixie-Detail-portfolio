@@ -68,6 +68,28 @@ class ScreensTestCase(JobsTestCase):
                 if field.name not in ("id", "calendar_key", "quote", "created_at", "confirmed_at")}
         return kept, list(job.lines.values_list("position", "kind", "description", "amount", "reason"))
 
+    # Reprice, as the screen sends it.
+
+    def data(self, job, **changes):
+        """What the screen sends as it opens, with changes."""
+        inputs = booking.inputs_from_appointment(job)
+        data = {"service": inputs.service.pk, "condition_level": inputs.condition_level or "", "add_ons": [a.pk for a in inputs.add_ons],
+                "price": f"{job.total_before_tax:.2f}", "priced": f"{job.total_before_tax:.2f}", "price_is": "before", "price_in": "before",
+                "reason": "Discount", "text_customer": "on"}
+        return {**data, **changes}
+
+    def typed(self, amount, way="before"):
+        return {"price": amount, "priced": "", "price_is": way, "price_in": way}
+
+    def save(self, job, **changes):
+        return self.client.post(reverse("appointment-reprice", args=[job.pk]), self.data(job, **changes))
+
+    def tap(self, job, tapped, **changes):
+        return self.client.post(reverse("appointment-reprice-price", args=[job.pk]), self.data(job, **changes), headers={"HX-Request": "true", "HX-Trigger": tapped})
+
+    def value(self, page, name):
+        return re.search(rf'name="{name}"[^>]*value="([^"]*)"', page.content.decode())[1]
+
 
 class MoveTests(ScreensTestCase):
     def test_a_move_saves_the_same_from_move_and_from_edit(self):
@@ -277,26 +299,6 @@ class MoveTests(ScreensTestCase):
 
 
 class RepriceTests(ScreensTestCase):
-    def data(self, job, **changes):
-        """What the screen sends as it opens, with changes."""
-        inputs = booking.inputs_from_appointment(job)
-        data = {"service": inputs.service.pk, "condition_level": inputs.condition_level or "", "add_ons": [a.pk for a in inputs.add_ons],
-                "price": f"{job.total_before_tax:.2f}", "priced": f"{job.total_before_tax:.2f}", "price_is": "before", "price_in": "before",
-                "reason": "Discount", "text_customer": "on"}
-        return {**data, **changes}
-
-    def typed(self, amount, way="before"):
-        return {"price": amount, "priced": "", "price_is": way, "price_in": way}
-
-    def save(self, job, **changes):
-        return self.client.post(reverse("appointment-reprice", args=[job.pk]), self.data(job, **changes))
-
-    def tap(self, job, tapped, **changes):
-        return self.client.post(reverse("appointment-reprice-price", args=[job.pk]), self.data(job, **changes), headers={"HX-Request": "true", "HX-Trigger": tapped})
-
-    def value(self, page, name):
-        return re.search(rf'name="{name}"[^>]*value="([^"]*)"', page.content.decode())[1]
-
     def priced_as(self, job, other):
         """job and other come to the same lines, times and price."""
         job.refresh_from_db()
@@ -323,7 +325,7 @@ class RepriceTests(ScreensTestCase):
                                            "condition_level": 1, "crew_size": 1, **inputs})
                 booking.reprice(other, new, "Discount")
                 self.priced_as(job, other)
-                self.assertEqual(self.last_change(job), "Discount")
+                self.assertTrue(self.last_change(job).endswith("\nReason: Discount"), self.last_change(job))
                 self.assertEqual(len(self.notices(job)), 1)
                 Appointment.objects.all().update(status="canceled")
 
@@ -355,7 +357,7 @@ class RepriceTests(ScreensTestCase):
     def test_custom_asks_for_a_price_and_a_time(self):
         job, other = self.pair()
         page = self.tap(job, "reprice-options", condition_level=3)
-        self.assertContains(page, "Minutes on site")
+        self.assertContains(page, '<label for="hand-minutes">On site</label>')
         self.assertEqual(self.value(page, "price"), "")
         page = self.save(job, condition_level=3, price="", priced="", hand_minutes="")
         self.assertContains(page, "Enter the price.", status_code=400)
@@ -460,7 +462,7 @@ class RepriceTests(ScreensTestCase):
         for amount, reason, saved in (("201", "Condition", "Condition"), ("202", "Discount", "Discount"), ("203", "Other", "Heavy pet hair")):
             with self.subTest(reason):
                 self.assertEqual(self.save(job, **self.typed(amount), reason=reason, reason_text="Heavy pet hair").status_code, 302)
-                self.assertEqual(self.last_change(job), saved)
+                self.assertTrue(self.last_change(job).endswith(f"${amount}.00 before tax\nReason: {saved}"), self.last_change(job))
         # One no longer offered isn't taken.
         self.assertContains(self.save(job, **self.typed("204"), reason="Customer asked"), "Pick a reason.", status_code=400)
 
