@@ -4,7 +4,7 @@ summary: Why the Dixie Detail business system is being built, what it must achie
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-27
 tags: [goals, scope, overview]
 related: [docs/overview/business-profile.md, docs/overview/roadmap.md, docs/architecture/system-overview.md]
 ---
@@ -28,7 +28,7 @@ Nothing is entered twice. A price changed in the control app is the price the we
 
 1. **Online booking that ends in a confirmed appointment.** A customer picks a vehicle, sees a running estimate, chooses a date and books, without a phone call. Setmore is retired.
 2. **One correct price everywhere.** The owner's price matrix is the only price source, and every price is calculated on the server from it.
-3. **Less admin per job.** Confirmations, reminders, "on my way", payment links, receipts and review requests go out automatically, to customers who agreed to texts.
+3. **Less admin per job.** Confirmations, reminders and review requests go out automatically, and "on my way", payment links and receipts with a tap, to customers who agreed to texts.
 4. **Clean books with no retyping.** Paid jobs export to GnuCash as balanced entries, with sales tax tracked by jurisdiction until it is remitted.
 5. **A fast website that keeps its search ranking.** The new static site loads faster than WordPress, keeps every old address working, and stays up when the home server is down.
 6. **Owned, private and secure.** The business data stays on the owner's hardware. The control app is never on the public internet, card details never touch the server, and every secret lives in Bitwarden Secrets Manager.

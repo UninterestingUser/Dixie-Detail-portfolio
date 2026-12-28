@@ -71,7 +71,7 @@ The class photo cards carried over from Phase 2 show their pictures. The possibl
 - **Before the launch:** the control app's five tabs, Check availability, the Price and Alerts tabs, business hours and two jobs a day (#128 to #134, decisions 0152 to 0158), the Small/Medium line (#135, decision 0159), and Monthly Maintenance hours with the two-person crew factor (#137, decision 0161).
 - Side tasks: the final-import test's clock (#144), the home map view and booking flow wording (#145), and the import guide's host (#157).
 
-**Phase 6, the back office, is next,** after the [after-launch list](#the-after-launch-list-before-phase-6). Its first steps, changing a booked job at its agreed prices and [promotions](#promotions-first-in-phase-6), are built.
+**Phase 6, the back office, is next,** after the [after-launch list](#the-after-launch-list-before-phase-6). Its first steps, changing a booked job at its agreed prices, [promotions](#promotions-first-in-phase-6) and [receipts](#receipts-in-phase-6), are built.
 
 Phase 1 started with two carry-overs from Phase 0, both done: `DEPLOY_REMOTE` and `DEPLOY_BRANCH` are in the server's `.env` and `ops/deploy.sh` works (confirmed by the owner 2026-10-17; the deploy key secret was renamed from `DEPLOY_KEY` to `DEPLOY_SSH_KEY` on 2026-10-13), and the restore test passed on 2026-10-14. Two more were done in the documentation migration on 2026-10-13: `BWS_SERVER_URL` is in `.env.example` and every script that calls `bws` uses it, and the secret names in `.env.example` and [data/configuration.yaml](../../data/configuration.yaml) match what the scripts fetch.
 
@@ -115,6 +115,10 @@ The companion Android app and, last of all, the Stripe API upgrade are under [La
 ## Promotions, first in Phase 6
 
 Built in Phase 6, Step 2 ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)): the Promotions screen under More, promotions priced into every booking made while they run, sale prices on the booking page, the Promotion chips on Price & book, the booking screen and Reprice, Custom price on the booking screen, and a command for the jobs priced with a sale the old way. The steps are in [../guides/running-a-promotion.md](../guides/running-a-promotion.md).
+
+## Receipts, in Phase 6
+
+Built in Phase 6, Step 3 ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)): one receipt page for each job, which is also its invoice, sent by hand from the job by text, email or QR code. Nothing goes by itself, and a paid job's pay link opens its receipt. The steps are in [../guides/taking-payments.md](../guides/taking-payments.md#send-the-receipt).
 
 ## Where the plan review of 2026-10-17 lands
 

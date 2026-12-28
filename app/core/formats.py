@@ -4,6 +4,7 @@ one formatter for each, in Eastern time, date first.
 - long_date: "Dec 19 – Saturday", where there's room.
 - short_date: "Dec 19 – Sat", where there isn't.
 - clock: "8:00 AM".
+- full_date: "Dec 19, 2026", always with its year, on a receipt.
 
 A date outside the current year carries its year: "Dec 19, 2025 – Friday".
 """
@@ -43,6 +44,14 @@ def short_date(value):
         return ""
     day = local_day(value)
     return f"{month_day(day)} {DASH} {day:%a}"
+
+
+def full_date(value):
+    """ "Dec 19, 2026", always with the year: a receipt is kept."""
+    if not value:
+        return ""
+    day = local_day(value)
+    return f"{day:%b} {day.day}, {day.year}"
 
 
 def list_date(value):

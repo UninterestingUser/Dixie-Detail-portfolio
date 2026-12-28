@@ -4,9 +4,9 @@ summary: How each payment method is taken and recorded, the payment screen, Stri
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [payments, stripe, billing]
-related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
+related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, app/billing/receipts.py, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
 
 # Payments
@@ -40,7 +40,7 @@ Completed opens it, **Take payment** on Today does until the job is paid, and th
 - **Take the rest off the price:** after a payment that leaves a balance, the screen offers "Take $80.30 off the price". It sets the on-site adjustment so the balance is exactly $0.00 with tax, with a required reason, prefilled as "Customer paid $200.00; rest taken off". Where rounding leaves no exact price, the price is a cent under and that cent is the tip. Anyone who can make an on-site adjustment can use it.
 - **When the total changes** after payments (an on-site adjustment, a changed job, a pricebook re-price, or a new address or day that changes the tax), the payments' splits are worked out again in the order they were made, and each change is shown under its payment with the old split, the new one and the cause. A higher price takes from the tip first, then leaves a balance; a lower one adds to the tip. Imported payments, payments already in an export batch, and gift-card payments never change. If the total falls below what they paid, the screen shows the overpayment, for a manager to refund.
 - **A split or a partial payment** is simply one payment per method or per time. A partial payment leaves the rest owed.
-- **Paid in full:** paying the balance in full marks the job paid and texts the receipt.
+- **Paid in full:** paying the balance in full marks the job paid. Nothing is texted; **Send receipt** is on the job ([Receipts](#receipts)).
 - **Card:** **Tap to Pay**, **Text link** and **QR code** ([decision 0179](../decisions/0179-the-job-and-payment-screens.md)).
 - **By hand:** Cash, Venmo, PayPal, Cash App to the $cashtag and Bitcoin, plus, for the owner only, Check and Trade.
 - **A payment recorded by mistake** can be taken off by a manager, while it isn't in the books and has no refund. A Stripe payment can't be: refund it in Stripe.
@@ -50,12 +50,12 @@ Completed opens it, **Take payment** on Today does until the job is paid, and th
 Each job has one short link on the business's own domain, such as `https://api.dixiedetail.com/pay/7KQ4M9XP` (the setting `PAY_LINK_BASE`). The code is 8 random characters with no 0, O, 1, I, L or U, so it can't be guessed or misread.
 
 - **Opening it** makes a Stripe Checkout session for the job's balance at that moment, carrying the job's reference, and goes to it, so the link never expires and always asks for what is owed. The customer pays by card, Apple Pay, Google Pay or Cash App Pay, as turned on in Stripe.
-- **When nothing is owed** it says "Already paid, thank you". An unknown code gets a plain not-found page.
+- **When nothing is owed** it opens the job's [receipt](#receipts), and so does coming back from Stripe. If Stripe hasn't reported the payment yet, the page says the receipt will be there in a moment and refreshes itself every 5 seconds, 5 times at most. An unknown code gets a plain not-found page, and a canceled job's link is closed.
 - **Text link** sends "Dixie Detail: Your total today is $250.00. Pay securely here: https://api.dixiedetail.com/pay/7KQ4M9XP". It goes at once, at any hour, but only while texts are live and to a customer with text consent ([text-messages.md](text-messages.md)).
 - **QR code** shows the same link full screen, black on white, for a customer standing next to you.
 - **Stripe's Checkout address is never texted:** it is several hundred characters long and expires within a day.
 
-The public door lets through exactly `/pay/` and a code, rate-limited ([public-api.md](public-api.md#the-pay-link-get-paycode)).
+The public door lets through exactly `/pay/` or `/receipt/` and a code, rate-limited ([public-api.md](public-api.md#the-pay-link-get-paycode)).
 
 ## Stripe's webhook
 
@@ -86,14 +86,28 @@ Tap **Tap to Pay**, then take the payment in Stripe's app ([decision 0145](../de
 
 ## Receipts
 
-When a job is paid in full, the customer gets one text: "Dixie Detail: Thank you! We received $265.00 by cash and card on Thursday, Dec 3 for your Full Detail, including a $15.00 tip."
+A job's receipt is also its invoice ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)). Nobody gets one by itself: someone taps **Send receipt** on the job, under **Price**.
 
-- **What it gives:**
-  - the total received, tips included;
-  - every method used;
-  - the day of the last payment.
-- **No tip:** the tip part is left out.
-- **Stripe's own email receipt** also goes to a customer with an email on record, for a pay link payment, when it is turned on in Stripe.
+**The receipt page** is `https://api.dixiedetail.com/receipt/<code>`, with the code of the job's pay link, so a job has one code for paying and for its receipt. It exists once a payment has been recorded here; a job whose only payments were imported has none.
+
+- **It shows the job as it stands now:** the business, the invoice number (the job's reference, such as J-1042), the job's date, the customer's name, the city and state, the vehicle, each line, the subtotal, the sales tax with its jurisdiction and rate, and the total. Then each payment with its date, method, amount and Stripe's card label, the tip, any refunds, and the balance due or "Paid in full". Every figure is the one on the job's **Price** part.
+- **A payment's amount** is what went toward the job. When it had a tip, the line also gives the whole amount, which is what the customer's card statement shows.
+- **Discounts** show by name. An on-site adjustment reads "Adjustment", never its reason.
+- **It leaves out** the street address, the customer's phone and email, payment references, a gift card's code and the reason for a refund.
+- **With a balance due,** it links to the pay page. A canceled job's says "Canceled. Nothing is owed."
+- **Save as PDF** opens the browser's print screen. The file is named for the invoice, such as "Dixie-Detail-Invoice-J-1042".
+
+**Send receipt** shows once the page exists, for anyone who can record a payment. Paid in full, it takes the place of **Take payment**; part paid, both show.
+
+| Choice | What it does |
+| --- | --- |
+| **Text** | Sends the receipt text at once: "Dixie Detail: Thank you! We received $265.00 on Thursday, Dec 3 for your Full Detail. Your receipt: https://api.dixiedetail.com/receipt/7KQ4M9XP". The amount is everything received, tips included, and the date is the last payment's. It can be sent again. Without a mobile number or text consent it is off, with the reason |
+| **Email** | Opens an email already filled in, to the customer's address on record or left blank to type. On a phone it opens the mail app; on a computer, Gmail in a new tab, in the account set in `GMAIL_ACCOUNT` ([configuration.md](configuration.md)). It has the page's figures as plain text and the link. The person sends it, and Gmail's Sent folder is the only record |
+| **QR code** | Shows the page's link full screen |
+| **View receipt** | Opens the page |
+
+- **A very long email** leaves out the service lines, to keep its link under 2,000 characters. The totals are always there.
+- **Stripe's own email receipt** also goes to a customer with an email on record, for a pay link payment, when it is turned on in Stripe. For Tap to Pay, offer it on the success screen of Stripe's app.
 
 ## Refunds
 

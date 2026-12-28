@@ -777,8 +777,6 @@ def removal_refused(jobs):
             return "A payment is recorded, so it can't be removed. Cancel it instead." if len(jobs) == 1 else (
                 f"The {local_date(job.scheduled_start):%b %-d} visit has a payment recorded. Cancel these visits instead."
             )
-        if hasattr(job, "invoice"):
-            return "It has an invoice, so it can't be removed. Cancel it instead."
         if job.assignments.filter(payout__isnull=False).exists():
             return "Someone was paid for this job. Cancel it instead of removing it."
     return None

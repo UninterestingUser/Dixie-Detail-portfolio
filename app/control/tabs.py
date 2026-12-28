@@ -43,7 +43,7 @@ PLACES = {place.key: place for place in (*TABS, ALERTS, *(place for _, places in
 # Each screen by the start of its URL name; the longest match wins.
 SCREENS = {
     "today": ["today"],
-    "schedule": ["schedule", "appointment", "payment-", "calendar-flag", "notification-act"],
+    "schedule": ["schedule", "appointment", "payment-", "receipt-", "calendar-flag", "notification-act"],
     "book": ["open-times", "check-availability", "availability-", "appointment-new", "appointment-price-new"],
     "customers": ["customer", "vehicle-new", "vehicle-edit", "vehicle-active", "address-", "price-rule-"],
     "alerts": ["alerts", "requests", "quote-request", "quote-photo", "time-request", "second-vehicle", "customer-match", "alert-", "quo-match"],

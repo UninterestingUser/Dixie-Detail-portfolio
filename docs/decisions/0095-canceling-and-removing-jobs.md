@@ -7,15 +7,15 @@ area: scheduling
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-11-07
+updated: 2026-12-27
 supersedes: []
 superseded_by: []
-related: [docs/guides/booking-a-job.md, docs/reference/control-app.md, docs/reference/scheduling-and-calendars.md, docs/operations/importing-baserow.md, docs/architecture/data-model.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md]
+related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, docs/guides/booking-a-job.md, docs/reference/control-app.md, docs/reference/scheduling-and-calendars.md, docs/operations/importing-baserow.md, docs/architecture/data-model.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md]
 ---
 
 # 0095: Canceling a job, and removing one created by mistake
 
-**Status:** accepted · **Date:** 2026-11-07 · **Area:** scheduling
+**Status:** superseded in part by [0190](0190-receipts-sent-by-hand-from-one-page.md): there are no invoice records, so only a payment or a paid helper keeps a job from being removed; the rest stands · **Date:** 2026-11-07 · **Area:** scheduling
 
 ## Context
 

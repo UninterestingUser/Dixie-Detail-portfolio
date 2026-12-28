@@ -1,12 +1,12 @@
 ---
 title: Taking payments
-summary: "How to get paid at the job in the control app: the payment screen, Tap to Pay, the pay link and its QR code, cash and the other methods, gift cards, split payments, tips, matching, refunds and unpaid jobs."
+summary: "How to get paid at the job in the control app: the payment screen, Tap to Pay, the pay link and its QR code, cash and other methods, split payments, tips, sending the receipt, refunds and unpaid jobs."
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [guides, payments, stripe, tap-to-pay, control-app]
-related: [docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
+related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Taking payments
@@ -16,9 +16,9 @@ Payment is due when the job is done. Tap **Completed** and the job's payment scr
 ## By card: Tap to Pay
 
 1. Tap **Tap to Pay**. The screen waits for the payment, for up to 2 hours.
-2. In Stripe's Dashboard app, take the balance, plus any tip the customer adds, with Tap to Pay.
+2. In Stripe's Dashboard app, take the balance, plus any tip the customer adds, with Tap to Pay. On its success screen, offer Stripe's own receipt, by email or text, to a customer who wants one right away.
 3. Within a few seconds the payment screen offers it: "$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip".
-4. Tap **Match**. The job is paid, the extra is the tip, and the customer gets the receipt text. Tap **Not this one** if it was someone else's payment; the screen keeps waiting.
+4. Tap **Match**. The job is paid, and the extra is the tip. Tap **Not this one** if it was someone else's payment; the screen keeps waiting.
 
 Nothing is matched until you tap. If you forgot to tap **Tap to Pay** first, the payment still arrives: it is listed on the job's payment screen under **Unmatched Stripe payments**, and on **More, Stripe payments**, with the jobs it may be for. Tap **Match** on the right one.
 
@@ -27,7 +27,7 @@ Nothing is matched until you tap. If you forgot to tap **Tap to Pay** first, the
 - **Text link** texts the customer "Dixie Detail: Your total today is $250.00. Pay securely here:" and the job's short link. It goes at once, even in the evening, to a customer who agreed to texts.
 - **QR code** shows the same link full screen, for a customer standing next to you to scan.
 
-The customer pays by card, Apple Pay, Google Pay or Cash App Pay. The payment records itself on the job, usually within seconds, and the receipt text goes. The link always asks for what is owed at the moment it is opened, and never expires; once paid it says "Already paid, thank you".
+The customer pays by card, Apple Pay, Google Pay or Cash App Pay. The payment records itself on the job, usually within seconds, and their receipt opens. The link always asks for what is owed at the moment it is opened, and never expires; once paid it opens the receipt.
 
 ## Cash, Venmo, PayPal, Cash App, Bitcoin, check or trade
 
@@ -45,9 +45,20 @@ Under **Record**, tap **Gift card**, type the card's code and tap **Record payme
 
 ## Paid two ways, or in parts
 
-Record each method as its own payment: $100.00 cash, then the rest by Tap to Pay, for example. A payment for part of the balance leaves the rest owed. The job is marked **Paid in full** when the balance reaches $0.00, and the receipt text goes once, with every method and the tip: "Dixie Detail: Thank you! We received $265.00 by cash and card on Thursday, Dec 3 for your Full Detail, including a $15.00 tip."
+Record each method as its own payment: $100.00 cash, then the rest by Tap to Pay, for example. A payment for part of the balance leaves the rest owed. The job is marked **Paid in full** when the balance reaches $0.00. The receipt lists every payment and the tip.
 
 Tips never count toward the balance and are never taxed. Anything received over the balance is the tip.
+
+## Send the receipt
+
+No receipt goes by itself. On the job, under **Price**, tap **Send receipt** and pick one:
+
+- **Text** texts the customer a link to their receipt. It is off, with the reason, for a customer with no mobile number or no text consent.
+- **Email** opens an email already filled in: your mail app on the phone, Gmail on a computer. Check the address, or type one, and send it.
+- **QR code** shows the link full screen, for a customer next to you to scan.
+- **View receipt** opens it, as the customer sees it. **Save as PDF** on it makes a file to keep or attach.
+
+The receipt is also the invoice. It always shows the job as it is now, so one sent before a price change shows the new price when it is opened again. You can send it as often as you like, and part paid too: it then shows the balance due and a button to pay it. A customer who opens their pay link after paying gets the same receipt.
 
 ## Change the price first
 

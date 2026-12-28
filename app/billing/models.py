@@ -1,4 +1,4 @@
-"""Sales tax rates, invoices, gift cards (decision 0146), payments and refunds, and the
+"""Sales tax rates, gift cards (decision 0146), payments and refunds, and the
 Stripe records behind card payments (decision 0144): each Stripe charge,
 each webhook event handled, each job's pay link and a job waiting for a Tap
 to Pay payment. The rules are in billing.payments."""
@@ -111,30 +111,6 @@ class TaxBoundary(models.Model):
 
     def __str__(self):
         return f"Boundary of {self.jurisdiction}"
-
-
-class Invoice(models.Model):
-    """The bill for a completed appointment, with the tax as charged. Rates and
-    amounts are copied so a later rate change cannot alter it."""
-
-    appointment = models.OneToOneField(
-        "appointments.Appointment", on_delete=models.PROTECT, related_name="invoice"
-    )
-    number = models.CharField(max_length=20, unique=True)
-    issued_at = models.DateTimeField(default=timezone.now)
-    tax_jurisdiction = models.ForeignKey(TaxJurisdiction, on_delete=models.PROTECT, null=True, blank=True)
-    state_rate = PercentField()
-    local_rate = PercentField()
-    taxable_amount = MoneyField()
-    state_tax = MoneyField()
-    local_tax = MoneyField()
-    total = MoneyField()
-
-    class Meta:
-        ordering = ["-issued_at"]
-
-    def __str__(self):
-        return f"Invoice {self.number}"
 
 
 class GiftCardBalanceError(Exception):
@@ -405,7 +381,8 @@ class PaymentSettings(models.Model):
 
 class PayLink(models.Model):
     """A job's short payment link, https://api.dixiedetail.com/pay/<code>
-    (decision 0144). The code is random and unguessable, one per job, and
+    (decision 0144), and with the same code its receipt, /receipt/<code>
+    (decision 0190). The code is random and unguessable, one per job, and
     never expires: opening it makes a Stripe Checkout session for the job's
     balance then, and reuses one made shortly before for the same amount."""
 

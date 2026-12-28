@@ -193,6 +193,12 @@ settings:
     format: an Android package name; empty for com.openphone. Anything else stops the app from starting
     used_by: app container
     phase: 4
+  - name: GMAIL_ACCOUNT
+    example: owner@example.com
+    purpose: The Google account whose Gmail the control app's Email buttons open on a computer, already filled in (decision 0190). The app itself sends no email. Not used on a phone, where they open the mail app
+    format: an email address; empty for the browser's first signed-in account. Anything else stops the app from starting
+    used_by: app container
+    phase: 6
   - name: VAPID_PUBLIC_KEY
     purpose: The public half of the push notifications' VAPID key pair (decision 0140). The control app gives it to each browser that turns notifications on; the calendar worker sends with it. tools/vapid-keys.sh makes the pair and prints it
     format: base64url, 87 characters, starting with B; empty means no device can turn notifications on
@@ -248,7 +254,7 @@ settings:
   - name: PAY_LINK_BASE
     example: https://api.dixiedetail.com
     default: https://api.dixiedetail.com
-    purpose: Where the short pay links point, /pay/<code> on the public door (decision 0144). The texted link and the QR code both use it
+    purpose: Where the short pay links and the receipt pages point, /pay/<code> and /receipt/<code> on the public door (decisions 0144 and 0190). The texted links, the emails and the QR codes use it
     format: an https:// address with no path; anything else stops the app from starting
     used_by: app, public and calendar-worker containers
     phase: 4

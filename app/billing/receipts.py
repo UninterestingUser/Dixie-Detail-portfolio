@@ -1,0 +1,254 @@
+"""A job's receipt, which is also its invoice (payments.md, decision 0190).
+
+One Receipt is worked out from the job as it stands now, and the page, the
+email and the text all take their figures from it, so they can't disagree.
+Nothing is stored: a change to the job changes its receipt.
+
+- It exists once a payment has been recorded here. A job whose only
+  payments were imported has none: its books and receipts are elsewhere.
+- It leaves out what a customer's link shouldn't show: the street address,
+  the phone and email, payment references, a gift card's code, and the
+  reason for an adjustment, a gift or a refund.
+- Nobody gets one by itself. Someone sends it, from the job's Price part.
+"""
+
+from dataclasses import dataclass, field
+from decimal import Decimal
+from functools import lru_cache
+
+import yaml
+from django.conf import settings
+
+from core import formats
+
+from . import payments
+from .methods import PaymentMethod
+from .models import Refund
+from .tax import tax_line_for_appointment
+
+THANKS = "Thank you for choosing Dixie Detail."
+
+
+def amount_words(amount):
+    """"$1,234.50", or "-$5.00" for what comes off."""
+    return f"{'-' if amount < 0 else ''}${abs(amount):,.2f}"
+
+
+def percent_words(rate):
+    """9.750 as "9.75", 7.000 as "7"."""
+    text = f"{rate:f}"
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+@lru_cache
+def business():
+    """The business's name, mailing address, phone and website, from
+    data/business.yaml."""
+    facts = yaml.safe_load((settings.DATA_DIR / "business.yaml").read_text())
+    return {"name": facts["trading_name"], "mailing": facts["mailing_address"], "phone": facts["phone"]["number"],
+            "website": facts["website"], "website_name": facts["website"].removeprefix("https://").removesuffix("/")}
+
+
+def exists(job):
+    """Whether the job has a receipt: a payment recorded here, not imported."""
+    return job.payments.filter(import_key__isnull=True).exists()
+
+
+def receipt_url(link):
+    return f"{settings.PAY_LINK_BASE}/receipt/{link.code}"
+
+
+@dataclass(frozen=True)
+class Row:
+    label: str
+    amount: Decimal
+    # A few more words under the label.
+    note: str = ""
+
+    @property
+    def words(self):
+        return amount_words(self.amount)
+
+
+@dataclass(frozen=True)
+class Receipt:
+    number: str
+    date: str
+    customer: str
+    place: str
+    vehicle: str
+    lines: list
+    subtotal: Row
+    tax: Row | None
+    total: Row
+    payments: list
+    tip: Row | None
+    refunds: list
+    balance: Row
+    canceled: bool
+    business: dict = field(default_factory=business)
+
+    @property
+    def title(self):
+        """The page's title, which browsers offer as the PDF's file name."""
+        return f"Dixie-Detail-Invoice-{self.number}"
+
+    @property
+    def is_paid(self):
+        return not self.canceled and self.balance.amount <= 0
+
+
+def line_label(line):
+    """What a line is called: a discount by its name, and an adjustment or a
+    gift never by its reason."""
+    if line.kind == line.Kind.ADJUSTMENT:
+        return "Adjustment"
+    if line.kind == line.Kind.NO_CHARGE:
+        return "No charge"
+    return plain(line.description) or line.get_kind_display()
+
+
+def plain(text):
+    return " ".join(str(text or "").split())
+
+
+def method_label(payment):
+    """The method in the customer's words, with Stripe's card label: "Card,
+    Visa ending 4242", "Cash App"."""
+    from messaging import placeholders
+
+    words = placeholders.method([method for method in (payment.method, payment.split_method) if method])
+    words = words[:1].upper() + words[1:]
+    charge = getattr(payment, "stripe_charge", None)
+    card = charge.card_label if charge else ""
+    return f"{words}, {card}" if card and payment.method == PaymentMethod.CARD else words
+
+
+def build(job):
+    """The job's Receipt as it stands now."""
+    from appointments.models import Appointment
+
+    bill = payments.bill(job)
+    tax = tax_line_for_appointment(job)
+    canceled = job.status == Appointment.Status.CANCELED
+    made = list(job.payments.select_related("stripe_charge").order_by("paid_at", "pk"))
+    address, vehicle = job.service_address, job.vehicle
+    where = tax.jurisdiction.name if tax and tax.jurisdiction else ""
+    return Receipt(
+        number=payments.job_reference(job),
+        date=formats.full_date(job.scheduled_start),
+        customer=plain(job.customer) or plain(job.customer.company),
+        place=", ".join(part for part in (plain(address.city), plain(address.state)) if part) if address else "",
+        vehicle=" ".join(plain(part) for part in (vehicle.year, vehicle.make, vehicle.model) if part) if vehicle else "",
+        lines=[Row(line_label(line), line.amount) for line in job.lines.all()],
+        subtotal=Row("Subtotal", bill.before_tax),
+        tax=Row(f"Sales tax ({where + ', ' if where else ''}{percent_words(tax.rate)}%)", bill.tax) if tax else None,
+        total=Row("Total", bill.total),
+        payments=[
+            Row(f"{formats.full_date(payment.paid_at)}, {method_label(payment)}", payment.amount,
+                f"{amount_words(payment.received)} with the tip" if payment.tip > 0 else "")
+            for payment in made
+        ],
+        tip=Row("Tip", bill.tips) if bill.tips > 0 else None,
+        refunds=[
+            Row(f"Refunded {formats.full_date(refund.refunded_at)}", -refund.amount)
+            for refund in Refund.objects.filter(payment__appointment=job).order_by("refunded_at", "pk")
+        ],
+        # Nothing is owed on a canceled job, whatever was left to pay.
+        balance=Row("Balance due", payments.ZERO if canceled else bill.balance),
+        canceled=canceled,
+    )
+
+
+# The email -------------------------------------------------------------------
+
+
+def email_subject(receipt):
+    return f"Receipt from {receipt.business['name']}, invoice {receipt.number}"
+
+
+def email_body(receipt, url, *, lines=True, payments=True, names=True):
+    """The email in plain text: a thank you, one "Label: value" a line in
+    the same order every time, then the link and the business."""
+    rows = [("Invoice", receipt.number), ("Date", receipt.date)]
+    if names:
+        rows += [("Customer", receipt.customer), ("Vehicle", receipt.vehicle), ("Location", receipt.place)]
+    if lines:
+        rows += [(row.label, row.words) for row in receipt.lines]
+    rows += [(row.label, row.words) for row in (receipt.subtotal, receipt.tax, receipt.total) if row]
+    if payments:
+        rows += [(f"Paid {row.label}", row.words) for row in receipt.payments]
+    rows += [(row.label, row.words) for row in (receipt.tip, *(receipt.refunds if payments else ()), receipt.balance) if row]
+    said = [f"{label}: {value}" for label, value in rows if value]
+    facts = receipt.business
+    return "\n".join([THANKS, "", *said, "", f"Receipt: {url}", "", facts["name"], facts["mailing"], facts["phone"]])
+
+
+def email_bodies(receipt, url):
+    """The email's body, then shorter ones for a link that comes out too
+    long: without the service lines, and past that, for a job with a great
+    many payments or very long names, without those. The totals and the
+    receipt's link are in every one."""
+    yield email_body(receipt, url)
+    yield email_body(receipt, url, lines=False)
+    yield email_body(receipt, url, lines=False, payments=False)
+    yield email_body(receipt, url, lines=False, payments=False, names=False)
+
+
+# The text --------------------------------------------------------------------
+
+
+def text_refused(job):
+    """Why the receipt can't be texted, in a few words, or ""."""
+    from customers.models import Consent
+    from messaging.models import OptOut
+
+    customer = job.customer
+    if not customer.mobile:
+        return "No mobile number"
+    stopped = OptOut.objects.filter(phone=customer.mobile, active=True).first()
+    if stopped:
+        return f"Replied {stopped.keyword}"
+    return "" if customer.has_consent(Consent.Kind.APPOINTMENT) else "No text consent"
+
+
+def text_details(job):
+    """What the receipt text may use: {price} is everything received, tips
+    included, and {date} the day of the last payment."""
+    from messaging import placeholders, templates
+
+    made = list(job.payments.order_by("paid_at", "pk"))
+    return {
+        **placeholders.vehicle_details(templates.job_vehicles(job)),
+        "price": placeholders.price(sum((payment.received for payment in made), payments.ZERO)),
+        "method": placeholders.method([payment.method for payment in made]), "date": placeholders.date(made[-1].paid_at),
+        "service": templates.service_name(job), "tip": placeholders.tip(sum((payment.tip for payment in made), payments.ZERO)),
+        "phone": templates.business_phone(), "customer_name": placeholders.customer_name(job.customer.first_name),
+        "receipt": receipt_url(payments.pay_link(job)),
+    }
+
+
+def send_text(job):
+    """Text the receipt. Someone tapped it: it goes at once, and again each
+    time it is tapped."""
+    from messaging import outbox
+    from messaging.models import Message
+
+    if not exists(job):
+        raise payments.PaymentError("No payment is recorded on this job.")
+    refused = text_refused(job)
+    if refused:
+        raise payments.PaymentError(f"{refused}, so no receipt was texted.")
+    return outbox.queue(Message.Kind.RECEIPT, customer=job.customer, appointment=job, details=text_details(job),
+                        trigger=Message.Trigger.STAFF)
+
+
+def text_unwanted(message, job):
+    """Why a queued receipt text shouldn't go, for the outbox: its page is
+    gone, or it is one from when receipts went by themselves, which has no
+    link."""
+    if "/receipt/" not in message.body:
+        return "Receipts are sent by hand now. Use Send receipt."
+    if not exists(job):
+        return "No payment is recorded on this job."
+    return None

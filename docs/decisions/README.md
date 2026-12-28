@@ -107,7 +107,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0092](0092-google-fallback-and-locations-set-by-hand.md) | 2026-11-06 | maps | A typed address the Census geocoder cannot find is searched with Google and used only if it agrees, or its location is set by hand | accepted |
 | [0093](0093-quarter-hour-rounding-confirmed.md) | 2026-11-04 | scheduling | A later job's start is rounded up to the next quarter hour | accepted |
 | [0094](0094-how-the-availability-check-places-and-shares.md) | 2026-11-07 | scheduling | How the availability check places a later job, counts a shared day and lets a manager override | accepted |
-| [0095](0095-canceling-and-removing-jobs.md) | 2026-11-07 | scheduling | Canceling a job, and removing one created by mistake | accepted |
+| [0095](0095-canceling-and-removing-jobs.md) | 2026-11-07 | scheduling | Canceling a job, and removing one created by mistake | superseded in part by [0190](0190-receipts-sent-by-hand-from-one-page.md) |
 | [0096](0096-booking-off-hours-inline-and-calendar-views.md) | 2026-11-07 | control-app | Booking off hours inline, calendar-style schedule views and the customer list | accepted |
 | [0097](0097-rules-alert-before-services-and-schedule-view-bar.md) | 2026-11-07 | control-app | The rules alert before the services are chosen, and the schedule's view bar | accepted |
 | [0098](0098-calendar-sync-queue-and-worker.md) | 2026-11-07 | calendar | The Google Calendar sync: a queue in PostgreSQL, a worker container and a nightly check | accepted |
@@ -153,7 +153,7 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0141](0141-the-day-of-a-job.md) | 2026-11-26 | scheduling | The day of a job: morning drives, time to leave, On my way, Arrived and Departed | accepted |
 | [0142](0142-quiet-hours-by-trigger.md) | 2026-11-27 | texting | Quiet hours by trigger: a text the customer just caused goes at once | accepted |
 | [0143](0143-one-formatter-per-placeholder.md) | 2026-11-27 | texting | One formatter per text placeholder, shared by sending, the preview and the two-part check | accepted |
-| [0144](0144-recording-payments-and-stripe-pay-links.md) | 2026-11-27 | payments | Recording payments, short Stripe pay links, receipts and refunds | accepted |
+| [0144](0144-recording-payments-and-stripe-pay-links.md) | 2026-11-27 | payments | Recording payments, short Stripe pay links, receipts and refunds | superseded in part by [0190](0190-receipts-sent-by-hand-from-one-page.md) |
 | [0145](0145-matching-tap-to-pay-payments.md) | 2026-11-27 | payments | Matching Tap to Pay payments, and payments before the launch | accepted |
 | [0146](0146-selling-and-redeeming-gift-cards.md) | 2026-11-29 | payments | Selling, redeeming and voiding gift cards | accepted |
 | [0147](0147-stripe-api-version-2025-08-27-basil.md) | 2026-12-01 | payments | Stripe API version 2025-08-27.basil, to match the live webhook | accepted |
@@ -199,4 +199,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0187](0187-test-records-cleanup-keeps-what-is-in-use.md) | 2026-12-23 | control-app | The test records cleanup keeps what is in use and goes on | accepted |
 | [0188](0188-a-changed-job-keeps-its-agreed-prices.md) | 2026-12-27 | pricing | A changed job keeps its agreed prices | superseded in part by [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) |
 | [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) | 2026-12-27 | pricing | Promotions apply by the day a price is set | accepted |
+| [0190](0190-receipts-sent-by-hand-from-one-page.md) | 2026-12-27 | payments | Receipts are sent by hand, from one page per job | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

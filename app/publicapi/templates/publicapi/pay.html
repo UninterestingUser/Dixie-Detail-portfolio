@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  {% if refresh_url %}<meta http-equiv="refresh" content="{{ refresh_seconds }};url={{ refresh_url }}">{% endif %}
   <title>{{ title }} · Dixie Detail</title>
   <style>
     :root { color-scheme: light dark; --ink: #1d2330; --muted: #5b6475; --paper: #ffffff; --line: #d9dee7; }

@@ -1,13 +1,15 @@
 {% extends "control/base.html" %}
 {% load control %}
-{% block title %}Pay by QR code{% endblock %}
+{% block title %}{% if receipt %}Receipt{% else %}Pay by QR code{% endif %}{% endblock %}
 {% block content %}
-{# The pay link as a QR code, full screen, for a customer next to you (decision 0144). The same short link the text gives. #}
+{# The pay link (decision 0144) or the receipt's (decision 0190) as a QR code, full screen, for a customer next to you. The same short link the text gives. #}
 <div class="qr-screen">
-  <h1>{{ balance|money }}</h1>
-  <p>Scan to pay Dixie Detail by card, Apple Pay, Google Pay or Cash App Pay.</p>
+  {% if receipt %}<h1>Receipt</h1>
+  <p>Scan for your receipt from Dixie Detail.</p>
+  {% else %}<h1>{{ balance|money }}</h1>
+  <p>Scan to pay Dixie Detail by card, Apple Pay, Google Pay or Cash App Pay.</p>{% endif %}
   <div class="qr-code">{{ svg|safe }}</div>
   <p class="sub">{{ url }}</p>
-  <p><a class="button" href="{% url 'appointment-payments' appointment.pk %}">Done</a></p>
+  <p><a class="button" href="{{ back }}">Done</a></p>
 </div>
 {% endblock %}

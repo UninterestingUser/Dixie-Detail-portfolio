@@ -19,6 +19,8 @@ reads exactly as the text will.
 - {make}, {model} and {vehicle}: as the catalog writes them.
 - {method}: how a job was paid, in the customer's words, joined with
   "and": "card", "cash and Venmo" (decision 0144).
+- {receipt}: the job's receipt page, on the business's own domain
+  (decision 0190).
 - {tip}: "including a $15.00 tip", or nothing when there was none.
 """
 

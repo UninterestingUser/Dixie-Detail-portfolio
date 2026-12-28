@@ -25,7 +25,7 @@ A price is looked up by three things together: service, vehicle class and size v
 2. **Condition adjustment,** for Full Detail and Interior Only only: nothing at Level 1 and 10% of the base price at Level 2, rounded to the whole dollar. The same percentage lengthens the main service's service time. Level 3 has no price: the job is quoted by hand ([decision 0103](../decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md)).
 3. **Add-ons,** each only with a service it goes with (below), then **discounts:** promotions and the customer's own pricing rules, at most one on each service (below). A percentage is rounded to the nearest cent, an exact half cent up ([decision 0055](../decisions/0055-percentage-promotions-round-to-the-cent.md)).
 4. **Sales tax** at the rate for the service address, added on top. See [sales-tax.md](sales-tax.md).
-5. **On-site adjustment,** entered by the owner at the job, always with a reason, shown on the invoice.
+5. **On-site adjustment,** entered by the owner at the job, always with a reason. The customer's receipt shows it as "Adjustment", without the reason ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)).
 
 Worked example: a 2019 Toyota RAV4 (Medium, two rows) booked for a Full Detail at the second condition level, with Seat Extraction. Base $250 and 4 hours, condition +10% = $25 and 0.4 hours, Seat Extraction $80 and 1.5 hours. Total $355 before tax. The service time is 4 + 0.4 + 1.5 = 5.9 one-person hours, rounded to 6 hours, and the time on site, with 30 minutes of setup and 30 of breakdown, is 7 hours, under the 8 hours that flag a full day.
 

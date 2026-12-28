@@ -141,6 +141,7 @@ class SampleTests(SimpleTestCase):
         self.assertGreaterEqual(len(shown["street"]), 35)
         # The short pay link on the business's own domain (decision 0144).
         self.assertRegex(shown["payment_link"], r"^https://api\.dixiedetail\.com/pay/[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$")
+        self.assertRegex(shown["receipt"], r"^https://api\.dixiedetail\.com/receipt/[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$")
         self.assertEqual((shown["method"], shown["tip"]), ("Cash App, PayPal and card", "including a $123.45 tip"))
 
 

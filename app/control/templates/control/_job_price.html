@@ -1,4 +1,4 @@
-{% load control %}
+{% load control static %}
 <div class="section-head only-wide"><h2 id="price-heading">Price</h2></div>
 <div class="card">
   <table class="lines">
@@ -15,10 +15,22 @@
   {% if appointment.customer_pricing_pending %}<span class="sub warn">The customer has their own pricing. It can be applied once the customer match is settled.</span>{% endif %}
   {% if payments %}<a class="card-link" href="{% url 'appointment-payments' appointment.pk %}">Payments and refunds</a>{% endif %}
 </div>
-{% if appointment.status == 'booked' or appointment.status == 'completed' %}
-{# Send receipt (Phase 6) goes here, last, and only when payments isn't empty: paid in full it is where Take payment was; part paid, both show. #}
+{% if appointment.status == 'booked' or appointment.status == 'completed' or receipt %}
+{# Send receipt comes last, once a payment is recorded: paid in full it is where Take payment was; part paid, both show (decision 0190). #}
 <div class="actions price-actions">
-  <a class="button" href="{% url 'appointment-reprice' appointment.pk %}">Reprice</a>
-  {% if balance > 0 and not appointment.paid_at %}<a class="button primary" href="{% url 'appointment-payments' appointment.pk %}">Take payment</a>{% endif %}
+  {% if appointment.status == 'booked' or appointment.status == 'completed' %}<a class="button" href="{% url 'appointment-reprice' appointment.pk %}">Reprice</a>
+  {% if balance > 0 and not appointment.paid_at %}<a class="button primary" href="{% url 'appointment-payments' appointment.pk %}">Take payment</a>{% endif %}{% endif %}
+  {% if receipt %}<a class="button{% if appointment.paid_at %} primary{% endif %}" href="#send-receipt" data-opens="send-receipt">Send receipt</a>{% endif %}
 </div>
+{% endif %}
+{% if receipt %}
+<dialog id="send-receipt" class="popup" aria-labelledby="receipt-title">
+  <h2 id="receipt-title">Send receipt</h2>
+  <form method="post" action="{% url 'receipt-text' appointment.pk %}">{% csrf_token %}<button type="submit"{% if receipt.refused %} disabled aria-describedby="receipt-refused"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sms"/></svg>Text</button></form>
+  {% if receipt.refused %}<p class="help" id="receipt-refused">{{ receipt.refused }}</p>{% endif %}
+  <a class="button" href="{{ receipt.email_url }}"{% if receipt.new_tab %} target="_blank" rel="noopener"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#mail"/></svg>Email</a>
+  <a class="button" href="{% url 'receipt-qr' appointment.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#qr_code"/></svg>QR code</a>
+  <a class="button" href="{{ receipt.url }}" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#receipt"/></svg>View receipt</a>
+  <button type="button" data-closes>Close</button>
+</dialog>
 {% endif %}

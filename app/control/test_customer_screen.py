@@ -108,10 +108,12 @@ class HeadTests(CustomerScreenTestCase):
         page = self.page()
         for text in ('href="tel:+14235550101"', 'href="sms:', f'href="{reverse("customer-edit", args=[self.customer.pk])}"'):
             self.assertContains(page, text)
-        self.assertNotContains(page, "mailto:")
+        self.assertNotContains(page, "mail.google.com")
         Customer.objects.filter(pk=self.customer.pk).update(mobile="", email="pat@example.com")
         page = self.page()
-        self.assertContains(page, 'href="mailto:pat@example.com"')
+        self.assertContains(page, 'href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=pat%40example.com" target="_blank"')
+        phone = self.client.get(reverse("customer", args=[self.customer.pk]), headers={"User-Agent": "Mozilla/5.0 (Linux; Android 16; Pixel 9a) Mobile"})
+        self.assertContains(phone, 'href="mailto:pat@example.com">')
         self.assertNotContains(page, "sms:")
         self.assertContains(page, '<span id="text-words" class="warn">No phone number</span>')
 

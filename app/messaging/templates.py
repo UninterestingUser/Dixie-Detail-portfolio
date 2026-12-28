@@ -53,6 +53,8 @@ SAMPLE_STAFF = "Jordan"
 SAMPLE_VEHICLE = (2024, "Mercedes-Benz", "Sprinter 2500 High Roof")
 # The short pay link on the business's own domain (decision 0144).
 SAMPLE_PAYMENT_LINK = "https://api.dixiedetail.com/pay/7KQ4M9XP"
+# A job's receipt page has its pay link's code (decision 0190).
+SAMPLE_RECEIPT = "https://api.dixiedetail.com/receipt/7KQ4M9XP"
 # A receipt paid three ways, with a tip.
 SAMPLE_METHODS = ("cash_app_direct", "paypal", "card")
 SAMPLE_TIP = Decimal("123.45")
@@ -76,6 +78,8 @@ class Rules:
     sent: str
     default_text: str
     confirm_line: bool = False
+    # Placeholders the wording must keep, such as the receipt's link.
+    required: tuple = ()
 
     @property
     def needs_consent(self):
@@ -153,7 +157,7 @@ def all_rules():
             key=entry["key"], consent=entry["consent"], quiet_hours=quiet_rule(entry),
             placeholders=frozenset(entry.get("placeholders") or ()), stop_line=bool(entry.get("stop_line")),
             sent=entry.get("sent", ""), default_text=entry.get("text") or "",
-            confirm_line=bool(entry.get("confirm_line")),
+            confirm_line=bool(entry.get("confirm_line")), required=tuple(entry.get("required") or ()),
         )
         for entry in load()["templates"]
     }
@@ -246,6 +250,9 @@ def review(key, text):
     if wrong:
         allowed = ", ".join("{" + name + "}" for name in sorted(rules.placeholders))
         problems.append(f"{', '.join('{' + name + '}' for name in sorted(wrong))} can't be used here. This text can use {allowed}.")
+    for name in rules.required:
+        if name not in used:
+            problems.append(f"This text must keep {{{name}}}.")
     if rules.stop_line and not text.endswith(STOP_LINE):
         old = f' "{OLD_STOP_LINE}" is the old line.' if OLD_STOP_LINE in text else ""
         problems.append(f'This text must end with "{STOP_LINE}"{old}')
@@ -486,6 +493,7 @@ def sample():
         "staff_name": placeholders.staff_name(SAMPLE_STAFF),
         "eta": placeholders.eta(local_moment(SAMPLE_ETA)),
         "payment_link": SAMPLE_PAYMENT_LINK,
+        "receipt": SAMPLE_RECEIPT,
         "method": placeholders.method(SAMPLE_METHODS),
         "tip": placeholders.tip(SAMPLE_TIP),
         "review": settings.GOOGLE_REVIEW_URL,

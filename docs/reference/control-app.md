@@ -84,7 +84,7 @@ The areas still to come are described as planned, with the phase that builds eac
 | Customers | Contact details, second contacts, addresses, vehicles, notes, and every appointment and payment (built in Phase 1); adding and editing addresses, each checked with the Census geocoder when saved and showing how it was verified, its county, its tax jurisdiction and whether it is in the service area, and a manager's approval of an out-of-area address (Phase 3, Step 1); the review queue for quiet matching, and marking a vehicle as no longer the customer's (Phase 3, Step 5); texts (Phase 4) | 1, 3, 4 |
 | Pricebook | Prices and service times by service and vehicle class, drafts, publishing with an effective date and deciding affected jobs (built in Phase 1); descriptions and photos, and publishing to the website (Phase 3) | 1, 3 |
 | Promotions | Percent and dollar promotions with their dates and services, active, upcoming and ended (built in Phase 6, Step 2); promo codes and a website banner are still planned | 6 |
-| Billing | The payment screen: payments by method, split and partial, tips, the pay link and its QR code, Tap to Pay matching, refunds and the receipt text; unpaid jobs and unmatched Stripe payments (built in Phase 4, Step 5); invoices (Phase 6) | 4, 6 |
+| Billing | The payment screen: payments by method, split and partial, tips, the pay link and its QR code, Tap to Pay matching, refunds; unpaid jobs and unmatched Stripe payments (built in Phase 4, Step 5); the receipt page, which is the invoice, and sending it (built in Phase 6, Step 3) | 4, 6 |
 | Bookkeeping | The sales journal, processor fees, sales tax owed by period and GnuCash exports | 6 |
 | Staff | Which services each person is authorized for, and assigning staff to jobs (built in Phase 1); a screen for adding staff members (the Django admin until then), helpers' pay and what each is owed (Phase 6) | 1, 6 |
 | Marketing | Where each customer came from, review-request results, and follow-up campaigns to chosen groups | 6 |
@@ -100,6 +100,7 @@ The areas still to come are described as planned, with the phase that builds eac
 - **Everyone signs in.** Each person has their own account, and the sign-in page is reachable only over Tailscale. See [decision 0052](../decisions/0052-django-sign-in-over-tailscale.md).
 - **GnuCash stays the books.** The app keeps the sales side and hands GnuCash balanced entries to import.
 - **Calls and texts open Quo on Android.** Every call and text button and link (Alerts, the customer and job screens, the request screens) opens the Quo app directly on Android, with no app chooser and without changing the phone's default apps. A call opens Quo's dialer with the number; a text opens the conversation from the business number, with any message filled in. On a computer or an iPhone they are plain `tel:` and `sms:` links. On an Android phone without Quo, they open the phone's own app through the control app's **Call or text** page ([decision 0149](../decisions/0149-call-and-text-buttons-open-quo.md), setting `QUO_ANDROID_PACKAGE`).
+- **Emails open filled in, and the app sends none.** The **Email** buttons, on the customer's screen and under **Send receipt**, open the mail app on a phone and Gmail's compose screen in a new tab on a computer ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md), setting `GMAIL_ACCOUNT`).
 
 ## Staff authorized per service
 
@@ -240,7 +241,7 @@ One screen in four parts ([decision 0179](../decisions/0179-the-job-and-payment-
   - **Times:** Arrived and Completed, how each was recorded and how far from the address, and the actual time on site beside the estimate. A manager changes them there. **Completed** is there too for a job with no Arrived.
   - **On my way:** optional. Once sent it says when, and offers **Send it again**.
 - **At the foot:** **Edit** and, for a manager, **Cancel job**. A completed job has **Mark booked** instead, which clears its Completed time.
-- **Price:** the lines, tax, payments and balance, with **Reprice** and **Take payment**.
+- **Price:** the lines, tax, payments and balance, with **Reprice** and **Take payment**. Once a payment is recorded, **Send receipt** is last in the row, and takes the place of **Take payment** when the job is paid in full. It offers **Text**, **Email**, **QR code** and **View receipt** ([payments.md](payments.md#receipts), [decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)).
 - **Texts:** **Ask for a review**, then every text.
 - **Log:** bookings and moves outside the rules with their reasons, calendar notes, changes to the times and the job's last 50 changes, newest first. A changed price says what changed, the price before tax and the time on site before and after, and the reason: "Condition 1 to 2 · $310.00 to $341.00 before tax · 7 hours to 7 hours 30 min".
 

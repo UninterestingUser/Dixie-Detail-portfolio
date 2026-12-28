@@ -138,7 +138,7 @@ def rate_on(jurisdiction, day):
 
 @dataclass(frozen=True)
 class TaxLine:
-    """The tax line of a quote or invoice."""
+    """The tax line of a quote or a job."""
 
     taxable_amount: Decimal
     jurisdiction: TaxJurisdiction | None
@@ -201,7 +201,7 @@ def taxable_amount_of(appointment):
 
 
 def tax_line_for_appointment(appointment):
-    """The tax line for an appointment's invoice, at the rate in effect on its
+    """The tax line for an appointment's receipt, at the rate in effect on its
     day of service, or None when it has no service address. A total typed
     after tax keeps its cent (with_typed_cent)."""
     if appointment.service_address is None:
