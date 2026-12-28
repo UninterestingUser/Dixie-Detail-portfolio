@@ -13,7 +13,8 @@
   for imported, exported and gift-card payments, which never change.
 - A payment is by one method; a job paid two ways (a split), or in parts
   over time (partial), has a payment for each. Paying the balance in full
-  marks the job paid (Appointment.paid_at) and texts the receipt.
+  marks the job paid (Appointment.paid_at). Nothing is texted: someone
+  sends the receipt (billing.receipts, decision 0190).
 - Check and Trade are the owner's only (decision 0053).
 - A pay link payment is recorded on its job by itself, from Stripe's
   webhook. A Tap to Pay payment is a card-present Stripe charge: it waits
@@ -143,14 +144,12 @@ def split(received, owed):
 
 
 def record(job, method, amount=None, *, tip=ZERO, received=None, user=None, paid_at=None, reference="", goods="", notes="",
-           trigger=None, **stripe_fields):
+           **stripe_fields):
     """Record one payment on the job and mark it paid when the balance is
     met. Given received, it is split when the job is locked: up to the
     balance toward the job, the rest the tip. Given amount, it is toward
     the job, never more than the balance, and tip is apart. Returns the
     Payment."""
-    from messaging.models import Message
-
     if received is not None:
         amount, tip = money(received), ZERO
     amount, tip = money(amount or 0), money(tip or 0)
@@ -178,20 +177,19 @@ def record(job, method, amount=None, *, tip=ZERO, received=None, user=None, paid
             reference=reference.strip()[:200], goods_description=goods.strip(), notes=notes.strip(), recorded_by=user,
             **stripe_fields,
         )
-        settle(job, trigger or Message.Trigger.STAFF)
+        settle(job)
     return payment
 
 
-def settle(job, trigger):
-    """Mark the job paid when its balance is met, and text the receipt
-    once; clear it when a payment taken off leaves a balance."""
+def settle(job):
+    """Mark the job paid when its balance is met; clear it when a payment
+    taken off leaves a balance."""
     owed = bill(job)
     last = job.payments.order_by("-paid_at").first()
     if owed.is_paid and job.paid_at is None:
         job.paid_at = last.paid_at
         job._change_reason = "Paid in full"
         job.save(update_fields=["paid_at"])
-        receipt(job, trigger)
     elif not owed.is_paid and job.paid_at is not None:
         job.paid_at = None
         job._change_reason = "A balance is owed again"
@@ -231,7 +229,6 @@ def resplit(job, cause, user=None):
     still counts toward the total. Each change is recorded with its cause.
     Returns the SplitChanges."""
     from appointments.models import Appointment
-    from messaging.models import Message
 
     with transaction.atomic():
         Appointment.objects.select_for_update().filter(pk=job.pk).first()
@@ -248,10 +245,10 @@ def resplit(job, cause, user=None):
             payment.save(update_fields=["amount", "tip"])
         SplitChange.objects.bulk_create(changes)
         # Only with a payment that can change: a job paid only by payments
-        # that never change, such as an imported one, is never marked paid
-        # or texted a receipt by a change to its total.
+        # that never change, such as an imported one, is never marked paid by
+        # a change to its total.
         if not all(never_changes(payment) for payment in rows):
-            settle(job, Message.Trigger.STAFF)
+            settle(job)
     return changes
 
 
@@ -365,8 +362,6 @@ def take_off(job, reason):
 def remove(payment, user):
     """Take off a payment recorded by mistake: by hand only, not yet sent to
     the books, with no refund on it."""
-    from messaging.models import Message
-
     if payment.is_stripe:
         raise PaymentError("A Stripe payment can't be taken off. Refund it in Stripe instead.")
     if payment.export_batch_id or payment.import_key:
@@ -376,7 +371,7 @@ def remove(payment, user):
     job = payment.appointment
     with transaction.atomic():
         payment.delete()
-        settle(job, Message.Trigger.STAFF)
+        settle(job)
 
 
 # Refunds ----------------------------------------------------------------------
@@ -459,11 +454,9 @@ def stripe_fields(charge):
             "processor_fee": charge.fee, "net_amount": charge.net}
 
 
-def record_charge_on(job, charge, user=None, trigger=None):
+def record_charge_on(job, charge, user=None):
     """Record a Stripe charge on the job: toward the balance, at most all of
     it, and the rest as the tip. Returns the Payment."""
-    from messaging.models import Message
-
     with transaction.atomic():
         charge = StripeCharge.objects.select_for_update().get(pk=charge.pk)
         if charge.payment_id:
@@ -473,7 +466,7 @@ def record_charge_on(job, charge, user=None, trigger=None):
         if charge.dismissed_at:
             raise PaymentError("That payment was marked as not for a job here.")
         payment = record(job, charge.method, received=charge.amount, user=user, paid_at=charge.paid_at,
-                         trigger=trigger or Message.Trigger.STAFF, **stripe_fields(charge))
+                         **stripe_fields(charge))
         if payment.tip and charge.kind != StripeCharge.Kind.CARD_PRESENT:
             payment.notes = "Paid by pay link for more than the balance when it arrived: the rest is recorded as the tip."
             payment.save(update_fields=["notes"])
@@ -645,14 +638,21 @@ def stripe_problem(now=None):
                          f"A customer paid {formats.short_when(link.returned_at)}, and it isn't on the job. {heard} Check the webhook in Stripe.")
 
 
+def checkout_arrived(link):
+    """Whether the payment made on the link's last Checkout page is on a job:
+    Stripe's webhook for it has arrived."""
+    return bool(link.session_id) and StripeCharge.objects.filter(
+        checkout_session_id=link.session_id, payment__isnull=False).exists()
+
+
 def returned_from_paying(link, now=None):
     """The customer is back from Stripe's Checkout page with a balance still
     showing: the event is on its way. Recorded for stripe_problem."""
-    if link.session_id and balance(link.appointment) > 0:
+    if link.session_id and balance(link.appointment) > 0 and not checkout_arrived(link):
         PayLink.objects.filter(pk=link.pk).update(returned_at=now or timezone.now())
 
 
-# The pay link and its texts -------------------------------------------------------
+# The pay link and its text -------------------------------------------------------
 
 
 def new_code():
@@ -693,28 +693,6 @@ def text_pay_link(job, user):
     }
     return outbox.queue(Message.Kind.PAYMENT_LINK, customer=job.customer, appointment=job, details=details,
                         trigger=Message.Trigger.STAFF)
-
-
-def receipt(job, trigger):
-    """The receipt text, once, when a job is paid in full: what was
-    received in all, by which methods, on the day of the last payment, for
-    the job's service, with the tip if any."""
-    from messaging import outbox, placeholders, templates
-    from messaging.models import Message
-
-    payments = list(job.payments.order_by("paid_at"))
-    if not payments or not job.customer.mobile:
-        return None
-    received = sum((payment.amount + payment.tip for payment in payments), ZERO)
-    tips = sum((payment.tip for payment in payments), ZERO)
-    details = {
-        **placeholders.vehicle_details(templates.job_vehicles(job)),
-        "price": placeholders.price(received), "method": placeholders.method([payment.method for payment in payments]),
-        "date": placeholders.date(payments[-1].paid_at), "service": templates.service_name(job),
-        "tip": placeholders.tip(tips), "phone": templates.business_phone(),
-        "customer_name": placeholders.customer_name(job.customer.first_name),
-    }
-    return outbox.queue(Message.Kind.RECEIPT, customer=job.customer, appointment=job, details=details, trigger=trigger)
 
 
 def payment_screen(job):

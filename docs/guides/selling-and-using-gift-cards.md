@@ -4,7 +4,7 @@ summary: "How to sell a gift card in the control app, give the buyer the code, t
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-27
 tags: [guides, gift-cards, payments, control-app]
 related: [docs/reference/payments.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/guides/taking-payments.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -43,7 +43,7 @@ The system never texts the card to anyone. The recipient hasn't agreed to texts.
 3. **From the card** starts at the most the card can pay: its balance or the job's balance, whichever is less. Change it to take less.
 4. Tap **Record payment**.
 
-When the card doesn't cover the bill, take the rest another way, such as by Tap to Pay or cash, as a second payment. Whatever is left on the card stays for a later job. A tip can't come from the card. When the job is paid in full, the customer's receipt text says "by gift card".
+When the card doesn't cover the bill, take the rest another way, such as by Tap to Pay or cash, as a second payment. Whatever is left on the card stays for a later job. A tip can't come from the card. The customer's receipt lists the payment as "Gift card", never with the card's code.
 
 "No gift card has that code" means the code is wrong: check it letter by letter against the card. A used-up or voided card says so and takes nothing.
 

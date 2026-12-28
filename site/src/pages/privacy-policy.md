@@ -23,6 +23,7 @@ Dixie Detail LLC ("Dixie Detail", "we", "us") provides mobile vehicle detailing 
 - To price a job you ask us to quote, using your description and photos.
 - To check your service address, find the sales tax rate that applies to it, and estimate our drive time.
 - To send appointment confirmations, reminders, arrival updates, payment links, receipts and a review request after your service.
+- To give you a receipt, which is also your invoice, on a web page, by text or by email.
 - To answer your questions.
 - To keep business, tax and accounting records.
 - To understand how our website is used and to improve it.
@@ -32,6 +33,10 @@ Dixie Detail LLC ("Dixie Detail", "we", "us") provides mobile vehicle detailing 
 We text you only if you have agreed to receive texts. Message frequency varies, and message and data rates may apply. Reply STOP to any message to opt out, or HELP for help. Our Text Message Terms have the full details.
 
 No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging opt-in data and consent will not be shared with any third party, except with the service providers that deliver our messages on our behalf.
+
+## Receipts
+
+After you pay, your receipt is on a web page with a link of its own. The page shows your name, your city and state, your vehicle, the services, and the amounts, dates and methods of your payments, including the last four digits of a card. It leaves out your street address, phone number and email address. The link can't be guessed and search engines are told not to list the page, but anyone who has the link can open it, so share it only with people you want to see it. If we email you a receipt, it holds the same information, and a copy stays with our email provider.
 
 ## Who we share information with
 

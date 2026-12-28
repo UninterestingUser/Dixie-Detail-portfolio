@@ -33,6 +33,7 @@ from . import job_changes, job_view
 from .forms import AppointmentForm, FinalPriceForm, condition_chips
 from .job_changes import JobChange, log_add_on_overrides, log_overrides, same_inputs, set_pricing_off, warn_overlaps
 from .next_step import next_step
+from .payment_views import receipt_choice
 from .request_views import contact_links
 from .service_names import short_name
 from .templatetags.control import duration
@@ -485,7 +486,7 @@ def appointment(request, pk):
     appointment = get_object_or_404(
         Appointment.objects.select_related("customer", "vehicle__vehicle_class", "vehicle__size_variant", "service_address", "series", "quote"), pk=pk
     )
-    return render(request, "control/appointment.html", appointment_context(appointment, request.user))
+    return render(request, "control/appointment.html", appointment_context(appointment, request.user, receipt=receipt_choice(request, appointment)))
 
 
 @require_POST
@@ -575,7 +576,7 @@ def appointment_final_price(request, pk):
     for errors in form.errors.values():
         for error in errors:
             messages.error(request, error)
-    return render(request, "control/appointment.html", appointment_context(appointment, request.user), status=400)
+    return render(request, "control/appointment.html", appointment_context(appointment, request.user, receipt=receipt_choice(request, appointment)), status=400)
 
 
 @require_POST
@@ -599,7 +600,7 @@ def appointment_staff(request, pk):
             "reason": reason,
             "needs_reason": confirmed and not reason.strip(),
         }
-        return render(request, "control/appointment.html", appointment_context(appointment, request.user, staff_warning=warning), status=400)
+        return render(request, "control/appointment.html", appointment_context(appointment, request.user, receipt=receipt_choice(request, appointment), staff_warning=warning), status=400)
     had = set(appointment.assignments.values_list("staff_member_id", flat=True))
     try:
         assign_crew(appointment, members, training_reason=reason, by_manager=user_is_manager(request.user))

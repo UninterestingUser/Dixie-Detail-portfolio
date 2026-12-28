@@ -101,11 +101,12 @@ templates:
     sent: When someone taps "Text payment link" on the job's payment screen (decision 0144). {price} is the balance then; {payment_link} is the job's short link on the business's own domain
     text: "Dixie Detail: Your total today is {price}. Pay securely here: {payment_link}"
   - key: receipt
-    placeholders: [price, method, date, service, tip, phone, make, model, vehicle, customer_name]
+    placeholders: [price, method, date, service, tip, phone, make, model, vehicle, customer_name, receipt]
+    required: [receipt]
     consent: appointment
     quiet_hours: send
-    sent: Once, when a job is paid in full (decision 0144). {price} is everything received, tips included; {date} the day of the last payment
-    text: "Dixie Detail: Thank you! We received {price} by {method} on {date} for your {service}, {tip}."
+    sent: "Never by itself: when someone taps Text under Send receipt on a job, each time (decision 0190). {price} is everything received, tips included; {date} the day of the last payment; {receipt}, which the wording must keep, is the job's receipt page"
+    text: "Dixie Detail: Thank you! We received {price} on {date} for your {service}. Your receipt: {receipt}"
   - key: review_request
     placeholders: [customer_name, review, phone, make, model, vehicle]
     consent: appointment

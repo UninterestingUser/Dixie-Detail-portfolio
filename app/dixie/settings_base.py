@@ -106,6 +106,11 @@ if QUO_FROM_NUMBER and len(QUO_FROM_NUMBER) != 10:
 QUO_ANDROID_PACKAGE = os.environ.get("QUO_ANDROID_PACKAGE", "").strip() or "com.openphone"
 if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", QUO_ANDROID_PACKAGE):
     raise ValueError("QUO_ANDROID_PACKAGE must be an Android package name, such as com.openphone")
+# The Google account whose Gmail the control app's Email buttons open on a
+# computer (decision 0190). Not secret. Empty: the browser's first account.
+GMAIL_ACCOUNT = os.environ.get("GMAIL_ACCOUNT", "").strip()
+if GMAIL_ACCOUNT and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", GMAIL_ACCOUNT):
+    raise ValueError("GMAIL_ACCOUNT must be an email address, such as owner@example.com")
 # The Google review link the review request gives (decision 0136). Not
 # secret; the business profile's link, also in data/business.yaml.
 GOOGLE_REVIEW_URL = os.environ.get("GOOGLE_REVIEW_URL", "").strip() or "https://g.page/r/CZe2__zuD68oEBM/review"
@@ -179,7 +184,8 @@ PUBLIC_API_RATE_LIMITS = {
     "offline": (600, 10),
     # Quo's and Stripe's webhooks all come from them, and are signed (decisions 0133 and 0144).
     "webhook": (600, 10),
-    # Opening a pay link makes a Stripe Checkout session (decision 0144).
+    # Opening a pay link makes a Stripe Checkout session (decision 0144); a
+    # receipt page counts with it (decision 0190).
     "pay": (20, 10),
 }
 # Secrets: dixie.settings reads them from their files. Empty means the

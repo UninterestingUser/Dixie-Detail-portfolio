@@ -1,6 +1,6 @@
 ---
 title: Public API
-summary: Every endpoint under /api/public/v1/ and the short pay link, what each takes and answers, the quote, booking and quote request rules, Quo's and Stripe's webhooks, and the abuse, privacy and test-record controls.
+summary: Every endpoint under /api/public/v1/, the pay link and the receipt page, with what each takes and answers, the booking and quote request rules, the webhooks, and the abuse, privacy and test-record controls.
 audience: [owner, developer]
 visibility: internal
 status: current
@@ -42,7 +42,7 @@ It does what the booking form and the site's build need and nothing more: list s
 | `POST webhooks/quo` | Quo's webhook: replies to texts and delivery updates, signed by Quo ([below](#quos-webhook-post-webhooksquo)) | webhook |
 | `POST webhooks/stripe` | Stripe's webhook: pay link payments, Tap to Pay payments and refunds, signed by Stripe ([below](#stripes-webhook-post-webhooksstripe)) | webhook |
 
-One more address is on the public door, outside `/api/public/`: the short pay link `GET /pay/{code}` ([below](#the-pay-link-get-paycode)), rate-limited as kind `pay`.
+Two more addresses are on the public door, outside `/api/public/`: the short pay link `GET /pay/{code}` ([below](#the-pay-link-get-paycode)) and the receipt page `GET /receipt/{code}` ([below](#the-receipt-page-get-receiptcode)), rate-limited together as kind `pay`.
 
 Cacheable answers carry `Cache-Control: public, max-age=300`; everything else carries `no-store`.
 
@@ -226,22 +226,31 @@ Stripe calls this endpoint with each payment and refund ([decision 0144](../deci
 
 ## The pay link: GET /pay/{code}
 
-Each job's short pay link, such as `https://api.dixiedetail.com/pay/7KQ4M9XP`, which the payment text and the QR code give ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md), [payments.md](payments.md#the-pay-link-and-the-qr-code)). It is the only public address outside `/api/public/`.
+Each job's short pay link, such as `https://api.dixiedetail.com/pay/7KQ4M9XP`, which the payment text and the QR code give ([decision 0144](../decisions/0144-recording-payments-and-stripe-pay-links.md), [payments.md](payments.md#the-pay-link-and-the-qr-code)). It and the receipt page are the only public addresses outside `/api/public/` besides `/health`.
 
 - **Exactly that path:** `/pay/` and 8 characters from `23456789ABCDEFGHJKMNPQRSTVWXYZ`. Caddy's public door and the public service's entrance check let through only that, with the same expression in both, which a test checks. A trailing slash, a lowercase or shorter code, or anything after it is refused.
 - **What it answers:**
   - **Something owed:** it makes a Stripe Checkout session for the job's balance now, carrying the job's reference, and answers `302` to `checkout.stripe.com`. A session for the same amount made in the last 50 minutes is reused.
-  - **Nothing owed:** "Already paid, thank you".
+  - **Nothing owed:** `302` to the job's receipt page. A job paid only by imported payments, which has no receipt, says nothing is owed.
   - **An unknown code:** a plain not-found page, `404`.
-  - **A canceled job:** `410`, with the business's number.
+  - **A canceled job:** `410`, with the business's number, also on the way back from Stripe.
   - **Stripe can't be reached:** `503`.
-  - **Back from Stripe:** `?done=1` says thank you, and `?canceled=1` says nothing was charged.
+  - **Back from Stripe:** `?done=1` answers `302` to the receipt once the payment is recorded. Until then it says the receipt will be there in a moment and refreshes itself every 5 seconds, 5 times at most (`&refresh=1` to `5`). Only the first look counts as the customer's return. `?canceled=1` says nothing was charged.
 - **Plain HTML,** `no-store` and `noindex`. No page names the customer or shows anything about the job beyond the amount on Stripe's page.
 - **Rate-limited** per visitor, 20 every 10 minutes (kind `pay`), answering `429` with a plain page.
 
+## The receipt page: GET /receipt/{code}
+
+Each job's receipt, which is also its invoice, such as `https://api.dixiedetail.com/receipt/7KQ4M9XP`, with the code of the job's pay link ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md), [payments.md](payments.md#receipts)).
+
+- **Exactly that path,** by the same expression as the pay link, in Caddy and the public service.
+- **What it answers:** the receipt, worked out from the job as it stands now. An unknown code and a job with no payment recorded here get the same plain not-found page, `404`.
+- **What it leaves out:** the street address, the customer's phone and email, payment references, gift card codes, and the reasons for adjustments and refunds. It does name the customer, their city and their vehicle, so the link is for the customer to share.
+- **Plain HTML,** with the pay link's `no-store`, `noindex` and `no-referrer` headers and its rate limit (kind `pay`), counted together.
+
 ## The requests-only switch
 
-`ops/site-mode.sh requests` pauses online booking for maintenance, a move to a new host or an outage of something the booking flow needs ([decision 0129](../decisions/0129-a-requests-only-switch.md)). While it's on, every endpoint under `/api/public/` answers `503` with `{"error": "requests_only", ...}`, `Retry-After: 600` and the CORS headers, except `POST webhooks/quo`, `POST webhooks/stripe`, `POST time-requests` and `POST quote-requests/offline`, which keep working. The pay link isn't under `/api/public/` and keeps working too. The website treats the 503 like a server it can't reach and offers the request form from the first step, and Cloudflare's held requests are still delivered. `/health` isn't under `/api/public/`, so the public health check stays green. The mode is a row in the database (`SiteMode`), so it lasts through restarts until `ops/site-mode.sh normal`.
+`ops/site-mode.sh requests` pauses online booking for maintenance, a move to a new host or an outage of something the booking flow needs ([decision 0129](../decisions/0129-a-requests-only-switch.md)). While it's on, every endpoint under `/api/public/` answers `503` with `{"error": "requests_only", ...}`, `Retry-After: 600` and the CORS headers, except `POST webhooks/quo`, `POST webhooks/stripe`, `POST time-requests` and `POST quote-requests/offline`, which keep working. The pay link and the receipt page aren't under `/api/public/` and keep working too. The website treats the 503 like a server it can't reach and offers the request form from the first step, and Cloudflare's held requests are still delivered. `/health` isn't under `/api/public/`, so the public health check stays green. The mode is a row in the database (`SiteMode`), so it lasts through restarts until `ops/site-mode.sh normal`.
 
 ## Abuse and privacy controls
 

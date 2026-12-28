@@ -2,7 +2,7 @@
 balance, split and partial payments, tips, owner-only methods, the pay
 link and its Checkout session, Stripe's webhook (signatures, a repeated
 event), matching Tap to Pay payments (exact, with a tip, two jobs at the
-same amount, none), refunds, rounding, the receipt, unpaid jobs, "needs
+same amount, none), refunds, rounding, unpaid jobs, "needs
 you" and the rules before the launch. Every name, number and amount is
 made up."""
 
@@ -83,25 +83,13 @@ class BillTests(PaymentsTestCase):
     def test_a_partial_payment_leaves_the_rest_owed_and_the_job_unpaid(self):
         payments.record(self.job, PaymentMethod.CASH, Decimal("50.00"), user=self.owner_user)
         self.assertIsNone(self.fresh().paid_at)
-        self.assertFalse(Message.objects.filter(kind=Message.Kind.RECEIPT).exists())
 
-    def test_a_split_payment_pays_in_full_and_texts_one_receipt(self):
+    def test_a_split_payment_pays_in_full_and_texts_nothing(self):
         total = self.owed()
         payments.record(self.job, PaymentMethod.CASH, Decimal("100.00"), user=self.owner_user)
         payments.record(self.job, PaymentMethod.VENMO, total - Decimal("100.00"), tip=Decimal("20.00"), user=self.owner_user)
-        job = self.fresh()
-        self.assertIsNotNone(job.paid_at)
-        [text] = Message.objects.filter(kind=Message.Kind.RECEIPT)
-        received = payments.dollars(total + Decimal("20.00"))
-        self.assertTrue(text.body.startswith(f"Dixie Detail: Thank you! We received {received} by cash and Venmo on "), text.body)
-        self.assertTrue(text.body.endswith("for your Full Detail, including a $20.00 tip."), text.body)
-        self.assertEqual(text.trigger, Message.Trigger.STAFF)
-
-    def test_no_tip_no_tip_words(self):
-        payments.record(self.job, PaymentMethod.CASH, self.owed(), user=self.owner_user)
-        [text] = Message.objects.filter(kind=Message.Kind.RECEIPT)
-        self.assertRegex(text.body, r"by cash on \w+, \w{3} \d{1,2} for your Full Detail\.$")
-        self.assertNotIn("tip", text.body)
+        self.assertIsNotNone(self.fresh().paid_at)
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.RECEIPT).exists())
 
     def test_more_than_the_balance_is_refused_the_tip_is_apart(self):
         with self.assertRaisesMessage(payments.PaymentError, "Enter the rest as the tip"):
@@ -299,11 +287,11 @@ class PayLinkTests(PaymentsTestCase):
         self.public.get(f"/pay/{self.link().code}")
         self.assertEqual(self.stripe.sessions()[0]["customer_email"], "pat@example.com")
 
-    def test_a_paid_job_says_already_paid(self):
+    def test_a_paid_jobs_link_goes_to_its_receipt(self):
         link = self.link()
         payments.record(self.job, PaymentMethod.CASH, self.owed(), user=self.owner_user)
         response = self.public.get(f"/pay/{link.code}")
-        self.assertContains(response, "Already paid, thank you")
+        self.assertRedirects(response, f"/receipt/{link.code}", fetch_redirect_response=False)
         self.assertEqual(self.stripe.sessions(), [])
 
     def test_an_unknown_code_is_a_plain_not_found(self):
@@ -356,9 +344,7 @@ class PayLinkTests(PaymentsTestCase):
         self.assertIsNotNone(payment.processor_fee)
         self.assertEqual(payment.net_amount, owed - payment.processor_fee)
         self.assertIsNotNone(self.fresh().paid_at)
-        receipt = Message.objects.get(kind=Message.Kind.RECEIPT)
-        self.assertIn("by Cash App on", receipt.body)
-        self.assertEqual(receipt.trigger, Message.Trigger.CUSTOMER)
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.RECEIPT).exists())
 
     def test_apple_pay_is_a_card_payment_with_its_wallet_noted(self):
         link = self.link()
@@ -408,35 +394,40 @@ class StripeQuietTests(PaymentsTestCase):
 
 
 class PublicDoorTests(SimpleTestCase):
-    """The pay link on the public door (the two-doors rule, decision 0038):
-    exactly /pay/ and an 8-character code, the same in Caddy and the app."""
+    """The pay link and the receipt on the public door (the two-doors rule,
+    decision 0038): exactly /pay/ or /receipt/ and an 8-character code, the
+    same in Caddy and the app."""
 
     def test_only_the_exact_path_is_public(self):
         from core.middleware import is_public_path
 
         self.assertTrue(is_public_path("/pay/7KQ4M9XP"))
+        self.assertTrue(is_public_path("/receipt/7KQ4M9XP"))
         for path in ("/pay/", "/pay/7KQ4M9X", "/pay/7KQ4M9XPZ", "/pay/7kq4m9xp", "/pay/7KQ4M9XP/", "/pay/7KQ4M9X0",
-                     "/payments/", "/pay/7KQ4M9XP/../../admin/", "/x/pay/7KQ4M9XP"):
+                     "/payments/", "/pay/7KQ4M9XP/../../admin/", "/x/pay/7KQ4M9XP",
+                     "/receipt/", "/receipt/7KQ4M9X", "/receipt/7KQ4M9XPZ", "/receipt/7kq4m9xp", "/receipt/7KQ4M9XP/", "/receipts/7KQ4M9XP",
+                     "/x/receipt/7KQ4M9XP", "/appointments/1/receipt/qr/"):
             with self.subTest(path=path):
                 self.assertFalse(is_public_path(path))
 
     def test_the_public_service_serves_it_and_nothing_near_it(self):
         with override_settings(DIXIE_SERVICE="public"):
             self.assertEqual(self.client.get("/pay/7KQ4M9X", headers={"X-Dixie-Entrance": "tailnet"}).status_code, 404)
+            self.assertEqual(self.client.get("/receipt/7KQ4M9X", headers={"X-Dixie-Entrance": "tailnet"}).status_code, 404)
             self.assertEqual(self.client.get("/appointments/1/payments/", headers={"X-Dixie-Entrance": "tailnet"}).status_code, 404)
 
-    def test_caddy_and_the_app_let_through_the_same_pay_link(self):
+    def test_caddy_and_the_app_let_through_the_same_links(self):
         import pathlib
 
-        from core.middleware import PAY_LINK
+        from core.middleware import JOB_LINK
 
         caddyfile = pathlib.Path("/srv/Caddyfile").read_text()
         public_block = caddyfile[caddyfile.index(":8080 {"):]
-        found = re.search(r"@pay path_regexp (\S+)", public_block)
-        self.assertIsNotNone(found, "the public door has no pay link matcher")
-        self.assertEqual(found.group(1), PAY_LINK.pattern)
-        self.assertIn("handle @pay {", public_block)
-        self.assertEqual(payments.CODE_ALPHABET, re.search(r"\[(\w+)\]", PAY_LINK.pattern).group(1))
+        found = re.search(r"@job_link path_regexp (\S+)", public_block)
+        self.assertIsNotNone(found, "the public door has no matcher for the pay link and the receipt")
+        self.assertEqual(found.group(1), JOB_LINK.pattern)
+        self.assertIn("handle @job_link {", public_block)
+        self.assertEqual(payments.CODE_ALPHABET, re.search(r"\[(\w+)\]", JOB_LINK.pattern).group(1))
 
 
 class MatchingTests(PaymentsTestCase):

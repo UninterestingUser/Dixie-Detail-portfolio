@@ -112,6 +112,12 @@ class CheckWordingTests(TestCase):
         self.assertIn("{arival}, {staff_name} can't be used here", problems[0])
         self.assertIn("{time}", problems[0])
 
+    def test_the_receipt_keeps_its_link(self):
+        self.assertEqual(self.check("Dixie Detail: Thanks! We received {price}.", key="receipt"), ["This text must keep {receipt}."])
+        self.assertEqual(self.check("Dixie Detail: Thanks! {receipt}", key="receipt"), [])
+        long = "Dixie Detail: Thanks! {price} by {method}, {tip}. " + "See you again soon. " * 12 + "{receipt}"
+        self.assertIn("keep it to 2 parts", self.check(long, key="receipt")[0])
+
     def test_a_stray_brace(self):
         self.assertIn("A brace is unmatched", self.check("Dixie Detail: See you {day_and_date. Reply STOP to stop texts.")[0])
 
@@ -224,7 +230,7 @@ class EditScreenTests(JobsTestCase):
         self.assertEqual(self.client.get(self.url("promotion")).status_code, 404)
 
     def test_a_template_not_written_yet_can_be_written(self):
-        text = "Dixie Detail: Thanks! We received {price}. Questions? Call or text {phone}."
+        text = "Dixie Detail: Thanks! We received {price}. See {receipt} or call {phone}."
         self.client.post(self.url("receipt"), {"text": text, "action": "save"})
         self.assertEqual(templates.get("receipt").text, text)
 

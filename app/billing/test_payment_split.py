@@ -264,18 +264,11 @@ class ResplitTests(SplitTestCase):
         self.assertContains(page, f"Overpaid {payments.dollars(bill.overpaid)}")
         self.assertFalse(SplitChange.objects.exclude(payment=rest).exists())
 
-    def test_a_job_paid_only_by_imported_payments_gets_no_receipt(self):
+    def test_a_job_paid_only_by_imported_payments_isnt_marked_paid(self):
         imported = self.receive("100.00")
         Payment.objects.filter(pk=imported.pk).update(import_key="bookkeeping:9002")
         booking.set_final_price(self.job, D("50.00"), "A made-up correction")
         self.assertIsNone(self.fresh().paid_at)
-        self.assertFalse(self.job.messages.filter(kind="receipt").exists())
-
-    def test_the_receipt_and_tips_still_read_right(self):
-        total = self.owed()
-        self.receive(total + D("12.00"))
-        receipt = self.job.messages.get(kind="receipt")
-        self.assertTrue(receipt.body.endswith("including a $12.00 tip."), receipt.body)
 
 
 class StripeTests(SplitTestCase):

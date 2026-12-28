@@ -112,6 +112,8 @@ services:
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
       # Quo's Android app, which the call and text buttons open (decision 0149).
       QUO_ANDROID_PACKAGE: ${QUO_ANDROID_PACKAGE:-}
+      # The Gmail account the Email buttons open on a computer (decision 0190).
+      GMAIL_ACCOUNT: ${GMAIL_ACCOUNT:-}
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
       # Customer contacts in Quo (decision 0174): shown on Admin and the
       # customer page; the calendar worker pushes them.

@@ -108,8 +108,6 @@ def stored_charge(charge, kind, **extra):
 
 
 def checkout_paid(session):
-    from messaging.models import Message
-
     if session.get("payment_status") != "paid" or not session.get("payment_intent"):
         return "not paid yet"
     intent = stripe.payment_intent(session["payment_intent"])
@@ -124,7 +122,7 @@ def checkout_paid(session):
     if stored.payment_id:
         return "already recorded"
     try:
-        payments.record_charge_on(link.appointment, stored, trigger=Message.Trigger.CUSTOMER)
+        payments.record_charge_on(link.appointment, stored)
     except payments.PaymentError as error:
         log.warning("Pay link payment %s left unmatched: %s", stored.charge_id, error)
         return "listed unmatched"

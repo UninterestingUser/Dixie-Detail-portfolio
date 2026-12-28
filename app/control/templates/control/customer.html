@@ -12,7 +12,7 @@
   <div class="quick">
     {% if customer.mobile %}<a class="button" href="{% call_url customer.mobile %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#call"/></svg>Call</a>
     <a class="button" href="{% text_url customer.mobile %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#sms"/></svg>Text</a>{% endif %}
-    {% if customer.email %}<a class="button" href="mailto:{{ customer.email }}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#mail"/></svg>Email</a>{% endif %}
+    {% on_phone as phone_browser %}{% if customer.email %}<a class="button" href="{% email_url customer.email %}"{% if not phone_browser %} target="_blank" rel="noopener"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#mail"/></svg>Email</a>{% endif %}
     <a class="button" href="{% url 'customer-edit' customer.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#edit"/></svg>Edit</a>
   </div>
 </section>

@@ -37,7 +37,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **One-person service hours.** The service time in the price matrix, measured for one person working alone. Setup and breakdown are not included. Called "one-person hours" before 2026-10-17, when the hours still included them.
 
-**On-site adjustment.** A price change the owner enters at the job, always with a reason, which appears on the invoice.
+**On-site adjustment.** A price change the owner enters at the job, always with a reason. The customer's receipt shows it as "Adjustment", without the reason.
 
 **Price basis.** How a vehicle class is priced. Every class uses the fixed price list, the only basis built; another, such as per foot of length, could be added for a class later.
 

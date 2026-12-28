@@ -16,9 +16,11 @@ stops it as the text's reason:
    advance reminder only for the job's start as queued, while the job
    still qualifies (decision 0169); a review request only for a completed job, with its switch and the
    customer's 90 days (decision 0136); a payment link only while the job
-   is owed something (decision 0144).
+   is owed something (decision 0144); a receipt only while its page
+   exists (decision 0190).
 5. No duplicate: the same kind for the same job with the same details
-   goes once.
+   goes once. A receipt is the exception: someone sends each one, and may
+   send it again (decision 0190).
 6. Quiet hours (TEXTS_QUIET_START to TEXTS_QUIET_END, Eastern), by the
    template's rule and the text's trigger (decision 0142): "wait" waits
    until they end; "send" goes at once; "customer" goes at once when the
@@ -231,6 +233,10 @@ def still_wanted_reason(message, now):
             return "The job is canceled."
         if payments.balance(job) <= 0:
             return "The job is paid."
+    if kind == Message.Kind.RECEIPT:
+        from billing import receipts
+
+        return receipts.text_unwanted(message, job)
     if kind == Message.Kind.REMINDER:
         from . import scheduled
 
@@ -247,7 +253,7 @@ def still_wanted_reason(message, now):
 
 
 def duplicate_reason(message):
-    if message.appointment_id is None or not message.fingerprint:
+    if message.appointment_id is None or not message.fingerprint or message.kind == Message.Kind.RECEIPT:
         return None
     same = Message.objects.filter(
         direction=Message.Direction.OUTBOUND, kind=message.kind, appointment_id=message.appointment_id,

@@ -6,7 +6,7 @@ from appointments import day_of
 from control.service_names import short_name
 from core import formats
 from core.fields import format_phone
-from control import blocked_time, phone_links
+from control import blocked_time, email_links, phone_links
 from core.scheduling import format_job_hours, format_minutes, format_table_hours
 from publicapi.models import QuoteRequest
 
@@ -191,3 +191,15 @@ def call_url(context, number):
 def text_url(context, number, body=""):
     """A text link for 10 stored digits: Quo's conversation on Android (decision 0149)."""
     return phone_links.text_url(number, body, context.get("request"))
+
+
+@register.simple_tag(takes_context=True)
+def email_url(context, address):
+    """A link to write to address: the mail app on a phone, Gmail on a computer (decision 0190)."""
+    return email_links.compose_url(context.get("request"), address)
+
+
+@register.simple_tag(takes_context=True)
+def on_phone(context):
+    """Whether an email link opens here rather than in a new tab."""
+    return email_links.is_phone(context.get("request"))

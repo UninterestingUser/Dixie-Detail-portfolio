@@ -4,14 +4,14 @@ summary: How sales tax is added at the rate for the customer's service address, 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-27
 tags: [sales-tax, tennessee, georgia, compliance]
 related: [docs/decisions/0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0090-tax-rates-from-the-state-boundaries.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0092-google-fallback-and-locations-set-by-hand.md, docs/operations/addresses-and-sales-tax.md, docs/decisions/0059-quoted-price-is-price-of-record.md, data/service-area.yaml, docs/decisions/0025-sales-tax-by-service-address.md, docs/decisions/0037-approved-out-of-area-addresses.md, docs/reference/bookkeeping-gnucash.md]
 ---
 
 # Sales tax
 
-Sales tax is added on top of the final price at the rate for the customer's service address. It appears as its own line on the estimate, the invoice and the receipt. This is the owner's decision. Since Phase 3, Step 1, every quote issued with a service address carries the tax line, and the control app shows it on each job; the invoice, the receipt and the remittance reports come in later steps. This page is not tax advice.
+Sales tax is added on top of the final price at the rate for the customer's service address. It appears as its own line on the estimate and on the receipt, which is also the invoice. This is the owner's decision. Since Phase 3, Step 1, every quote issued with a service address carries the tax line, and the control app shows it on each job; the receipt page shows it with the jurisdiction and the rate (Phase 6, Step 3, [decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)). The remittance reports come in a later step. This page is not tax advice.
 
 ## Tennessee rates
 
@@ -33,7 +33,7 @@ Changing the street, unit, city, state or ZIP code of a verified address clears 
 ## Finding the rate for a service address
 
 1. A Tennessee address's coordinates are matched against the Tennessee Department of Revenue's tax rate boundaries to find its city, or its county's unincorporated area, and that area's rate. Each city is cut out of its county's area, so a point is in only one.
-2. If an address will not match, or has no coordinates, it takes its county's rate and is flagged for the owner to check before the invoice goes out. The flag shows on the customer's address, on the job and on the control app's Sales tax screen.
+2. If an address will not match, or has no coordinates, it takes its county's rate and is flagged for the owner to check before the receipt is sent. The flag shows on the customer's address, on the job and on the control app's Sales tax screen.
 3. An address outside Tennessee takes its state's per-state rate (below).
 
 The tax is worked out on the taxable amount at the approved rate in effect on the day of service: the state tax and the local tax are each rounded to the cent, an exact half cent up. The quote stores the taxable amount, the state and local rates, each tax, the jurisdiction and the flag. A job's own tax isn't stored; it is worked out each time from its lines, address and day.
@@ -53,7 +53,7 @@ The state publishes its rate boundaries as a map service, updated quarterly, wit
 - **Its Healthchecks alert.** The check pings Healthchecks only after a completed comparison, whatever it found. The check's period and grace time are 7 days each, so the owner gets an email only after about two weeks without a completed comparison ([../operations/monitoring.md](../operations/monitoring.md)).
 - **Where the rates come from is a setting.** The service's address, the layer or table number and the names of its four fields (the area's code, county, city and local rate) are the `TAX_RATES_*` settings in `.env`, each defaulting to today's service ([configuration.md](configuration.md#the-states-sales-tax-rate-service)). `python manage.py tax_rate_source` tests them: it prints the layer and fields it found and each area in the five counties with its local rate, then "Tax rate source: OK" or the reason it is unavailable. It changes nothing.
 - **Approving a change.** On the Sales tax screen, a manager approves a waiting rate with the date it takes effect, or rejects it. The rate before it ends the day before. A waiting rate is never used, and a rejected one is not flagged again.
-- Each job is taxed at the rate in effect for its address on the day of service. If a rate changes after a job is booked, the new rate applies to its invoice, and the approval message counts the booked jobs it affects. The price before tax never changes ([decision 0059](../decisions/0059-quoted-price-is-price-of-record.md)). A new rate waiting for approval notifies everyone who has push notifications on, as an action item on **Alerts** (decision 0140); the notification says only that a new rate is waiting.
+- Each job is taxed at the rate in effect for its address on the day of service. If a rate changes after a job is booked, the new rate applies to its receipt, and the approval message counts the booked jobs it affects. The price before tax never changes ([decision 0059](../decisions/0059-quoted-price-is-price-of-record.md)). A new rate waiting for approval notifies everyone who has push notifications on, as an action item on **Alerts** (decision 0140); the notification says only that a new rate is waiting.
 
 ## Approved out-of-area addresses
 
@@ -70,7 +70,7 @@ Charging the service address's rate is the owner's decision. The state's guidanc
 
 ## Tracking tax until it is remitted
 
-- Every quote and invoice stores the taxable amount, state tax, local tax and jurisdiction.
+- Every quote stores the taxable amount, state tax, local tax and jurisdiction. A job's tax is worked out from its lines, its address and its day, and the job's screen, its receipt and its email all use that one figure.
 - Tips are kept out of the taxable amount, and promotions reduce it. Tips are recorded on payments, never as priced lines, so they never reach the taxable amount; promotion lines take their discount off it.
 - The control app will show tax collected and not yet remitted, and a report per filing period broken down by jurisdiction (Phase 6).
 - Tax never counts as income. It posts to Liabilities:Sales Tax Payable in GnuCash and clears when the owner remits it. See [bookkeeping-gnucash.md](bookkeeping-gnucash.md).

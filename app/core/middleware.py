@@ -7,14 +7,15 @@ from django.http import HttpResponseNotFound
 # the same rule; this is the second check.
 PUBLIC_PATHS = ("/health",)
 PUBLIC_PREFIXES = ("/api/public/",)
-# The short pay link (decision 0144): /pay/ and exactly one 8-character
-# code from billing.payments.CODE_ALPHABET, nothing before or after. The
-# same expression is in caddy/Caddyfile, and a test checks they agree.
-PAY_LINK = re.compile(r"^/pay/[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$")
+# The short pay link (decision 0144) and the receipt page (decision 0190):
+# /pay/ or /receipt/ and exactly one 8-character code from
+# billing.payments.CODE_ALPHABET, nothing before or after. The same
+# expression is in caddy/Caddyfile, and a test checks they agree.
+JOB_LINK = re.compile(r"^/(pay|receipt)/[23456789ABCDEFGHJKMNPQRSTVWXYZ]{8}$")
 
 
 def is_public_path(path):
-    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES) or bool(PAY_LINK.fullmatch(path))
+    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES) or bool(JOB_LINK.fullmatch(path))
 
 
 class PublicEntranceMiddleware:

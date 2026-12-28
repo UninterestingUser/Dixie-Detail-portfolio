@@ -216,11 +216,10 @@ class RedeemTests(GiftCardsTestCase):
         self.assertEqual(self.fresh_card(card).balance, Decimal("0.00"))
         self.assertContains(self.client.get(payments.payment_screen(self.job)), "by Gift card")
 
-    def test_paying_in_full_with_a_card_texts_the_receipt_by_gift_card(self):
+    def test_paying_in_full_with_a_card_texts_nothing(self):
         card = self.sell(str(self.owed()))
         gift_cards.redeem(self.job, card, user=self.owner_user)
-        receipt = Message.objects.get(kind=Message.Kind.RECEIPT)
-        self.assertIn("by gift card", receipt.body)
+        self.assertFalse(Message.objects.filter(kind=Message.Kind.RECEIPT).exists())
 
     def test_a_refund_of_a_gift_card_payment_goes_back_onto_the_card(self):
         card = self.sell("100.00")

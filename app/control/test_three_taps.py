@@ -13,7 +13,7 @@ from django.urls import NoReverseMatch, Resolver404, get_resolver, resolve, reve
 from django.utils import timezone
 
 from appointments.models import Appointment
-from billing import gift_cards
+from billing import gift_cards, payments
 from billing.methods import PaymentMethod
 from calendars.models import CalendarFlag
 from contacts.models import QuoMatch
@@ -86,6 +86,8 @@ class ThreeTapsTests(AlertsTestCase):
             reference="S-INVENT", web_quote=web, customer=self.customer, service_address=self.address, vehicle=self.vehicle,
             same_day_appointment=job, start=job.scheduled_start + datetime.timedelta(hours=4))
         gift_cards.sell(amount=Decimal("50.00"), method=PaymentMethod.CASH, buyer=self.customer, user=self.owner_user)
+        # Part paid, so the job has a receipt to send.
+        payments.record(job, PaymentMethod.CASH, Decimal("5.00"), user=self.owner_user)
         CustomerPriceRule.objects.create(customer=self.customer, name="Invented", kind=CustomerPriceRule.Kind.PERCENT_OFF, value=10, all_vehicles=True)
         sale = Promotion.objects.create(name="Invented Sale", kind=Promotion.Kind.PERCENT_OFF, value=10, starts_on=today, ends_on=today)
         sale.services.set([self.full_detail])

@@ -13,6 +13,8 @@
 - Recording by hand takes the method and the amount received; the split
   between the job and the tip shows as it is typed, and a payment that
   leaves a balance offers to take the rest off the price (decision 0170).
+- Send receipt, on the job's Price part: by text, by email, as a QR code,
+  or just to look at (decision 0190).
 """
 
 import datetime
@@ -23,17 +25,19 @@ from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
 from appointments.models import Appointment
-from billing import payments
+from billing import payments, receipts
 from billing.methods import OWNER_ONLY_METHODS, PaymentMethod
 from billing.models import CardWait, Payment, PaymentSettings, StripeCharge, StripeEvent
 from staff.authorization import user_is_manager
+
+from . import email_links
 
 MONEY = {"max_digits": 10, "decimal_places": 2, "min_value": Decimal("0.00")}
 
@@ -202,21 +206,61 @@ def payment_text_link(request, pk):
     return redirect(screen(job))
 
 
-@require_safe
-def payment_qr(request, pk):
-    """The pay link full screen as a QR code, for a customer next to you."""
+def qr_screen(request, url, title, **context):
+    """A link full screen as a QR code, for a customer next to you."""
     import segno
 
-    job = job_of(pk)
-    owed = payments.balance(job)
-    link = payments.pay_link(job)
-    url = payments.pay_url(link)
     # With a viewBox and no size of its own, so the screen can shrink it whole.
     svg = io.BytesIO()
     segno.make(url, error="m").save(svg, kind="svg", scale=10, border=4, dark="#000000", light="#ffffff", xmldecl=False,
-                                     svgns=True, omitsize=True, title="Payment link", nl=False)
-    return render(request, "control/pay_qr.html", {"appointment": job, "balance": owed, "url": url,
-                                                   "svg": svg.getvalue().decode()})
+                                     svgns=True, omitsize=True, title=title, nl=False)
+    return render(request, "control/pay_qr.html", {"url": url, "svg": svg.getvalue().decode(), **context})
+
+
+@require_safe
+def payment_qr(request, pk):
+    job = job_of(pk)
+    return qr_screen(request, payments.pay_url(payments.pay_link(job)), "Payment link", balance=payments.balance(job), back=screen(job))
+
+
+# Send receipt (decision 0190): on the job's Price part, for anyone who can
+# record a payment.
+
+
+def price_part(job):
+    return reverse("appointment", args=[job.pk]) + "#price"
+
+
+def receipt_choice(request, job):
+    """What Send receipt offers, or None while the job has no receipt."""
+    if not receipts.exists(job):
+        return None
+    receipt, url = receipts.build(job), receipts.receipt_url(payments.pay_link(job))
+    return {
+        "url": url, "refused": receipts.text_refused(job),
+        "email_url": email_links.compose_url(request, job.customer.email, receipts.email_subject(receipt), receipts.email_bodies(receipt, url)),
+        "new_tab": not email_links.is_phone(request),
+    }
+
+
+@require_POST
+def receipt_text(request, pk):
+    job = job_of(pk)
+    try:
+        receipts.send_text(job)
+    except payments.PaymentError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, "Receipt queued. Texts shows when it goes.")
+    return redirect(price_part(job))
+
+
+@require_safe
+def receipt_qr(request, pk):
+    job = job_of(pk)
+    if not receipts.exists(job):
+        raise Http404
+    return qr_screen(request, receipts.receipt_url(payments.pay_link(job)), "Receipt", receipt=True, back=price_part(job))
 
 
 @require_POST
