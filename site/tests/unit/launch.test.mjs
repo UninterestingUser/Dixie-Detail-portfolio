@@ -55,6 +55,15 @@ test("the sitemap lists every public page, the city pages included, on https://d
   assert.equal(new Set(paths).size, paths.length);
 });
 
+// The page behind the job sign's QR code (owner, 2026-12-28): its address is
+// printed on the sign, and it is kept out of the sitemap.
+test("/drive-by/ is not in the sitemap, and no redirect takes its address", () => {
+  assert.equal(sitePages.drive_by.path, "/drive-by/");
+  assert.ok(!paths.includes("/drive-by/"));
+  assert.doesNotMatch(sitemapXml(paths), /drive-by/);
+  for (const path of ["/drive-by/", "/drive-by"]) assert.equal(resolveRedirect(rules, path), null, path);
+});
+
 test("every page of the WordPress sitemap keeps its address: a page, not a redirect", () => {
   assert.equal(sitePages.wordpress_pages.length, 10);
   for (const path of sitePages.wordpress_pages) {

@@ -4,9 +4,9 @@ summary: The Astro website on Cloudflare Pages - its pages and addresses, where 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [website, seo, design, astro, cloudflare, reviews, phase-3]
-related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
+related: [docs/decisions/0191-an-unlisted-page-for-the-job-signs-qr-code.md, docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
 ---
 
 # Website and SEO
@@ -28,8 +28,9 @@ Every address of the current site is kept, with its title and search description
 | `/faq/` | Every common question, the homepage's six included | New |
 | `/book/` | The booking flow ([booking-flow.md](booking-flow.md)) | New |
 | `/privacy-policy/`, `/sms-terms/` | The two policy pages, linked in the footer | Yes |
+| `/drive-by/` | The page behind the QR code on the sandwich board sign at a job (owner, 2026-12-28), made for phones only: the homepage's hero with "We're busy restoring the showroom shine on this car" and the vehicle picker headed "Get your car booked", then how it works, the reviews and the red box. Its text is `drive_by` in [data/site-pages.yaml](../../data/site-pages.yaml). Unlisted: no page links to it, it isn't in the sitemap, and it carries `noindex` on `dixiedetail.com` too. The address is printed on the sign, so it never changes and is never redirected ([0191](../decisions/0191-an-unlisted-page-for-the-job-signs-qr-code.md)) | New |
 
-Every page but the homepage has the header photo (`site/src/assets/photos/page-header.webp`, 2026-11-18): it fills the whole header area, the menu bar and the page's heading, full width down to the red line, under a 50% black shade (`site/src/layouts/Base.astro`). Its crop ends at about the bottom edge of the nearest car's headlights, the photo's middle row, at every width and on a phone (owner, 2026-11-19; on WordPress the focal point was 20% from the top): the photo covers a box twice the header's height and only the box's top half shows.
+Every page but the homepage and `/drive-by/`, which open with the hero photo (`site/src/components/Hero.astro`), has the header photo (`site/src/assets/photos/page-header.webp`, 2026-11-18): it fills the whole header area, the menu bar and the page's heading, full width down to the red line, under a 50% black shade (`site/src/layouts/Base.astro`). Its crop ends at about the bottom edge of the nearest car's headlights, the photo's middle row, at every width and on a phone (owner, 2026-11-19; on WordPress the focal point was 20% from the top): the photo covers a box twice the header's height and only the box's top half shows.
 
 Every address ends in a slash, as WordPress's do. The ten pages of the WordPress site's own sitemap (`wordpress_pages` in [data/site-pages.yaml](../../data/site-pages.yaml)) all keep their addresses, and the tests check each one is built and none is redirected. An old address with a query string, such as `/?p=123`, can't be matched: Cloudflare Pages' `_redirects` matches the path only, so it serves the homepage.
 
@@ -75,7 +76,7 @@ The site shows the pricebook, the reviews and the website scheduling window as t
 
 ## Speed and accessibility targets
 
-Checked on every pull request that touches `site/` or `data/` by Lighthouse CI, on Lighthouse's phone emulation (a mid-range phone on a slow 4G connection), for the homepage, the services page, a city page, the questions, the booking page, the about, contact and reviews pages:
+Checked on every pull request that touches `site/` or `data/` by Lighthouse CI, on Lighthouse's phone emulation (a mid-range phone on a slow 4G connection), for the homepage, the services page, a city page, the questions, the booking page, the about, contact and reviews pages, and `/drive-by/`:
 
 | Measure | Target |
 | --- | --- |
@@ -104,11 +105,11 @@ One Cloudflare Pages deployment answers on several addresses, and only `dixiedet
 
 | Address | Answer |
 | --- | --- |
-| `https://dixiedetail.com` | The site as built: `robots.txt` allows everything and names the sitemap, and no page has `noindex` |
+| `https://dixiedetail.com` | The site as built: `robots.txt` allows everything and names the sitemap, and no page but `/drive-by/` has `noindex` |
 | `www.dixiedetail.com` | A permanent redirect (301) to the same path and query on `https://dixiedetail.com` |
 | Every other address: `dixie-detail.pages.dev`, each preview build's `<id>.dixie-detail.pages.dev`, any other | `X-Robots-Tag: noindex, nofollow` on every response, and a `robots.txt` that disallows everything |
 
-The staging address, `dixie-detail.pages.dev`, is kept after the launch, out of search. Each page's canonical address is on `https://dixiedetail.com`, and `sitemap.xml`, written at build time from [data/site-pages.yaml](../../data/site-pages.yaml) (`site/src/lib/sitemap.js`), lists every public page there: the pages and the city pages, not the 404 page.
+The staging address, `dixie-detail.pages.dev`, is kept after the launch, out of search. Each page's canonical address is on `https://dixiedetail.com`, and `sitemap.xml`, written at build time from [data/site-pages.yaml](../../data/site-pages.yaml) (`site/src/lib/sitemap.js`), lists every public page there: the pages and the city pages, not the 404 page or the unlisted `/drive-by/`.
 
 ## Search ranking safeguards
 

@@ -1,18 +1,17 @@
 ---
-import { Image, getImage } from "astro:assets";
+import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
-import Header from "../components/Header.astro";
-import HeroPicker from "../components/HeroPicker.astro";
+import Hero from "../components/Hero.astro";
 import ServiceCards from "../components/ServiceCards.astro";
 import HowItWorks from "../components/HowItWorks.astro";
 import ServiceArea from "../components/ServiceArea.astro";
 import Reviews from "../components/Reviews.astro";
 import FaqList from "../components/FaqList.astro";
 import Cta from "../components/Cta.astro";
-import hero from "../assets/photos/hero.webp";
 import shineExterior from "../assets/photos/shine-exterior.webp";
 import shineInterior from "../assets/photos/shine-interior.webp";
-import { business, content, pages } from "../lib/data.js";
+import { content, pages } from "../lib/data.js";
+import { heroPhoto } from "../lib/hero.js";
 import { faqSchema, localBusiness } from "../lib/schema.js";
 const page = pages.pages.home;
 // The homepage's six questions, in the owner's order, from the /faq/ list.
@@ -21,31 +20,12 @@ const homeFaq = pages.home_faq.map((question) => {
   if (!item) throw new Error(`The homepage question "${question}" is not in faq (data/site-pages.yaml).`);
   return item;
 });
-const tel = "+1" + business.phone.number.replace(/\D/g, "");
 const jsonLd = [await localBusiness()];
-// The hero photo is the largest thing on a phone's first screen: preloaded,
-// in the sizes the page uses, a little lighter than the other photos. 750
-// fits a typical phone (412 points at 1.75x is 721 pixels), which would
-// otherwise download the 828.
-const HERO_WIDTHS = [480, 640, 750, 828, 1080, 1600, 2000];
-const heroImage = await getImage({ src: hero, widths: HERO_WIDTHS, quality: 50, format: "webp" });
+const heroImage = await heroPhoto();
 ---
 <Base title={page.title} description={page.description} path="/" heroHeader jsonLd={jsonLd}>
   <link slot="head" rel="preload" as="image" imagesrcset={heroImage.srcSet.attribute} imagesizes="100vw" fetchpriority="high" />
-  <section slot="hero" class="hero" aria-label="Introduction">
-    <img src={heroImage.src} srcset={heroImage.srcSet.attribute} sizes="100vw" alt="Mobile car detailing in a Cleveland, TN driveway" width="2000" height="1500" fetchpriority="high" decoding="async" />
-    <Header />
-    <div class="hero-body">
-      <div class="wrap" style="width:100%">
-        <div class="hero-inner">
-          <h1>{pages.hero.heading}</h1>
-          <p class="lead">{pages.hero.lead}</p>
-          <HeroPicker />
-          <p class="call">Rather talk? Call or text <a href={`tel:${tel}`}>{business.phone.number}</a></p>
-        </div>
-      </div>
-    </div>
-  </section>
+  <Hero slot="hero" heading={pages.hero.heading} lead={pages.hero.lead} />
   <div class="band" aria-hidden="true"></div>
 
   <section class="section" id="how">

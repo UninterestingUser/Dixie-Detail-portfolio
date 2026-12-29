@@ -3,7 +3,8 @@
 // tags, structured data), the header, the footer. The canonical address is
 // always on https://dixiedetail.com; on any other address, such as the
 // pages.dev one, functions/_middleware.js keeps every page out of search
-// (website-and-seo.md).
+// (website-and-seo.md). A page passed noindex, such as /drive-by/, stays
+// out of search on dixiedetail.com too.
 // Archivo, trimmed and served with the site (src/styles/global.css). Text
 // shows at once in a fallback font and swaps when it arrives, so the font
 // never holds up the first screen.
@@ -13,7 +14,7 @@ import Footer from "../components/Footer.astro";
 import { getImage } from "astro:assets";
 import headerPhoto from "../assets/photos/page-header.webp";
 
-const { title, description, path = Astro.url.pathname, solidHeader = true, jsonLd = [], heroHeader = false } = Astro.props;
+const { title, description, path = Astro.url.pathname, solidHeader = true, jsonLd = [], heroHeader = false, noindex = false } = Astro.props;
 const site = "https://dixiedetail.com";
 const canonical = site + path;
 // Every page but the homepage: the header photo fills the header area above
@@ -31,6 +32,7 @@ const header = heroHeader ? null : await getImage({ src: headerPhoto, widths: HE
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Dixie Detail" />

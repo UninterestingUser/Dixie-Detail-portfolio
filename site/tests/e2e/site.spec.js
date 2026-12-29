@@ -392,3 +392,51 @@ test("without LAUNCH_DATE the policy pages say they take effect the day the site
     await expect(page.locator(".effective")).toHaveText("Effective [the day the new site goes live]");
   }
 });
+
+// The page behind the QR code on the job sign (owner, 2026-12-28): phones
+// only, unlisted, and one step from the booking flow.
+
+test("/drive-by/ is unlisted: noindex on dixiedetail.com, and no page links to it", async ({ request }) => {
+  const page = await asHost("dixiedetail.com", "/drive-by/");
+  expect(page.status).toBe(200);
+  expect(page.body).toContain('<meta name="robots" content="noindex">');
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  expect(sitemap).not.toContain("drive-by");
+  const paths = [...sitemap.matchAll(/<loc>https:\/\/dixiedetail\.com([^<]+)<\/loc>/g)].map(([, path]) => path);
+  expect(paths.length).toBeGreaterThan(10);
+  for (const path of paths) {
+    const other = await (await request.get(path)).text();
+    expect(other, path).not.toContain("drive-by");
+    expect(other, path).not.toContain('name="robots"');
+  }
+});
+
+test("on a phone, /drive-by/ shows its heading and the whole vehicle picker on the first screen @phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phone only");
+  // A Pixel, an iPhone and a small Android phone, less the browser's own bars.
+  for (const [width, height] of [[412, 785], [390, 664], [360, 616]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/drive-by/");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator("h1")).toHaveText("We're busy restoring the showroom shine on this car");
+    await expect(page.locator(".picker-title")).toHaveText("Get your car booked");
+    const button = await page.locator(".picker button[type=submit]").boundingBox();
+    expect(button.y + button.height, `${width} x ${height}`).toBeLessThanOrEqual(height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${width} x ${height}`).toBe(true);
+  }
+});
+
+test("on a phone, the vehicle picked on /drive-by/ is filled in on the booking page @phone", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "phone only");
+  await page.goto("/drive-by/");
+  await page.locator("#hero-year").selectOption("2019");
+  await page.locator("#hero-make").selectOption("Toyota");
+  await page.locator("#hero-model").selectOption("RAV4");
+  await page.getByRole("button", { name: "See Price" }).click();
+  await expect(page).toHaveURL(/\/book\/\?year=2019&make=Toyota&model=RAV4/);
+  await expect(page.locator("#step-1")).toContainText("RAV4");
+  // With nothing picked, the button still opens the booking page.
+  await page.goto("/drive-by/");
+  await page.getByRole("button", { name: "See Price" }).click();
+  await expect(page).toHaveURL(/\/book\/$/);
+});

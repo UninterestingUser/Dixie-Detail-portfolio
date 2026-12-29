@@ -1,0 +1,27 @@
+---
+// The first screen of the homepage and of /drive-by/: the hero photo under
+// its 40% shade, the header over it, the heading, one line, the year, make
+// and model picker and the phone number, then the plain red band. The page
+// preloads the photo itself (src/lib/hero.js).
+import Header from "./Header.astro";
+import HeroPicker from "./HeroPicker.astro";
+import { business } from "../lib/data.js";
+import { heroPhoto } from "../lib/hero.js";
+const { heading, lead, pickerTitle } = Astro.props;
+const tel = "+1" + business.phone.number.replace(/\D/g, "");
+const photo = await heroPhoto();
+---
+<section class="hero" aria-label="Introduction">
+  <img src={photo.src} srcset={photo.srcSet.attribute} sizes="100vw" alt="Mobile car detailing in a Cleveland, TN driveway" width="2000" height="1500" fetchpriority="high" decoding="async" />
+  <Header />
+  <div class="hero-body">
+    <div class="wrap" style="width:100%">
+      <div class="hero-inner">
+        <h1>{heading}</h1>
+        <p class="lead">{lead}</p>
+        <HeroPicker title={pickerTitle} />
+        <p class="call">Rather talk? Call or text <a href={`tel:${tel}`}>{business.phone.number}</a></p>
+      </div>
+    </div>
+  </div>
+</section>
