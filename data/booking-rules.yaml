@@ -1,7 +1,7 @@
 meta:
   title: Booking and scheduling rules
   summary: The launch values of the scheduling settings (business hours, booking policies, setup and breakdown, two jobs a day and the buffer between them, confirmation caps), calendar sync timing and alert timing.
-  updated: 2026-12-22
+  updated: 2026-12-29
   status: current
   explained_in: docs/reference/scheduling-and-calendars.md
   note: >-
@@ -26,7 +26,7 @@ business_hours:
   Saturday: {open: "08:00", close: "18:00", latest_start: "09:00"}
 start_times_every_minutes: 30   # fixed in the code (scheduling.models.START_EVERY_MINUTES)
 date_exceptions:
-  kinds: [closed all day, different hours]
+  kinds: [closed all day, different hours]   # a closed one can be a range and repeat yearly (decision 0192)
   sources: [control app, "events on the Dixie Detail Time Off calendar"]
 
 # Booking policies (decision 0158)

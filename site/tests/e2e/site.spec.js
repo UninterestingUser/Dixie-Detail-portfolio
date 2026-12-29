@@ -440,3 +440,25 @@ test("on a phone, the vehicle picked on /drive-by/ is filled in on the booking p
   await page.getByRole("button", { name: "See Price" }).click();
   await expect(page).toHaveURL(/\/book\/$/);
 });
+
+test("a closure's note shows on the homepage and the booking page, from 14 days before it through its last day", async ({ page }) => {
+  const range = "Closed for <invented> Christmas Monday, December 24 to Wednesday, December 26";
+  const DATES = [
+    // Eastern dates, whatever the visitor's clock: 11:30 PM on Dec 9 is Dec 10 in UTC.
+    ["2035-12-10T04:30:00Z", []],
+    ["2035-12-10T05:30:00Z", [range]],
+    ["2035-12-25T17:00:00Z", [range]],
+    ["2035-12-27T04:30:00Z", [range]],
+    ["2035-12-27T05:30:00Z", []],
+    ["2035-07-04T16:00:00Z", ["Closed for an invented holiday Wednesday, July 4"]],
+  ];
+  for (const path of ["/", "/book/"]) {
+    for (const [now, notes] of DATES) {
+      await page.clock.setFixedTime(new Date(now));
+      await page.goto(path);
+      await expect(page.locator("[data-closed-notes] p:visible"), `${path} at ${now}`).toHaveText(notes);
+    }
+  }
+  await page.goto("/about/");
+  await expect(page.locator("[data-closed-notes]")).toHaveCount(0);
+});

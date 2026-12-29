@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from core.formats import DASH, button_clock
-from scheduling.models import CONTROL_APP, WEBSITE, DateException, SchedulingSettings, window_spans, window_text
+from scheduling.models import CONTROL_APP, LONGEST_CLOSURE, WEBSITE, DateException, SchedulingSettings, closed_days, window_spans, window_text
 
 # The two scheduling windows (decision 0172): (amount field, unit field, channel).
 WINDOWS = [("website_window", "website_window_unit", WEBSITE), ("control_app_window", "control_app_window_unit", CONTROL_APP)]
@@ -247,15 +247,28 @@ class WeekdayForm(forms.Form):
 
 
 class DateExceptionForm(forms.ModelForm):
+    """One entry of Closed days: a closed date or range, or one date with
+    different hours, which has no last day, repeat or customer note."""
+
     opens_at = HalfHourField(label="Open")
     closes_at = HalfHourField(label="Close")
     latest_start = HalfHourField(label="Latest start")
 
     class Meta:
         model = DateException
-        fields = ["date", "kind", "opens_at", "closes_at", "latest_start", "reason"]
-        widgets = {"date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), "kind": forms.RadioSelect}
-        help_texts = {"reason": "Shown on Price & book, such as Thanksgiving."}
+        fields = ["date", "last_date", "repeats_yearly", "kind", "opens_at", "closes_at", "latest_start", "reason", "customer_note"]
+        widgets = {
+            "date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "last_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "repeats_yearly": forms.CheckboxInput(attrs={"class": "switch", "role": "switch"}),
+            "kind": forms.RadioSelect,
+        }
+        labels = {"last_date": "Last day", "repeats_yearly": "Repeat every year", "reason": "Private reason", "customer_note": "Customer note"}
+        help_texts = {
+            "last_date": "Only for more than one day.",
+            "reason": "Shown on Price & book, such as Thanksgiving.",
+            "customer_note": "On the website with the dates: “Closed for Christmas”.",
+        }
 
     def __init__(self, *args, form_id="closed-day", **kwargs):
         """The controls sit in the Closed days fold, inside the settings
@@ -270,15 +283,34 @@ class DateExceptionForm(forms.ModelForm):
             field.widget.attrs["form"] = form_id
 
     def clean_date(self):
+        """A new entry starts today or later. One already on the list keeps
+        its first day, which has passed for a range under way or a yearly one."""
         date = self.cleaned_data["date"]
-        if date < timezone.localdate():
+        if date < timezone.localdate() and not self.instance.pk:
             raise ValidationError("Pick today or a later date.")
         return date
 
     def clean(self):
         cleaned = super().clean()
+        date, last = cleaned.get("date"), cleaned.get("last_date")
         if cleaned.get("kind") == DateException.Kind.HOURS:
             check_hours(self, cleaned, True)
-        else:
-            cleaned["opens_at"] = cleaned["closes_at"] = cleaned["latest_start"] = None
+            cleaned["last_date"], cleaned["repeats_yearly"], cleaned["customer_note"] = None, False, ""
+            closure = closed_days(date, date).get(date) if date else None
+            if closure and closure.pk != self.instance.pk:
+                self.add_error("date", "Another entry closes that date.")
+            elif date and date < timezone.localdate():
+                self.add_error("date", "Pick today or a later date.")
+            return cleaned
+        cleaned["opens_at"] = cleaned["closes_at"] = cleaned["latest_start"] = None
+        if not date or self.errors:
+            return cleaned
+        if last == date:
+            cleaned["last_date"] = last = None
+        if last and last < date:
+            self.add_error("last_date", "The last day comes after the first.")
+        elif last and (last - date).days >= LONGEST_CLOSURE:
+            self.add_error("last_date", "Pick a last day within a year.")
+        elif not cleaned.get("repeats_yearly") and (last or date) < timezone.localdate():
+            self.add_error("last_date" if last else "date", "Pick today or a later date.")
         return cleaned

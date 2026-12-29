@@ -3,7 +3,8 @@
 Each booked or completed appointment has a job event covering its whole time
 on site and, when its drive from the home base is known, a "Drive to job"
 block from the leave time to the arrival time. Each date closed in the
-control app has an all-day "Closed" event. Canceled and removed jobs have
+control app has an all-day "Closed" event, one a day for a range; a yearly
+closure has them two years ahead (REPEATS_AHEAD), and the checks add the next. Canceled and removed jobs have
 none.
 
 The events' IDs are made from a link the app keeps, so the app can find,
@@ -23,7 +24,7 @@ from django.utils import timezone
 
 from appointments.models import Appointment, AppointmentLine
 from scheduling.availability import local_midnight
-from scheduling.models import DateException, SchedulingSettings
+from scheduling.models import REPEATS_AHEAD, DateException, SchedulingSettings, closed_days
 
 TIME_ZONE = "America/New_York"
 # The private extended properties every app-written event carries.
@@ -169,8 +170,22 @@ def appointment_events(appointment, buffer_minutes):
 # Closed days --------------------------------------------------------------
 
 
-def closed_event(exception):
-    day = exception.date
+def closed_dates_of(exception):
+    """Each date from today on that one Closed days entry covers, as far
+    ahead as the calendar shows."""
+    if exception.kind != DateException.Kind.CLOSED:
+        return []
+    today = timezone.localdate()
+    until = today + REPEATS_AHEAD if exception.repeats_yearly else None
+    return [
+        start + datetime.timedelta(days=n)
+        for start, end in exception.occurrences(today, until)
+        for n in range((end - start).days + 1)
+        if start + datetime.timedelta(days=n) >= today
+    ]
+
+
+def closed_event(day, exception):
     return {
         "summary": "Closed",
         "description": exception.reason or "Closed in the Dixie Detail control app.",
@@ -197,8 +212,8 @@ def for_link(link):
         return appointment_events(appointment, SchedulingSettings.get().leave_buffer_minutes)
     if kind == "closed":
         day = datetime.date.fromisoformat(value)
-        exception = DateException.objects.filter(date=day, kind=DateException.Kind.CLOSED).first()
-        return {closed_event_id(day): ("closed", closed_event(exception))} if exception else {}
+        exception = closed_days(day, day).get(day)
+        return {closed_event_id(day): ("closed", closed_event(day, exception))} if exception else {}
     return {}
 
 
@@ -214,8 +229,8 @@ def everything(first_day):
         link = job_link(appointment)
         for event_id, (kind, body) in appointment_events(appointment, buffer_minutes).items():
             found[event_id] = (kind, link, body)
-    for exception in DateException.objects.filter(date__gte=first_day, kind=DateException.Kind.CLOSED).order_by("date"):
-        found[closed_event_id(exception.date)] = ("closed", closed_link(exception.date), closed_event(exception))
+    for day, exception in sorted(closed_days(first_day).items(), key=lambda pair: pair[0]):
+        found[closed_event_id(day)] = ("closed", closed_link(day), closed_event(day, exception))
     return found
 
 

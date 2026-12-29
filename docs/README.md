@@ -4,7 +4,7 @@ summary: The starting point for all documentation about the Dixie Detail busines
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-22
+updated: 2026-12-29
 tags: [index, documentation]
 related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 ---
@@ -67,6 +67,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Returning customers and quiet matching](reference/returning-customers.md) | How a website booking or request is matched to a customer by mobile number without showing anything, which bookings are confirmed at once, and how the owner resolves differences. | current |
 | [Sales tax](reference/sales-tax.md) | How sales tax is added at the rate for the customer's service address, how the rate is found and kept current, how approved out-of-area addresses are treated, and how collected tax is tracked until remitted. | current |
 | [Scheduling, calendars and time-to-leave alerts](reference/scheduling-and-calendars.md) | The scheduling settings and the one availability check that decide which days and start times are open, time on site, the calendar sync and conflict rules, time-to-leave alerts and arrival taps. | current |
+| [Closed days](reference/closed-days.md) | The list of days the business is closed: ranges and yearly repeats, what a closed day does, alerts for booked jobs, the website note and the listings to update by hand | current |
 | [Text messages and consent](reference/text-messages.md) | Which automated texts the system sends, the one consent they need, the exact consent wording, automatic STOP and HELP replies, the carrier registration plan and its answers. | current |
 | [Vehicle catalog](reference/vehicle-catalog.md) | The years, makes and models the system knows, the facts it keeps per model year from the EPA, NHTSA vPIC, the Canadian specifications and the third-row list, and how imports never overwrite the owner. | current |
 | [Vehicle classification](reference/vehicle-classification.md) | How a year, make and model becomes one of the eight size-based vehicle classes and a size variant, from box volume, owner-editable rules, overrides and a review queue, and the booking lookup. | current |

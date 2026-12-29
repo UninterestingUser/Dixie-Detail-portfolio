@@ -6,7 +6,9 @@
 {% block content %}
 <dl class="details">
   {% if closed %}
-  <dt>When</dt><dd>{{ closed.date|long_date }}, all day</dd>
+  <dt>When</dt><dd>{{ first_day|long_date }}{% if last_day != first_day %} to {{ last_day|long_date }}{% endif %}, all day</dd>
+  {% if closed.repeats_yearly %}<dt>Repeats</dt><dd>Every year</dd>{% endif %}
+  {% if closed.customer_note %}<dt>Website</dt><dd>{{ closed.customer_note }}</dd>{% endif %}
   {% elif event.all_day %}
   <dt>When</dt><dd>{{ event.first_date|long_date }}{% if last_day != event.first_date %} to {{ last_day|long_date }}{% endif %}, all day</dd>
   {% else %}

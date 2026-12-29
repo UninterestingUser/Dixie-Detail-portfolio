@@ -201,9 +201,11 @@ def booking_options():
     """The fixed parts of the booking form: payment methods, the consent
     wording, how long a quote lasts, the photo limits and the website's
     scheduling window, which the site build bakes into the request form's
-    date picker (decision 0172). The control app's window is never shown."""
+    date picker (decision 0172), and the closed days with a customer note.
+    The control app's window is never shown."""
     from scheduling.models import WEBSITE, SchedulingSettings
 
+    today = timezone.localdate()
     amount, unit = SchedulingSettings.get().window(WEBSITE)
     return {
         "payment_methods": [{"value": method.value, "label": method.label} for method in website_methods()],
@@ -215,7 +217,23 @@ def booking_options():
             "types": ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"],
         },
         "scheduling_window": {"amount": amount, "unit": unit},
+        "closed_days": closures_with_notes(today),
     }
+
+
+def closures_with_notes(today):
+    """The closed days with a note for customers, for the notes the site
+    build bakes in (decision 0192): each closure's first and last day and its
+    note, a yearly one once for each of the next two years. Never the private
+    reason, nor a closure without a note."""
+    from scheduling.models import REPEATS_AHEAD, DateException
+
+    found = [
+        {"first": first.isoformat(), "last": last.isoformat(), "note": closure.customer_note}
+        for closure in DateException.objects.filter(kind=DateException.Kind.CLOSED).exclude(customer_note="")
+        for first, last in closure.occurrences(today, today + REPEATS_AHEAD)
+    ]
+    return sorted(found, key=lambda closure: closure["first"])
 
 
 # Year, make and model lists ---------------------------------------------------

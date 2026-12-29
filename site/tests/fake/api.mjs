@@ -44,6 +44,12 @@ const SERVICES = [
   { id: 17, name: "Motorcycle Detail", kind: "service", description: "A motorcycle detailed", condition_applies: false },
 ];
 
+// Invented closures with a note, years ahead so no other test meets one.
+const CLOSED_DAYS = [
+  { first: "2035-07-04", last: "2035-07-04", note: "Closed for an invented holiday" },
+  { first: "2035-12-24", last: "2035-12-26", note: "Closed for <invented> Christmas" },
+];
+
 // Invented reviews, in the owner's order: never a real customer's.
 const REVIEWS = [
   { name: "Alex T.", text: "Invented review one. The truck looks new again.", date: "2026-11-02", stars: 5, link: "https://g.co/kgs/example-1" },
@@ -373,6 +379,7 @@ export function createFakeApi() {
       payment_methods: [["cash", "Cash"], ["card", "Card"], ["venmo", "Venmo"], ["paypal", "PayPal"], ["cash_app", "Cash App"], ["bitcoin", "Bitcoin"]].map(([value, label]) => ({ value, label })),
       consent: CONSENT, quote_lifetime_minutes: 120, photos: { max_per_request: 6, max_megabytes: 15, types: ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"] },
       scheduling_window: { amount: 90, unit: "days" },
+      closed_days: CLOSED_DAYS,
     });
     if (path === "vehicles/years") return send(res, 200, { years: [2026, 2025, 2024, 2021, 2020, 2019, 2018, 2015], first_year: 1984 });
     if (path === "vehicles/makes") return send(res, 200, { year: Number(p.get("year")), makes: Object.keys(MODELS).sort() });

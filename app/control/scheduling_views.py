@@ -6,7 +6,8 @@ them. Price & book (availability_views) shows what the rules allow.
 
 The website's date picker for a request takes the website scheduling window
 when the site is built, so saving a new website window asks for a rebuild
-(decision 0172), as a pricebook publish does.
+(decision 0172), as a pricebook publish does. So does saving or removing a
+closed day with a customer note, which the site shows (decision 0192).
 """
 
 import datetime
@@ -18,6 +19,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST, require_safe
 
 from geo.models import LocationSettings
+from core.formats import short_date
 from pricebook.site_rebuild import request_rebuild
 from scheduling import changes
 from scheduling.models import WEEKDAYS, AffectedJob, DateException, OpenWeekday, SchedulingSettings, SettingsChange
@@ -37,18 +39,34 @@ def weekday_forms(data=None):
     return forms
 
 
+def dates_words(first, last):
+    """One date, or the first and last of a range."""
+    return short_date(first) if first == last else f"{short_date(first)} to {short_date(last)}"
+
+
+def rebuild_for_note(*notes):
+    """The website shows a closed day's customer note, so a save that adds,
+    changes or removes one asks for a rebuild."""
+    if any(notes):
+        transaction.on_commit(lambda: request_rebuild("closed days changed"))
+
+
 def closed_days(posted=None):
-    """The dates closed or with different hours from today on, each with the
-    form that changes it, and the form that adds one. posted is a refused one."""
+    """The Closed days still to come or under way, by their next day, each with
+    the form that changes it, and the form that adds one. posted is a refused one."""
     rows, adding = [], posted
-    for exception in DateException.objects.filter(date__gte=timezone.localdate()):
+    today = timezone.localdate()
+    coming = [(exception.next_occurrence(today), exception) for exception in DateException.objects.all()]
+    for (first, last), exception in sorted((row for row in coming if row[0]), key=lambda row: (row[0], row[1].pk)):
         form = DateExceptionForm(instance=exception, form_id=f"closed-day-{exception.pk}")
         if posted is not None and posted.instance.pk == exception.pk:
             form, adding = posted, None
         words = "Closed"
         if exception.kind == DateException.Kind.HOURS:
             words = hours_words(exception.opens_at, exception.closes_at, exception.latest_start)
-        rows.append({"exception": exception, "words": words, "form": form})
+        elif exception.repeats_yearly:
+            words = "Closed every year"
+        rows.append({"exception": exception, "when": dates_words(first, last), "words": words, "form": form})
     return rows, adding or DateExceptionForm()
 
 
@@ -126,6 +144,7 @@ def date_exception_add(request):
         day = None
     # A date that already has an exception gets the new one in its place.
     known = DateException.objects.filter(date=day).first() if day else None
+    old_note = known.customer_note if known else ""
     form = DateExceptionForm(request.POST, instance=known, form_id=f"closed-day-{known.pk}" if known else "closed-day")
     if not form.is_valid():
         # Back with what was typed and the mistake beside it, the fold open.
@@ -133,8 +152,14 @@ def date_exception_add(request):
     before = changes.snapshot()
     exception = form.save(commit=False)
     exception._change_reason = "Set in the control app"
-    exception.save()
-    return after_change(request, before, f"{exception.date:%a %b %-d, %Y} is {exception.get_kind_display().lower()}")
+    with transaction.atomic():
+        exception.save()
+        rebuild_for_note(old_note, exception.customer_note)
+    summary = f"{exception.date:%a %b %-d, %Y}"
+    if exception.last_date:
+        summary += f" to {exception.last_date:%a %b %-d, %Y}"
+    summary += f"{' are' if exception.last_date else ' is'} {exception.get_kind_display().lower()}"
+    return after_change(request, before, summary + (", every year" if exception.repeats_yearly else ""))
 
 
 @require_POST
@@ -143,7 +168,10 @@ def date_exception_delete(request, pk):
     exception = get_object_or_404(DateException, pk=pk)
     before = changes.snapshot()
     when = f"{exception.date:%a %b %-d, %Y}"
-    exception.delete()
+    exception._change_reason = "Removed in the control app"
+    with transaction.atomic():
+        exception.delete()
+        rebuild_for_note(exception.customer_note)
     return after_change(request, before, f"Removed the exception on {when}")
 
 

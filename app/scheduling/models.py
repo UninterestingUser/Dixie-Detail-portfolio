@@ -15,6 +15,7 @@ import yaml
 from django.conf import settings
 from django.contrib.postgres.fields import ArrayField
 from django.db import models, transaction
+from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
@@ -170,16 +171,12 @@ class SchedulingSettings(models.Model):
     def earliest_start(self, now):
         """The earliest moment a booking made at now can start: the start of
         the day that many days after today (Eastern), or now plus the hours."""
-        from django.utils import timezone
-
         if self.lead_time_unit == self.LeadUnit.HOURS:
             return now + datetime.timedelta(hours=self.lead_time)
         day = timezone.localdate(now) + datetime.timedelta(days=self.lead_time)
         return timezone.make_aware(datetime.datetime.combine(day, datetime.time()))
 
     def first_bookable_date(self, now):
-        from django.utils import timezone
-
         return timezone.localdate(self.earliest_start(now))
 
     def window(self, channel):
@@ -238,20 +235,36 @@ class OpenWeekday(models.Model):
         return WEEKDAYS[self.weekday]
 
 
+# How far ahead a yearly closure is written out: on the Jobs calendar and in
+# the website's build, neither of which can hold "every year" (decision 0192).
+REPEATS_AHEAD = datetime.timedelta(days=2 * 365)
+# The most days one closure covers, so a yearly one never meets itself.
+LONGEST_CLOSURE = 365
+
+
 class DateException(models.Model):
-    """One date closed, or open with different hours, set in the control
-    app. A different-hours date has its own Open, Close and Latest start."""
+    """One entry of Closed days (closed-days.md): a date or a range closed all
+    day, every year if it repeats, or one date open with different hours, with
+    its own Open, Close and Latest start. Read the days it closes through
+    closed_days and exceptions_between, never by its date alone."""
 
     class Kind(models.TextChoices):
         CLOSED = "closed", "Closed all day"
         HOURS = "hours", "Different hours"
 
+    # The first day, or the only one. For a yearly closure, the first year's.
     date = models.DateField(unique=True)
+    # The last day of a range, inclusive; empty for one date (decision 0192).
+    last_date = models.DateField(null=True, blank=True)
+    repeats_yearly = models.BooleanField(default=False)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     opens_at = models.TimeField(null=True, blank=True)
     closes_at = models.TimeField(null=True, blank=True)
     latest_start = models.TimeField(null=True, blank=True)
+    # Private: shown in the control app and on the Jobs calendar only.
     reason = models.CharField(max_length=200, blank=True)
+    # Public: shown on the website around the closure.
+    customer_note = models.CharField(max_length=120, blank=True)
 
     history = HistoricalRecords()
 
@@ -260,6 +273,52 @@ class DateException(models.Model):
 
     def __str__(self):
         return f"{self.date}: {self.get_kind_display().lower()}"
+
+    def occurrences(self, first=None, last=None):
+        """[(first day, last day)] of each time it happens that touches first
+        to last, in order. A yearly one needs last, or it never ends; Feb 29
+        falls on Feb 28 in a year without one."""
+        length = (self.last_date or self.date) - self.date
+        if not self.repeats_yearly:
+            spans = [(self.date, self.date + length)]
+        else:
+            from_year = max(self.date.year, first.year - 1) if first else self.date.year
+            spans = []
+            for year in range(from_year, last.year + 1):
+                start = add_months(self.date, 12 * (year - self.date.year))
+                end = self.last_date and add_months(self.last_date, 12 * (year - self.date.year))
+                spans.append((start, end or start))
+        return [(start, end) for start, end in spans if (first is None or end >= first) and (last is None or start <= last)]
+
+    def next_occurrence(self, today):
+        """(first day, last day) under way on today or next, or None when it is over."""
+        # A yearly one happens again within a year and a day of any date.
+        found = self.occurrences(today, max(today, self.date) + datetime.timedelta(days=367))
+        return found[0] if found else None
+
+
+def closed_days(first=None, last=None):
+    """{date: DateException} of every day the Closed days list closes from
+    first to last, each day of a range and of a yearly repeat. With no last,
+    a yearly one reaches REPEATS_AHEAD. Where two cover a day, the one that
+    started first has it."""
+    found = {}
+    today = first or timezone.localdate()
+    for closure in DateException.objects.filter(kind=DateException.Kind.CLOSED).order_by("date"):
+        until = last or (today + REPEATS_AHEAD if closure.repeats_yearly else None)
+        for start, end in closure.occurrences(first, until):
+            day, end = max(start, first or start), min(end, last or end)
+            while day <= end:
+                found.setdefault(day, closure)
+                day += datetime.timedelta(days=1)
+    return found
+
+
+def exceptions_between(first, last):
+    """{date: DateException} from first to last: the dates with different
+    hours and the closed days. A closed day wins over different hours."""
+    hours = DateException.objects.filter(kind=DateException.Kind.HOURS, date__gte=first, date__lte=last)
+    return {**{row.date: row for row in hours}, **closed_days(first, last)}
 
 
 class TimeOffEvent(models.Model):
