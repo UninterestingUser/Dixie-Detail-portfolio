@@ -4,7 +4,7 @@ summary: The index of every settled decision about the Dixie Detail system, with
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-28
 tags: [decisions, index]
 related: [docs/CONVENTIONS.md, docs/templates/decision-template.md]
 ---
@@ -200,4 +200,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0188](0188-a-changed-job-keeps-its-agreed-prices.md) | 2026-12-27 | pricing | A changed job keeps its agreed prices | superseded in part by [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) |
 | [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) | 2026-12-27 | pricing | Promotions apply by the day a price is set | accepted |
 | [0190](0190-receipts-sent-by-hand-from-one-page.md) | 2026-12-27 | payments | Receipts are sent by hand, from one page per job | accepted |
+| [0191](0191-an-unlisted-page-for-the-job-signs-qr-code.md) | 2026-12-28 | website | An unlisted page for the job sign's QR code | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

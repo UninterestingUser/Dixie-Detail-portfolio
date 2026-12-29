@@ -1,7 +1,7 @@
 meta:
   title: Website pages
   summary: Each website page's address, title and search description, and the page text carried over from the current dixiedetail.com - how it works, the counties, the questions, the about page and the three city pages - with prices read from the price book.
-  updated: 2026-12-07
+  updated: 2026-12-28
   status: current
   explained_in: docs/reference/website-and-seo.md
   read_by: the Astro site in site/, at build time
@@ -58,6 +58,20 @@ pages:
     path: /sms-terms/
     title: Text Message Terms - Dixie Detail
     description: The terms for text messages from Dixie Detail, including how to stop them and get help.
+
+# The page behind the QR code on the sandwich board sign at a job (owner,
+# 2026-12-28). It is kept out of the pages list above on purpose: nothing on
+# the site links to it, and it is in neither the sitemap nor search. The
+# address is printed on the sign, so it never changes. The text beside the
+# photos is shine's, below.
+drive_by:
+  path: /drive-by/
+  title: Your Car Can Be Next - Dixie Detail
+  description: We're detailing a car near you. See your exact price and book mobile detailing in your own driveway.
+  heading: We're busy restoring the showroom shine on this car
+  lead: Yours can be next. We come to you.
+  picker_title: Get your car booked
+  how_heading: Get the same shine at your place
 
 
 hero:

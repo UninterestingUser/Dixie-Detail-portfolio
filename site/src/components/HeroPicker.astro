@@ -1,16 +1,17 @@
 ---
-// "See your exact price": year, make and model, handed to the booking flow
-// (/book/?year=...&make=...&model=...). The years are baked in at build
+// "See your exact price" (or the page's own title): year, make and model,
+// handed to the booking flow (/book/?year=...&make=...&model=...). The years are baked in at build
 // time; makes and models load from the public API as they are picked. With
 // no script or no API, the button still opens the booking page.
 import Icon from "./Icon.astro";
 import { api } from "../lib/data.js";
 import { browserApiBase } from "../lib/settings.js";
+const { title = "See your exact price" } = Astro.props;
 const { years } = await api("vehicles/years");
 const apiBase = browserApiBase();
 ---
 <form class="picker" action="/book/" method="get" data-hero-picker data-api={apiBase}>
-  <p class="picker-title">See your exact price</p>
+  <p class="picker-title">{title}</p>
   <div class="picker-row">
     <div class="field">
       <label for="hero-year">Year</label>
@@ -31,8 +32,8 @@ const apiBase = browserApiBase();
   </div>
 </form>
 <script>
-  // Fill the make and model lists from the API. Kept tiny: the homepage's
-  // only script (website-and-seo.md: almost no JavaScript).
+  // Fill the make and model lists from the API. Kept tiny: the only
+  // script on the first screen (website-and-seo.md: almost no JavaScript).
   const form = document.querySelector("[data-hero-picker]");
   if (form) {
     const base = form.dataset.api;

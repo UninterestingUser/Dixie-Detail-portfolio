@@ -1,0 +1,52 @@
+---
+// The page behind the QR code on the sandwich board sign at a job: someone
+// passing by sees the car being detailed, scans, and picks their own vehicle
+// into the booking flow. Unlisted on purpose (owner, 2026-12-28): nothing on
+// the site links here, and it is in neither the sitemap nor search. Its text
+// is drive_by in data/site-pages.yaml; the rest is the homepage's. Only
+// phones come here, so it is laid out and checked for a phone.
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import HowItWorks from "../components/HowItWorks.astro";
+import Reviews from "../components/Reviews.astro";
+import Cta from "../components/Cta.astro";
+import shineExterior from "../assets/photos/shine-exterior.webp";
+import shineInterior from "../assets/photos/shine-interior.webp";
+import { pages } from "../lib/data.js";
+import { heroPhoto } from "../lib/hero.js";
+const page = pages.drive_by;
+const heroImage = await heroPhoto();
+---
+<Base title={page.title} description={page.description} path={page.path} heroHeader noindex>
+  <link slot="head" rel="preload" as="image" imagesrcset={heroImage.srcSet.attribute} imagesizes="100vw" fetchpriority="high" />
+  <Hero slot="hero" heading={page.heading} lead={page.lead} pickerTitle={page.picker_title} />
+  <div class="band" aria-hidden="true"></div>
+
+  <section class="section" id="how">
+    <div class="wrap shine">
+      <div class="shine-photos">
+        <Image src={shineExterior} alt="Truck paint after a mobile detail in Bradley County, TN" widths={[240, 360, 600]} sizes="(max-width: 640px) 45vw, 200px" quality={60} fetchpriority="low" />
+        <Image src={shineInterior} alt="Mobile interior car detailing at a home in Cleveland, TN" widths={[240, 360, 600]} sizes="(max-width: 640px) 45vw, 200px" quality={60} fetchpriority="low" />
+      </div>
+      <div class="shine-text">
+        <p class="eyebrow">{pages.shine.eyebrow}</p>
+        <h2 class="display">{page.how_heading}</h2>
+        <p class="lead">{pages.shine.text}</p>
+        <HowItWorks />
+      </div>
+    </div>
+  </section>
+
+  <Reviews />
+
+  <section class="section">
+    <div class="wrap"><Cta /></div>
+  </section>
+</Base>
+
+<style is:global>
+  /* Less space above the heading than on the homepage, so the whole picker,
+     its button included, is on the first screen of a small phone. */
+  .hero .hero-body { padding-top: 28px; }
+</style>
