@@ -16,8 +16,8 @@ from django.utils import timezone
 
 from appointments.models import Appointment
 
-from .availability import job_from, load_rules, slot_reasons, day_reasons
-from .models import AffectedJob, SettingsChange
+from .availability import RULE_NAMES, day_reasons, hours_on, job_from, load_rules, slot_reasons
+from .models import AffectedJob, DateException, SettingsChange, closed_days
 
 
 def booked_range():
@@ -64,6 +64,10 @@ def record(before, summary, user):
     upcoming = Appointment.objects.filter(status=Appointment.Status.BOOKED, scheduled_start__gte=timezone.now())
     for appointment in upcoming.select_related("service_address", "quote__service").prefetch_related("lines__service"):
         old, new = set(broken(before, appointment)), broken(after, appointment)
+        day = timezone.localtime(appointment.scheduled_start).date()
+        if on_closed_day(before, day) and on_closed_day(after, day):
+            # Still closed, by an entry reworded or replaced: nothing new for this job.
+            old.add(str(hours_on(after, day)[1]))
         added = [reason for reason in new if reason not in old]
         if added:
             rows.append((appointment, added))
@@ -77,6 +81,34 @@ def record(before, summary, user):
 def waiting():
     """Affected jobs still waiting for the owner's choice, on booked jobs."""
     return AffectedJob.objects.filter(choice="", appointment__status=Appointment.Status.BOOKED)
+
+
+def on_closed_day(rules, day):
+    exception = rules.exceptions.get(day)
+    return exception is not None and exception.kind == DateException.Kind.CLOSED
+
+
+# How a broken rule starts when the Closed days list closes the date
+# (availability.hours_on); a closed weekday's starts with the weekday.
+CLOSED_DAY_RULE = f"{RULE_NAMES['day']}: Closed"
+
+
+def waiting_on_closed_days():
+    """[AffectedJob] still waiting, one for each booked job, whose date is
+    closed on the Closed days list now: the Closed day alerts. The latest
+    listing speaks for the job, so a job kept is settled even when an older
+    listing of it still waits."""
+    listed = AffectedJob.objects.filter(appointment__status=Appointment.Status.BOOKED, appointment__in=waiting().values("appointment"))
+    latest = {}
+    for affected in listed.select_related("appointment__customer", "change").order_by("pk"):
+        if any(rule.startswith(CLOSED_DAY_RULE) for rule in affected.rules_broken):
+            latest[affected.appointment_id] = affected
+    found = [affected for affected in latest.values() if not affected.choice]
+    if not found:
+        return []
+    days = {affected.pk: timezone.localtime(affected.appointment.scheduled_start).date() for affected in found}
+    closed = closed_days(min(days.values()), max(days.values()))
+    return [affected for affected in found if days[affected.pk] in closed]
 
 
 def decide(affected, choice, user):

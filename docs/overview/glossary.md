@@ -4,7 +4,7 @@ summary: The exact meaning of every business and technical term used in the Dixi
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 tags: [glossary, terms]
 related: [docs/decisions/0140-push-notifications-in-the-control-app.md, docs/reference/pricing.md, docs/architecture/system-overview.md]
 ---
@@ -121,7 +121,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Rule override.** A manager booking or moving a job outside the scheduling rules in the control app, after a warning naming each rule broken, with a reason that is logged with the job. The website can never override (decision 0094).
 
-**Date exception.** A date closed all day, or open with different hours, set on the control app's Booking rules screen.
+**Date exception.** One entry of the Closed days list: a date or a range closed all day, or a date open with different hours, set on the control app's Booking rules screen ([closed-days.md](../reference/closed-days.md)).
 
 **Quote request.** What a customer sends for a job the website can't price, a vehicle in a class booked by quote such as Full-size Vans: the vehicle, the service or "Not sure", a description, the address and optional photos. It is not an appointment and holds no time; the owner replies with a price. See [../decisions/0099-quote-requests-with-photos.md](../decisions/0099-quote-requests-with-photos.md).
 

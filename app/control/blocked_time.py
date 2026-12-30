@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from core.formats import clock
 from scheduling.availability import local_midnight
-from scheduling.models import DateException, TimeOffEvent
+from scheduling.models import TimeOffEvent, closed_days
 
 DAY = datetime.timedelta(days=1)
 DAY_MINUTES = 24 * 60
@@ -94,18 +94,9 @@ def stored_events(first=None, last=None):
     return events.order_by("first_date", "starts_at", "pk")
 
 
-def closed_dates(first=None, last=None):
-    found = DateException.objects.filter(kind=DateException.Kind.CLOSED)
-    if first:
-        found = found.filter(date__gte=first)
-    if last:
-        found = found.filter(date__lte=last)
-    return found
-
-
 def dates(first=None, last=None):
     """Every date from first to last with blocked time on it."""
-    found = set(closed_dates(first, last).values_list("date", flat=True))
+    found = set(closed_days(first, last))
     for event in stored_events(first, last):
         found.update(days_of(event, first, last))
     return found
@@ -139,10 +130,10 @@ def timed_part(event, day):
 def between(first, last, is_manager):
     """({date: [bars]}, {date: [timed blocks]}) from first to last."""
     bars, timed = {}, {}
-    for closed in closed_dates(first, last):
+    for day, closed in closed_days(first, last).items():
         label = f"Closed: {closed.reason}" if closed.reason else "Closed"
-        url = reverse("schedule-closed-date", args=[closed.pk])
-        bars.setdefault(closed.date, []).append(Blocked(closed.date, label, url))
+        url = f"{reverse('schedule-closed-date', args=[closed.pk])}?date={day.isoformat()}"
+        bars.setdefault(day, []).append(Blocked(day, label, url))
     for event in stored_events(first, last):
         title = title_of(event, is_manager)
         for day in days_of(event, first, last):

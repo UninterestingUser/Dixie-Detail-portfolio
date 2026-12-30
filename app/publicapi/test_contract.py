@@ -19,12 +19,15 @@ tools/run-tests.sh -s publicapi/test_contract.py: a mismatch prints the
 shapes as they are now. Put them in the file, and update the fake to match.
 """
 
+import datetime
+
 import yaml
 from django.conf import settings
 from django.test import SimpleTestCase
 from django.utils import timezone
 
 from promotions.models import Promotion
+from scheduling.models import DateException
 from vehicles.models import VehicleClass
 
 from .testing import BASE, CLEVELAND, GOOD_TOKEN, KNOXVILLE, ApiTestCase, jpeg, lookup_session
@@ -142,6 +145,7 @@ class ContractTests(ApiTestCase):
         today = timezone.localdate()
         Promotion.objects.create(name="Invented Sale", kind="percent_off", value=10, starts_on=today, ends_on=today).services.set([self.exterior])
         keep("services", client.get_api("services"), 200)
+        DateException.objects.create(date=today + datetime.timedelta(days=20), kind="closed", reason="Private", customer_note="Closed for an invented day")
         keep("booking-options", client.get_api("booking-options"), 200)
         keep("price-table", client.get_api("price-table"), 200)
         from marketing.models import Review

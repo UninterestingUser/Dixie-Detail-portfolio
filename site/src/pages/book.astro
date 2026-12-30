@@ -6,6 +6,7 @@
 // comes from the server: a quote, or, offline, the price table the server
 // worked out and this build baked in (decision 0059).
 import Base from "../layouts/Base.astro";
+import ClosedNotes from "../components/ClosedNotes.astro";
 import Icon from "../components/Icon.astro";
 import { api, business, content, pages, readData } from "../lib/data.js";
 import { browserApiBase, setting } from "../lib/settings.js";
@@ -56,6 +57,7 @@ const steps = ["Vehicle", "Service", "Condition", "Location", "Date", "Details",
     <link rel="preconnect" href={new URL(config.api).origin} crossorigin />
   </Fragment>
   <div class="book" data-booking>
+    <ClosedNotes />
     <div class="wrap book-head">
       <div>
         <h1 class="display" style="font-size:clamp(34px,4vw,52px)">Get your price and book</h1>

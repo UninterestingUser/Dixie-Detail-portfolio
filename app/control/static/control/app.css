@@ -710,7 +710,7 @@ dialog.popup:target:not([open]) { display: grid; position: static; margin: 16px 
 .set-row div > label { display: inline; } .set-row .info > summary { margin-block: -14px; margin-left: -4px; }
 .set-row input[type="number"], .set-row input[inputmode="numeric"] { width: 5rem; } .set-row > select { flex: 0 1 auto; min-width: 0; }
 .setting-line > .error { margin: 0 14px 8px; } .fold .set-row { padding-inline: 0; } .fold .setting-line > .error { margin-inline: 0; }
-.closed-day > summary { cursor: pointer; list-style: none; } .closed-day > .stack { padding: 6px 0 14px; } .closed-day:not(:has(input[value="hours"]:checked)) .only-hours { display: none; } .closed-day[open] > summary .button { visibility: hidden; }
+.closed-day > summary { cursor: pointer; list-style: none; } .closed-day > .stack { padding: 6px 0 14px; } .closed-day:not(:has(input[value="hours"]:checked)) .only-hours, .closed-day:has(input[value="hours"]:checked) .only-closed { display: none; } .update-manually { margin-top: 14px; } .update-manually h3 { margin: 0 0 6px; } .update-manually ul { margin: 0 0 12px; padding-left: 20px; } .update-manually li { margin-bottom: 8px; } .closed-day[open] > summary .button { visibility: hidden; }
 fieldset.bare { border: 0; border-radius: 0; padding: 0; background: none; } fieldset.bare:not(.cols) { display: block; } .switch:disabled, fieldset:disabled .switch { opacity: 0.6; cursor: default; }
 .setting-folds .fold > summary .sub { max-width: 62%; } .setting-folds > .fold > p { margin: 0 0 4px; }
 .setting-history, .after-card { margin-top: 12px; } .form-save { margin-top: 12px; } .note-for { margin: 0 0 12px; } .fold-info { margin-top: 10px; } .fold-info > .sub { display: inline; }

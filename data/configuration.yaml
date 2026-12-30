@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-22
+  updated: 2026-12-29
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -408,7 +408,7 @@ secrets:
     note: Optional; until it exists offline requests are refused
     phase: 3
   - name: CLOUDFLARE_PAGES_DEPLOY_HOOK
-    purpose: The Cloudflare Pages deploy hook URL; the app asks for a website rebuild when a pricebook version is published, and nightly when one takes effect (rebuild_website --if-due)
+    purpose: The Cloudflare Pages deploy hook URL; the app asks for a website rebuild when a pricebook version is published, when the reviews, the website scheduling window or a closed day with a customer note change, and nightly when a version takes effect (rebuild_website --if-due)
     used_by: ops/stack-start.sh (app container, as the file named by CLOUDFLARE_PAGES_DEPLOY_HOOK_FILE, in memory)
     note: Optional; until it exists no rebuild is asked for
     phase: 3

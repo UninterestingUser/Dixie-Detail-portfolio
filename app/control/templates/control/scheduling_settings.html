@@ -51,25 +51,26 @@
         {% for row in exceptions %}
           {% if can_edit %}
           <details class="closed-day"{% if row.form.errors %} open{% endif %}>
-            <summary class="set-row"><span>{{ row.exception.date|short_date }}<span class="sub">{{ row.words }}{% if row.exception.reason %} · {{ row.exception.reason }}{% endif %}</span></span><span class="button">Edit</span></summary>
+            <summary class="set-row"><span>{{ row.when }}<span class="sub">{{ row.words }}{% if row.exception.reason %} · {{ row.exception.reason }}{% endif %}{% if row.exception.customer_note %} · Website: {{ row.exception.customer_note }}{% endif %}</span></span><span class="button">Edit</span></summary>
             <div class="stack">
               {% include "control/_closed_day.html" with form=row.form known=row.exception %}
               <div class="button-row"><button type="submit" form="{{ row.form.form_id }}">Save day</button><button type="submit" class="danger" form="closed-day-{{ row.exception.pk }}-remove">Remove</button></div>
             </div>
           </details>
           {% else %}
-          <div class="set-row"><span>{{ row.exception.date|short_date }}<span class="sub">{{ row.words }}{% if row.exception.reason %} · {{ row.exception.reason }}{% endif %}</span></span></div>
+          <div class="set-row"><span>{{ row.when }}<span class="sub">{{ row.words }}{% if row.exception.reason %} · {{ row.exception.reason }}{% endif %}{% if row.exception.customer_note %} · Website: {{ row.exception.customer_note }}{% endif %}</span></span></div>
           {% endif %}
         {% empty %}<p class="empty">None from today on.</p>{% endfor %}
         {% if can_edit %}
         <details class="closed-day"{% if exception_form.errors %} open{% endif %}>
-          <summary class="set-row"><span>Another day<span class="sub">Closed, or different hours</span></span><span class="button">Add</span></summary>
+          <summary class="set-row"><span>Another day<span class="sub">A date, a range or different hours</span></span><span class="button">Add</span></summary>
           <div class="stack">
             {% include "control/_closed_day.html" with form=exception_form %}
             <div class="button-row"><button type="submit" form="closed-day">Add day</button></div>
           </div>
         </details>
         {% endif %}
+        {% include "control/_update_manually.html" %}
       </details>
       <details class="fold"{% if folds.setup.wrong %} open{% endif %}>
         {% include "control/_fold_summary.html" with fold=folds.setup %}

@@ -1,0 +1,34 @@
+---
+// "Closed for Christmas", on the homepage and the booking page, from 14
+// days before a closure's first day through its last (closed-days.md,
+// decision 0192). The notes and their dates come from the control app's
+// Closed days when the site is built; each starts hidden, and the script
+// shows it by the date in Eastern time, so no daily rebuild is needed. The
+// script is inline and right after the notes, so nothing jumps when one shows.
+import { api } from "../lib/data.js";
+import { noteFrom, noteDates } from "../lib/closures.js";
+
+// A server deployed before the API sent them gives none.
+const closures = (await api("booking-options")).closed_days || [];
+---
+{closures.length > 0 && (
+  <div class="wrap closed-notes" data-closed-notes>
+    {closures.map((closure) => (
+      <p role="note" hidden data-from={noteFrom(closure.first)} data-through={closure.last}><strong>{closure.note}</strong> <span>{noteDates(closure.first, closure.last)}</span></p>
+    ))}
+  </div>
+  <script is:inline>
+    (() => {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      document.querySelectorAll("[data-closed-notes] > p").forEach((note) => {
+        note.hidden = !(note.dataset.from <= today && today <= note.dataset.through);
+      });
+    })();
+  </script>
+)}
+
+<style>
+  .closed-notes p { background: var(--white); border: 2px solid var(--navy); border-radius: var(--radius); padding: 14px 18px; margin: 20px 0 0; font-size: 17px; color: var(--ink); }
+  .closed-notes p[hidden] { display: none; }
+  .closed-notes span { display: inline-block; }
+</style>

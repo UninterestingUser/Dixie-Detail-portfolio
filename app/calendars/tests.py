@@ -16,7 +16,7 @@ from appointments import booking
 from appointments.models import Appointment
 from control.fixtures import JobsTestCase, local, open_day
 from scheduling import availability
-from scheduling.models import DateException, SchedulingSettings, TimeOffEvent
+from scheduling.models import REPEATS_AHEAD, DateException, SchedulingSettings, TimeOffEvent, add_months
 
 from . import events, google, sync
 from .models import CalendarEvent, CalendarFlag, SyncState, SyncTask
@@ -299,6 +299,39 @@ class AppVersionWinsTests(SyncTestCase):
         exception.delete()
         self.push()
         self.assertNotIn(events.closed_event_id(closed), self.google.live(JOBS))
+
+    def closed_on_calendar(self):
+        prefix = "closed"
+        return sorted(datetime.datetime.strptime(key.removeprefix(prefix), "%Y%m%d").date() for key in self.google.live(JOBS) if key.startswith(prefix))
+
+    def test_every_day_of_a_range_has_a_closed_event_and_a_shorter_range_takes_its_own_off(self):
+        first = open_day(15)
+        days = [first + datetime.timedelta(days=n) for n in range(4)]
+        closure = DateException.objects.create(date=first, last_date=days[-1], kind=DateException.Kind.CLOSED)
+        self.push()
+        self.assertEqual(self.closed_on_calendar(), days)
+        closure.last_date = days[1]
+        closure.save()
+        self.push()
+        self.assertEqual(self.closed_on_calendar(), days[:2])
+        closure.delete()
+        self.push()
+        self.assertEqual(self.closed_on_calendar(), [])
+
+    def test_a_yearly_closure_is_on_the_calendar_two_years_ahead(self):
+        today = timezone.localdate()
+        first = open_day(15)
+        closure = DateException.objects.create(date=first, repeats_yearly=True, kind=DateException.Kind.CLOSED)
+        self.push()
+        shown = self.closed_on_calendar()
+        self.assertEqual(shown, [day for day in (add_months(first, 12 * n) for n in range(4)) if day <= today + REPEATS_AHEAD])
+        self.assertGreaterEqual(len(shown), 2)
+        # The full check agrees with what the queue wrote.
+        call_command("sync_calendars", stdout=io.StringIO())
+        self.assertEqual(self.closed_on_calendar(), shown)
+        closure.delete()
+        self.push()
+        self.assertEqual(self.closed_on_calendar(), [])
 
     def test_a_different_hours_day_is_not_closed(self):
         DateException.objects.create(date=open_day(15), kind=DateException.Kind.HOURS, opens_at=datetime.time(9), closes_at=datetime.time(12))
