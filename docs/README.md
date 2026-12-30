@@ -4,7 +4,7 @@ summary: The starting point for all documentation about the Dixie Detail busines
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [index, documentation]
 related: [docs/CONVENTIONS.md, data/README.md, llms.txt]
 ---
@@ -94,6 +94,7 @@ Every page starts with a header block. `status` matters most: **current** descri
 | [Phase 3 scheduling and website runbook](operations/phase-3-scheduling-and-website-runbook.md) | The runbook that built Phase 3 (addresses and tax, scheduling, calendar sync, the public API, website bookings, the Astro site on staging, acceptance) as run from 2026-11-04 to 2026-11-19, kept as a historical record. | historical |
 | [Phase 4 texts, alerts and payments runbook](operations/phase-4-texts-alerts-and-payments-runbook.md) | The runbook that built Phase 4 (texts through Quo, scheduled texts, push notifications, the day of the job, payments, gift cards, acceptance) as run from 2026-11-25 to 2026-12-02, kept as a historical record. | historical |
 | [Phase 5 launch runbook](operations/phase-5-launch-runbook.md) | How the business moved onto the new system on 2026-12-07: preparation, launch day, the Quo re-registration, the first week and the rollback plan. Historical; Phase 5 closed 2026-12-19. | historical |
+| [Control app V2.0 runbook](operations/control-app-v2-runbook.md) | V2.0 rebuilt every screen around the day’s work, in ten pull requests, before Phase 6. Rules, existing prices and customer texts stayed as they were. Historical; Control app V2.0 closed 2026-12-24. | historical |
 | [Managing secrets](operations/secrets-management.md) | Step-by-step procedures for adding, renaming and rotating secrets, re-encrypting a host's Bitwarden token or the backup host's credentials, and replacing the deploy key. | current |
 | [Setting up the backup host](operations/setting-up-the-backup-host.md) | How to make the current server the backup host - its .env, its two encrypted credentials, the append-only backup server, the weekly prune and restore test, the UPS client and keeping its copy of the repository current. | current |
 | [The tailnet policy](operations/tailscale-policy.md) | The tailnet policy: the owner's devices reach everything, and the production host, tag:dixie-prod, can start no connection; a snippet with a placeholder and its tests. | current |
