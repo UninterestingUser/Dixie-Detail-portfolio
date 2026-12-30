@@ -24,7 +24,7 @@ from notifications import notify
 from pricebook.models import PricebookVersion
 from pricebook.pricing import PricingError, hand_description, reference_price
 from scheduling import changes as scheduling_changes
-from scheduling.models import DateException, OpenWeekday, RuleOverride, SchedulingSettings
+from scheduling.models import OpenWeekday, RuleOverride, SchedulingSettings, closed_days
 from staff.authorization import CrewError, assign_crew, auto_assign, default_staff, staff_choices, uncovered_services, job_services, user_is_manager
 from staff.models import StaffMember
 
@@ -52,7 +52,7 @@ def first_bookable_date():
     settings = SchedulingSettings.get()
     day = settings.first_bookable_date(timezone.now())
     open_weekdays = set(OpenWeekday.objects.filter(is_open=True).values_list("weekday", flat=True))
-    closed_dates = set(DateException.objects.filter(kind=DateException.Kind.CLOSED, date__gte=day).values_list("date", flat=True))
+    closed_dates = closed_days(day, day + datetime.timedelta(days=366))
     for _ in range(366):
         if day.weekday() in open_weekdays and day not in closed_dates:
             return day

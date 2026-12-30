@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
+import ClosedNotes from "../components/ClosedNotes.astro";
 import Hero from "../components/Hero.astro";
 import ServiceCards from "../components/ServiceCards.astro";
 import HowItWorks from "../components/HowItWorks.astro";
@@ -27,6 +28,7 @@ const heroImage = await heroPhoto();
   <link slot="head" rel="preload" as="image" imagesrcset={heroImage.srcSet.attribute} imagesizes="100vw" fetchpriority="high" />
   <Hero slot="hero" heading={pages.hero.heading} lead={pages.hero.lead} />
   <div class="band" aria-hidden="true"></div>
+  <ClosedNotes />
 
   <section class="section" id="how">
     <div class="wrap shine">

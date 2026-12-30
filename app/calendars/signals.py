@@ -10,7 +10,7 @@ from django.dispatch import receiver
 from appointments.models import Appointment, AppointmentLine
 from scheduling.models import DateException
 
-from .events import closed_link, job_link
+from .events import closed_dates_of, closed_link, job_link
 from .sync import enqueue
 
 
@@ -34,13 +34,15 @@ def line_changed(sender, instance, raw=False, **kwargs):
 @receiver(pre_save, sender=DateException)
 def date_exception_moving(sender, instance, raw=False, **kwargs):
     if not raw and instance.pk:
-        before = DateException.objects.filter(pk=instance.pk).values_list("date", flat=True).first()
-        if before and before != instance.date:
-            enqueue(closed_link(before))
+        before = DateException.objects.filter(pk=instance.pk).first()
+        # The days it covered until now: one it no longer covers loses its event.
+        for day in closed_dates_of(before) if before else []:
+            enqueue(closed_link(day))
 
 
 @receiver(post_save, sender=DateException)
 @receiver(post_delete, sender=DateException)
 def date_exception_changed(sender, instance, raw=False, **kwargs):
     if not raw:
-        enqueue(closed_link(instance.date))
+        for day in closed_dates_of(instance):
+            enqueue(closed_link(day))

@@ -35,6 +35,10 @@ answers:
     lookups: number
     session: string
   booking-options:
+    closed_days:
+    - first: string
+      last: string
+      note: string
     consent:
       appointment: string
       heading: string

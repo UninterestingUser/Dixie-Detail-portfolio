@@ -4,9 +4,9 @@ summary: The scheduling settings and the one availability check that decide whic
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-29
 tags: [scheduling, availability, calendar, alerts, settings]
-related: [docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/blocked_time.py, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
+related: [docs/reference/closed-days.md, docs/decisions/0172-website-and-control-app-scheduling-windows.md, docs/decisions/0167-blocked-time-on-the-schedule.md, app/control/blocked_time.py, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md, docs/decisions/0141-the-day-of-a-job.md, app/appointments/day_of.py, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0112-confirming-bookings-from-new-customers.md, docs/decisions/0098-calendar-sync-queue-and-worker.md, docs/operations/connecting-the-google-calendars.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0093-quarter-hour-rounding-confirmed.md, docs/decisions/0094-how-the-availability-check-places-and-shares.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, data/booking-rules.yaml, docs/reference/booking-flow.md, docs/reference/pricing.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0057-calendar-sync-and-conflict-rules.md, docs/decisions/0062-arrival-and-departure-by-one-tap.md, docs/decisions/0006-two-google-calendars.md, docs/decisions/0023-time-to-leave-alert.md]
 ---
 
 # Scheduling, calendars and time-to-leave alerts
@@ -24,7 +24,7 @@ The screen has one line a day under **Hours**, "8:00–6:00 · latest start 9:00
 | **Business hours**: each weekday Open or Closed | Monday to Saturday open, Sunday closed |
 | **Open** and **Close**, per open weekday | 08:00 to 18:00 |
 | **Latest start**, per open weekday | 09:00: the first job of the day starts every half hour from Open to it, so 08:00, 08:30 and 09:00 |
-| **Closed days** (date exceptions) | A date closed, or with its own Open, Close and Latest start, set in the control app or by a Time Off event |
+| **Closed days** (date exceptions) | A date or a range closed, every year if it repeats, or one date with its own Open, Close and Latest start, set in the control app ([closed-days.md](closed-days.md)). An all-day Time Off event closes a day too |
 | **Limits: Lead time**, in hours or days | 2 days (no same-day or next-day booking). Days count whole calendar days; hours count from the moment of booking |
 | **Limits: Website window** (the website scheduling window), in days or months | 90 days ahead: how far ahead a customer can book on dixiedetail.com. A month is the same date that many months ahead, or the month's last day when it is shorter ([decision 0172](../decisions/0172-website-and-control-app-scheduling-windows.md)) |
 | **Limits: App window** (the control app scheduling window), in days or months | 90 days ahead: how far ahead anyone can book in the control app. Never shorter than the website's; past it, only a manager can book, with a reason |
@@ -46,8 +46,8 @@ The screen has one line a day under **Hours**, "8:00–6:00 · latest start 9:00
 
 ## How a scheduling settings change behaves
 
-- **A settings change applies to bookings made after it.** Booked appointments never move. After each save, and after a date exception is added or removed, every booked job from today on is checked under the rules before and after the change. A job that now breaks a rule it did not break before is listed for the owner to keep or reschedule, the same way a pricebook publish lists affected jobs. The notice and the furthest date are not checked, because a booked job has already passed them ([decision 0094](../decisions/0094-how-the-availability-check-places-and-shares.md)).
-- **Keep or reschedule.** "Keep as booked" records the choice and changes nothing. "Reschedule" opens Move ([decision 0177](../decisions/0177-move-and-reprice.md)), which lists the open times with the job itself left out; a listed job that is moved or canceled is marked rescheduled or canceled. Jobs still waiting for a choice are counted on the settings screen.
+- **A settings change applies to bookings made after it.** Booked appointments never move. After each save, and after a closed day is added, changed or removed, every booked job from today on is checked under the rules before and after the change. A job that now breaks a rule it did not break before is listed for the owner to keep or reschedule, the same way a pricebook publish lists affected jobs. The notice and the furthest date are not checked, because a booked job has already passed them ([decision 0094](../decisions/0094-how-the-availability-check-places-and-shares.md)).
+- **Keep or reschedule.** "Keep as booked" records the choice and changes nothing. "Reschedule" opens Move ([decision 0177](../decisions/0177-move-and-reprice.md)), which lists the open times with the job itself left out; a listed job that is moved or canceled is marked rescheduled or canceled. Jobs still waiting for a choice are counted on the settings screen, and those on a closed day are on **Alerts** with a **Move** button ([closed-days.md](closed-days.md#booked-jobs-on-a-closed-day)).
 - **Each appointment keeps its times as booked:** its start (arrival) time, setup minutes, service minutes, breakdown minutes and crew size, so a later settings change never alters it.
 
 ## The manager override
@@ -83,7 +83,7 @@ Examples: one person with 5 hours of service is 6 hours on site, so an 8:00 arri
 
 One availability check covers every case (`scheduling.availability`). A start time is open only when all of these hold:
 
-1. The day is an open weekday, isn't closed by a date exception or an all-day Time Off event, and falls inside the booking policies: past the lead time and within the scheduling window, the website's or the control app's ([below](#two-scheduling-windows)). With a lead time in hours, the start itself must be that many hours from now.
+1. The day is an open weekday, isn't a [closed day](closed-days.md) or under an all-day Time Off event, and falls inside the booking policies: past the lead time and within the scheduling window, the website's or the control app's ([below](#two-scheduling-windows)). With a lead time in hours, the start itself must be that many hours from now.
 2. The first job of a day starts every half hour from the Open time to the Latest start. A second job starts on the rounding step; the Latest start doesn't apply to it.
 3. The time on site doesn't overlap a timed Time Off event, plus its buffer (0 minutes at launch).
 4. The day holds at most two jobs, of any services, when both fit.
@@ -160,7 +160,7 @@ The database is the only record of appointments ([decision 0057](../decisions/00
 
 ### How the sync runs
 
-- **A queue in the database.** Booking, moving, changing, canceling or removing a job, and closing or reopening a date, add a task in the same database transaction, so a booking never waits for Google and no change is lost.
+- **A queue in the database.** Booking, moving, changing, canceling or removing a job, and closing or reopening a date, add a task (one for each day of a range) in the same database transaction, so a booking never waits for Google and no change is lost.
 - **The calendar worker,** a container of its own in the stack, pushes each task within seconds. While Google is down it tries again after 30 seconds, then waits twice as long each time, up to 15 minutes. It survives restarts, because the queue is in the database.
 - **Every Time Off check** (5 minutes at launch) the worker copies the Time Off calendar, flags clashes and checks the Jobs calendar for edits made in Google.
 - **Every night at 3:35 AM** `dixie-calendar-check.timer` runs the full check, `python manage.py sync_calendars`, which compares every appointment and closed date from today on with the Jobs calendar and repairs any difference. It reports to Healthchecks ([../operations/monitoring.md](../operations/monitoring.md)).

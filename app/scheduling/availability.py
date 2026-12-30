@@ -4,7 +4,7 @@ a manager's booking outside the rules all use it.
 
 A start time is open when all six conditions hold:
 
-1. Open day: an open weekday, not closed by a date exception or an all-day
+1. Open day: an open weekday, not a closed day or under an all-day
    Time Off event, after the lead time and within the scheduling window:
    the website's for a customer booking online, the control app's for
    anyone booking there (decision 0172). A check that doesn't say whose
@@ -44,7 +44,8 @@ from geo import drive
 from pricebook.models import PricedLine
 
 from .models import (
-    MOST_JOBS_A_DAY, WEBSITE, WEEKDAYS, WINDOW_NAMES, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, half_hours,
+    MOST_JOBS_A_DAY, WEBSITE, WEEKDAYS, WINDOW_NAMES, DateException, OpenWeekday, SchedulingSettings, TimeOffEvent, exceptions_between,
+    half_hours,
 )
 
 UTC = datetime.timezone.utc
@@ -233,7 +234,7 @@ def load_rules(first, last):
     settings = SchedulingSettings.get()
     start, end = local_midnight(first), local_midnight(last + datetime.timedelta(days=1))
     weekdays = {row.weekday: row for row in OpenWeekday.objects.all()}
-    exceptions = {row.date: row for row in DateException.objects.filter(date__gte=first, date__lte=last)}
+    exceptions = exceptions_between(first, last)
     events = TimeOffEvent.objects.filter(
         Q(all_day=True, first_date__lte=last, last_date__gte=first)
         | Q(all_day=False, starts_at__lt=end + datetime.timedelta(days=1), ends_at__gt=start - datetime.timedelta(days=1))

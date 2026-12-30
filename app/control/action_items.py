@@ -3,6 +3,9 @@ decision, each one an "action item", in groups, most urgent first; a
 group with nothing in it isn't shown. The list is worked out on every request, so an item resolved
 anywhere else is gone the next time the screen or the badge is read.
 
+- Closed days: a booked job on a day the Closed days list has closed since
+  (scheduling.changes.waiting_on_closed_days, decision 0192), to move or
+  keep. First, so its Move button wins when the job is also unconfirmed.
 - Confirm:
   - a new customer's booking with no text consent, or whose confirmation
     text couldn't be sent or delivered, to call and confirm (decisions
@@ -79,11 +82,13 @@ from customers.models import Consent
 from messaging import outbox, status
 from messaging.models import Message
 from publicapi.models import QuoteRequest, SecondVehicleRequest, TimeRequest
+from scheduling import changes as scheduling_changes
 from scheduling.models import SchedulingSettings
 from staff.authorization import user_is_manager
 
 # The groups, most urgent first: (key, heading).
 GROUPS = [
+    ("closed", "Closed days"),
     ("confirm", "Confirm"),
     ("requests", "Requests"),
     ("messages", "Messages"),
@@ -92,6 +97,7 @@ GROUPS = [
     ("system", "System"),
 ]
 GROUP_OF = {
+    "closed_day": "closed",
     "call_to_confirm": "confirm", "unconfirmed": "confirm",
     "quote_request": "requests", "quoted": "requests", "time_request": "requests", "second_vehicle": "requests",
     "reply": "messages", "stop_reply": "messages", "start_reply": "messages", "help_reply": "messages",
@@ -100,7 +106,7 @@ GROUP_OF = {
     "unmatched_payment": "payments", "unpaid": "payments",
 }
 # The screen listing a whole group, for "And 3 more".
-GROUP_SCREEN = {"requests": "requests", "matches": "customer-matches", "payments": "payment-settings"}
+GROUP_SCREEN = {"closed": "scheduling-waiting", "requests": "requests", "matches": "customer-matches", "payments": "payment-settings"}
 # The most items a group lists; its count is always the full number.
 SHOWN = 30
 # A customer's ordinary text: listed, and told as a text, only for people
@@ -340,8 +346,8 @@ def each_item(user=None):
     one job are folded."""
     from billing import payments
 
-    found = []
-    # Confirm: first, so a job's other items fold into this one and keep its button.
+    found = closed_day_items()
+    # Confirm: before the rest, so a job's other items fold into this one and keep its button.
     unconfirmed = open_unconfirmed().select_related("customer")
     to_call = unconfirmed.filter(unconfirmed_reason=Appointment.UnconfirmedReason.CALL)
     text_failed = set(Message.objects.filter(
@@ -486,6 +492,22 @@ def each_item(user=None):
         found.append(Item("tax_rate", rate.found_at, "New tax rate",
                           f"{rate.jurisdiction}: {rate.combined_rate}% from {formats.short_date(rate.effective_from)}",
                           reverse("sales-tax"), key=f"tax_rate:{rate.pk}"))
+    return found
+
+
+def closed_day_items():
+    """One for each booked job on a closed day, until it is moved, kept or
+    canceled. Tapping it opens the list with Keep as booked."""
+    found = []
+    for affected in scheduling_changes.waiting_on_closed_days():
+        job = affected.appointment
+        found.append(Item(
+            "closed_day", affected.change.made_at, "Booked, now closed", "Move it, or keep it as booked.",
+            reverse("scheduling-change", args=[affected.change_id]), job.is_test,
+            who=first_name(job.customer), customer_id=job.customer_id, appointment_id=job.pk, job_start=job.scheduled_start,
+            button="Move", button_url=reverse("appointment-move", args=[job.pk]),
+            key=f"closed_day:{affected.pk}", first_name=first_name(job.customer),
+        ))
     return found
 
 

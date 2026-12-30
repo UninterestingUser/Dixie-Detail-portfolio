@@ -426,9 +426,12 @@ def time_off_detail(request, pk):
 
 @require_safe
 def closed_date_detail(request, pk):
-    """One date closed in the control app, read-only: it changes on
-    Scheduling settings."""
+    """One closed day of the Closed days list, read-only: it changes on
+    Booking rules. date= is the day tapped, for a range or a yearly one."""
     closed = get_object_or_404(DateException, pk=pk, kind=DateException.Kind.CLOSED)
+    day = parse_date(request.GET.get("date") or closed.date.isoformat())
+    first, last = next(iter(closed.occurrences(day, day)), (closed.date, closed.last_date or closed.date))
     return render(request, "control/blocked_time.html", {
-        "title": closed.reason or "Closed", "closed": closed, "source": "Closed in the control app", "back_date": closed.date,
+        "title": closed.reason or "Closed", "closed": closed, "first_day": first, "last_day": last,
+        "source": "Closed in the control app", "back_date": day,
     })
