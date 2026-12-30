@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 from appointments import booking, repricing
 from appointments.models import Appointment
 from billing import payments
+from billing.tax import active_cover
 from pricebook.models import Service
 from pricebook.pricing import PricingError, add_on_rule_text
 from promotions import offers
@@ -71,6 +72,8 @@ class Repricing:
         self.was_minutes = job.time_on_site_minutes
         # The total typed after tax whose cent the job still holds.
         self.was_typed = job.typed_total if self.was_total != payments.total_at(job, self.was_price) else None
+        # A Full service gift card pays for some of it: those lines stay.
+        self.gift_card = active_cover(job)
         self.inputs = self.original
         # becoming: a price for the whole job is being typed for the first
         # time; a job that is custom already keeps its agreed price.
@@ -279,7 +282,7 @@ class Repricing:
             self.inputs.hand_amount = self.price - self.kept_amount
             if self.inputs.hand_amount <= 0:
                 self.errors.append("A custom price must be more than zero.")
-        elif own_price and self.is_custom and self.original.hand_amount + self.price - found > 0:
+        elif own_price and self.is_custom and self.gift_card is None and self.original.hand_amount + self.price - found > 0:
             # The whole job's price: the agreed one makes up the difference,
             # and an add-on with its own line keeps its price.
             self.inputs.hand_amount = self.original.hand_amount + self.price - found

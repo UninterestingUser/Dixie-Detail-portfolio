@@ -7,7 +7,9 @@ part way is undone, answered 500 and sent again by Stripe.
 - checkout.session.completed (and .async_payment_succeeded): a pay link's
   Checkout session was paid. Its PaymentIntent is read for the charge, the
   method Stripe reports, the fee and the net, and the payment is recorded
-  on the job by itself; a session not from a pay link is listed unmatched.
+  on the job by itself, or makes the gift card of a sale (decision 0199); a
+  session not from a pay link, or for a sale already paid or deleted, is
+  listed unmatched.
 - charge.succeeded, card-present only (Tap to Pay in Stripe's app): an
   unmatched Stripe payment, offered to a job waiting for it (decision 0145).
   Other charges come through their Checkout session.
@@ -22,7 +24,7 @@ import logging
 from django.conf import settings
 from django.db import IntegrityError, transaction
 
-from . import payments, stripe
+from . import gift_cards, payments, stripe
 from .methods import PaymentMethod
 from .models import GiftCard, PayLink, Payment, StripeCharge, StripeEvent
 
@@ -114,14 +116,17 @@ def checkout_paid(session):
     charge = intent.get("latest_charge")
     if not isinstance(charge, dict):
         raise stripe.StripeError(None, "no charge on the PaymentIntent")
-    link = PayLink.objects.filter(code=str((session.get("metadata") or {}).get("pay_code", ""))).select_related("appointment").first()
+    link = PayLink.objects.filter(code=str((session.get("metadata") or {}).get("pay_code", ""))).select_related("appointment", "gift_card_sale").first()
     stored, _ = stored_charge(charge, StripeCharge.Kind.LINK if link else StripeCharge.Kind.OTHER,
                               checkout_session_id=str(session.get("id", ""))[:100])
     if link is None:
         return "listed unmatched: not from a pay link"
-    if stored.payment_id:
+    if stored.payment_id or stored.gift_card_id:
         return "already recorded"
     try:
+        if link.gift_card_sale_id:
+            gift_cards.pay_sale(link.gift_card_sale, charge=stored)
+            return "gift card made"
         payments.record_charge_on(link.appointment, stored)
     except payments.PaymentError as error:
         log.warning("Pay link payment %s left unmatched: %s", stored.charge_id, error)
@@ -148,7 +153,10 @@ def notify_waits(charge):
 
     for wait in payments.waits_for(charge):
         if wait.started_by is not None:
-            notify.payment_to_match(charge, wait.appointment, wait.started_by)
+            if wait.gift_card_sale_id:
+                notify.gift_card_payment_to_match(charge, wait.gift_card_sale, wait.started_by)
+            else:
+                notify.payment_to_match(charge, wait.appointment, wait.started_by)
 
 
 def charge_updated(charge):

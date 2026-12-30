@@ -39,7 +39,7 @@ def at_rate(state_rate, local_rate):
 class EveryTotalTests(SimpleTestCase):
     # Tennessee's 7% with each local rate the state lists, and Georgia's 0%.
     RATES = [("7", "2.75"), ("7", "2.5"), ("7", "2.25"), ("7", "2"), ("7", "1.5"), ("0", "0")]
-    job = SimpleNamespace(service_address=object(), scheduled_start=timezone.now())
+    job = SimpleNamespace(service_address=object(), scheduled_start=timezone.now(), lines=SimpleNamespace(all=list))
 
     def test_every_whole_dollar_total_comes_back_exactly(self):
         for rate in self.RATES:

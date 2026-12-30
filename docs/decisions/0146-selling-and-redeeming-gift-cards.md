@@ -7,7 +7,7 @@ area: payments
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-11-29
+updated: 2026-12-30
 supersedes: []
 superseded_by: []
 related: [app/billing/gift_cards.py, app/billing/models.py, app/control/gift_card_views.py, docs/reference/payments.md, docs/reference/bookkeeping-gnucash.md, data/gnucash-accounts.yaml, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0053-check-and-trade-owner-only.md]
@@ -15,7 +15,7 @@ related: [app/billing/gift_cards.py, app/billing/models.py, app/control/gift_car
 
 # 0146: Selling, redeeming and voiding gift cards
 
-**Status:** accepted · **Date:** 2026-11-29 · **Area:** payments
+**Status:** accepted, amended by [0199](0199-gift-cards-for-a-service.md) · **Date:** 2026-11-29 · **Area:** payments
 
 ## Context
 

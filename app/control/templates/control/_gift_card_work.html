@@ -1,0 +1,38 @@
+{% load control %}{# The type of sale and what it comes to. Drawn again (htmx, without saving) as each choice is made; the price is always the server's. #}
+<div class="stack" id="gift-card-work" hx-post="{% url 'gift-card-sell' %}" hx-vals='{"part": "1"}' hx-include="closest form" hx-target="this" hx-swap="outerHTML" hx-sync="this:replace"
+     hx-trigger="change[target.matches('select, [type=radio], [type=checkbox]')]">
+  {% include "control/_chips_field.html" with field=form.kind %}
+  {% if kind == "cash_value" %}
+    {% include "control/_field.html" with field=form.amount %}
+  {% elif kind == "full_service" %}
+    <div class="field">
+      <span class="label" id="vehicle-by-label">Vehicle</span>
+      <div class="chips" role="radiogroup" aria-labelledby="vehicle-by-label">
+        {% for value, label in vehicle_ways %}<label class="chip"><input type="radio" name="vehicle_by" id="vehicle-by-{{ value }}" value="{{ value }}"{% if value == vehicle_by %} checked{% endif %}>{{ label }}</label>{% endfor %}
+      </div>
+    </div>
+    {% if vehicle_by == "model" %}{% include "control/_vehicle_picker.html" with picker=search.picker refresh=False form=None %}{% endif %}
+    {% if search.asks_class %}{% include "control/_work_class.html" %}{% endif %}
+    {% include "control/_work_size.html" %}
+    {% if search.vehicle_class %}<p class="sub">{{ search.vehicle_class }}{% if search.size_variant %} · {{ search.size_variant.label }}{% endif %}</p>{% endif %}
+    {% if search.services %}<div class="field">{% include "control/_work_service.html" %}</div>
+    {% else %}{% for name, value in search.kept %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endif %}
+    {% if search.service %}
+      {% include "control/_work_options.html" %}
+      {% include "control/_promotion_chips.html" with row=search.promotion_row %}
+    {% endif %}
+    {% for error in search.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% if search.custom %}<p class="notice" role="status">No set price. Use Cash value instead.</p>{% endif %}
+    {% if search.work %}{% with work=search.work %}
+    <section class="card" aria-label="Price" aria-live="polite"><table class="lines">
+      {% for row in work.rows %}
+      <tr><td>{{ row.name }}{% if row.condition %}<span class="sub">{{ row.condition }}</span>{% endif %}</td><td class="amount">{% if row.sale is None %}{{ row.regular|money }}{% else %}<s><span class="visually-hidden">Regular price </span>{{ row.regular|money }}</s>{% endif %}</td></tr>
+      {% if row.sale is not None %}<tr class="sale"><td>{{ row.sale_name }}</td><td class="amount"><span class="visually-hidden">Sale price </span>{{ row.sale|money }}</td></tr>{% endif %}
+      {% endfor %}
+      <tr><td>Sales tax ({{ work.tax_rate|percent }}%)</td><td class="amount">{{ work.tax|money }}</td></tr>
+      <tr class="total"><td>Total</td><td class="amount" data-price>{{ work.total|money }}</td></tr>
+    </table></section>
+    <input type="hidden" name="shown_total" value="{{ work.total }}">
+    {% endwith %}{% elif not search.custom and not search.errors %}<p class="empty">Pick the vehicle and service.</p>{% endif %}
+  {% endif %}
+</div>

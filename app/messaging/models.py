@@ -98,6 +98,10 @@ class Message(models.Model):
     appointment = models.ForeignKey(
         "appointments.Appointment", on_delete=models.SET_NULL, null=True, blank=True, related_name="messages"
     )
+    # The gift card sale a payment link is for, instead of a job (decision 0199).
+    gift_card_sale = models.ForeignKey(
+        "billing.GiftCardSale", on_delete=models.SET_NULL, null=True, blank=True, related_name="messages"
+    )
     template = models.ForeignKey(MessageTemplate, on_delete=models.SET_NULL, null=True, blank=True)
     direction = models.CharField(max_length=10, choices=Direction.choices)
     phone = PhoneField()

@@ -4,7 +4,7 @@ summary: How sales tax is added at the rate for the customer's service address, 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [sales-tax, tennessee, georgia, compliance]
 related: [docs/decisions/0173-a-weekly-tax-rate-check-that-tells-an-unavailable-source-from-a-change.md, docs/decisions/0140-push-notifications-in-the-control-app.md, docs/decisions/0090-tax-rates-from-the-state-boundaries.md, docs/decisions/0091-google-calls-counted-capped-and-cached.md, docs/decisions/0092-google-fallback-and-locations-set-by-hand.md, docs/operations/addresses-and-sales-tax.md, docs/decisions/0059-quoted-price-is-price-of-record.md, data/service-area.yaml, docs/decisions/0025-sales-tax-by-service-address.md, docs/decisions/0037-approved-out-of-area-addresses.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -39,6 +39,8 @@ Changing the street, unit, city, state or ZIP code of a verified address clears 
 The tax is worked out on the taxable amount at the approved rate in effect on the day of service: the state tax and the local tax are each rounded to the cent, an exact half cent up. The quote stores the taxable amount, the state and local rates, each tax, the jurisdiction and the flag. A job's own tax isn't stored; it is worked out each time from its lines, address and day.
 
 **A total typed after tax** ([decision 0177](../decisions/0177-move-and-reprice.md)). On Reprice, a price can be typed with the tax included. The price before tax is the lowest one whose total reaches it. The two taxes round separately, so about 1 whole-dollar total in 11 has no exact price: the price is then a cent under, and the local tax takes the cent. At 7% + 2.75%, $152.00 is $138.49 + $13.51. The job keeps the total typed, and the cent counts only while the price and its tax come to exactly a cent less. Once a line, the address or the day changes, the tax is the rate's again.
+
+**A job paid by a Full service gift card** ([decision 0199](../decisions/0199-gift-cards-for-a-service.md)). The card's amount was worked out with tax at the highest approved rate in the service area's counties. On the job, the lines it covers and their tax, at the job's own rate, come to exactly that amount: the price is the amount divided by one plus the combined rate, rounded to the cent, and the tax is the rest. The other lines are taxed as usual. The covered lines' price and tax are stored with the payment. A job whose address has no rate on file can't be covered until it is verified.
 
 The control app's booking form shows the tax line as soon as a service address is picked. On the website, the estimate card will show it once the address is entered; before that it says the estimate is before sales tax.
 

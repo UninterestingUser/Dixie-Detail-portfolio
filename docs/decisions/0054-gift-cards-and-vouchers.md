@@ -7,7 +7,7 @@ area: payments
 status: accepted
 audience: [owner, developer]
 visibility: internal
-updated: 2026-10-14
+updated: 2026-12-30
 supersedes: []
 superseded_by: []
 related: [docs/reference/payments.md, docs/reference/bookkeeping-gnucash.md, data/gnucash-accounts.yaml, docs/architecture/data-model.md]
@@ -15,7 +15,7 @@ related: [docs/reference/payments.md, docs/reference/bookkeeping-gnucash.md, dat
 
 # 0054: Gift cards are a balance owed until used; vouchers are promotions
 
-**Status:** accepted · **Date:** 2026-10-14 · **Area:** payments
+**Status:** accepted, amended by [0199](0199-gift-cards-for-a-service.md) · **Date:** 2026-10-14 · **Area:** payments
 
 ## Context
 

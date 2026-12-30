@@ -295,6 +295,9 @@ class AppointmentLine(PricedLine):
 
     appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name="lines")
     reason = models.TextField(blank=True)
+    # Paid for by a Full service gift card: the card's amount is its price
+    # (billing.covers, decision 0199).
+    covered = models.BooleanField(default=False, db_default=False)
 
     history = HistoricalRecords()
 

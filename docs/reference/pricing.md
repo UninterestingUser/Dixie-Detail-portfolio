@@ -4,7 +4,7 @@ summary: How every price is built from the price matrix, which add-ons go with w
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [pricing, pricebook, crew, quote]
 related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0161-monthly-maintenance-hours-and-two-person-crew-factor.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0103-service-levels-for-interior-work-and-level-3-by-quote.md, docs/decisions/0083-applying-the-size-based-classes.md, docs/decisions/0082-size-based-vehicle-classes.md, docs/decisions/0072-motorcycles-class.md, docs/decisions/0065-condition-lengthens-service-time.md, docs/decisions/0058-service-times-exclude-setup-and-breakdown.md, docs/decisions/0059-quoted-price-is-price-of-record.md, docs/decisions/0056-scheduling-rules-are-settings.md, docs/decisions/0055-percentage-promotions-round-to-the-cent.md, data/booking-rules.yaml, data/price-matrix.csv, data/pricing-rules.yaml, data/services.yaml, data/vehicle-classes.yaml, docs/reference/pricebook-changes.md, docs/reference/sales-tax.md]
 ---
@@ -71,6 +71,7 @@ A promotion is a named sale, such as "Christmas Sale 20%", priced into every boo
 - **A price the owner typed** gets no discount.
 - **A quote** keeps its promotion until it expires. An offline request gets those that were active when the customer sent it.
 - **Booked jobs keep their price** when a promotion is added, edited or ended.
+- **Applies to** is new bookings, gift cards or both ([decision 0199](../decisions/0199-gift-cards-for-a-service.md)). One for gift cards only never comes off a booking, on the website or in the control app. One that includes gift cards comes off a Full service gift card sold while it runs, by the same rules; never off a cash value card.
 
 Example: a two-row Medium Full Detail at condition level 2 is $250 + $25 = $275. With 20% off Full Detail, $55.00 comes off, and the 9.75% sales tax is on $220.00: $21.45.
 

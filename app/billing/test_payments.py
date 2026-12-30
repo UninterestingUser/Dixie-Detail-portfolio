@@ -144,7 +144,8 @@ class RoundingTests(SimpleTestCase):
         bill = payments.Bill(Decimal("250.00"), Decimal("24.38"), Decimal("274.38"), Decimal("274.38"), 0, 0, 0)
         payment = mock.Mock(amount=Decimal("274.38"), appointment=None)
         payment.refunds.aggregate.return_value = {"total": None}
-        with mock.patch.object(payments, "bill", return_value=bill):
+        with mock.patch.object(payments, "bill", return_value=bill), mock.patch.object(payments, "cover_of", return_value=None), \
+                mock.patch("billing.tax.active_cover", return_value=None):
             self.assertEqual(payments.tax_in(payment, Decimal("100.00")), Decimal("8.89"))
             self.assertEqual(payments.tax_in(payment, Decimal("274.38")), Decimal("24.38"))
 

@@ -1081,6 +1081,10 @@
   {
    "thing": "quote request's date and time boxes",
    "reason": "A quote request is booked from its open days, as on Move, with Override for any other time: the owner's decision, 2026-12-23 (decision 0186). It posts the same fields, and the boxes stay on offline and second-vehicle requests."
+  },
+  {
+   "thing": "form-field form.paid_by",
+   "reason": "How the buyer pays moved from the Sell gift card form to its own payment screen, gift_card_sale.html, with the same methods as chips: the owner's decision, 2026-12-30 (decision 0199)."
   }
  ]
 }

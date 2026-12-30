@@ -117,7 +117,7 @@ def ready_body(text):
     return {"body": body, "parts": counted.count, "encoding": counted.encoding}
 
 
-def queue(kind, *, customer, trigger, appointment=None, details=None, template_key=None, phone=None,
+def queue(kind, *, customer, trigger, appointment=None, gift_card_sale=None, details=None, template_key=None, phone=None,
           schedule_key="", due=None, unconfirmed=False):
     """Queue one text of kind to the customer's mobile (or phone). Returns
     the Message, or None when there is no number to text.
@@ -137,7 +137,8 @@ def queue(kind, *, customer, trigger, appointment=None, details=None, template_k
     due = due or now
     due = first_due(due, template.rules.waits(trigger))
     return Message.objects.create(
-        direction=Message.Direction.OUTBOUND, kind=kind, customer=customer, appointment=appointment, phone=phone,
+        direction=Message.Direction.OUTBOUND, kind=kind, customer=customer, appointment=appointment,
+        gift_card_sale=gift_card_sale, phone=phone,
         **ready_body(template.render(unconfirmed=unconfirmed, **details)), status=Message.Status.QUEUED,
         fingerprint=fingerprint(key, details), schedule_key=schedule_key,
         due_at=due, send_after=due if due > now else None, trigger=trigger,
@@ -154,16 +155,24 @@ def resend(message):
     now = timezone.now()
     return Message.objects.create(
         direction=Message.Direction.OUTBOUND, kind=message.kind, customer=message.customer,
-        appointment=message.appointment, phone=message.phone, **ready_body(message.body), status=Message.Status.QUEUED,
+        appointment=message.appointment, gift_card_sale=message.gift_card_sale, phone=message.phone, **ready_body(message.body), status=Message.Status.QUEUED,
         fingerprint=message.fingerprint, due_at=now, trigger=Message.Trigger.STAFF, resent_from=message,
     )
 
 
 def stop_for_jobs(appointments, reason):
     """Texts still queued for these jobs are not sent: the jobs are going."""
-    return Message.objects.filter(
-        appointment__in=appointments, direction=Message.Direction.OUTBOUND, status=Message.Status.QUEUED,
-    ).update(status=Message.Status.BLOCKED, reason=reason, claimed_until=None)
+    return stop(Message.objects.filter(appointment__in=appointments), reason)
+
+
+def stop_for_sale(sale, reason):
+    """The same for a gift card sale being deleted."""
+    return stop(Message.objects.filter(gift_card_sale=sale), reason)
+
+
+def stop(messages, reason):
+    return messages.filter(direction=Message.Direction.OUTBOUND, status=Message.Status.QUEUED).update(
+        status=Message.Status.BLOCKED, reason=reason, claimed_until=None)
 
 
 # The checks ----------------------------------------------------------------
@@ -214,6 +223,8 @@ def still_wanted_reason(message, now):
     kind = message.kind
     if kind in (Message.Kind.HELP_REPLY, Message.Kind.OPT_IN_REPLY):
         return None
+    if kind == Message.Kind.PAYMENT_LINK and message.gift_card_sale_id:
+        return "The gift card is paid for." if message.gift_card_sale.is_paid else None
     if job is None:
         return "The job is gone."
     if kind == Message.Kind.CONFIRMATION_REQUEST:
@@ -253,11 +264,11 @@ def still_wanted_reason(message, now):
 
 
 def duplicate_reason(message):
-    if message.appointment_id is None or not message.fingerprint or message.kind == Message.Kind.RECEIPT:
+    if not (message.appointment_id or message.gift_card_sale_id) or not message.fingerprint or message.kind == Message.Kind.RECEIPT:
         return None
     same = Message.objects.filter(
         direction=Message.Direction.OUTBOUND, kind=message.kind, appointment_id=message.appointment_id,
-        fingerprint=message.fingerprint,
+        gift_card_sale_id=message.gift_card_sale_id, fingerprint=message.fingerprint,
     ).exclude(pk=message.pk)
     if same.filter(Q(status__in=[Message.Status.SENT, Message.Status.DELIVERED]) | Q(status=Message.Status.QUEUED, pk__lt=message.pk)).exists():
         return "Already sent with the same details."

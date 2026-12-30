@@ -24,7 +24,7 @@ from django.utils import timezone
 from geo import service_area
 from geo.models import LocationSettings
 
-from .models import TaxBoundary, TaxJurisdiction, TaxRate
+from .models import GiftCardCover, TaxBoundary, TaxJurisdiction, TaxRate
 
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
@@ -136,6 +136,22 @@ def rate_on(jurisdiction, day):
     return rate or approved.order_by("effective_from").first()
 
 
+def highest_rate(day=None):
+    """The highest approved rate in effect on day (today by default) for a
+    place in the service area's counties, which a Full service gift card is
+    sold at (decision 0199), or None with no rate on file."""
+    day = day or timezone.localdate()
+    counties = {service_area.county_key(county) for county in service_area.counties()}
+    places = TaxJurisdiction.objects.filter(state=service_area.home_state()).exclude(kind=TaxJurisdiction.Kind.STATE)
+    rates = [rate for place in places if service_area.county_key(place.county) in counties and (rate := rate_on(place, day)) is not None]
+    return max(rates, key=lambda rate: rate.combined_rate, default=None)
+
+
+def tax_at(rate, amount):
+    """The sales tax on an amount at a rate, state and local each rounded."""
+    return to_cents(amount * rate.state_rate / 100) + to_cents(amount * rate.local_rate / 100)
+
+
 @dataclass(frozen=True)
 class TaxLine:
     """The tax line of a quote or a job."""
@@ -200,12 +216,34 @@ def taxable_amount_of(appointment):
     return sum((line.amount for line in appointment.lines.all()), ZERO)
 
 
+def active_cover(appointment):
+    """The Full service gift card paying for some of the job's lines
+    (billing.covers), or None."""
+    if not any(line.covered for line in appointment.lines.all()):
+        return None
+    return GiftCardCover.objects.filter(appointment=appointment, released_at__isnull=True).select_related("gift_card").first()
+
+
+def job_tax_line(appointment, amount, address=None, day=None):
+    """The tax line of a job whose price before tax is amount, at its own
+    address and day or others. The lines a gift card covers carry exactly the
+    tax their cover says, and the rest is taxed as any price (decision 0199)."""
+    address = address or appointment.service_address
+    day = day or timezone.localtime(appointment.scheduled_start).date()
+    cover = active_cover(appointment)
+    if cover is None:
+        return tax_line(address, amount, day)
+    rest = tax_line(address, amount - cover.before_tax, day)
+    state = min(to_cents(cover.before_tax * rest.state_rate / 100), cover.sales_tax)
+    return replace(rest, taxable_amount=to_cents(amount), state_tax=rest.state_tax + state,
+                   local_tax=rest.local_tax + cover.sales_tax - state)
+
+
 def tax_line_for_appointment(appointment):
     """The tax line for an appointment's receipt, at the rate in effect on its
     day of service, or None when it has no service address. A total typed
     after tax keeps its cent (with_typed_cent)."""
     if appointment.service_address is None:
         return None
-    day = timezone.localtime(appointment.scheduled_start).date()
     amount = taxable_amount_of(appointment)
-    return with_typed_cent(tax_line(appointment.service_address, amount, day), amount, appointment.typed_total)
+    return with_typed_cent(job_tax_line(appointment, amount), amount, appointment.typed_total)

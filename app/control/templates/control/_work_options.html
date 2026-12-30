@@ -1,0 +1,17 @@
+{% load control %}{# The condition and add-ons chips, on Price & book and Sell gift card. #}
+    {% if search.levels %}
+    <div class="field">
+      <span class="label" id="condition-label">Condition</span>
+      <div class="chips" role="radiogroup" aria-labelledby="condition-label">
+        {% for level, text in search.levels %}<label class="chip"><input type="radio" name="condition_level" id="condition-{{ level }}" value="{{ level }}"{% if level == search.level|stringformat:"s" %} checked{% endif %}>{{ text }}</label>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% if search.add_ons %}
+    <div class="field">
+      <span class="label" id="add-ons-label">Add-ons</span>
+      <div class="chips" role="group" aria-labelledby="add-ons-label">
+        {% for add_on in search.add_ons %}<label class="chip"><input type="checkbox" name="add_ons" id="add-on-{{ add_on.pk }}" value="{{ add_on.pk }}"{% if add_on in search.chosen_add_ons %} checked{% endif %}>{{ add_on|short_service }}</label>{% endfor %}
+      </div>
+    </div>
+    {% endif %}

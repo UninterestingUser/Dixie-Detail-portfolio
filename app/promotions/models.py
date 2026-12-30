@@ -17,6 +17,11 @@ class Promotion(models.Model):
         FIXED_PRICE = "fixed_price", "Fixed price"
         VOUCHER = "voucher", "Free voucher"
 
+    class AppliesTo(models.TextChoices):
+        BOOKINGS = "bookings", "New bookings"
+        GIFT_CARDS = "gift_cards", "Gift cards"
+        BOTH = "both", "Both"
+
     name = models.CharField(max_length=100, unique=True)
     kind = models.CharField(max_length=20, choices=Kind.choices)
     # A percentage for percent_off; dollars for amount_off, fixed_price and voucher.
@@ -28,6 +33,8 @@ class Promotion(models.Model):
     on_website = models.BooleanField(
         default=False, help_text="Decides nothing: an active promotion applies everywhere (decision 0189)."
     )
+    # New bookings, Full service gift card sales, or both (decision 0199).
+    applies_to = models.CharField(max_length=10, choices=AppliesTo.choices, default=AppliesTo.BOOKINGS, db_default=AppliesTo.BOOKINGS)
     services = models.ManyToManyField(
         "pricebook.Service", blank=True, help_text="A promotion with none never applies by itself."
     )
@@ -84,12 +91,15 @@ class Promotion(models.Model):
 
     @property
     def is_used(self):
-        """Whether a job or a quote has it, so it can be ended, not deleted."""
+        """Whether a job, a quote or a gift card sale has it, so it can be
+        ended, not deleted."""
         from appointments.models import AppointmentLine
+        from billing.models import GiftCard, GiftCardSale
         from pricebook.models import Quote, QuoteLine
 
         return (AppointmentLine.objects.filter(promotion=self).exists() or QuoteLine.objects.filter(promotion=self).exists()
-                or Quote.objects.filter(promotions=self).exists())
+                or Quote.objects.filter(promotions=self).exists() or GiftCard.objects.filter(promotions=self).exists()
+                or GiftCardSale.objects.filter(promotions=self).exists())
 
     def discount_on(self, amount):
         """How much this promotion takes off an amount before tax, never more

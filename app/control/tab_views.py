@@ -159,7 +159,7 @@ def pricebook_summary():
 
 
 def promotions_summary():
-    running = len(offers.active_at())
+    running = len({promotion.pk for applies_to in (offers.BOOKINGS, offers.GIFT_CARDS) for promotion in offers.active_at(applies_to=applies_to)})
     return f"{running} active" if running else "None", False, 0
 
 

@@ -6,7 +6,7 @@ the job's balance then and redirects to it, so the link never expires. Once
 nothing is owed it redirects to the job's receipt page (publicapi.receipt,
 decision 0190), and so does coming back from Stripe; until Stripe's webhook
 arrives, the page says the receipt is coming and looks again by itself. An
-unknown code gets a plain not-found page. Nothing here names the customer
+unknown code, or a deleted gift card sale's, gets a plain not-found page. Nothing here names the customer
 or shows the job's details beyond the amount Stripe's page shows."""
 
 import logging
@@ -79,18 +79,30 @@ def pay(request, code):
         check_rate(request, "pay")
     except ApiError:
         return too_many(request)
-    link = PayLink.objects.filter(code=code).select_related("appointment").first()
+    link = PayLink.objects.filter(code=code).select_related("appointment", "gift_card_sale").first()
     if link is None:
         return page(request, 404, "Not found", "This payment link isn't one of ours. Check the link in your text.")
+    back = bool(request.GET.get("done"))
+    if link.gift_card_sale_id:
+        # A paid gift card's page says what was bought, never the code (decision 0199).
+        if link.gift_card_sale.is_paid:
+            return private(HttpResponseRedirect(reverse("receipt", args=[link.code])))
+        return to_stripe(request, link, back)
     job = link.appointment
     if job.status == Appointment.Status.CANCELED:
         return page(request, 410, "This link is closed", f"Call or text {business_phone()} with any questions.")
-    back = bool(request.GET.get("done"))
     if payments.balance(job) <= 0 or (back and payments.checkout_arrived(link)):
         if receipts.exists(job):
             return private(HttpResponseRedirect(reverse("receipt", args=[link.code])))
         # Paid only by imported payments, or a gift: there is no receipt.
         return page(request, 200, "Nothing to pay", "Nothing is owed on this job.")
+    return to_stripe(request, link, back)
+
+
+def to_stripe(request, link, back):
+    """What is owed: on to Stripe's page, or the page after coming back from it."""
+    from messaging.templates import business_phone
+
     if back:
         return back_from_stripe(request, link)
     if request.GET.get("canceled"):

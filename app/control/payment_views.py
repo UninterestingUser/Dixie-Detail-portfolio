@@ -103,9 +103,9 @@ def context_for(request, job, record_form=None, method=""):
     wait = payments.active_wait(job)
     link = getattr(job, "pay_link", None)
     rows = []
-    for payment in job.payments.select_related("recorded_by", "gift_card").prefetch_related("refunds").order_by("paid_at"):
+    for payment in job.payments.select_related("recorded_by", "gift_card", "cover").prefetch_related("refunds").order_by("paid_at"):
         rows.append({"payment": payment, "refunds": list(payment.refunds.order_by("refunded_at")),
-                     "refundable": payments.refundable(payment), "changes": list(payment.split_changes.all())})
+                     "refundable": payments.refundable(payment), "covers": payments.cover_of(payment) is not None, "changes": list(payment.split_changes.all())})
     # Unmatched Stripe payments from the last two days, to match by hand.
     recent = timezone.now() - datetime.timedelta(days=2)
     today_open = [charge for charge in payments.open_charges().filter(paid_at__gte=recent) if payments.may_match(job, charge)]
@@ -267,7 +267,7 @@ def receipt_qr(request, pk):
 def payment_tap_to_pay(request, pk):
     job = job_of(pk)
     if request.POST.get("stop") == "yes":
-        CardWait.objects.filter(appointment=job, ended_at__isnull=True).update(ended_at=timezone.now())
+        payments.end_waits(job)
         messages.success(request, "Stopped waiting for a Tap to Pay payment.")
         return redirect(screen(job))
     try:
@@ -315,7 +315,7 @@ def wait_pass(request, wait_pk, charge_pk):
     wait = get_object_or_404(CardWait, pk=wait_pk)
     payments.pass_on(wait, get_object_or_404(StripeCharge, pk=charge_pk))
     messages.success(request, "Still waiting for the payment.")
-    return redirect(screen(wait.appointment))
+    return redirect(screen(payments.paid_by(wait)))
 
 
 @require_POST
