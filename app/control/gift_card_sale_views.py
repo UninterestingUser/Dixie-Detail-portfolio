@@ -7,13 +7,15 @@
   the server works out; it is never typed.
 - Payment is laid out as a job's payment screen: Tap to Pay, the pay link
   texted or as a QR code, or a method recorded by hand, for the whole
-  amount. The gift card and its code are made when it is paid
+  amount; anything over it is the tip (decision 0201). The gift card and its code are made when it is paid
   (billing.gift_cards.pay_sale), and its own screen opens then.
 """
 
 from django import forms
 from django.contrib import messages
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST, require_safe
 
 from billing import gift_cards, payments, receipts
@@ -26,7 +28,7 @@ from staff.authorization import user_is_manager
 
 from .availability_views import Search
 from .forms import PhoneInput
-from .payment_views import METHOD_CHIPS, MONEY, qr_screen
+from .payment_views import METHOD_CHIPS, MONEY, qr_screen, typed_amount
 
 CASH, FULL = GiftCard.Kind.CASH_VALUE.value, GiftCard.Kind.FULL_SERVICE.value
 VEHICLE_WAYS = [("model", "Year, make, model"), ("type", "Vehicle type")]
@@ -165,10 +167,17 @@ def start(request, form, search):
 
 class RecordForm(forms.Form):
     method = forms.ChoiceField(label="Method", error_messages={"required": "Pick how the buyer paid."})
-    reference = forms.CharField(label="Reference", required=False, max_length=200, help_text="Check number or payment note.")
+    received = forms.DecimalField(label="Received", widget=forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}),
+                                  error_messages={"required": "Enter what you received."}, **MONEY)
+    reference = forms.CharField(label="Reference", required=False, max_length=200)
 
-    def __init__(self, *args, owner=False, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, *args, owner=False, sale=None, **kwargs):
+        super().__init__(*args, initial={"received": sale.amount}, **kwargs)
+        # What is the card's and what is the tip shows as it is typed.
+        self.fields["received"].widget.attrs.update({
+            "hx-get": reverse("gift-card-sale-split", args=[sale.pk]), "hx-trigger": "input changed delay:300ms",
+            "hx-target": "#payment-split", "aria-describedby": "payment-split",
+        })
         self.fields["method"].choices = [(method.value, method.label) for method in gift_cards.SALE_METHODS
                                          if owner or method not in OWNER_ONLY_METHODS]
 
@@ -189,19 +198,20 @@ def offer_context(sale):
 
 def context_for(request, sale, form=None):
     owner = user_is_manager(request.user)
-    form = form or RecordForm(owner=owner)
+    form = form or RecordForm(owner=owner, sale=sale)
     offered, picked = {value for value, _ in form.fields["method"].choices}, form["method"].value()
     picked = picked if picked in offered else PaymentMethod.CASH.value
     return {
         **offer_context(sale), "form": form, "owner": owner, "pay_url": payments.pay_url(payments.pay_link(sale)),
         "methods": [{"value": method.value, "label": label, "picked": method.value == picked} for method, label in METHOD_CHIPS.items() if method.value in offered],
-        "text_refused": receipts.text_refused(sale),
-        "charges": [charge for charge in gift_cards.sale_charges() if charge.amount == sale.amount],
+        "text_refused": receipts.text_refused(sale), "split_words": gift_cards.received_words(sale, typed_amount(form["received"].value())),
+        "charges": [{"charge": charge, "tip": charge.amount - sale.amount} for charge in gift_cards.sale_charges() if charge.amount >= sale.amount],
     }
 
 
 def sold(request, card):
-    messages.success(request, f"Sold a gift card for {payments.dollars(card.amount)}.")
+    tip = f", with a {payments.dollars(card.sale_tip)} tip" if card.sale_tip else ""
+    messages.success(request, f"Sold a gift card for {payments.dollars(card.amount)}{tip}.")
     return redirect("gift-card", pk=card.pk)
 
 
@@ -216,16 +226,23 @@ def sale(request, pk):
 @require_POST
 def record(request, pk):
     found = sale_of(pk)
-    form = RecordForm(request.POST, owner=user_is_manager(request.user))
+    form = RecordForm(request.POST, owner=user_is_manager(request.user), sale=found)
     if form.is_valid():
         try:
-            return sold(request, gift_cards.pay_sale(found, method=form.cleaned_data["method"], user=request.user, reference=form.cleaned_data["reference"]))
+            return sold(request, gift_cards.pay_sale(found, method=form.cleaned_data["method"], received=form.cleaned_data["received"], user=request.user,
+                                                       reference=form.cleaned_data["reference"]))
         except payments.PaymentError as error:
             if sale_of(pk).is_paid:
                 messages.error(request, str(error))
                 return redirect(screen(found))
             form.add_error(None, str(error))
     return render(request, "control/gift_card_sale.html", context_for(request, found, form), status=400)
+
+
+@require_safe
+def split(request, pk):
+    """The card's part and the tip of the amount typed, to show under it."""
+    return HttpResponse(gift_cards.received_words(sale_of(pk), typed_amount(request.GET.get("received"))), content_type="text/plain; charset=utf-8")
 
 
 @require_POST
@@ -251,7 +268,7 @@ def tap_to_pay(request, pk):
     except payments.PaymentError as error:
         messages.error(request, str(error))
     else:
-        messages.success(request, f"Take exactly {payments.dollars(wait.balance)} in Stripe's app, then confirm it here.")
+        messages.success(request, f"Take {payments.dollars(wait.balance)}, plus any tip, in Stripe's app, then confirm it here.")
     return redirect(screen(found))
 
 

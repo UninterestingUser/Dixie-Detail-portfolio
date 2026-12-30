@@ -230,6 +230,9 @@ class GiftCard(SoldWork):
     sold_at = models.DateTimeField()
     sale_method = models.CharField(max_length=20, choices=PaymentMethod.choices)
     sale_reference = models.CharField(max_length=200, blank=True)
+    # What the buyer paid over the card's amount (decision 0201): income, and
+    # never on the card or in what it owes.
+    sale_tip = MoneyField(default=0, db_default=0)
     processor_fee = MoneyField(null=True, blank=True)
     net_amount = MoneyField(null=True, blank=True)
     sold_by = models.ForeignKey(
@@ -264,6 +267,7 @@ class GiftCard(SoldWork):
         ordering = ["-sold_at"]
         constraints = [
             models.CheckConstraint(condition=Q(amount__gt=0), name="gift_card_amount_positive"),
+            models.CheckConstraint(condition=Q(sale_tip__gte=0), name="gift_card_sale_tip_not_negative"),
             models.CheckConstraint(
                 condition=Q(voided_at__isnull=True) | (~Q(void_reason="") & Q(void_balance__isnull=False)),
                 name="gift_card_void_has_reason",
@@ -293,6 +297,11 @@ class GiftCard(SoldWork):
         if self.voided_at is not None:
             return Decimal("0.00")
         return self.amount - self.used()
+
+    @property
+    def sale_received(self):
+        """Everything the buyer paid: the card and the tip."""
+        return self.amount + self.sale_tip
 
     @property
     def is_voided(self):
@@ -633,7 +642,7 @@ class CardWait(models.Model):
     """A job waiting for a Tap to Pay payment: chosen "Card by Tap to Pay",
     it is offered the next card-present payment of at least its balance
     within 2 hours (decision 0145). Or a gift card sale waiting for one of
-    exactly its amount (decision 0199). Nothing is matched until someone
+    at least its amount (decision 0201). Nothing is matched until someone
     confirms."""
 
     appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="card_waits", null=True, blank=True)

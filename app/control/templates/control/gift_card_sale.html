@@ -3,7 +3,7 @@
 {% block title %}Payment · Gift card{% endblock %}
 {% block head %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Payment" back=back back_label="Gift cards" %}{% endblock %}
 {% block content %}
-{# Paying for a gift card (decision 0199), laid out as a job's payment screen: the whole amount at once, with no tip. The card and its code are made when it is paid. #}
+{# Paying for a gift card (decision 0199), laid out as a job's payment screen: the whole amount at once; anything over it is the tip (decision 0201). The card and its code are made when it is paid. #}
 <div class="cols">
 <div>
   <section class="card due">
@@ -24,7 +24,7 @@
     {% include "control/_payment_offer.html" %}
     {% if not wait %}
     <form method="post" action="{% url 'gift-card-sale-tap-to-pay' sale.pk %}">{% csrf_token %}<button type="submit" class="wide-button"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#contactless"/></svg>Tap to Pay</button></form>
-    <p class="help">Take it in Stripe's app, without a tip.</p>
+    <p class="help">Take it in Stripe's app, with any tip.</p>
     {% endif %}
     <div class="two pay-links">
       <form method="post" action="{% url 'gift-card-sale-text-link' sale.pk %}">{% csrf_token %}<button type="submit"{% if text_refused %} disabled aria-describedby="text-refused"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#link"/></svg>Text link</button></form>
@@ -39,13 +39,13 @@
   <section aria-labelledby="unmatched-heading">
     <div class="section-head"><h2 id="unmatched-heading">Unmatched Stripe payments</h2></div>
     <ul class="group">
-      {% for charge in charges %}
+      {% for row in charges %}{% with charge=row.charge %}
       <li class="card">
         <strong>{{ charge.amount|money }} at {{ charge.paid_at|local_time }}, {{ charge.paid_at|date:"M j" }}</strong>
-        <span class="sub">{{ charge.get_kind_display }}{% if charge.card_label %} · {{ charge.card_label }}{% endif %}</span>
+        <span class="sub">{{ charge.get_kind_display }}{% if charge.card_label %} · {{ charge.card_label }}{% endif %}{% if row.tip %} · {{ row.tip|money }} tip{% endif %}</span>
         <form method="post" action="{% url 'gift-card-sale-match' sale.pk charge.pk %}">{% csrf_token %}<button type="submit">Match</button></form>
       </li>
-      {% endfor %}
+      {% endwith %}{% endfor %}
     </ul>
   </section>
   {% endif %}
@@ -61,8 +61,8 @@
     </div>
     {% for error in form.method.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
     <div class="record-hand">
-      {% include "control/_field.html" with field=form.reference %}
-      <p class="help">The whole {{ sale.amount|money }}, with no tip.</p>
+      <div class="two">{% include "control/_field.html" with field=form.received %}{% include "control/_field.html" with field=form.reference %}</div>
+      <p class="help" id="payment-split" aria-live="polite">{{ split_words }}</p>
       {% if not owner %}<p class="help">Check: the owner only.</p>{% endif %}
       <div class="actions"><button type="submit" class="primary">Record payment</button></div>
     </div>

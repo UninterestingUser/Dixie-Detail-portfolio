@@ -613,14 +613,12 @@ def active_wait(thing, now=None):
 
 
 def offer(wait):
-    """The next card-present payment of at least the wait's balance, or for a
-    gift card sale of exactly it, taken after it started and within
+    """The next card-present payment of at least the wait's balance, taken after it started and within
     CARD_WAIT, not on a job and not passed: the one to offer, or None."""
     if wait is None:
         return None
-    fits = {"amount": wait.balance} if wait.gift_card_sale_id else {"amount__gte": wait.balance}
     candidates = open_charges().filter(
-        kind=StripeCharge.Kind.CARD_PRESENT, **fits,
+        kind=StripeCharge.Kind.CARD_PRESENT, amount__gte=wait.balance,
         paid_at__gte=wait.started_at - CLOCK_SLACK, paid_at__lte=wait.ends_at,
     ).exclude(pk__in=wait.passed.values("pk")).order_by("paid_at")
     return next((charge for charge in candidates if wait.gift_card_sale_id or may_match(wait.appointment, charge)), None)
@@ -629,7 +627,8 @@ def offer(wait):
 def offer_text(charge, thing):
     """"$215.00 at 2:14 PM: match to this job? $15.00 over the balance as a tip"."""
     if is_sale(thing):
-        return f"{dollars(charge.amount)} at {timezone.localtime(charge.paid_at):%-I:%M %p}: match to this gift card?"
+        text = f"{dollars(charge.amount)} at {timezone.localtime(charge.paid_at):%-I:%M %p}: match to this gift card?"
+        return text + (f" {dollars(charge.amount - thing.amount)} over is a tip" if charge.amount > thing.amount else "")
     owed = balance(thing)
     text = f"{dollars(charge.amount)} at {timezone.localtime(charge.paid_at):%-I:%M %p}: match to this job?"
     over = charge.amount - owed

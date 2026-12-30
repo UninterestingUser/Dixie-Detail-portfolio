@@ -54,6 +54,7 @@
     </header>
     <table>
       <tr><td>{% for line in receipt.bought %}{% if forloop.first %}<strong>{{ line }}</strong>{% else %}<span class="muted">{{ line }}</span>{% endif %}{% endfor %}</td><td>{{ receipt.amount }}</td></tr>
+      {% if receipt.tip %}<tr><td>Tip</td><td>{{ receipt.tip }}</td></tr>{% endif %}
     </table>
     <p class="muted">Sales tax is included.</p>
     <p class="closing">Paid in full</p>

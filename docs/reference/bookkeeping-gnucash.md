@@ -34,7 +34,7 @@ GnuCash stays the general ledger. The system keeps the sales side and hands GnuC
 | Paid in bitcoin | Left out of the export and listed for manual entry until Phase 7 adds an account | The same three |
 | Paid by check (owner only) | Assets:Current Assets:Checking Account, as a direct deposit | The same three |
 | Paid in a trade (owner only) | Left out of the export and listed for manual entry, with the goods received and their value | The same three |
-| Gift card sold | The account the buyer paid into, by the sale's method (a sale by card: Assets:Current Assets:Stripe, with its own fee entry) | Liabilities:Gift Cards Outstanding, the whole amount, with no sales tax |
+| Gift card sold | The account the buyer paid into, by the sale's method (a sale by card: Assets:Current Assets:Stripe, with its own fee entry) | Liabilities:Gift Cards Outstanding, the card's whole amount, with no sales tax, and Income:Tips, any tip |
 | Paid with a gift card's balance | Liabilities:Gift Cards Outstanding | The same three as any paid job |
 | The imported gift-card prepayment (no card record) | Listed for manual entry | The same three |
 | Gift card voided | Not posted yet: the entry is settled in Phase 6 | Not posted yet |
@@ -65,7 +65,7 @@ A refund posts from the payment it gives money back on, to the account that paym
 
 Gift cards post as [decision 0054](../decisions/0054-gift-cards-and-vouchers.md) says, from what the control app stores ([decision 0146](../decisions/0146-selling-and-redeeming-gift-cards.md)):
 
-- **The sale:** each card keeps the day sold, the amount, the method (which gives the account the buyer paid into), its reference and, for a Tap to Pay sale, Stripe's fee and net. The sale has its own export batch, so it is exported once. A sale in bitcoin is listed for manual entry, like a bitcoin payment.
+- **The sale:** each card keeps the day sold, the amount, any tip paid over it ([decision 0201](../decisions/0201-a-tip-with-a-gift-card.md)), the method (which gives the account the buyer paid into), its reference and, for a Tap to Pay sale, Stripe's fee and net. The sale has its own export batch, so it is exported once. A sale in bitcoin is listed for manual entry, like a bitcoin payment.
 - **Each use:** a gift-card payment on its job, with the card, posts like any paid job, with Liabilities:Gift Cards Outstanding as the payment account.
 - **A Full service card's use** ([decision 0199](../decisions/0199-gift-cards-for-a-service.md)) posts the two figures stored with its payment: the price of the lines it covers to income and their tax to Sales Tax Payable. Together they are exactly the card's amount, so the liability closes at $0.00. No discount is posted for the covered lines. Other payments on the job take the rest of its income and tax.
 - **An unpaid sale is never posted.** It is not a gift card until it is paid.

@@ -27,7 +27,7 @@
   <div class="card">
     <div class="card-head"><span class="mid">{{ card.balance|money }}</span><span class="sub">of {{ card.amount|money }}</span></div>
     <span class="sub">Sold {{ card.sold_at|short_when }} {% if card.buyer %}to <a href="{% url 'customer' card.buyer.pk %}">{{ card.buyer }}</a>{% elif card.bought_by or card.buyer_phone %}to {{ card.bought_by }}{% if card.buyer_phone %} {{ card.buyer_phone|phone }}{% endif %}{% endif %}{% if card.sold_by %} by {{ card.sold_by.get_full_name|default:card.sold_by.get_username }}{% endif %}</span>
-    <span class="sub">Paid by {{ card.get_sale_method_display }}{% if card.sale_reference %} · {{ card.sale_reference }}{% endif %}{% if card.processor_fee is not None %} · Stripe fee {{ card.processor_fee|money }}, net {{ card.net_amount|money }}{% elif charge %} · Stripe fee not settled yet{% endif %}</span>
+    <span class="sub">Paid by {{ card.get_sale_method_display }}{% if card.sale_tip %}, {{ card.sale_received|money }} with a {{ card.sale_tip|money }} tip{% endif %}{% if card.sale_reference %} · {{ card.sale_reference }}{% endif %}{% if card.processor_fee is not None %} · Stripe fee {{ card.processor_fee|money }}, net {{ card.net_amount|money }}{% elif charge %} · Stripe fee not settled yet{% endif %}</span>
     {% if card.sold_by_way_of %}<span class="sub">Channel: {{ card.sold_by_way_of }}</span>{% endif %}
     {% if card.notes %}<span class="sub">{{ card.notes }}</span>{% endif %}
   </div>
