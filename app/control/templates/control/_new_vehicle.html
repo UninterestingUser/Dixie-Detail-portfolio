@@ -1,0 +1,9 @@
+{# A new vehicle's boxes, on New customer and a booking: the lists, class and size as on a vehicle's own screen, then the color. new: a NewVehicle (choices.py). #}
+{% for error in new.form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+{% if new.fixed %}
+  <p class="sub">{{ new.words }}</p>
+  {% for error in new.form.year.errors %}<p class="error">{{ error }}</p>{% endfor %}
+{% else %}
+  {% include "control/_vehicle_class_part.html" with part=new.part form=new.form vehicle=new.vehicle %}
+{% endif %}
+{% include "control/_field.html" with field=new.form.color %}

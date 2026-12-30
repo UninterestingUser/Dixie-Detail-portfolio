@@ -4,6 +4,7 @@ schedule's views are in schedule_views."""
 import datetime
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -30,7 +31,9 @@ from staff.models import StaffMember
 
 from .blocked_time import rule_text
 from . import job_changes, job_view
+from .choices import NEW, start_address, start_vehicle
 from .forms import AppointmentForm, FinalPriceForm, condition_chips
+from .location_views import places_context, say_address
 from .job_changes import JobChange, log_add_on_overrides, log_overrides, same_inputs, set_pricing_off, warn_overlaps
 from .next_step import next_step
 from .payment_views import receipt_choice
@@ -61,18 +64,9 @@ def first_bookable_date():
 
 
 def initial_for_vehicle(vehicle):
-    if vehicle is None:
+    if vehicle == NEW:
         return {}
     return {"vehicle_class": vehicle.vehicle_class_id, "size_variant": vehicle.size_variant_id}
-
-
-def checked_vehicle(customer, params):
-    """The customer's own vehicle record for the year, make and model
-    checked on Price & book, or None."""
-    year, make, model = params.get("year", ""), params.get("make", "").strip(), params.get("model", "").strip()
-    if not (year.isdigit() and make and model):
-        return None
-    return customer.vehicles.filter(active=True, year=int(year), make__iexact=make, model__iexact=model).order_by("pk").first()
 
 
 def checked_job(params):
@@ -98,27 +92,18 @@ def checked_job(params):
 
 def appointment_new(request, customer_pk):
     customer = get_object_or_404(Customer, pk=customer_pk)
-    checked = checked_vehicle(customer, request.GET)
-    vehicle = (customer.vehicles.filter(pk=request.GET.get("vehicle")).first() or checked
-               or customer.vehicles.filter(active=True).order_by("pk").first())
+    vehicle = start_vehicle(customer, request.GET)
     initial = {
         "date": parse_date(request.GET.get("date"), default=first_bookable_date()),
         "time": datetime.time(8, 0),
         "vehicle": vehicle,
-        # Price & book's own address of theirs, or the first.
-        "address": (customer.addresses.filter(active=True, pk=request.GET["address"]).first() if request.GET.get("address", "").isdigit() else None)
-        or customer.addresses.filter(active=True).first(),
+        "address": start_address(customer, request.GET),
         **initial_for_vehicle(vehicle),
         **checked_job(request.GET),
     }
-    # A vehicle checked on Price & book that the customer doesn't have
-    # on record yet, to add before booking.
-    missing_vehicle = None
-    if request.method == "GET" and request.GET.get("model") and checked is None and not request.GET.get("vehicle"):
-        missing_vehicle = f"{request.GET.get('year', '')} {request.GET.get('make', '')} {request.GET.get('model', '')}".strip()
-    form = AppointmentForm(request.POST or None, customer=customer, initial=initial, is_manager=user_is_manager(request.user))
+    form = AppointmentForm(request.POST or None, request=request, customer=customer, initial=initial, checked=request.GET)
     alert = None
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and form.verify_new_address():
         data = form.cleaned_data
         # Time Off is copied again as the booking is sent; with Google down,
         # the check uses the last copy (decision 0057).
@@ -129,16 +114,19 @@ def appointment_new(request, customer_pk):
             if alert and not alert["go_ahead"]:
                 raise booking.RulesBroken(broken)
             inputs, custom = form.priced_inputs(), form.custom_amount(data)
-            if data.get("repeat"):
-                series = booking.book_series(
-                    customer, data["vehicle"], form.start(), inputs, data["repeat"], data["visits"],
-                    address=data.get("address"), notes=data["notes"],
-                )
-                appointments = list(series.appointments.order_by("scheduled_start"))
-                messages.success(request, f"Booked {len(appointments)} visits, {series.get_frequency_display().lower()}.")
-            else:
-                appointments = [booking.book(customer, data["vehicle"], form.start(), inputs, address=data.get("address"), notes=data["notes"])]
-                messages.success(request, "Booked.")
+            # A new vehicle or address and the job, or none of them.
+            with transaction.atomic():
+                form.save_new()
+                if data.get("repeat"):
+                    series = booking.book_series(
+                        customer, data["vehicle"], form.start(), inputs, data["repeat"], data["visits"],
+                        address=data.get("address"), notes=data["notes"],
+                    )
+                    appointments = list(series.appointments.order_by("scheduled_start"))
+                else:
+                    appointments = [booking.book(customer, data["vehicle"], form.start(), inputs, address=data.get("address"), notes=data["notes"])]
+            messages.success(request, f"Booked {len(appointments)} visits, {series.get_frequency_display().lower()}." if data.get("repeat") else "Booked.")
+            say_new(request, form)
         except booking.RulesBroken:
             pass
         except (PricingError, booking.BookingError) as error:
@@ -160,11 +148,19 @@ def appointment_new(request, customer_pk):
             booking_texts.booking_confirmation(appointments[0], Message.Trigger.STAFF)
             return redirect("appointment", pk=appointments[0].pk)
     context = {"form": form, "customer": customer, "appointment": None, "alert": alert,
-               "time_off_warning": calendar_sync.time_off_warning(), "missing_vehicle": missing_vehicle,
+               "time_off_warning": calendar_sync.time_off_warning(), "price_url": reverse("appointment-price-new", args=[customer.pk]),
                "checked_query": request.GET.urlencode() if request.GET.get("vehicle_class") else "",
                "override": bool(request.GET.get("override")), "facts": booking_facts(form),
-               "kept_promotion": request.POST.get("promotion", request.GET.get("promotion", "")), "kept_auto": request.POST.get("promotion_auto", "")}
+               "kept_promotion": request.POST.get("promotion", request.GET.get("promotion", "")), "kept_auto": request.POST.get("promotion_auto", ""),
+               **places_context()}
     return render(request, "control/appointment_form.html", context)
+
+
+def say_new(request, form):
+    """What a new address came to, as its own screen says it after a save."""
+    address = form.cleaned_data.get("address")
+    if form.addresses.adding and address is not None:
+        say_address(request, address)
 
 
 # The fields inside each fold on top of the booking form.
@@ -183,6 +179,8 @@ def booking_facts(form, minutes=None):
         return form.fields[name].queryset.filter(pk=value).first() if str(value or "").isdigit() else None
 
     vehicle, vehicle_class, size, service = (picked(name) for name in (*CAR_FIELDS, "service"))
+    new = form.vehicles.adding
+    vehicle = form.vehicles.shown if new else vehicle
     size = size if size is not None and vehicle_class is not None and size.vehicle_class_id == vehicle_class.pk else None
     level = str(form["condition_level"].value() or "")
     version = PricebookVersion.current()
@@ -196,7 +194,8 @@ def booking_facts(form, minutes=None):
     wrong = set(form.errors) if form.is_bound else set()
     return {
         "car": vehicle or "Pick the vehicle", "car_words": " · ".join(str(part) for part in (vehicle_class or "No class", getattr(size, "label", "")) if part),
-        "car_open": vehicle is None or vehicle_class is None or bool(wrong & set(CAR_FIELDS)),
+        "car_new": new and vehicle is not None,
+        "car_open": new or vehicle is None or vehicle_class is None or bool(wrong & set(CAR_FIELDS)),
         "service": short_name(service) if service else "Pick the service", "service_words": " · ".join(said),
         # Open for a price to type, too.
         "service_open": service is None or bool(wrong & set(SERVICE_FIELDS)) or needs_price(form, version, service, level),
@@ -305,15 +304,16 @@ def change_from(form, appointment):
         appointment, vehicle=data["vehicle"], address=data.get("address"), start=form.start(), notes=data["notes"], inputs=form.inputs(),
         reason=data["reason"], text_customer=not data.get("no_text"), override_reason=data.get("override_reason", ""),
         pricing_off=pricing_off(form), add_on_breaks=form.add_on_breaks, add_on_reason=data.get("add_on_reason", ""), measure_drive=True,
+        save_new=form.save_new,
     )
 
 
 def appointment_edit(request, pk):
     appointment = get_object_or_404(Appointment.objects.select_related("customer"), pk=pk)
-    form = AppointmentForm(request.POST or None, customer=appointment.customer, appointment=appointment, initial=edit_initial(appointment)[0],
-                           is_manager=user_is_manager(request.user))
+    form = AppointmentForm(request.POST or None, request=request, customer=appointment.customer, appointment=appointment,
+                           initial=edit_initial(appointment)[0])
     alert = None
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and form.verify_new_address():
         change = change_from(form, appointment)
         try:
             job_changes.save(request, change, lambda done: (
@@ -325,9 +325,11 @@ def appointment_edit(request, pk):
             alert = rules_alert(request, form, change.broken, submitted=True)
             form.add_error("reason" if "reason" in str(error) else None, str(error))
         else:
+            say_new(request, form)
             return redirect("appointment", pk=appointment.pk)
     context = {"form": form, "customer": appointment.customer, "appointment": appointment, "alert": alert,
-               "time_off_warning": calendar_sync.time_off_warning(), "facts": booking_facts(form)}
+               "price_url": reverse("appointment-price", args=[appointment.pk]),
+               "time_off_warning": calendar_sync.time_off_warning(), "facts": booking_facts(form), **places_context()}
     return render(request, "control/appointment_form.html", context)
 
 
@@ -371,9 +373,9 @@ def appointment_price(request, customer_pk=None, pk=None):
     rules alert below the date and time, swapped in out of band (htmx)."""
     appointment = get_object_or_404(Appointment, pk=pk) if pk else None
     customer = appointment.customer if appointment else get_object_or_404(Customer, pk=customer_pk)
-    form = AppointmentForm(request.POST, customer=customer, appointment=appointment, is_manager=user_is_manager(request.user),
+    form = AppointmentForm(request.POST, request=request, customer=customer, appointment=appointment, live=True,
                            initial=edit_initial(appointment)[0] if appointment else None)
-    context = {"errors": [], "job": None}
+    context = {"errors": [], "job": None, "price_url": request.path, **places_context()}
     inputs = form.inputs() if form.is_valid() else None
     address, day = form.cleaned_data.get("address"), form.cleaned_data.get("date")
     if form.is_valid() and inputs is None:

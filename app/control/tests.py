@@ -15,6 +15,8 @@ from customers.models import Address, Customer, SecondContact
 from dixie.settings_base import trusted_origins
 from vehicles.models import SizeVariant, Vehicle, VehicleClass
 
+from .fixtures import NEW_ADDRESS, NEW_VEHICLE
+
 # Every control app request comes in through the private door over Tailscale,
 # which Caddy marks with this header (core/middleware.py).
 TAILNET = {"X-Dixie-Entrance": "tailnet"}
@@ -172,7 +174,8 @@ class ScreenTests(ControlTestCase):
 
 class EditTests(ControlTestCase):
     def test_add_a_customer_with_a_formatted_number(self):
-        response = self.client.post(reverse("customer-new"), {"first_name": "Robin", "last_name": "Invented", "mobile": "+1 (423) 555-0177"})
+        response = self.client.post(reverse("customer-new"), {
+            "first_name": "Robin", "last_name": "Invented", "mobile": "+1 (423) 555-0177", **NEW_ADDRESS, **NEW_VEHICLE})
         robin = Customer.objects.get(first_name="Robin")
         self.assertRedirects(response, reverse("customer", args=[robin.pk]))
         self.assertEqual(robin.mobile, "4235550177")

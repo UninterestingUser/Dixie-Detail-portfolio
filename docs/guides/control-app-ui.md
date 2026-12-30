@@ -4,7 +4,7 @@ summary: The rules every control app screen follows in V2.0 - Today and the tabs
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [guides, control-app, ui, design]
 related: [docs/decisions/0186-quoted-not-booked-and-a-customers-own-alerts.md, docs/decisions/0184-one-service-at-a-time-and-a-vehicle-in-folds.md, docs/reference/control-app.md, docs/decisions/0176-control-app-v2.md, docs/decisions/0152-five-tabs-and-a-ui-guide.md, docs/decisions/0157-shared-form-controls.md, docs/decisions/0167-blocked-time-on-the-schedule.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, app/control/tabs.py, app/core/formats.py, app/control/static/control/app.css, tools/check_control_ui.py]
 ---
@@ -78,6 +78,7 @@ Every screen is three taps from Today at most. `app/control/test_three_taps.py` 
 - **Settings** each have a description of a few words under the name.
 - **Phone numbers** format as you type; the 10 digits are stored.
 - **Year, make and model** are three menus from the catalog. A vehicle it lacks is typed.
+- **A customer's vehicle or address** for a job is a menu of their current ones, starting on the one with the most completed jobs, with "Add new vehicle" or "Add new address" under it (`choices.py`, `_own_records.html`). A new one is marked "New" and saved with the job.
 - **Switches** save at once on a customer's record, and with the form in settings. One that is off says so in its summary line ("Previous", "Retired", "Closed").
 - **Addresses** offer Google's suggestions as you type. Picking one fills the city, state and ZIP, and shows the county and tax rate. Any form with `data-places` gets them from `places.js`. When Google is down, the address is typed in full.
 - The label sits above its field. Help goes under it, never inside it. A search box is the exception: its hint is inside, and its label is read by screen readers.

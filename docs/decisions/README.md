@@ -207,4 +207,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0195](0195-npm-overrides-end-by-a-test.md) | 2026-12-30 | website | A test ends a temporary npm override | accepted |
 | [0196](0196-a-changed-caddyfile-recreates-caddy.md) | 2026-12-30 | infrastructure | A deploy checks the Caddyfile, recreates Caddy when it changed, and asks the public door | accepted |
 | [0197](0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md) | 2026-12-30 | website | Two-line sale prices, a sentence for closed days, and Schedule under More | accepted |
+| [0198](0198-one-vehicle-and-address-control-and-a-whole-new-customer.md) | 2026-12-30 | control-app | One vehicle control and one address control, and a new customer saved whole | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

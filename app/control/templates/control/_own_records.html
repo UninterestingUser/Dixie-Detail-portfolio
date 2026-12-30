@@ -1,0 +1,9 @@
+{# A menu of a customer's current vehicles or addresses, and "Add new" under it. The same on Price & book, a booking and Edit job. #}
+<div class="field">
+  <label for="id_{{ name }}">{{ label }}</label>
+  <select name="{{ name }}" id="id_{{ name }}">
+    {% if none or not picked %}<option value="">{{ blank }}</option>{% endif %}
+    {% for record in records %}<option value="{{ record.pk }}"{% if record.pk == picked.pk %} selected{% endif %}>{{ record }}</option>{% endfor %}
+  </select>
+</div>
+<p>{% include "control/_choice_button.html" with value="new" %}</p>

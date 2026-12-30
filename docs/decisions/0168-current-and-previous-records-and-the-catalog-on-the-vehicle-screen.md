@@ -15,7 +15,7 @@ related: [app/control/record_switches.py, app/control/vehicle_class_part.py, app
 
 # 0168: Current and Previous switches, address suggestions, and the catalog's class on a customer's vehicle
 
-**Status:** accepted, extended by [0180](0180-one-screen-for-price-and-open-times.md): suggestions also on Price & book and New customer · **Date:** 2026-12-10 · **Area:** control-app
+**Status:** accepted, extended by [0180](0180-one-screen-for-price-and-open-times.md): suggestions also on Price & book and New customer, and by [0198](0198-one-vehicle-and-address-control-and-a-whole-new-customer.md): on the booking too · **Date:** 2026-12-10 · **Area:** control-app
 
 ## Context
 

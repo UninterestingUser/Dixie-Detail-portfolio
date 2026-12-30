@@ -14,7 +14,7 @@ from customers.models import Customer
 from scheduling.models import SchedulingSettings
 from vehicles.models import Vehicle
 
-from .fixtures import chips, local, open_day
+from .fixtures import NEW_ADDRESS, NEW_VEHICLE, chips, local, open_day
 from .forms import CustomerForm, PhoneInput
 from .test_availability import AvailabilityTestCase
 
@@ -130,7 +130,8 @@ class PhoneTests(AvailabilityTestCase):
                 form = CustomerForm({"first_name": "Lee", "last_name": "Sample", "mobile": typed, "source": "other"})
                 form.is_valid()
                 self.assertEqual(form.cleaned_data["mobile"], "4235550142")
-        self.client.post(reverse("customer-new"), {"first_name": "Lee", "last_name": "Sample", "mobile": "(423) 555-0142", "source": "other"})
+        self.client.post(reverse("customer-new"), {"first_name": "Lee", "last_name": "Sample", "mobile": "(423) 555-0142", "source": "other",
+                                                   **NEW_ADDRESS, **NEW_VEHICLE})
         self.assertEqual(Customer.objects.get(first_name="Lee").mobile, "4235550142")
 
 

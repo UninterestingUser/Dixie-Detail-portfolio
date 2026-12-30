@@ -4,7 +4,7 @@ summary: How to find a customer by name or phone, what the customer page shows, 
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-23
+updated: 2026-12-30
 tags: [guides, customers, vehicles, search, control-app]
 related: [docs/decisions/0181-the-customer-screens.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0168-current-and-previous-records-and-the-catalog-on-the-vehicle-screen.md, docs/reference/text-messages.md, docs/decisions/0160-launch-readiness.md, docs/reference/control-app.md, docs/guides/installing-the-control-app.md, docs/reference/returning-customers.md, docs/decisions/0067-color-tells-identical-vehicles-apart.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md]
 ---
@@ -77,7 +77,7 @@ Saving, changing or ending a rule then lists the customer's booked jobs, not pai
 
 ## Add or edit a customer
 
-- **New customer:** on the Customers screen, tap **New customer**, which stays at the bottom of the screen, above the bottom bar on a phone. Only the first name is required. The mobile number formats itself as you type, to (423) 555-0142, and pasting one in any format works too; it is saved as 10 digits. A number that is not a full 10-digit US number is refused with a message.
+- **New customer:** on the Customers screen, tap **New customer**, which stays at the bottom of the screen, above the bottom bar on a phone. One form takes the contact, the address and the vehicle, and saves all three or none. The first name, the address and the vehicle's year, make and model are required; company, source and notes are under **More**. Pick the address from Google's suggestions or type it, and pick the vehicle from the lists or tap **Not listed?**. **Save** opens the customer. A mobile number already on a record shows that customer to open instead. The number formats itself as you type, to (423) 555-0142, and pasting one in any format works too; it is saved as 10 digits. A number that is not a full 10-digit US number is refused with a message.
 - **While booking:** **New customer** saves the customer, address and vehicle in one form; see [booking-a-job.md](booking-a-job.md#pick-or-add-the-customer).
 - **Edit:** on the customer screen, tap **Edit**, change what you need, and tap **Save**, which stays at the bottom of the screen while you scroll. The back arrow beside the title leaves without saving.
 

@@ -13,6 +13,7 @@ from customers.models import Address, Customer
 from geo.models import LocationSettings
 from geo.verification import VerificationError, parse_location
 from pricebook.models import PricebookVersion, Service
+from staff.authorization import user_is_manager
 from vehicles.models import ClassificationRule, SizeVariant, Vehicle, VehicleClass
 
 from appointments.repricing import service_version, unfit_on_change
@@ -127,18 +128,26 @@ class VehicleForm(forms.ModelForm):
         return year
 
 
+class OwnRecordField(forms.ModelChoiceField):
+    """One of a customer's records, or "new" for one being added (choices.py)."""
+
+    def to_python(self, value):
+        return value if value == "new" else super().to_python(value)
+
+
 class AppointmentForm(forms.Form):
     """Booking a job, or changing one. The price is never entered: it comes
     from the pricing engine (decision 0059)."""
 
     REPEAT_CHOICES = [("", "A single visit"), ("monthly", "Monthly"), ("quarterly", "Quarterly")]
 
-    vehicle = forms.ModelChoiceField(queryset=Vehicle.objects.none())
-    address = forms.ModelChoiceField(queryset=Address.objects.none(), required=False, label="Service address")
+    # The two controls Price & book shares (choices.py, decision 0198).
+    vehicle = OwnRecordField(queryset=Vehicle.objects.none(), error_messages={"required": "Pick the vehicle."})
+    address = OwnRecordField(queryset=Address.objects.none(), required=False, label="Service address")
     date = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     time = forms.TimeField(widget=forms.TimeInput(format="%H:%M", attrs={"type": "time", "step": 900}))
     service = forms.ModelChoiceField(queryset=Service.objects.none())
-    vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.none())
+    vehicle_class = forms.ModelChoiceField(queryset=VehicleClass.objects.none(), error_messages={"required": "Pick the vehicle class."})
     size_variant = forms.ModelChoiceField(queryset=SizeVariant.objects.none(), required=False, label="Size")
     condition_level = forms.TypedChoiceField(
         choices=[], coerce=int, empty_value=None, required=False, initial=1, label="Condition",
@@ -191,10 +200,27 @@ class AppointmentForm(forms.Form):
     no_customer_pricing = forms.BooleanField(required=False, label="Skip customer pricing")
     no_customer_pricing_reason = forms.CharField(required=False, max_length=300, label="Reason to skip")
 
-    def __init__(self, *args, customer, appointment=None, is_manager=False, **kwargs):
+    def __init__(self, data=None, *, request, customer, appointment=None, initial=None, checked=None, live=False):
+        """checked is the price check a new vehicle and address start from; live
+        prices what is picked so far, and leaves the checks to the save."""
         from appointments.booking import inputs_from_appointment
 
-        super().__init__(*args, **kwargs)
+        from .choices import AddressChoice, VehicleChoice
+
+        initial, is_manager = dict(initial or {}), user_is_manager(request.user)
+        self.vehicles = VehicleChoice(customer, request.user, data, initial.get("vehicle"), checked,
+                                      keep=appointment.vehicle_id if appointment else None, refresh=live)
+        self.addresses = AddressChoice(customer, request, data, initial.get("address"), checked,
+                                       keep=appointment.service_address_id if appointment else None)
+        # The class and size follow the vehicle when it is new or just picked.
+        if (found := self.vehicles.class_and_size()) is not None:
+            if data is not None:
+                data = data.copy()
+                data["vehicle_class"], data["size_variant"] = found
+            else:
+                initial["vehicle_class"], initial["size_variant"] = (int(value) if value else None for value in found)
+        super().__init__(data, initial=initial)
+        self.live = live
         self.customer, self.appointment, self.editing, self.is_manager = customer, appointment, appointment is not None, is_manager
         editing = self.editing
         # What a booked job is priced from now, and the add-ons being added
@@ -207,13 +233,9 @@ class AppointmentForm(forms.Form):
         if not is_manager:
             del self.fields["add_on_reason"]
             del self.fields["no_customer_pricing"], self.fields["no_customer_pricing_reason"]
-        # Vehicles no longer on the record are left out, except the job's own.
-        current = self.initial.get("vehicle")
-        current = getattr(current, "pk", current)
-        self.fields["vehicle"].queryset = (
-            customer.vehicles.filter(Q(active=True) | Q(pk=current)).select_related("vehicle_class", "size_variant").order_by("make", "model", "year", "color")
-        )
-        self.fields["address"].queryset = customer.addresses.filter(active=True)
+        # Records no longer current are left out, except the job's own.
+        self.fields["vehicle"].queryset = customer.vehicles.filter(pk__in=[vehicle.pk for vehicle in self.vehicles.vehicles])
+        self.fields["address"].queryset = customer.addresses.filter(pk__in=[address.pk for address in self.addresses.addresses])
         services = Service.objects.filter(
             on_price_list=True, kind__in=[Service.Kind.MAIN, Service.Kind.MAINTENANCE_PLAN]
         ).order_by("kind", "name")
@@ -302,7 +324,36 @@ class AppointmentForm(forms.Form):
                 self.add_error("repeat", "Only a maintenance plan can repeat.")
             if not cleaned.get("visits"):
                 self.add_error("visits", "Say how many visits the series has.")
+        self.take_new(cleaned)
         return cleaned
+
+    def take_new(self, cleaned):
+        """A new vehicle or address in place of "new": as picked so far for the
+        live price, or checked for the save."""
+        for name, choice in (("vehicle", self.vehicles), ("address", self.addresses)):
+            if cleaned.get(name) != "new":
+                continue
+            if self.live:
+                cleaned[name] = choice.draft if name == "vehicle" else choice.draft()
+                continue
+            cleaned[name], wrong = choice.check()
+            if wrong:
+                self.add_error(name, wrong)
+
+    def verify_new_address(self):
+        """Look a new address up, last, once everything else is right. Whether
+        the form can still be saved."""
+        address = self.cleaned_data.get("address")
+        if self.addresses.adding and address is not None and (wrong := self.addresses.verify(address)):
+            self.add_error("address", wrong)
+        return not self.errors
+
+    def save_new(self):
+        """Save the new vehicle and address, inside the job's transaction."""
+        if self.addresses.adding and self.cleaned_data.get("address") is not None:
+            self.cleaned_data["address"].save()
+        if self.vehicles.adding:
+            self.vehicles.new.save()
 
     def check_add_ons(self, cleaned, service):
         """An add-on must go with the service in the version in effect on the

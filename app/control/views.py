@@ -6,7 +6,6 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse
 from django.templatetags.static import static
 from django.utils.cache import patch_vary_headers
 from django.views.decorators.cache import cache_control
@@ -21,7 +20,6 @@ from vehicles.classification import owner
 from vehicles.models import Vehicle
 
 from . import action_items, consent_views, customer_view, price_rule_views, record_switches, today_views
-from .availability_views import booking_query
 from .customer_view import customer_part
 from .new_customer import new_customer
 from .context_processors import brand_colors
@@ -90,10 +88,10 @@ def customer(request, pk):
 
 
 def customer_form(request, pk=None):
-    customer = get_object_or_404(Customer, pk=pk) if pk else None
-    # On the way to a booking: with the address and the vehicle.
-    if customer is None and request.GET.get("vehicle_class"):
+    """Edit customer. A new one comes with an address and a vehicle."""
+    if pk is None:
         return new_customer(request)
+    customer = get_object_or_404(Customer, pk=pk)
     form = CustomerForm(request.POST or None, instance=customer)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
@@ -109,17 +107,15 @@ def vehicle_form(request, customer_pk=None, pk=None):
     else:
         customer = get_object_or_404(Customer, pk=customer_pk)
         vehicle = Vehicle(customer=customer)
-    # From a booking started on Price & book: the vehicle as checked.
-    checked = {key: request.GET[key] for key in ("year", "make", "model") if request.GET.get(key)} if not pk else {}
     data = request.POST if request.method == "POST" else None
     # The year, make and model lists, the class and the size, drawn again
     # after each change (htmx) without saving (decision 0168).
     refresh = data is not None and data.get("part") == "1"
-    part = ClassPart(vehicle, request.user, data, initial=checked, refresh=refresh)
+    part = ClassPart(vehicle, request.user, data, refresh=refresh)
     if refresh:
         return render(request, "control/_vehicle_class_part.html", {"part": part, "vehicle": vehicle})
     saved_class = (vehicle.vehicle_class, vehicle.size_variant)
-    form = VehicleForm(data, instance=vehicle, initial=checked)
+    form = VehicleForm(data, instance=vehicle)
     if data is not None and form.is_valid() & part.is_valid():
         saved = form.save(commit=False)
         part.apply(saved)
@@ -132,8 +128,6 @@ def vehicle_form(request, customer_pk=None, pk=None):
         if pk and saved_class != (saved.vehicle_class, saved.size_variant):
             message += f" Its class is now {class_text(saved.vehicle_class, saved.size_variant)}; booked jobs keep their quoted prices."
         messages.success(request, message)
-        if checked and request.GET.get("vehicle_class"):
-            return redirect(f"{reverse('appointment-new', args=[customer.pk])}?{booking_query(request.GET)}&vehicle={saved.pk}")
         return customer_part(customer.pk, "details")
     context = {"form": form, "customer": customer, "vehicle": vehicle, "part": part}
     return render(request, "control/vehicle_form.html", context)

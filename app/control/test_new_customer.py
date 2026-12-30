@@ -26,7 +26,7 @@ from vehicles.models import Vehicle, VehicleClass
 
 from core import formats
 
-from .fixtures import chips, local, open_day, picked
+from .fixtures import NEW_VEHICLE, chips, local, open_day, picked
 from .search import find_customers
 from .test_availability import AvailabilityTestCase
 
@@ -49,7 +49,7 @@ class BookJobTests(AvailabilityTestCase):
         self.assertContains(page, f'<a class="button primary" href="{reverse("check-availability")}?customer={self.customer.pk}">', count=2)
         self.assertContains(page, f'<a href="{reverse("appointment-new", args=[self.customer.pk])}">Blank booking</a>')
 
-    def test_it_starts_with_their_newest_current_vehicle_and_address(self):
+    def test_with_no_completed_job_it_starts_with_the_newest_current_ones(self):
         Vehicle.objects.create(customer=self.customer, year=2019, make="Toyota", model="Highlander", active=False)
         newest = Address.objects.create(customer=self.customer, line1="7 Newer Way", city="Etowah", state="TN", zip_code="37331", county="McMinn",
                                         latitude=Decimal("35.32"), longitude=Decimal("-84.52"))
@@ -156,8 +156,8 @@ class NewCustomerTests(AvailabilityTestCase):
         return reverse("customer-new") + "?" + "&".join(f"{key}={value}" for key, value in params.items() if value != "")
 
     def data(self, **changes):
-        return {"first_name": "Nora", "last_name": "Invented", "mobile": "(423) 555-0188", "email": "", "line1": "100 Example St NW", "city": "Cleveland",
-                "state": "tn", "zip_code": "37311", "place_id": "", "vehicle-color": "blue", **changes}
+        return {"first_name": "Nora", "last_name": "Invented", "mobile": "(423) 555-0188", "email": "", "address-line1": "100 Example St NW", "address-city": "Cleveland",
+                "address-state": "tn", "address-zip_code": "37311", "address-place_id": "", "vehicle-color": "blue", **changes}
 
     def counts(self):
         return Customer.objects.count(), Address.objects.count(), Vehicle.objects.count()
@@ -186,8 +186,8 @@ class NewCustomerTests(AvailabilityTestCase):
         for wrong, said in (
             ({"first_name": "", "last_name": ""}, "This field is required."),
             ({"mobile": "555-01"}, "10-digit"),
-            ({"line1": "999 Nowhere Ln"}, "Address not found"),
-            ({"city": ""}, "This field is required."),
+            ({"address-line1": "999 Nowhere Ln"}, "Address not found"),
+            ({"address-city": ""}, "This field is required."),
             ({"vehicle-color": "x" * 41}, "at most 40 characters"),
         ):
             with self.subTest(wrong=wrong):
@@ -202,9 +202,9 @@ class NewCustomerTests(AvailabilityTestCase):
         self.assertEqual(self.counts(), before)
 
     def test_the_address_not_found_opens_the_location_by_hand(self):
-        page = self.client.post(self.url(), self.data(line1="999 Nowhere Ln"))
+        page = self.client.post(self.url(), self.data(**{"address-line1": "999 Nowhere Ln"}))
         self.assertRegex(page.content.decode(), r'<details class="fold" open>\s*<summary>More<span class="sub">Unit')
-        self.client.post(self.url(), self.data(line1="999 Nowhere Ln", by_hand="on", location="35.18, -84.86"))
+        self.client.post(self.url(), self.data(**{"address-line1": "999 Nowhere Ln", "address-by_hand": "on", "address-location": "35.18, -84.86"}))
         self.assertEqual(Address.objects.get(line1="999 Nowhere Ln").verification, "by_hand")
 
     def test_a_number_on_a_record_shows_that_customer_to_pick(self):
@@ -225,7 +225,7 @@ class NewCustomerTests(AvailabilityTestCase):
         page = self.client.get(self.url(street="100 Example St NW", zip="37311", place_id=PICKED))
         place = page.context["place"]
         self.assertEqual([place[name].value() for name in ("line1", "city", "state", "zip_code", "place_id")], ["100 Example St NW", "Cleveland", "TN", "37311", PICKED])
-        self.client.post(self.url(), self.data(place_id=PICKED))
+        self.client.post(self.url(), self.data(**{"address-place_id": PICKED}))
         address = Address.objects.get(line1="100 Example St NW")
         self.assertEqual((address.verification, address.google_place_id, address.tax_jurisdiction.name), ("google_place", PICKED, "Cleveland"))
         self.assertEqual(address.history.first().history_change_reason, "Picked from Google's address suggestions in the control app")
@@ -234,7 +234,7 @@ class NewCustomerTests(AvailabilityTestCase):
 
     def test_a_suggestion_picked_then_changed_is_checked_as_typed(self):
         self.pick()
-        self.client.post(self.url(), self.data(place_id=PICKED, zip_code="37312"))
+        self.client.post(self.url(), self.data(**{"address-place_id": PICKED, "address-zip_code": "37312"}))
         self.assertEqual(Address.objects.get(line1="100 Example St NW").verification, "census")
 
     def test_google_down_or_the_cap_reached_leaves_typing(self):
@@ -250,8 +250,10 @@ class NewCustomerTests(AvailabilityTestCase):
 
     def test_a_vehicle_picked_by_class_is_typed_here(self):
         url = self.url(year="", make="", model="")
-        self.assertContains(self.client.get(url), 'name="vehicle-make"')
-        self.client.post(url, self.data(**{"vehicle-year": "1979", "vehicle-make": "Ford", "vehicle-model": "Bronco"}))
+        page = self.client.get(url)
+        self.assertContains(page, '<input id="id_make" name="make"')
+        self.assertContains(page, f'<option value="{self.crossover.pk}" selected>')
+        self.client.post(url, self.data(**NEW_VEHICLE, vehicle_class=self.crossover.pk, size_variant=self.two_rows.pk))
         vehicle = Customer.objects.get(first_name="Nora").vehicles.get()
         self.assertEqual((str(vehicle), vehicle.vehicle_class), ("1979 Ford Bronco, blue", self.crossover))
 
@@ -262,8 +264,52 @@ class NewCustomerTests(AvailabilityTestCase):
         vehicle = Customer.objects.get(first_name="Nora").vehicles.get()
         self.assertEqual((vehicle.vehicle_class, vehicle.size_variant), (large, size))
 
-    def test_from_customers_it_is_the_customer_alone(self):
-        page = self.client.get(reverse("customer-new"))
+    # From the Customers tab.
+
+    LISTED = {"year": "2019", "make": "Toyota", "model": "RAV4"}
+
+    def test_from_customers_all_three_are_saved_then_the_customer_opens(self):
+        url = reverse("customer-new")
+        page = self.client.get(url)
+        self.assertEqual(page.context["current_tab"], "customers")
+        self.assertContains(page, ">Save</button>")
+        self.assertContains(page, "data-places-key")
+        self.assertContains(page, "Not listed?")
+        self.assertRegex(page.content.decode(), r'(?s)<summary>More<span class="sub">Company, source, notes</span>.*?name="notes".*?</details>')
+        response = self.client.post(url, self.data(**self.LISTED, notes="Gate code needed", **{"address-notes": "Blue door", "vehicle-notes": "Dog hair"}))
+        nora = Customer.objects.get(first_name="Nora")
+        self.assertRedirects(response, reverse("customer", args=[nora.pk]))
+        address, vehicle = nora.addresses.get(), nora.vehicles.get()
+        self.assertEqual((nora.notes, address.notes, vehicle.notes), ("Gate code needed", "Blue door", "Dog hair"))
+        self.assertEqual((address.verification, address.tax_jurisdiction.name), ("census", "Cleveland"))
+        self.assertEqual((str(vehicle), vehicle.vehicle_class, vehicle.size_variant), ("2019 Toyota RAV4, blue", self.crossover, self.two_rows))
+
+    def test_from_customers_each_part_is_required(self):
+        before = self.counts()
+        none = {"address-line1": "", "address-city": "", "address-zip_code": ""}
+        for wrong, said in (
+            ({**self.LISTED, "first_name": ""}, "This field is required."), ({**self.LISTED, **none}, "This field is required."),
+            ({}, "Pick the year, make and model."), ({"year": "2019", "make": "Toyota"}, "Pick the year, make and model."),
+            ({**self.LISTED, "address-line1": "999 Nowhere Ln"}, "Address not found"),
+        ):
+            with self.subTest(wrong=wrong):
+                self.assertContains(self.client.post(reverse("customer-new"), self.data(**wrong)), said)
+                self.assertEqual(self.counts(), before)
+
+    def test_from_customers_a_number_on_a_record_opens_that_customer(self):
+        page = self.client.post(reverse("customer-new"), self.data(**self.LISTED, mobile="423.555.0101"))
+        self.assertContains(page, f'<a class="row nav-row customer-row" href="{reverse("customer", args=[self.customer.pk])}">')
+        self.assertEqual(self.fake.calls, [])
+
+    def test_from_customers_the_lists_draw_again_without_saving(self):
+        before = self.counts()
+        page = self.client.post(reverse("customer-new"), {"part": "1", **self.LISTED}, headers={"HX-Request": "true"})
+        self.assertContains(page, "Vehicle class: Medium")
+        self.assertNotContains(page, "<legend>")
+        self.assertEqual(self.counts(), before)
+
+    def test_edit_customer_keeps_the_short_form(self):
+        page = self.client.get(reverse("customer-edit", args=[self.customer.pk]))
         self.assertNotContains(page, "<legend>Address</legend>")
         self.assertContains(page, 'name="notes"')
 

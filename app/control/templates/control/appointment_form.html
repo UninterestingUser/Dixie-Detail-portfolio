@@ -3,13 +3,13 @@
 {% block title %}{% if appointment %}Edit job{% else %}Book job{% endif %} · {{ customer }}{% endblock %}
 {% block head %}{% if appointment %}{% url 'appointment' appointment.pk as back %}{% include "control/_head.html" with title="Edit job" back=back back_label="the job" %} {% else %}{% url 'customer' customer.pk as back %}{% include "control/_head.html" with title="Book job" back=back back_label="the customer" %}{% endif %}{% endblock %}
 {% block content %}
-{% if missing_vehicle %}<p class="notice" role="status">The {{ missing_vehicle }} isn't on record. <a href="{% url 'vehicle-new' customer.pk %}?{{ checked_query }}">Add it</a> to book it, or pick another vehicle.</p>{% endif %}
 {% if override %}<p class="notice" role="status">Override: pick the time. Your reason is logged.</p>{% endif %}
 {% if time_off_warning %}<p class="notice warn-notice" role="status">{{ time_off_warning }}</p>{% endif %}
 {# Who, vehicle and service on top, each a fold with its choices; the live price (_live_price.html) keeps their words, the rules alert and the total up to date. #}
 <form method="post" novalidate data-booking-form{% if form.custom_service %} data-custom-service="{{ form.custom_service }}"{% endif %}
       hx-post="{% if appointment %}{% url 'appointment-price' appointment.pk %}{% else %}{% url 'appointment-price-new' customer.pk %}{% endif %}"
-      hx-trigger="change[target.name!='override_reason'&&target.name!='add_on_reason'&&target.name!='no_customer_pricing_reason'&&target.name!='custom_reason'], load" hx-target="#price" hx-sync="this:replace">
+      hx-trigger="change[target.name!='override_reason'&&target.name!='add_on_reason'&&target.name!='no_customer_pricing_reason'&&target.name!='custom_reason'], load" hx-target="#price" hx-sync="this:replace"
+      {% if suggestions %}data-places data-places-key="{{ places_key }}" data-places-pick="{% url 'address-place' customer.pk %}" data-places-send{% endif %}>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   <div class="cols">
@@ -19,14 +19,8 @@
           <span class="fact"><strong><a href="{% url 'customer' customer.pk %}">{{ customer }}</a></strong><span class="sub">{{ customer.mobile|phone|default:"No phone number" }}</span></span>
           {% if not appointment %}<a href="{% url 'availability-book' %}?{{ checked_query }}">Change</a>{% endif %}</li>
         <li><details{% if facts.car_open %} open{% endif %}>
-          <summary><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#directions_car"/></svg><span class="fact" id="fact-car"><strong>{{ facts.car }}</strong><span class="sub">{{ facts.car_words }}</span></span><span class="change">Change</span></summary>
-          <div class="stack">
-            {% include "control/_field.html" with field=form.vehicle %}
-            <div class="two">
-              {% include "control/_field.html" with field=form.vehicle_class %}
-              {% include "control/_field.html" with field=form.size_variant %}
-            </div>
-          </div>
+          <summary><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#directions_car"/></svg><span class="fact" id="fact-car"><strong>{{ facts.car }}</strong>{% if facts.car_new %} <span class="badge">New</span>{% endif %}<span class="sub">{{ facts.car_words }}</span></span><span class="change">Change</span></summary>
+          {% include "control/_vehicle_choice.html" %}
         </details></li>
         <li><details{% if facts.service_open %} open{% endif %}>
           <summary><svg class="icon" aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#brush"/></svg><span class="fact" id="fact-service"><strong>{{ facts.service }}</strong><span class="sub">{{ facts.service_words }}</span></span><span class="change">Change</span></summary>
@@ -73,7 +67,7 @@
         {% include "control/_field.html" with field=form.visits %}
       </fieldset>
       {% endif %}
-      {% include "control/_field.html" with field=form.address label="Address" %}
+      {% include "control/_address_choice.html" %}
       {% include "control/_field.html" with field=form.notes %}
       {% if form.reason %}{% include "control/_field.html" with field=form.reason %}{% endif %}
       {% if form.no_text %}
@@ -87,4 +81,5 @@
   </div>
   <div class="actions"><span class="sum" id="booking-sum">{% include "control/_booking_sum.html" %}</span><button type="submit" class="primary">{% if appointment %}Save{% else %}Book{% endif %}</button></div>
 </form>
+{% if suggestions %}<script src="{% static 'control/places.js' %}" defer></script>{% endif %}
 {% endblock %}

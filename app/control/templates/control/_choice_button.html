@@ -1,0 +1,2 @@
+{# A button in the vehicle or address control: sends its form with name set to value, and the control comes back drawn for it. price_url on a booking, else Price & book. #}
+<button type="button" class="link" {% if price_url %}hx-post="{{ price_url }}" hx-target="#price"{% else %}hx-get="{% url 'check-availability' %}" hx-target="#availability" hx-include="closest form"{% endif %} hx-vals='{"{{ name }}": "{{ value }}"}'>{{ words }}</button>

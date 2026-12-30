@@ -1,0 +1,13 @@
+{# The street and ZIP of an address not on record, on Price & book, with Google's suggestions. #}
+<div class="two">
+  <div class="field">
+    <label for="id_street">Street</label>
+    <input type="text" name="street" id="id_street" value="{{ search.params.street }}" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="id_zip">ZIP</label>
+    <input type="text" name="zip" id="id_zip" value="{{ search.params.zip }}" inputmode="numeric" maxlength="10">
+  </div>
+</div>
+<input type="hidden" name="place_id" value="{{ search.params.place_id }}">
+<p class="help"{% if suggestions %} data-places-status aria-live="polite"{% endif %}>{% if search.place_words %}{{ search.place_words }}{% elif not suggestions %}Suggestions are unavailable. Type the address.{% endif %}</p>
