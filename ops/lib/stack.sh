@@ -17,6 +17,12 @@ STACK_RUN_DIR=${STACK_RUN_DIR:-/run/dixie-stack}
 # shellcheck disable=SC2034 # used by the scripts that source this file
 STACK_UP=(up --detach --remove-orphans --wait --wait-timeout 600)
 
+# The Caddyfile's hash, for the caddy service's label in compose.yaml: a
+# changed file recreates the container, an unchanged one leaves it running
+# (decision 0196).
+CADDYFILE_HASH=$(sha256sum "$(dirname "${BASH_SOURCE[0]}")/../../caddy/Caddyfile" 2>/dev/null | cut -d' ' -f1) || true
+export CADDYFILE_HASH
+
 # The tunnel hold (decision 0128). While this file exists, this host isn't
 # production yet: the stack starts without its tunnel connector and without
 # the calendar worker (both scaled to 0), and the backups and the calendar

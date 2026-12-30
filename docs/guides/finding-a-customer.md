@@ -85,7 +85,7 @@ Every change records who made it and when.
 
 ## Current and Previous
 
-Each address and vehicle on the customer screen has a switch, like the Open and Closed switch on Booking rules. Flipping it saves at once, with the change in the record's history.
+Each address and vehicle on the customer screen has a switch, like the Open and Closed switch on More → Schedule. Flipping it saves at once, with the change in the record's history.
 
 - An address is **Current** or **Previous.** Mark one Previous when the customer no longer has jobs there, such as after they move. It is kept for the jobs done there, grayed out below the current ones, and left out of booking and customer matching.
 - A vehicle is **Current** or **Retired.** Mark one Retired when the customer no longer has it. It is kept for its jobs, grayed out below the current ones, and left out of matching and the booking form.

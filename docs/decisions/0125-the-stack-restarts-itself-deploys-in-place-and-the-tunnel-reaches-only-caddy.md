@@ -15,7 +15,7 @@ related: [ops/dixie-stack.service, ops/stack-start.sh, ops/deploy.sh, ops/lib/de
 
 # 0125: The stack restarts itself, deploys never take it down first, the health check has its own credential, and the tunnel can reach only Caddy
 
-**Status:** accepted · **Date:** 2026-11-22 · **Area:** infrastructure
+**Status:** accepted, amended by [0196](0196-a-changed-caddyfile-recreates-caddy.md) · **Date:** 2026-11-22 · **Area:** infrastructure
 
 ## Context
 

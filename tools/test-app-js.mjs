@@ -8,13 +8,15 @@
 // Alerts count changes on the bell and in the sidebar alike, and Find a
 // setting on More leaves the rows that match, and Move's bar says the time
 // picked, and a price typed on Reprice is the owner's own, and a link to a part in a
-// closed fold opens it, and Today's time on site counts up. Needs node; no
+// closed fold opens it, and Today's time on site counts up, and a closed day's
+// sentence for customers follows the reason and is the website's own. Needs node; no
 // browser, no network.
 // Run by tools/run-tests.sh, or on its own:  node tools/test-app-js.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
+import { noteSentence } from "../site/src/lib/closures.js";
 
 const source = readFileSync(new URL("../app/control/static/control/app.js", import.meta.url), "utf8");
 
@@ -145,7 +147,7 @@ test("picking a service preselects its default crew", () => {
   assert.equal(crew.value, "2");
 });
 
-test("a day's line on Booking rules follows its switch and its times", () => {
+test("a day's line on Schedule, under More, follows its switch and its times", () => {
   const { fire } = load();
   const classes = new Set();
   const state = { textContent: "8:00–6:00 · latest start 9:00" };
@@ -237,7 +239,7 @@ test("Find a setting leaves the rows whose name or keywords have every word", ()
   const row = (setting) => ({ dataset: { setting }, hidden: false });
   const group = (...rows) => ({ rows, hidden: false, querySelectorAll: () => rows });
   const texts = row("Texts sms quiet hours wording"), consent = row("Consent opt in");
-  const rules = row("Booking rules lead time business hours");
+  const rules = row("Schedule booking rules lead time business hours");
   const groups = [group(texts, consent), group(rules)];
   const none = { hidden: true };
   document.querySelectorAll = (selector) => (selector === "[data-setting-group]" ? groups : []);
@@ -494,4 +496,58 @@ test("a booked job with a custom price keeps its price fields on a service with 
   van.checked = false; other.checked = true;
   pick(other);
   assert.equal(parts["hand-price"][0].hidden, true);
+});
+
+// Closed days (decision 0197): the sentence under Reason for customers.
+function closedDay(values) {
+  const line = { textContent: "" };
+  const fields = { date: { value: "" }, last_date: { value: "" }, customer_note: { value: "" }, repeats_yearly: { checked: false } };
+  for (const [name, value] of Object.entries(values)) Object.assign(fields[name], name === "repeats_yearly" ? { checked: value } : { value });
+  const box = { querySelector: (selector) => (selector === "[data-closed-sentence]" ? line : fields[selector.match(/^\[name="(\w+)"\]$/)[1]]) };
+  return { box, fields, line };
+}
+
+test("a closed day's sentence is the website's, for one day, a range and no reason", () => {
+  const { context } = load();
+  for (const [first, last, note, words] of [
+    ["2027-01-01", "", "New Year’s Day", "We will be closed on Friday, January 1 for New Year’s Day."],
+    ["2026-12-24", "2026-12-26", "Christmas", "We will be closed Thursday, December 24 through Saturday, December 26 for Christmas."],
+    ["2026-12-24", "2026-12-24", "Closed for Christmas.", "We will be closed on Thursday, December 24 for Christmas."],
+    ["2026-12-30", "2027-01-02", "a family trip", "We will be closed Wednesday, December 30 through Saturday, January 2 for a family trip."],
+    ["2026-12-24", "", "  ", ""],
+    ["2026-12-24", "", "Closed for", ""],
+  ]) {
+    const { box, line } = closedDay({ date: first, last_date: last, customer_note: note });
+    context.showClosedSentence(box, "2026-12-01");
+    assert.equal(line.textContent, words);
+    assert.equal(noteSentence(first, last || first, note), words);
+  }
+});
+
+test("a yearly closed day's sentence is for the next time it comes", () => {
+  const { context } = load();
+  const shown = (today, values) => {
+    const { box, line } = closedDay({ repeats_yearly: true, ...values });
+    context.showClosedSentence(box, today);
+    return line.textContent;
+  };
+  const newYear = { date: "2025-12-31", last_date: "2026-01-01", customer_note: "New Year’s" };
+  assert.equal(shown("2025-12-01", newYear), "We will be closed Wednesday, December 31 through Thursday, January 1 for New Year’s.");
+  assert.equal(shown("2027-01-01", newYear), "We will be closed Thursday, December 31 through Friday, January 1 for New Year’s.");
+  assert.equal(shown("2027-01-02", newYear), "We will be closed Friday, December 31 through Saturday, January 1 for New Year’s.");
+  assert.equal(shown("2028-03-01", { date: "2028-02-29", customer_note: "inventory" }), "We will be closed on Wednesday, February 28 for inventory.");
+});
+
+test("the sentence follows what is typed, and waits for a date and a last day after it", () => {
+  const { fire } = load();
+  const { box, fields, line } = closedDay({ customer_note: "Christmas" });
+  const typed = () => fire("input", { target: { value: "", dataset: {}, matches: () => false, closest: (selector) => (selector === ".closed-day" ? box : null) } });
+  typed();
+  assert.equal(line.textContent, "");
+  fields.date.value = "2035-12-24";
+  typed();
+  assert.equal(line.textContent, "We will be closed on Monday, December 24 for Christmas.");
+  fields.last_date.value = "2035-12-20";
+  typed();
+  assert.equal(line.textContent, "");
 });

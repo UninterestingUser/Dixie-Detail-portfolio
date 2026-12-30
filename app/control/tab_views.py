@@ -236,8 +236,8 @@ def more_groups(user):
             row("Notifications", "notifications", "notifications", notifications_summary(user), "push devices morning digest alerts phone"),
         ]),
         ("Business", [
-            row("Booking rules", "scheduling-settings", "tune", scheduling_summary(),
-                "scheduling settings lead time business hours open days closed dates latest start window setup breakdown "
+            row("Schedule", "scheduling-settings", "tune", scheduling_summary(),
+                "booking rules scheduling settings lead time business hours open days closed dates latest start window setup breakdown "
                 "gap buffer between jobs drive leave time jobs a day unconfirmed limits"),
             *([row("Locations", "location-settings", "home_pin", location_summary(),
                    "location settings home base service area address lookups google")] if manager else []),

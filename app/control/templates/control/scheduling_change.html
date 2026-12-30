@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Jobs outside the new rules{% endblock %}
 {% load control %}
-{% block head %}{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Affected jobs" back=back back_label="Booking rules" %}{% endblock %}
+{% block head %}{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Affected jobs" back=back back_label="Schedule" %}{% endblock %}
 {% block content %}
 <p class="note-for"><strong>{{ change.summary }}</strong><span class="sub">{{ change.made_at|short_when }}{% if change.made_by %} by {{ change.made_by }}{% endif %}</span></p>
 <div class="section-head"><h2>Outside the rules</h2>{% include "control/_info.html" with words="These booked jobs now break a rule they didn’t before. A booked job never moves on its own: keep it, or reschedule it on its own screen." %}</div>
@@ -15,5 +15,5 @@
   </div>
   {% else %}<p class="help">Managers only.</p>{% endif %}
 </form>
-<p><a class="card-link" href="{% url 'scheduling-settings' %}">Booking rules</a></p>
+<p><a class="card-link" href="{% url 'scheduling-settings' %}">Schedule</a></p>
 {% endblock %}

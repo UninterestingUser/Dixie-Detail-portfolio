@@ -249,7 +249,7 @@ class MoreTests(JobsTestCase):
         self.assertEqual(list(self.rows()), [
             "Unpaid", "Stripe payments", "Gift cards", "Sales tax", "Payments", "Price check", "Pricebook", "Promotions", "Vehicles",
             "Requests", "Matches", "Reviews", "Texts", "Consent", "Quo contacts", "Notifications",
-            "Booking rules", "Locations", "Time on site", "Staff", "Lockouts", "owner", "Opens on", "Sign out"])
+            "Schedule", "Locations", "Time on site", "Staff", "Lockouts", "owner", "Opens on", "Sign out"])
 
     def test_the_version_is_under_you(self):
         page = self.client.get(reverse("settings")).content.decode()
@@ -263,7 +263,7 @@ class MoreTests(JobsTestCase):
         for name, value in {
             "Unpaid": "None", "Stripe payments": "None", "Gift cards": "$0.00 out", "Sales tax": "Up to date", "Payments": "Not live",
             "Pricebook": "Version 1", "Promotions": "None", "Vehicles": "All classified", "Requests": "None", "Matches": "None", "Reviews": "0 shown",
-            "Texts": "Test mode", "Consent": "None", "Notifications": "Off", "Booking rules": "Mon–Sat · 2-day lead",
+            "Texts": "Test mode", "Consent": "None", "Notifications": "Off", "Schedule": "Mon–Sat · 2-day lead",
             "Locations": "No home base", "Time on site": "None", "Staff": "3 active", "Lockouts": "None", "Price check": "",
         }.items():
             with self.subTest(name=name):
@@ -296,7 +296,7 @@ class MoreTests(JobsTestCase):
     def test_find_a_setting_looks_in_names_and_keywords(self):
         page = self.client.get(reverse("settings"))
         for typed, names in {
-            "quiet hours": ["Texts"], "lead time": ["Booking rules"], "Texts": ["Texts"], "home base": ["Locations"],
+            "quiet hours": ["Texts"], "lead time": ["Schedule"], "booking rules": ["Schedule"], "Texts": ["Texts"], "home base": ["Locations"],
             "digest": ["Notifications"], "override": ["Vehicles"], "surcharge": ["Pricebook"], "nothing like it": [],
         }.items():
             with self.subTest(typed=typed):

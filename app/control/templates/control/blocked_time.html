@@ -18,8 +18,8 @@
   <dt>Source</dt><dd>{{ source }}</dd>
 </dl>
 {% if closed %}
-<p class="help">Closed dates are changed in Booking rules.</p>
-<p><a class="button" href="{% url 'scheduling-settings' %}">Booking rules</a></p>
+<p class="help">Closed dates are changed in More, Schedule.</p>
+<p><a class="button" href="{% url 'scheduling-settings' %}">More, Schedule</a></p>
 {% else %}
 <p class="help">Change it in Google Calendar. It shows here after the next check.</p>
 {% if event.link %}<p><a class="button" href="{{ event.link }}" target="_blank" rel="noopener">Open Google Calendar</a></p>{% endif %}

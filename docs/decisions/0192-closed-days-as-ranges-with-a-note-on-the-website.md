@@ -16,7 +16,7 @@ related: [docs/reference/closed-days.md, docs/reference/scheduling-and-calendars
 
 # 0192: Closed days as ranges and yearly repeats, with a note on the website
 
-**Status:** accepted · **Date:** 2026-12-29 · **Area:** scheduling
+**Status:** accepted, amended by [0197](0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md) · **Date:** 2026-12-29 · **Area:** scheduling
 
 ## Context
 

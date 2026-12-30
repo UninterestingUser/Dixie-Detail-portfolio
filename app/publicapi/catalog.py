@@ -73,18 +73,21 @@ def shown_on(promotion, service, fits):
     return not promotion.covers(together - {service.pk})
 
 
-def sale_price(price, promotions):
-    """What the service alone comes to with the best of the promotions, or
-    None when none comes off it."""
+def sale_json(price, promotions):
+    """What the service alone comes to with the best of the promotions, and
+    that one's name; both None when none comes off it."""
     found = best_discounts([Unit(price.service, price.price, price.price)], [Discount(promotion=promotion) for promotion in promotions])
-    return price.price - found[0][1] if found else None
+    if not found:
+        return {"sale_price": None, "sale_name": None}
+    discount, amount = found[0]
+    return {"sale_price": money(price.price - amount), "sale_name": discount.promotion.name}
 
 
 def pricebook():
     """The published pricebook: services, classes, size variants, condition
     levels, "from" prices, and the add-ons that go with each service
-    (decision 0106). Each price comes with its sale price today, for the
-    booking page; "from" prices are always the regular ones (decision 0189)."""
+    (decision 0106). Each price comes with its sale price today and the
+    sale's name, for the booking page; "from" prices are always the regular ones (decision 0189)."""
     version = published_version()
     classes = list(VehicleClass.objects.offered().prefetch_related("size_variants"))
     services = list(bookable_services().order_by("kind", "name"))
@@ -142,7 +145,7 @@ def pricebook():
                 "from_price": money(by_service[service.pk][0].price) if service.pk in by_service else None,
                 "prices": [
                     {"class_id": price.vehicle_class_id, "size": price.size_variant.value if price.size_variant else None,
-                     "price": money(price.price), "sale_price": money(sale_price(price, on_sale[service.pk]))}
+                     "price": money(price.price), **sale_json(price, on_sale[service.pk])}
                     for price in sorted(by_service.get(service.pk, []), key=lambda price: (price.vehicle_class_id, price.size_variant.value if price.size_variant else 0))
                 ],
             }

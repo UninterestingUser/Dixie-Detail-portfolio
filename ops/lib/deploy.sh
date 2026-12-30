@@ -4,10 +4,11 @@
 #
 # The running stack is never taken down first. In order:
 #   1. fetch the secrets from Bitwarden into a fresh in-memory folder;
-#   2. build the images;
+#   2. check the Caddyfile with caddy validate, and build the images;
 #   3. only then install the units, timers and folders, and
 #   4. swap the new secret files in and recreate only the containers whose
-#      image or settings changed (docker compose up, never down).
+#      image, settings or Caddyfile changed (docker compose up, never down);
+#   5. ask the public door for a pay link and a receipt (decision 0196).
 # If step 1 or 2 fails, nothing has been touched: the running stack is left
 # as it was, and the deploy says so. When the stack isn't running at all,
 # step 4 starts it with dixie-stack.service instead.
@@ -53,8 +54,43 @@ deploy_compare_env() {
 	fi
 }
 
+# deploy_check_caddyfile: caddy validate on the new Caddyfile, in a throwaway
+# container of the image compose.yaml names. Not docker compose run: the
+# caddy service has a fixed address, which the running one holds.
+deploy_check_caddyfile() {
+	local image
+	image=$(docker compose config --format json | jq -er .services.caddy.image) || return
+	docker run --rm --network none --read-only --tmpfs /data --tmpfs /config \
+		--cap-drop ALL --cap-add NET_BIND_SERVICE \
+		-v "$PWD/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+		"$image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+}
+
+# deploy_check_door: asks Caddy's public door, as the tunnel does, for a pay
+# link and a receipt with a made-up code. Each must get the app's own
+# not-found page ("isn't one of ours", publicapi/pay.py and receipt.py):
+# Caddy answers 404 too, to a path it doesn't let through (decision 0196).
+# From the host, so it works while the tunnel is held.
+DOOR=172.31.250.20:8080 # the caddy service's fixed address, compose.yaml
+DOOR_RETRY_SECONDS=${DOOR_RETRY_SECONDS:-3} # changed only by tools/test-deploy.sh
+deploy_check_door() {
+	local host path answer try ok=1
+	host=$(setting PUBLIC_HEALTH_URL | sed -E 's|^https?://([^/]+).*|\1|')
+	for path in pay receipt; do
+		for try in 1 2 3 4 5; do
+			answer=$(curl --silent --show-error --max-time 10 --header "Host: $host" \
+				--write-out '\n%{http_code}' "http://$DOOR/$path/ZZZZZZZZ" 2>&1) || true
+			[[ $answer != *"one of ours"*$'\n'404 ]] || continue 2
+			((try == 5)) || sleep "$DOOR_RETRY_SECONDS"
+		done
+		echo "deploy.sh: the public door doesn't let /$path/ through to the app (last answer: ${answer##*$'\n'}), so customers' links there don't work; see docs/operations/troubleshooting.md" >&2
+		ok=0
+	done
+	((ok)) && echo "deploy.sh: the public door lets /pay/ and /receipt/ through to the app"
+}
+
 deploy_apply() {
-	local project_id server_url staged changed=0 unit timers timers_ok=1 timer health_url=""
+	local project_id server_url staged changed=0 unit timers timers_ok=1 door_ok=1 timer health_url=""
 
 	project_id=$(setting BWS_PROJECT_ID)
 	: "${project_id:?set BWS_PROJECT_ID in .env}"
@@ -75,7 +111,8 @@ deploy_apply() {
 	deploy_compare_env
 	bws_forget
 
-	# 2. The images.
+	# 2. The Caddyfile and the images.
+	deploy_check_caddyfile || { deploy_unchanged "caddy/Caddyfile isn't valid, or couldn't be checked"; return 1; }
 	docker compose build --pull || { deploy_unchanged "the image build failed"; return 1; }
 
 	# 3. Units, timers, folders and the health check's credential. None of
@@ -135,6 +172,8 @@ deploy_apply() {
 	done
 	((timers_ok)) && echo "deploy.sh: all ${#timers[@]} timers enabled and active"
 	systemctl --no-pager --lines=0 status dixie-stack.service || true
-	# A timer that failed the check above fails the deploy.
-	((timers_ok))
+	# 5. The public door.
+	deploy_check_door || door_ok=0
+	# A timer or a path that failed its check fails the deploy.
+	((timers_ok && door_ok))
 }

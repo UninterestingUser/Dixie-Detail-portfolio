@@ -1,9 +1,9 @@
 {% extends "control/base.html" %}
-{% block title %}Booking rules{% endblock %}
+{% block title %}Schedule{% endblock %}
 {% load control %}
-{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Booking rules" back=back back_label="More" %}{% endblock %}
+{% block head %}{% url 'settings' as back %}{% include "control/_head.html" with title="Schedule" back=back back_label="More" %}{% endblock %}
 {% block content %}
-{# Booking rules (decision 0183): a line a day and a fold a group, each showing its value. One form and one Save; a closed fold still sends its fields. #}
+{# Schedule, under More (decisions 0183 and 0197): a line a day and a fold a group, each showing its value. One form and one Save; a closed fold still sends its fields. #}
 {% if waiting %}<p class="notice"><a href="{% url 'scheduling-waiting' %}">{{ waiting }} booked job{{ waiting|pluralize }}</a> outside the rules still wait{{ waiting|pluralize:"s," }} for keep or reschedule.</p>{% endif %}
 {% if wrong %}<p class="notice warn-notice" role="alert">Not saved. Check {{ wrong|join:", " }}.</p>{% endif %}
 

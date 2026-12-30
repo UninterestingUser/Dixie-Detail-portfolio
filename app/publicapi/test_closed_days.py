@@ -21,7 +21,7 @@ def closed(date, last=None, **values):
 class ClosedDaysApiTests(ApiTestCase):
     def test_a_range_and_a_repeat_have_no_times_and_take_no_booking(self):
         first = open_day(5)
-        closed(first, first + 2 * DAY, reason="Family wedding", customer_note="Closed for a few days")
+        closed(first, first + 2 * DAY, reason="Family wedding", customer_note="a few days off")
         repeat = open_day(12)
         closed(add_months(repeat, -12), repeats_yearly=True, reason="Family wedding")
         quote = self.quote(place=self.place()["place"])
@@ -38,13 +38,13 @@ class ClosedDaysApiTests(ApiTestCase):
         today = timezone.localdate()
         closed(today + 40 * DAY, reason="Family wedding")
         closed(today - 9 * DAY, today - 8 * DAY, customer_note="Over")
-        closed(today - DAY, today + DAY, reason="Family wedding", customer_note="Closed this week")
+        closed(today - DAY, today + DAY, reason="Family wedding", customer_note="an invented fair")
         yearly = today + 30 * DAY
-        closed(yearly, repeats_yearly=True, customer_note="Closed for a holiday")
+        closed(yearly, repeats_yearly=True, customer_note="a holiday")
         response = self.client.get_api("booking-options")
         self.assertEqual(response.json()["closed_days"], [
-            {"first": (today - DAY).isoformat(), "last": (today + DAY).isoformat(), "note": "Closed this week"},
-            {"first": yearly.isoformat(), "last": yearly.isoformat(), "note": "Closed for a holiday"},
-            {"first": add_months(yearly, 12).isoformat(), "last": add_months(yearly, 12).isoformat(), "note": "Closed for a holiday"},
+            {"first": (today - DAY).isoformat(), "last": (today + DAY).isoformat(), "note": "an invented fair"},
+            {"first": yearly.isoformat(), "last": yearly.isoformat(), "note": "a holiday"},
+            {"first": add_months(yearly, 12).isoformat(), "last": add_months(yearly, 12).isoformat(), "note": "a holiday"},
         ])
         self.assertNotIn("wedding", response.content.decode())

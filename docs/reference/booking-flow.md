@@ -51,9 +51,9 @@ Each is followed by the booking reference. With the box ticked, the confirmation
 
 ## Sale prices
 
-While a promotion runs, a service or add-on it covers shows its regular price crossed out and its sale price beside it, on the cards of step 2 ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)).
+While a promotion runs, a service or add-on it covers takes two lines on its card in step 2: its name with the regular price crossed out at the right, then the promotion's name with the sale price under the regular one ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md), [decision 0197](../decisions/0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md)). A long name wraps; a price never does. Screen readers hear "Regular price" and "Sale price".
 
-- **Both prices are the server's.** The page asks for them with `GET services` as it opens; the browser never works one out. Nothing about a sale is built into the page.
+- **Both prices and the name are the server's.** The page asks for them with `GET services` as it opens; the browser never works one out. Nothing about a sale is built into the page.
 - **Sales start and end at midnight Eastern** with no rebuild: the page asks again after the time the server gives. If the answer doesn't come, the regular prices show, and the estimate card still has the right total.
 - **The estimate card** shows the promotion as its own line, by name, from the quote. A quote keeps its promotion until it expires.
 - **A dollar promotion** comes off once for each job. An add-on's card shows it only when nothing else it covers can be on the same job.

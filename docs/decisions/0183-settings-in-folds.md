@@ -15,7 +15,7 @@ related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0056-scheduling-
 
 # 0183: Settings in one line each, opening to edit, and Texts in four parts
 
-**Status:** accepted · **Date:** 2026-12-23 · **Area:** control-app
+**Status:** accepted, amended by [0197](0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md) · **Date:** 2026-12-23 · **Area:** control-app
 
 ## Context
 

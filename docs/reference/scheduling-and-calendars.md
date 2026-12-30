@@ -15,7 +15,7 @@ These rules are settled policy. The core app owns scheduling; Google Calendar is
 
 ## Every scheduling rule is a setting
 
-Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). Two rules are fixed in the code instead: the first job of a day starts on the half hour, and a day holds at most two jobs ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **More → Booking rules** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on **More → Locations**, linked from Booking rules.
+Every scheduling rule is a setting, so a new working pattern needs only new setting values, not new code ([decision 0056](../decisions/0056-scheduling-rules-are-settings.md)). Two rules are fixed in the code instead: the first job of a day starts on the half hour, and a day holds at most two jobs ([decision 0158](../decisions/0158-business-hours-booking-policies-and-two-jobs-a-day.md)). The live values sit in the database, seeded from [data/booking-rules.yaml](../../data/booking-rules.yaml) the first time they are read, and are changed on the control app's **More → Schedule** screen, with change history. Only a manager changes them; everyone signed in can see them. The home base, where drive times start, is on **More → Locations**, linked from More → Schedule.
 
 The screen has one line a day under **Hours**, "8:00–6:00 · latest start 9:00", with a switch for open or closed, and one line for each group of settings with its current value. Tap a line to change what is in it. **Save** saves all of them together; **Closed days** has buttons of its own ([decision 0183](../decisions/0183-settings-in-folds.md)). The names on the screen are in bold below.
 
@@ -228,7 +228,7 @@ Built in Phase 4, Step 4 ([decision 0141](../decisions/0141-the-day-of-a-job.md)
 - **Delivery.** A push notification from the control app ([decision 0140](../decisions/0140-push-notifications-in-the-control-app.md)) to each staff member assigned to the job, or the default staff member when nobody is ([decision 0148](../decisions/0148-notification-settings-and-one-way-to-notify.md)), who has notifications on and **Today's job alerts** left on. One missed while the worker was down isn't sent after the arrival time.
 - **Contents.** The leave time, the customer's first name and the service, the arrival time and the drive; never the address. Its buttons are **On my way**, which texts the customer at once, and **Directions**, which opens Google Maps directions to the address.
 - **Backup.** The "Drive to job" block on the Jobs calendar from the leave time to the arrival time, with a calendar notification.
-- **Settings.** The buffer, the refresh time and the change worth noting are on the Booking rules screen; the home base on Locations; each person's start point on their staff page.
+- **Settings.** The buffer, the refresh time and the change worth noting are on the More → Schedule screen; the home base on Locations; each person's start point on their staff page.
 
 ## On my way
 

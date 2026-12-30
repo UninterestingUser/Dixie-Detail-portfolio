@@ -1,20 +1,22 @@
 ---
-// "Closed for Christmas", on the homepage and the booking page, from 14
-// days before a closure's first day through its last (closed-days.md,
+// "We will be closed on Friday, January 1 for New Year's Day.", on the
+// homepage and the booking page (decision 0197), from 14 days before a closure's first day through its last (closed-days.md,
 // decision 0192). The notes and their dates come from the control app's
 // Closed days when the site is built; each starts hidden, and the script
 // shows it by the date in Eastern time, so no daily rebuild is needed. The
 // script is inline and right after the notes, so nothing jumps when one shows.
 import { api } from "../lib/data.js";
-import { noteFrom, noteDates } from "../lib/closures.js";
+import { noteFrom, noteSentence } from "../lib/closures.js";
 
 // A server deployed before the API sent them gives none.
-const closures = (await api("booking-options")).closed_days || [];
+const closures = ((await api("booking-options")).closed_days || [])
+  .map((closure) => ({ ...closure, sentence: noteSentence(closure.first, closure.last, closure.note) }))
+  .filter((closure) => closure.sentence);
 ---
 {closures.length > 0 && (
   <div class="wrap closed-notes" data-closed-notes>
     {closures.map((closure) => (
-      <p role="note" hidden data-from={noteFrom(closure.first)} data-through={closure.last}><strong>{closure.note}</strong> <span>{noteDates(closure.first, closure.last)}</span></p>
+      <p role="note" hidden data-from={noteFrom(closure.first)} data-through={closure.last}>{closure.sentence}</p>
     ))}
   </div>
   <script is:inline>
@@ -30,5 +32,4 @@ const closures = (await api("booking-options")).closed_days || [];
 <style>
   .closed-notes p { background: var(--white); border: 2px solid var(--navy); border-radius: var(--radius); padding: 14px 18px; margin: 20px 0 0; font-size: 17px; color: var(--ink); }
   .closed-notes p[hidden] { display: none; }
-  .closed-notes span { display: inline-block; }
 </style>
