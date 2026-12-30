@@ -130,6 +130,7 @@ class SoldWork(models.Model):
 
     class Channel(models.TextChoices):
         PHONE = "phone", "Phone"
+        TEXT = "text", "Text"
         EMAIL = "email", "Email"
         IN_PERSON = "in_person", "In person"
         OTHER = "other", "Other"
