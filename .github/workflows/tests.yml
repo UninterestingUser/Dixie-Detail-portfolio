@@ -1,15 +1,23 @@
 name: Tests
 
+# Started by hand only (decision 0193): Actions, Tests, "Run workflow", or
+# gh workflow run tests.yml --ref <branch>
+# For a change in ops/, add -f ops_only=true: the Ubuntu 26.04 job alone,
+# without the long app tests, which the workstation runs.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ops_only:
+        description: Only the server scripts, on Ubuntu 26.04
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   test:
+    if: ${{ !inputs.ops_only }}
     # Everything in tools/run-tests.sh: the ops-script tests, the check that
     # the control app's screens lost no working part, then the app's tests in the production image under Podman, which is on this runner
     # image. The app tests don't depend on the runner's release; the ops

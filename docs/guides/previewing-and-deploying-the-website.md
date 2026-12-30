@@ -4,7 +4,7 @@ summary: How to preview the website on the workstation against a fake API, run i
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-20
+updated: 2026-12-29
 tags: [website, cloudflare, deploy, preview, guide, phase-3]
 related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0116-worker-deploys-look-up-the-namespace.md, site/workers/offline-replay/deploy.sh, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/reference/website-and-seo.md, docs/reference/booking-flow.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/reference/configuration.md, data/configuration.yaml, docs/reference/public-api.md]
 ---
@@ -31,7 +31,7 @@ To see the real prices, build against the real API with the server running: `API
 
 ## Run the checks
 
-The same checks run in GitHub Actions on every pull request that touches `site/` or `data/` (`.github/workflows/site.yml`):
+Run these from `site/` before opening a pull request that touches `site/` or `data/`. Nothing on GitHub runs them by itself; the Site workflow (`.github/workflows/site.yml`) runs the same checks when started by hand ([decision 0193](../decisions/0193-github-tests-run-by-hand.md)):
 
 ```bash
 npm run build:test

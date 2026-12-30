@@ -15,7 +15,7 @@ related: [.github/dependabot.yml, data/maintenance.yaml, docs/architecture/keepi
 
 # 0118: Dependabot sends weekly grouped updates, and a maintenance list tracks every component
 
-**Status:** accepted · **Date:** 2026-11-21 · **Area:** infrastructure
+**Status:** superseded in part by [0193](0193-github-tests-run-by-hand.md): the workflows no longer start by themselves; the rest stands · **Date:** 2026-11-21 · **Area:** infrastructure
 
 ## Context
 

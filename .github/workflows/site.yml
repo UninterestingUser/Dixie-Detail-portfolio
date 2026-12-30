@@ -4,11 +4,11 @@ name: Site
 # built against the fake API, then the check that no price is computed in
 # the browser, the offline piece's unit tests, the booking flow in a browser,
 # and Lighthouse's speed and accessibility targets on a phone.
+#
+# Started by hand only (decision 0193): Actions, Site, "Run workflow", or
+# gh workflow run site.yml --ref <branch>
 on:
-  pull_request:
-    paths: ["site/**", "data/**", ".github/workflows/site.yml"]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

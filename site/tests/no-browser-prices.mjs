@@ -1,6 +1,6 @@
 // Checks that no price is computed in the browser (decision 0059): every
 // amount the booking flow shows is the server's text, shown as it is. Run
-// by CI with the browser tests, which also prove it from the other side (a
+// with the browser tests, which also prove it from the other side (a
 // fake server whose totals are not the sums of their lines).
 //
 // In every browser script (src/scripts/ and <script> blocks in src/), it

@@ -129,11 +129,11 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0115](0115-address-lookup-sessions-and-a-public-share.md) | 2026-11-21 | website | Website address lookups need a Turnstile-opened session and stop at a public share of the daily cap | accepted |
 | [0116](0116-worker-deploys-look-up-the-namespace.md) | 2026-11-21 | website | The offline replay Worker is deployed by a script that looks its KV namespace up by name | accepted |
 | [0117](0117-hardened-containers-and-the-database-without-gosu.md) | 2026-11-21 | infrastructure | Every container is hardened, and the database runs as the postgres user so gosu is never called | accepted |
-| [0118](0118-dependabot-and-a-maintenance-list.md) | 2026-11-21 | infrastructure | Dependabot sends weekly grouped updates, and a maintenance list tracks every component | accepted |
+| [0118](0118-dependabot-and-a-maintenance-list.md) | 2026-11-21 | infrastructure | Dependabot sends weekly grouped updates, and a maintenance list tracks every component | superseded in part by [0193](0193-github-tests-run-by-hand.md) |
 | [0119](0119-the-website-moves-to-astro-7.md) | 2026-11-21 | website | The website moves to Astro 7, because Astro 5 no longer gets security fixes | accepted |
 | [0120](0120-photo-uploads-reach-only-four-decoders.md) | 2026-11-21 | booking | Quote request photos reach only Pillow's four accepted decoders, on Pillow 13 | accepted |
 | [0121](0121-ubuntu-26-04-gnu-timeout-and-node-24.md) | 2026-11-22 | infrastructure | On Ubuntu 26.04 the backup uses GNU's timeout, the ops scripts are tested on 26.04, and the site moves to Node 24 | accepted |
-| [0122](0122-dependabot-pull-requests-reviewed-and-merged-after-launch.md) | 2026-11-22 | infrastructure | The maintenance assistant reviews every Dependabot pull request, and after launch may merge minor, patch and security updates whose checks have all passed | accepted |
+| [0122](0122-dependabot-pull-requests-reviewed-and-merged-after-launch.md) | 2026-11-22 | infrastructure | The maintenance assistant reviews every Dependabot pull request, and after launch may merge minor, patch and security updates whose checks have all passed | superseded in part by [0193](0193-github-tests-run-by-hand.md) |
 | [0123](0123-a-separate-public-service-and-a-photo-sandbox.md) | 2026-11-22 | infrastructure | The public API is its own service, and photos are decoded in a sandboxed worker | accepted |
 | [0124](0124-sign-in-lockout.md) | 2026-11-22 | control app | Control app sign-ins lock out after 5 failures in 15 minutes, by username and by address | accepted |
 | [0125](0125-the-stack-restarts-itself-deploys-in-place-and-the-tunnel-reaches-only-caddy.md) | 2026-11-22 | infrastructure | The stack restarts itself, deploys never take it down first, the health check has its own credential, and the tunnel can reach only Caddy | accepted |
@@ -201,4 +201,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0189](0189-promotions-apply-by-the-day-a-price-is-set.md) | 2026-12-27 | pricing | Promotions apply by the day a price is set | accepted |
 | [0190](0190-receipts-sent-by-hand-from-one-page.md) | 2026-12-27 | payments | Receipts are sent by hand, from one page per job | accepted |
 | [0191](0191-an-unlisted-page-for-the-job-signs-qr-code.md) | 2026-12-28 | website | An unlisted page for the job sign's QR code | accepted |
+| [0193](0193-github-tests-run-by-hand.md) | 2026-12-29 | repository | GitHub runs the tests only when started by hand | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

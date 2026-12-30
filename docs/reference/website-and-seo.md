@@ -4,7 +4,7 @@ summary: The Astro website on Cloudflare Pages - its pages and addresses, where 
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-28
+updated: 2026-12-29
 tags: [website, seo, design, astro, cloudflare, reviews, phase-3]
 related: [docs/decisions/0191-an-unlisted-page-for-the-job-signs-qr-code.md, docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0109-reviews-kept-in-the-control-app.md, docs/guides/managing-website-reviews.md, docs/reference/booking-flow.md, docs/guides/previewing-and-deploying-the-website.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/decisions/0002-astro-on-cloudflare.md, docs/decisions/0031-website-design-direction.md, docs/decisions/0104-portfolio-copy-leaves-out-unlicensed-pictures.md, data/site-content.yaml, data/site-pages.yaml, docs/reference/public-api.md]
 ---
@@ -76,7 +76,7 @@ The site shows the pricebook, the reviews and the website scheduling window as t
 
 ## Speed and accessibility targets
 
-Checked on every pull request that touches `site/` or `data/` by Lighthouse CI, on Lighthouse's phone emulation (a mid-range phone on a slow 4G connection), for the homepage, the services page, a city page, the questions, the booking page, the about, contact and reviews pages, and `/drive-by/`:
+Checked by Lighthouse CI, run on the workstation before every pull request that touches `site/` or `data/` ([decision 0193](../decisions/0193-github-tests-run-by-hand.md)), on Lighthouse's phone emulation (a mid-range phone on a slow 4G connection), for the homepage, the services page, a city page, the questions, the booking page, the about, contact and reviews pages, and `/drive-by/`:
 
 | Measure | Target |
 | --- | --- |
