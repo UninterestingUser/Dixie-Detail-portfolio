@@ -1,7 +1,7 @@
 meta:
   title: Settings and secrets
   summary: Every run-time setting (in .env, not secret) and every secret (in Bitwarden, names only) the system uses, with purpose, consumer and phase.
-  updated: 2026-12-29
+  updated: 2026-12-30
   status: current
   explained_in: docs/reference/configuration.md
   rule: Values are never written here. Settings live in /srv/dixie-detail/.env; secrets live in the Bitwarden Secrets Manager project "Dixie Detail".
@@ -195,8 +195,13 @@ settings:
     phase: 4
   - name: GMAIL_ACCOUNT
     example: owner@example.com
-    purpose: The Google account whose Gmail the control app's Email buttons open on a computer, already filled in (decision 0190). The app itself sends no email. Not used on a phone, where they open the mail app
+    purpose: The Google account whose Gmail the control app's Email buttons open on a computer, already filled in (decision 0190). Not used for a receipt once the app emails them itself (decision 0203), and not used on a phone, where they open the mail app
     format: an email address; empty for the browser's first signed-in account. Anything else stops the app from starting
+    used_by: app container
+    phase: 6
+  - name: GOOGLE_OAUTH_CLIENT_ID
+    example: 000000000000-example.apps.googleusercontent.com
+    purpose: The ID of the Google Cloud OAuth client the control app emails receipts with (decision 0203). Not secret. Empty turns the sending off, and Email opens Gmail filled in (docs/operations/connecting-gmail-for-receipts.md)
     used_by: app container
     phase: 6
   - name: VAPID_PUBLIC_KEY
@@ -437,6 +442,16 @@ secrets:
     used_by: ops/stack-start.sh (public container only, as the file named by STRIPE_WEBHOOK_SECRET_FILE, in memory)
     note: Optional for the stack to start; until it exists every webhook is refused, and Stripe retries for up to 3 days
     phase: 4
+  - name: GOOGLE_OAUTH_CLIENT_SECRET
+    purpose: The secret of the Google Cloud OAuth client named by GOOGLE_OAUTH_CLIENT_ID, a desktop app client (decision 0203)
+    used_by: ops/stack-start.sh (app container only, never the public one, as the file named by GOOGLE_OAUTH_CLIENT_SECRET_FILE, in memory); tools/gmail-sign-in.py, which asks for it
+    note: Optional for the stack to start; without it the app emails no receipt, and Email opens Gmail filled in
+    phase: 6
+  - name: GMAIL_SEND_REFRESH_TOKEN
+    purpose: Lets the control app send receipts from the owner's Google account, with the gmail.send permission only (decision 0203). tools/gmail-sign-in.py, run on the workstation, shows it once to save in Bitwarden
+    used_by: ops/stack-start.sh (app container only, never the public one, as the file named by GMAIL_SEND_REFRESH_TOKEN_FILE, in memory)
+    note: Optional for the stack to start; without it Email opens Gmail filled in. It ends when the owner's Google password changes, and after six months unused; docs/operations/connecting-gmail-for-receipts.md replaces it
+    phase: 6
   - name: BTCPAY_API_KEY
     phase: 7
   - name: BTCPAY_WEBHOOK_SECRET
@@ -513,6 +528,8 @@ development:
       where: a made-up 555 number and the website's local development address in app/dixie/settings_dev.py
     - name: QUO_API_KEY, QUO_WEBHOOK_SECRET and QUO_FROM_NUMBER
       where: made-up values in app/dixie/settings_dev.py; the tests replace the call to Quo (messaging.testing.FakeQuo) and sign webhooks with the made-up secret
+    - name: GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET and GMAIL_SEND_REFRESH_TOKEN
+      where: empty in development, so it never emails; app/billing/test_receipt_email.py sets made-up ones and replaces the call to Google (billing.gmail.transport)
     - name: VAPID_PRIVATE_KEY and VAPID_PUBLIC_KEY
       where: the example application server key pair published in RFC 8291's Appendix A, in app/dixie/settings_dev.py; the tests replace the call to the push service (notifications.webpush.transport)
 

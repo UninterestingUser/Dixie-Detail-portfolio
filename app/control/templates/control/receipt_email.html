@@ -1,0 +1,17 @@
+{% extends "control/base.html" %}
+{% load control %}
+{% block title %}Email receipt · {{ appointment.customer }}{% endblock %}
+{% block head %}{% url 'appointment' appointment.pk as back %}{% include "control/_head.html" with title="Email receipt" back=back|add:"#price" back_label=appointment.customer %}{% endblock %}
+{% block content %}
+{# The receipt as it will be emailed, and Send (decision 0203). The frame runs no script and opens no link: it is only to look at. #}
+<form method="post" class="stack" novalidate>
+  {% csrf_token %}
+  {{ form.key }}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% for error in form.key.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  {% include "control/_field.html" with field=form.to %}
+  <p><span class="sub">Subject</span> {{ subject }}</p>
+  <iframe class="email-look" title="The email" sandbox="allow-same-origin" srcdoc="{{ look|force_escape }}" data-fits></iframe>
+  <div class="actions"><button type="submit" class="primary">Send</button></div>
+</form>
+{% endblock %}

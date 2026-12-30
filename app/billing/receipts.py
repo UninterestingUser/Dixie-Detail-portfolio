@@ -9,21 +9,29 @@ Nothing is stored: a change to the job changes its receipt.
 - It leaves out what a customer's link shouldn't show: the street address,
   the phone and email, payment references, a gift card's code, and the
   reason for an adjustment, a gift or a refund.
+- The email is one message in two versions, HTML and plain text, sent
+  through Gmail (billing.gmail, decision 0203). Until Gmail is connected,
+  the plain text alone opens in Gmail or the mail app, for a person to send.
 - Nobody gets one by itself. Someone sends it, from the job's Price part.
 """
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+from email.message import EmailMessage
+from email.policy import SMTP
+from email.utils import formataddr
 from functools import lru_cache
 
 import yaml
 from django.conf import settings
+from django.db import transaction
+from django.template.loader import render_to_string
 
 from core import formats
 
-from . import payments
+from . import gmail, payments
 from .methods import PaymentMethod
-from .models import Refund
+from .models import ReceiptEmail, Refund
 from .tax import tax_line_for_appointment
 
 THANKS = "Thank you for choosing Dixie Detail."
@@ -45,7 +53,7 @@ def business():
     """The business's name, mailing address, phone and website, from
     data/business.yaml."""
     facts = yaml.safe_load((settings.DATA_DIR / "business.yaml").read_text())
-    return {"name": facts["trading_name"], "mailing": facts["mailing_address"], "phone": facts["phone"]["number"],
+    return {"name": facts["trading_name"], "mailing": facts["mailing_address"], "phone": facts["phone"]["number"], "email": facts["email"],
             "website": facts["website"], "website_name": facts["website"].removeprefix("https://").removesuffix("/")}
 
 
@@ -96,6 +104,13 @@ class Receipt:
     @property
     def is_paid(self):
         return not self.canceled and self.balance.amount <= 0
+
+    @property
+    def closing(self):
+        """The last line: "Paid in full", or what is still owed."""
+        if self.canceled:
+            return "Canceled. Nothing is owed."
+        return "Paid in full" if self.is_paid else f"{self.balance.label}: {self.balance.words}"
 
 
 def line_label(line):
@@ -214,6 +229,39 @@ def email_bodies(receipt, url):
     yield email_body(receipt, url, lines=False)
     yield email_body(receipt, url, lines=False, payments=False)
     yield email_body(receipt, url, lines=False, payments=False, names=False)
+
+
+def email_html(receipt, url):
+    """The HTML version: the page's rows, in the page's order."""
+    return render_to_string("billing/receipt_email.html", {
+        "receipt": receipt, "url": url, "subject": email_subject(receipt), "thanks": THANKS,
+        "services": [row for row in (*receipt.lines, receipt.subtotal, receipt.tax) if row],
+        "paid": [row for row in (*receipt.payments, receipt.tip, *receipt.refunds) if row],
+    })
+
+
+def email_message(receipt, url, to):
+    """Both versions as one message, from the business's address, which is
+    an alias of the Google account that sends it."""
+    message = EmailMessage(policy=SMTP)
+    message["From"] = formataddr((receipt.business["name"], receipt.business["email"]))
+    message["To"] = to
+    message["Subject"] = email_subject(receipt)
+    message.set_content(email_body(receipt, url))
+    message.add_alternative(email_html(receipt, url), subtype="html")
+    return message
+
+
+def send_email(job, to, *, key, user=None):
+    """Email the job's receipt as it stands now, and keep who it went to.
+    The record is made first and undone if Gmail doesn't take the email, so
+    the same key sent twice, even at once, sends one. Raises GmailError."""
+    with transaction.atomic():
+        record, made = ReceiptEmail.objects.get_or_create(key=key, defaults={"appointment": job, "to": to, "sent_by": user})
+        if made:
+            record.gmail_id = gmail.send(email_message(build(job), receipt_url(payments.pay_link(job)), to))
+            record.save(update_fields=["gmail_id"])
+    return record
 
 
 # The text --------------------------------------------------------------------

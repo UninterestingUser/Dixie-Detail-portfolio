@@ -1,7 +1,7 @@
 meta:
   title: Build phases
   summary: The eight build phases with their scope, done-when test and status.
-  updated: 2026-12-29
+  updated: 2026-12-30
   status: current
   explained_in: docs/overview/roadmap.md
 
@@ -145,7 +145,7 @@ phases:
     built:
       - "Step 1: changing a booked job keeps its agreed prices, a price box for each added add-on, custom prices kept, and a log that says what changed (decision 0188)"
       - "Step 2: promotions, priced into every booking made while they run, with their screen, sale prices on the booking page, chips on Price & book, the booking screen and Reprice, and Custom price on booking (decision 0189)"
-      - "Step 3: receipts, sent by hand from the job by text, email or QR code, from one receipt page per job that is also its invoice; the pay link opens it once nothing is owed (decision 0190)"
+      - "Step 3: receipts, sent by hand from the job by text, email or QR code, from one receipt page per job that is also its invoice; the pay link opens it once nothing is owed (decision 0190). Emailed by the control app itself, laid out as an invoice, once the owner connects Gmail (decision 0203)"
       - "Step 4: closed days as ranges and yearly repeats with a customer note on the website, booked jobs on them on Alerts with Move, and the public listings to update by hand (decision 0192)"
     done_when: A month's export imports cleanly into GnuCash and matches the bank deposits
   - number: 7

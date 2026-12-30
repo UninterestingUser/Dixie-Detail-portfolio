@@ -14,11 +14,14 @@
   between the job and the tip shows as it is typed, and a payment that
   leaves a balance offers to take the rest off the price (decision 0170).
 - Send receipt, on the job's Price part: by text, by email, as a QR code,
-  or just to look at (decision 0190).
+  or just to look at (decision 0190). Email opens a screen that shows it
+  and sends it through Gmail (decision 0203), or, until Gmail is
+  connected, the person's own mail app.
 """
 
 import datetime
 import io
+import uuid
 from decimal import Decimal
 
 from django import forms
@@ -29,10 +32,10 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST, require_safe
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from appointments.models import Appointment
-from billing import payments, receipts
+from billing import gmail, payments, receipts
 from billing.methods import OWNER_ONLY_METHODS, PaymentMethod
 from billing.models import CardWait, Payment, PaymentSettings, StripeCharge, StripeEvent
 from staff.authorization import user_is_manager
@@ -235,9 +238,13 @@ def receipt_choice(request, job):
     """What Send receipt offers, or None while the job has no receipt."""
     if not receipts.exists(job):
         return None
-    receipt, url = receipts.build(job), receipts.receipt_url(payments.pay_link(job))
+    url = receipts.receipt_url(payments.pay_link(job))
+    choice = {"url": url, "refused": receipts.text_refused(job)}
+    if gmail.connected():
+        return {**choice, "email_url": reverse("receipt-email", args=[job.pk])}
+    receipt = receipts.build(job)
     return {
-        "url": url, "refused": receipts.text_refused(job),
+        **choice,
         "email_url": email_links.compose_url(request, job.customer.email, receipts.email_subject(receipt), receipts.email_bodies(receipt, url)),
         "new_tab": not email_links.is_phone(request),
     }
@@ -253,6 +260,49 @@ def receipt_text(request, pk):
     else:
         messages.success(request, "Receipt queued. Texts shows when it goes.")
     return redirect(price_part(job))
+
+
+class ReceiptEmailForm(forms.Form):
+    to = forms.EmailField(label="To", error_messages={"required": "Enter an email address."},
+                          widget=forms.EmailInput(attrs={"autocomplete": "off"}))
+    # One for each time the screen opens (billing.models.ReceiptEmail).
+    key = forms.UUIDField(widget=forms.HiddenInput, error_messages={"required": "Open this screen again.", "invalid": "Open this screen again."})
+
+    def clean_to(self):
+        """The address as mail needs it: a domain in other letters as ASCII."""
+        name, _, domain = self.cleaned_data["to"].rpartition("@")
+        try:
+            return f"{name}@{domain.encode('idna').decode()}"
+        except UnicodeError:
+            raise forms.ValidationError("Enter a valid email address.") from None
+
+
+@require_http_methods(["GET", "HEAD", "POST"])
+def receipt_email(request, pk):
+    """The receipt as it will be emailed, and Send."""
+    job = job_of(pk)
+    if not receipts.exists(job):
+        raise Http404
+    if not gmail.connected():
+        messages.error(request, gmail.NOT_CONNECTED)
+        return redirect(price_part(job))
+    form = ReceiptEmailForm(request.POST or None, initial={"to": job.customer.email, "key": uuid.uuid4()})
+    error, status = "", 200
+    if request.method == "POST":
+        status = 400
+        if form.is_valid():
+            try:
+                sent = receipts.send_email(job, form.cleaned_data["to"], key=form.cleaned_data["key"], user=request.user)
+            except gmail.GmailError as failure:
+                error, status = str(failure), 502
+            else:
+                messages.success(request, f"Sent to {sent.to}.")
+                return redirect(price_part(job))
+    receipt = receipts.build(job)
+    return render(request, "control/receipt_email.html", {
+        "appointment": job, "form": form, "error": error, "subject": receipts.email_subject(receipt),
+        "look": receipts.email_html(receipt, receipts.receipt_url(payments.pay_link(job))),
+    }, status=status)
 
 
 @require_safe

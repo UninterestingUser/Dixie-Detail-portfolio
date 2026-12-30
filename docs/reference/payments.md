@@ -102,12 +102,23 @@ A job's receipt is also its invoice ([decision 0190](../decisions/0190-receipts-
 | Choice | What it does |
 | --- | --- |
 | **Text** | Sends the receipt text at once: "Dixie Detail: Thank you! We received $265.00 on Thursday, Dec 3 for your Full Detail. Your receipt: https://api.dixiedetail.com/receipt/7KQ4M9XP". The amount is everything received, tips included, and the date is the last payment's. It can be sent again. Without a mobile number or text consent it is off, with the reason |
-| **Email** | Opens an email already filled in, to the customer's address on record or left blank to type. On a phone it opens the mail app; on a computer, Gmail in a new tab, in the account set in `GMAIL_ACCOUNT` ([configuration.md](configuration.md)). It has the page's figures as plain text and the link. The person sends it, and Gmail's Sent folder is the only record |
+| **Email** | Opens the receipt as it will be emailed, with **To** filled in from the customer and **Send** ([Emailing it](#emailing-the-receipt)). Until Gmail is connected, it opens an email already filled in with plain text instead: the mail app on a phone, or Gmail in a new tab on a computer, in the account set in `GMAIL_ACCOUNT` ([configuration.md](configuration.md)) |
 | **QR code** | Shows the page's link full screen |
 | **View receipt** | Opens the page |
 
-- **A very long email** leaves out the service lines, to keep its link under 2,000 characters. The totals are always there.
+- **A very long email opened filled in** leaves out the service lines, to keep its link under 2,000 characters. The totals are always there. One the app sends has every line.
 - **Stripe's own email receipt** also goes to a customer with an email on record, for a pay link payment, when it is turned on in Stripe. For Tap to Pay, offer it on the success screen of Stripe's app.
+
+### Emailing the receipt
+
+The app sends the email itself, through the Gmail API, from support@dixiedetail.com ([decision 0203](../decisions/0203-receipts-emailed-through-gmail.md)). Connecting it is in [../operations/connecting-gmail-for-receipts.md](../operations/connecting-gmail-for-receipts.md).
+
+- **One email, two versions.** HTML that looks like an invoice, and plain text for mail programs that show only that. Both come from the receipt page's data and leave out what it leaves out. The HTML has no picture or tracking, follows dark mode, and ends with a **View receipt** button.
+- **To** can be changed for that email. The customer's record keeps its own address.
+- **It sends the job as it stands** when **Send** is tapped.
+- **The job's Log** says "Receipt emailed", to whom, when and by whom. Gmail's Sent folder has the copy, and replies come to its inbox.
+- **A failure shows on the screen,** and nothing is tried again. If Gmail doesn't confirm an email, the screen says to look in its Sent folder before sending again.
+- **A wrong address** that is typed well isn't refused: the bounce comes to the inbox.
 
 ## Refunds
 

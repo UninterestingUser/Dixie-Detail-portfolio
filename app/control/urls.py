@@ -93,6 +93,7 @@ urlpatterns = [
     path("appointments/<int:pk>/payments/qr/", payment_views.payment_qr, name="payment-qr"),
     path("appointments/<int:pk>/receipt/text/", payment_views.receipt_text, name="receipt-text"),
     path("appointments/<int:pk>/receipt/qr/", payment_views.receipt_qr, name="receipt-qr"),
+    path("appointments/<int:pk>/receipt/email/", payment_views.receipt_email, name="receipt-email"),
     path("appointments/<int:pk>/payments/tap-to-pay/", payment_views.payment_tap_to_pay, name="payment-tap-to-pay"),
     path("appointments/<int:pk>/payments/offer/", payment_views.payment_offer, name="payment-offer"),
     path("appointments/<int:pk>/payments/gift-card/", gift_card_views.payment_gift_card, name="payment-gift-card"),

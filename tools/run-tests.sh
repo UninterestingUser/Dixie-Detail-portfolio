@@ -14,7 +14,8 @@
 # namespace of its own (tools/test-tunnel-firewall.sh), the hourly and
 # nightly backups (tools/test-backup.sh), the backup host's scripts and the
 # restore (tools/test-backup-host.sh, which needs openssl), the VAPID key
-# maker with a fake clipboard (tools/test-vapid-keys.sh, openssl too), and the
+# maker with a fake clipboard (tools/test-vapid-keys.sh, openssl too), the
+# Gmail sign-in with a fake Google (tools/test-gmail-sign-in.py), and the
 # production host's firewall, UPS, monitor account and requests-only switch
 # (tools/test-host-setup.sh), and the launch check (tools/test-launch-check.sh,
 # which needs jq), all with fakes. Then the control app's script
@@ -66,6 +67,8 @@ echo "run-tests: testing the portfolio publisher (tools/publish-portfolio.sh)"
 "$repo/tools/test-portfolio.sh" >/dev/null || { "$repo/tools/test-portfolio.sh"; exit 1; }
 echo "run-tests: testing the VAPID key maker (tools/vapid-keys.sh)"
 "$repo/tools/test-vapid-keys.sh" >/dev/null || { "$repo/tools/test-vapid-keys.sh"; exit 1; }
+echo "run-tests: testing the Gmail sign-in (tools/gmail-sign-in.py)"
+"$repo/tools/test-gmail-sign-in.py" >/dev/null 2>&1 || { "$repo/tools/test-gmail-sign-in.py"; exit 1; }
 
 echo "run-tests: testing the offline Worker's deploy script (site/workers/offline-replay/deploy.sh)"
 "$repo/tools/test-worker-deploy.sh" >/dev/null || { "$repo/tools/test-worker-deploy.sh"; exit 1; }

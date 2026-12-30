@@ -74,7 +74,7 @@ class Links(HTMLParser):
             self.found.append(href)
 
 
-@override_settings(PAYMENTS_LIVE=True, TEXTS_LIVE=True)
+@override_settings(PAYMENTS_LIVE=True, TEXTS_LIVE=True, GOOGLE_OAUTH_CLIENT_ID="made-up", GOOGLE_OAUTH_CLIENT_SECRET="made-up", GMAIL_SEND_REFRESH_TOKEN="made-up")
 class ThreeTapsTests(AlertsTestCase):
     def something_on_every_list(self):
         now, today = timezone.now(), timezone.localdate()

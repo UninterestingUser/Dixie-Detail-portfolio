@@ -73,7 +73,7 @@
       {% if receipt.tip %}<tr><td>{{ receipt.tip.label }}</td><td>{{ receipt.tip.words }}</td></tr>{% endif %}
       {% for row in receipt.refunds %}<tr><td>{{ row.label }}</td><td>{{ row.words }}</td></tr>{% endfor %}
     </table>
-    <p class="closing">{% if receipt.canceled %}Canceled. Nothing is owed.{% elif receipt.is_paid %}Paid in full{% else %}{{ receipt.balance.label }}: {{ receipt.balance.words }}{% endif %}</p>
+    <p class="closing">{{ receipt.closing }}</p>
     <div class="buttons">
       {% if not receipt.canceled and not receipt.is_paid %}<a class="main" href="{{ pay_url }}">Pay {{ receipt.balance.words }}</a>{% endif %}
       <button type="button" onclick="window.print()">Save as PDF</button>

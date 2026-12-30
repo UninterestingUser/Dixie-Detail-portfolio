@@ -16,7 +16,7 @@ related: [app/billing/receipts.py, app/publicapi/receipt.py, app/publicapi/pay.p
 
 # 0190: Receipts are sent by hand, from one page per job
 
-**Status:** accepted · **Date:** 2026-12-27 · **Area:** payments
+**Status:** accepted; amended by [0203](0203-receipts-emailed-through-gmail.md) · **Date:** 2026-12-27 · **Area:** payments
 
 ## Context
 

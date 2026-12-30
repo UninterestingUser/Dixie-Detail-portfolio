@@ -492,6 +492,26 @@ class SplitChange(models.Model):
         return f"{self.payment}: {self.old_amount} + {self.old_tip} tip to {self.new_amount} + {self.new_tip} tip"
 
 
+class ReceiptEmail(models.Model):
+    """A receipt emailed from the control app (decision 0203): who it went
+    to, when and who sent it, for the job's log. Only one Gmail took is
+    kept, and never its text, which Gmail's Sent folder has. key is the
+    screen's own, so a second tap on Send can't send it twice."""
+
+    appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="receipt_emails")
+    key = models.UUIDField(unique=True, editable=False)
+    to = models.EmailField()
+    sent_at = models.DateTimeField(default=timezone.now)
+    sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    gmail_id = models.CharField(max_length=100, blank=True)
+
+    class Meta:
+        ordering = ["-sent_at", "-id"]
+
+    def __str__(self):
+        return f"Receipt emailed for job {self.appointment_id}"
+
+
 class Refund(models.Model):
     """Money given back on a payment. A card refund is made in Stripe and
     arrives by webhook; any other is recorded by a manager with a reason.

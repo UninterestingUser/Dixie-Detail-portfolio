@@ -24,7 +24,7 @@ class LogEntry:
     at: datetime.datetime
     title: str
     who: object = None  # a user, or None for the system or someone gone
-    kind: str = "change"  # change, override, calendar or time
+    kind: str = "change"  # change, override, calendar, time or email
     lines: list = field(default_factory=list)
     before: datetime.datetime = None
     after: datetime.datetime = None
@@ -60,8 +60,8 @@ def change_entry(record):
 
 
 def log(job, overrides, is_manager):
-    """Overrides, calendar notes, changes to the times and the job's own
-    history in one list, newest first."""
+    """Overrides, calendar notes, changes to the times, receipts emailed and
+    the job's own history in one list, newest first."""
     entries = [
         LogEntry(o.made_at, o.get_action_display() + (f" for {formats.short_when(o.start)}" if o.start else ""), o.made_by, "override",
                  [*(blocked_time.rule_text(rule, is_manager) for rule in o.rules_broken), f"Reason: {o.reason}"])
@@ -70,5 +70,7 @@ def log(job, overrides, is_manager):
     entries += [flag_entry(flag, is_manager) for flag in job.calendar_flags.select_related("closed_by")]
     entries += [LogEntry(e.edited_at, day_of.WORDS.get(e.which, e.which), e.edited_by, "time", before=e.before, after=e.after)
                 for e in job.visit_time_edits.select_related("edited_by")]
+    entries += [LogEntry(email.sent_at, "Receipt emailed", email.sent_by, "email", [f"To {email.to}"])
+                for email in job.receipt_emails.select_related("sent_by")]
     entries += [change_entry(r) for r in job.history.select_related("history_user").order_by("-history_date")[:HISTORY_SHOWN]]
     return sorted(entries, key=lambda entry: entry.at, reverse=True)

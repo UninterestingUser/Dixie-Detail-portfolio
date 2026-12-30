@@ -581,3 +581,14 @@ const easternToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America
   if (box) showClosedSentence(box, easternToday());
 }));
 window.addEventListener("pageshow", () => document.querySelectorAll(".closed-day").forEach((box) => showClosedSentence(box, easternToday())));
+
+// The receipt email's frame (decision 0203) is as tall as the email in it,
+// so the screen scrolls and the frame doesn't.
+function fitFrame(frame) {
+  const page = frame.contentDocument && frame.contentDocument.documentElement;
+  if (!page) return;
+  frame.style.height = "0";
+  frame.style.height = `${page.scrollHeight + 2}px`;
+}
+const fitFrames = () => document.querySelectorAll("iframe[data-fits]").forEach(fitFrame);
+["load", "resize"].forEach((moment) => window.addEventListener(moment, fitFrames));
