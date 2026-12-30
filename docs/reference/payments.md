@@ -141,7 +141,7 @@ A gift card is sold for a **cash value**, a dollar balance that can be spent acr
 
 - **The buyer** is optional ([decision 0200](../decisions/0200-a-gift-cards-buyer-is-optional.md)): a customer on record, or a name and phone number as far as they are known. A number already on record is that customer. A first name with a new number makes a customer record, with no text consent. With only one of them, it stays on the card and no record is made.
 - **The recipient** is optional, a name only. Nothing is texted to the recipient, who hasn't consented.
-- **The channel** is optional: Phone, Email, In person, or Other with a few words. It says where the sale happened, and stays on the card's screen.
+- **The channel** is optional: Phone, Text, Email, In person, or Other with a few words. It says where the sale happened, and stays on the card's screen.
 - **Cash value** takes an amount from $5.00 to $2,000.00.
 - **Full service** takes the vehicle, by year, make and model or by its type, then the service, the condition and the add-ons. The amount is worked out, never typed: today's price, less a promotion that includes gift cards, with no customer pricing rule, plus sales tax at the highest rate on file for the service area. A class or condition with no set price is sold as Cash value.
 - **An unpaid sale is not a gift card.** It has no code, can't be used and is in no total. It keeps the price it was made at, even when a promotion ends. **More → Gift cards** lists unpaid sales, to open again or delete.

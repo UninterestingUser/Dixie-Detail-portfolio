@@ -16,7 +16,7 @@ related: [app/billing/gift_cards.py, app/billing/models.py, app/control/gift_car
 
 # 0200: A gift card's buyer is optional, and its channel is kept
 
-**Status:** accepted · **Date:** 2026-12-30 · **Area:** payments
+**Status:** accepted; amended by [0202](0202-text-as-a-gift-card-channel.md) · **Date:** 2026-12-30 · **Area:** payments
 
 ## Context
 

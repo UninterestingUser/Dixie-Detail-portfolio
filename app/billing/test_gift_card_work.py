@@ -234,9 +234,9 @@ class NoBuyerTests(WorkTestCase):
 
     def test_the_channel_is_kept_on_the_card(self):
         page = self.client.get(reverse("gift-card-sell"))
-        self.assertEqual([text for _, text, _ in chips(page, "channel")], ["Phone", "Email", "In person", "Other"])
+        self.assertEqual([text for _, text, _ in chips(page, "channel")], ["Phone", "Text", "Email", "In person", "Other"])
         for typed, shown in (({"channel": "other", "channel_other": "Facebook Messenger"}, "Facebook Messenger"),
-                             ({"channel": "other"}, "Other"), ({"channel": "in_person", "channel_other": "Left over"}, "In person"), ({}, "")):
+                             ({"channel": "other"}, "Other"), ({"channel": "text"}, "Text"), ({"channel": "in_person", "channel_other": "Left over"}, "In person"), ({}, "")):
             with self.subTest(typed=typed), transaction.atomic():
                 card = self.sold(first_name="Robin", **typed)
                 self.assertEqual(card.sold_by_way_of, shown)

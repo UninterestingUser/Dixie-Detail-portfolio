@@ -18,7 +18,7 @@ A gift card is sold as a **Cash value**, a dollar balance the holder spends on o
 1. On **More → Gift cards**, tap **Sell gift card**. For a customer already on record, open their page and tap **Sell** beside Gift cards, under **Pricing,** instead.
 2. For a new buyer, enter **Buyer first and last name** and **Buyer phone number**. Both are optional. A number already on record is that customer, and the card goes on their record. A name with no number stays on the card alone, with no customer record.
 3. Under **For**, enter the recipient's name if the card is a present. It is optional.
-4. Pick the **Channel**, where the conversation and sale happened: **Phone**, **Email**, **In person** or **Other**. For Other, type where, such as Facebook Messenger. It is optional.
+4. Pick the **Channel**, where the conversation and sale happened: **Phone**, **Text**, **Email**, **In person** or **Other**. For Other, type where, such as Facebook Messenger. It is optional.
 5. Pick the **Type of sale**:
    - **Cash value:** enter the **Amount**, from $5.00 to $2,000.00.
    - **Full service:** pick the vehicle by **Year, make, model**, or by **Vehicle type** when you only know the class and size. Then pick the service, the condition and any add-ons. The price, tax and total show; you can't type them. When a promotion includes gift cards, its chip picks itself; tap **None** to leave it off.
