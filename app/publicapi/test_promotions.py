@@ -50,6 +50,15 @@ class SalePriceTests(ApiTestCase):
         promotion.services.set([self.seats])
         self.assertEqual(self.cells()["Seat Extraction"][1], "65.00")
 
+    def test_each_sale_price_comes_with_the_name_of_the_sale_it_is_from(self):
+        sale([self.full_detail, self.seats])
+        sale([self.full_detail], "30", name="Better Sale")
+        names = {service["name"]: {(cell["sale_price"] is None, cell["sale_name"]) for cell in service["prices"]}
+                 for service in self.client.get_api("services").json()["services"]}
+        self.assertEqual(names["Full Detail"], {(False, "Better Sale")})
+        self.assertEqual(names["Seat Extraction"], {(False, "Invented Sale")})
+        self.assertEqual({found for name, cells in names.items() if name not in ("Full Detail", "Seat Extraction") for found in cells}, {(True, None)})
+
     def test_a_sale_starts_and_ends_at_midnight_eastern(self):
         day = timezone.localdate() + datetime.timedelta(days=1)
         sale([self.full_detail], starts=day, ends=day)

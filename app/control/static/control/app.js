@@ -484,7 +484,7 @@ document.addEventListener("focusin", (event) => {
   if (event.target.matches && event.target.matches("input[data-phone]")) event.target.dataset.digits = event.target.value.replace(/\D/g, "");
 });
 
-// Booking rules, Hours (decisions 0158 and 0183): a day's line follows its
+// Schedule under More, Hours (decisions 0158 and 0183): a day's line follows its
 // switch and its times, "8:00–6:00 · latest start 9:00" or Closed. A closed
 // day's times are off, and a day opened with none set shows them to pick.
 document.addEventListener("change", (event) => {
@@ -543,3 +543,41 @@ window.addEventListener("pageshow", () => {
   const box = document.querySelector("[data-find-setting]");
   if (box && box.value) findSettings(box);
 });
+
+// Closed days (decision 0197): under Reason for customers, the sentence the
+// website will show, as it is typed. The website writes its own, in
+// site/src/lib/closures.js; tools/test-app-js.mjs checks the two agree.
+function closedSentence(first, last, note) {
+  const reason = note.trim().replace(/^closed for(\s+|$)/i, "").replace(/[\s.]+$/, "");
+  if (!reason || !first || (last && last < first)) return "";
+  const words = (day) => new Date(`${day}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const dates = !last || last === first ? `on ${words(first)}` : `${words(first)} through ${words(last)}`;
+  return `We will be closed ${dates} for ${reason}.`;
+}
+// The same day in another year; Feb 29 falls on Feb 28 in a year without one.
+function inYear(day, year) {
+  const leap = new Date(year, 1, 29).getMonth() === 1;
+  return `${year}${day.slice(4) === "-02-29" && !leap ? "-02-28" : day.slice(4)}`;
+}
+function showClosedSentence(box, today) {
+  const line = box.querySelector("[data-closed-sentence]");
+  const field = (name) => box.querySelector(`[name="${name}"]`);
+  if (!line) return;
+  let first = field("date").value, last = field("last_date").value || first;
+  // A yearly one: the next time it comes, as its weekday changes.
+  if (first && last >= first && field("repeats_yearly").checked) {
+    const [from, span] = [first, last.slice(0, 4) - first.slice(0, 4)], to = last;
+    for (let year = Number(from.slice(0, 4)); last < today; ) {
+      year += 1;
+      [first, last] = [inYear(from, year), inYear(to, year + span)];
+    }
+  }
+  line.textContent = closedSentence(first, last, field("customer_note").value);
+}
+// Today in Eastern time, as YYYY-MM-DD.
+const easternToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+["input", "change"].forEach((type) => document.addEventListener(type, (event) => {
+  const box = event.target.closest && event.target.closest(".closed-day");
+  if (box) showClosedSentence(box, easternToday());
+}));
+window.addEventListener("pageshow", () => document.querySelectorAll(".closed-day").forEach((box) => showClosedSentence(box, easternToday())));

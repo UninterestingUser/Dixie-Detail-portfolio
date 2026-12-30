@@ -263,7 +263,8 @@ class DateException(models.Model):
     latest_start = models.TimeField(null=True, blank=True)
     # Private: shown in the control app and on the Jobs calendar only.
     reason = models.CharField(max_length=200, blank=True)
-    # Public: shown on the website around the closure.
+    # Public: only the reason, such as Christmas. The website writes the
+    # sentence around it (decision 0197).
     customer_note = models.CharField(max_length=120, blank=True)
 
     history = HistoricalRecords()

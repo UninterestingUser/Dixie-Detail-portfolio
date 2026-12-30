@@ -114,7 +114,7 @@ def scheduling_settings(request):
 
 
 def settings_screen(request, form, days, posted_day=None):
-    """Booking rules. A mistake opens the fold it is in, and the notice on
+    """Schedule, under More. A mistake opens the fold it is in, and the notice on
     top names each one, so none is out of sight (decision 0183)."""
     folds = form.folds()
     exceptions, exception_form = closed_days(posted_day)

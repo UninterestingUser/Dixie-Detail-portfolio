@@ -111,7 +111,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Jobs calendar.** The Google calendar "Dixie Detail Jobs", written only by the system. An edit made to it in Google is reset at the next sync.
 
-**Scheduling setting.** One of the rules that decide which days and start times are open, such as working hours, minimum notice or jobs per day. Launch values are in [data/booking-rules.yaml](../../data/booking-rules.yaml); the live values are in the database, changed on the control app's Booking rules screen. See [../reference/scheduling-and-calendars.md](../reference/scheduling-and-calendars.md).
+**Scheduling setting.** One of the rules that decide which days and start times are open, such as working hours, minimum notice or jobs per day. Launch values are in [data/booking-rules.yaml](../../data/booking-rules.yaml); the live values are in the database, changed on the control app's **More → Schedule** screen. See [../reference/scheduling-and-calendars.md](../reference/scheduling-and-calendars.md).
 
 **Setup time.** The time before the service to unpack and get ready, 30 minutes for one person divided by the number of people on the job. A scheduling setting.
 
@@ -121,7 +121,7 @@ Terms are grouped by subject and listed alphabetically within each group. Use th
 
 **Rule override.** A manager booking or moving a job outside the scheduling rules in the control app, after a warning naming each rule broken, with a reason that is logged with the job. The website can never override (decision 0094).
 
-**Date exception.** One entry of the Closed days list: a date or a range closed all day, or a date open with different hours, set on the control app's Booking rules screen ([closed-days.md](../reference/closed-days.md)).
+**Date exception.** One entry of the Closed days list: a date or a range closed all day, or a date open with different hours, set on the control app's **More → Schedule** screen ([closed-days.md](../reference/closed-days.md)).
 
 **Quote request.** What a customer sends for a job the website can't price, a vehicle in a class booked by quote such as Full-size Vans: the vehicle, the service or "Not sure", a description, the address and optional photos. It is not an appointment and holds no time; the owner replies with a price. See [../decisions/0099-quote-requests-with-photos.md](../decisions/0099-quote-requests-with-photos.md).
 

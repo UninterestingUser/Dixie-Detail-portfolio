@@ -46,7 +46,8 @@ const SERVICES = [
 
 // Invented closures with a note, years ahead so no other test meets one.
 const CLOSED_DAYS = [
-  { first: "2035-07-04", last: "2035-07-04", note: "Closed for an invented holiday" },
+  { first: "2035-07-04", last: "2035-07-04", note: "an invented holiday" },
+  // As saved before decision 0197, by a server not deployed yet.
   { first: "2035-12-24", last: "2035-12-26", note: "Closed for <invented> Christmas" },
 ];
 
@@ -139,6 +140,7 @@ function pricebook(mode = {}) {
   const services = SERVICES.map((service) => {
     const prices = CELLS.filter((c) => c[0] === service.id).map((c) => ({
       class_id: c[1], size: c[2], price: c[3], sale_price: onSale(sale, service.id) ? text(cents(c[3]) - saleOff(sale, cents(c[3])) + (mode.odd ? 3 : 0)) : null,
+      sale_name: onSale(sale, service.id) ? sale.name : null,
     }));
     const from = prices.map((p) => p.price).sort((a, b) => cents(a) - cents(b))[0];
     const addOns = service.kind === "service" ? SERVICES.filter((item) => item.kind === "add_on" && goesWith(service.id, item.id)).map((item) => item.id) : [];

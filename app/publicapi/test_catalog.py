@@ -31,8 +31,9 @@ class PricebookTests(ApiTestCase):
         self.assertTrue(full["condition_applies"])
         self.assertEqual(full["kind"], "service")
         for price in full["prices"]:
-            self.assertEqual(set(price), {"class_id", "size", "price", "sale_price"})
+            self.assertEqual(set(price), {"class_id", "size", "price", "sale_price", "sale_name"})
             self.assertIsNone(price["sale_price"])
+            self.assertIsNone(price["sale_name"])
         # Level 3 has no percentage: it is booked by quote (decision 0103).
         self.assertEqual([level["adds_percent"] for level in data["condition_levels"]], ["0", "10", None])
         self.assertEqual([level["booked_by_quote"] for level in data["condition_levels"]], [False, False, True])

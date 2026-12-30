@@ -9,5 +9,5 @@
 <div class="three only-hours">{% include "control/_field.html" with field=form.opens_at %}{% include "control/_field.html" with field=form.closes_at %}{% include "control/_field.html" with field=form.latest_start %}</div>
 <label class="set-row only-closed"><span>{{ form.repeats_yearly.label }}</span>{{ form.repeats_yearly }}</label>
 {% include "control/_field.html" with field=form.reason %}
-<div class="only-closed">{% include "control/_field.html" with field=form.customer_note %}</div>
+<div class="only-closed">{% include "control/_field.html" with field=form.customer_note %}<p class="help" data-closed-sentence></p></div>
 {% if known and form.date.errors %}{% for error in form.date.errors %}<p class="error">{{ error }}</p>{% endfor %}{% endif %}

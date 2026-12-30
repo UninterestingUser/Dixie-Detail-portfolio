@@ -938,6 +938,63 @@ test("on sale, a service and an add-on show both prices from the server, and the
   await expect(page.locator("[data-estimate] [data-total]")).toHaveText("$264.37");
 });
 
+const LONG_SALE = { ...SALE, name: "Invented Grand Reopening Weekend Sale for Every Neighbor in the Five Counties We Serve All Season" };
+
+for (const [length, sale] of [["short", SALE], ["long", LONG_SALE]]) {
+  test(`on sale, a card takes two lines, with the prices lined up, for a ${length} sale name @phone`, async ({ page, request }) => {
+    await fake(request, { sale });
+    await pickVehicle(page, 2019, "Toyota", "RAV4");
+    await cont(page, 1).click();
+    await page.locator('[data-service="Full Detail"]').click();
+    // The quote draws the cards again, so measure once it is in, a card at a time.
+    await expect(page.locator("[data-estimate] .line", { hasText: sale.name })).toBeVisible();
+    for (const card of [page.locator('[data-service="Full Detail"]'), page.locator(".tick", { hasText: "Seat Extraction" })]) {
+      await expect(card.locator(".sale-name")).toHaveText(sale.name);
+      const { name, was, saleName, now, edge } = await card.evaluate((node) => {
+        // The visible words: "Regular price" and "Sale price" are for screen readers.
+        const box = (selector) => {
+          const range = document.createRange();
+          range.selectNodeContents(node.querySelector(selector).lastChild);
+          const { left, right, top, bottom } = range.getBoundingClientRect();
+          return { left, right, top, bottom, lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.bottom))).size };
+        };
+        return { name: box(".name"), was: box("[data-was]"), saleName: box(".sale-name"), now: box("[data-sale]"), edge: node.getBoundingClientRect().right };
+      });
+      expect(Math.abs(was.right - now.right)).toBeLessThan(1.5);
+      expect(Math.abs(saleName.left - name.left)).toBeLessThan(1.5);
+      expect(name.right).toBeLessThan(was.left);
+      expect(saleName.right).toBeLessThan(now.left);
+      expect(now.top).toBeGreaterThanOrEqual(was.bottom - 1);
+      expect(now.right).toBeLessThanOrEqual(edge);
+      expect(now.lines).toBe(1);
+      if (length === "short") expect(saleName.lines).toBe(1);
+      else expect(saleName.lines).toBeGreaterThan(1);
+      await expect(card.locator("[data-was]")).toHaveCSS("text-decoration-line", "line-through");
+      await expect(card.locator("[data-sale]")).toHaveCSS("color", "rgb(204, 0, 0)");
+      expect(Number(await card.locator("[data-sale]").evaluate((node) => getComputedStyle(node).fontWeight))).toBeGreaterThanOrEqual(700);
+      await expect(card).toContainText(/Regular price \$\d+.*Sale price \$\d+/);
+    }
+    // Not on sale: one line, as before.
+    for (const card of [page.locator('[data-service="Exterior Only"]'), page.locator(".tick", { hasText: "Carpet Extraction" })]) {
+      await expect(card.locator(".top")).toHaveCount(1);
+      await expect(card.locator("[data-was], [data-sale], .sale-name")).toHaveCount(0);
+    }
+  });
+}
+
+test("a server that sends no sale name yet still shows both prices", async ({ page, request }) => {
+  await fake(request, { sale: SALE });
+  await page.route("**/v1/services", async (route) => {
+    const response = await route.fetch();
+    const answer = await response.json();
+    answer.services.forEach((service) => service.prices.forEach((cell) => delete cell.sale_name));
+    await route.fulfill({ response, json: answer });
+  });
+  await pickVehicle(page, 2019, "Toyota", "RAV4");
+  await cont(page, 1).click();
+  await expect(page.locator('[data-service="Full Detail"] [data-sale-line]')).toHaveText("SaleSale price $200");
+});
+
 test("a sale that ends while the page is open goes away without a reload", async ({ page, request }) => {
   await page.clock.install();
   await fake(request, { sale: SALE, saleEnds: new Date(Date.now() + 3000).toISOString() });

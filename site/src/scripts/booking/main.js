@@ -204,15 +204,24 @@ async function loadSales() {
   if (!none || sales.size) render();
 }
 
-// A service's or add-on's price: on sale, the regular price crossed out and
-// the sale price. The offline form's totals are regular prices.
-function priceShown(serviceId) {
+// The lines at the top of a service's or an add-on's card: its name and its
+// price; on sale, the regular price crossed out, and under it the sale's
+// name and price (decision 0197). plus: "+ " before an add-on's prices. The
+// offline form's totals are regular prices.
+function priceLines(service, tag, priceClass, plus = "") {
   const c = vehicleClass();
-  const cell = S.mode === "offline" ? null : sales.get(saleKey(serviceId, c.id, sizeValue())) || sales.get(saleKey(serviceId, c.id, null));
-  if (!cell) return [dollars(cellPrice(serviceId))];
-  return [h("s", { class: "was", "data-was": "" }, h("span", { class: "visually-hidden" }, "Regular price "), dollars(cell.price)), " ",
-    h("span", { class: "visually-hidden" }, "Sale price "), h("span", { class: "sale", "data-sale": "" }, dollars(cell.sale_price))];
+  const cell = S.mode === "offline" ? null : sales.get(saleKey(service.id, c.id, sizeValue())) || sales.get(saleKey(service.id, c.id, null));
+  const line = (...price) => h("span", { class: "top" }, h(tag, { class: "name" }, service.name), h(tag, { class: priceClass }, plus, ...price));
+  if (!cell) return [line(dollars(cellPrice(service.id)))];
+  return [
+    line(h("s", { class: "was", "data-was": "" }, hidden("Regular price "), dollars(cell.price))),
+    h("span", { class: "top", "data-sale-line": "" },
+      // A server deployed before it sent the name gives none.
+      h("span", { class: "sale-name" }, cell.sale_name || "Sale"),
+      h(tag, { class: priceClass }, plus, hidden("Sale price "), h("span", { class: "sale", "data-sale": "" }, dollars(cell.sale_price)))),
+  ];
 }
+const hidden = (words) => h("span", { class: "visually-hidden" }, words);
 
 // The server's own total for this job, from the price table (offline).
 function builtInJob() {
@@ -492,7 +501,7 @@ function renderStep2() {
     h("div", { class: "choices" }, mains.map((service) => h("button", {
       type: "button", class: "choice", "aria-pressed": S.service === service.id ? "true" : "false", "data-service": service.name,
       onclick: () => { S.service = service.id; S.condition = 1; S.addOns = S.addOns.filter((id) => fits(service.id, id)); reopen(2); requote(); },
-    }, h("span", { class: "top" }, h("span", { class: "name" }, service.name), h("span", { class: "price" }, ...priceShown(service.id))),
+    }, ...priceLines(service, "span", "price"),
     h("span", { class: "desc" }, text(service.name).card || service.description)))),
     addOns.length ? h("div", { class: "stack", style: "gap:10px" }, h("h3", { style: "margin:0;font-size:19px" }, "Available add-ons"),
       addOns.map((service) => h("label", { class: "tick" },
@@ -501,7 +510,7 @@ function renderStep2() {
           reopen(2);
           requote();
         } }),
-        h("span", { class: "body" }, h("span", { class: "top", style: "display:flex;justify-content:space-between;gap:12px" }, h("strong", {}, service.name), h("strong", { class: "add-on-price" }, "+ ", ...priceShown(service.id))),
+        h("span", { class: "body" }, ...priceLines(service, "strong", "add-on-price", "+ "),
           h("span", { class: "desc", style: "font-size:15px;color:var(--text)" }, text(service.name).card || service.description))))) : null,
     S.quoteError ? h("p", { class: "error", role: "alert" }, S.quoteError) : null);
   const intro = `Prices for your ${vehicleName() || c.name}, before any condition adjustment.`;

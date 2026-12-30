@@ -1,7 +1,7 @@
 {% extends "control/base.html" %}
 {% block title %}Jobs waiting for keep or reschedule{% endblock %}
 {% load control %}
-{% block head %}{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Jobs to review" back=back back_label="Booking rules" %}{% endblock %}
+{% block head %}{% url 'scheduling-settings' as back %}{% include "control/_head.html" with title="Jobs to review" back=back back_label="Schedule" %}{% endblock %}
 {% block content %}
 <p class="help">Booked jobs outside the rules, with no choice yet.</p>
 {% if jobs %}

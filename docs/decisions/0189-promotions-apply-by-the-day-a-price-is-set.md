@@ -16,7 +16,7 @@ related: [app/promotions/models.py, app/promotions/offers.py, app/promotions/man
 
 # 0189: Promotions apply by the day a price is set
 
-**Status:** accepted · **Date:** 2026-12-27 · **Area:** pricing
+**Status:** accepted, amended by [0197](0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md) · **Date:** 2026-12-27 · **Area:** pricing
 
 ## Context
 

@@ -109,16 +109,27 @@ class TheListTests(ClosedDaysTestCase):
     def test_a_range_with_a_note_that_repeats_is_saved_shown_and_logged(self):
         first = open_day(12)
         last = first + 2 * DAY
-        page = self.add(first, last_date=last.isoformat(), repeats_yearly="on", reason="Family", customer_note="Closed for a holiday")
+        page = self.add(first, last_date=last.isoformat(), repeats_yearly="on", reason="Family", customer_note="a holiday")
         entry = DateException.objects.get()
         self.assertEqual((entry.date, entry.last_date, entry.repeats_yearly, entry.reason, entry.customer_note),
-                         (first, last, True, "Family", "Closed for a holiday"))
+                         (first, last, True, "Family", "a holiday"))
         self.assertContains(page, "are closed all day, every year")
-        self.assertContains(page, "Closed every year · Family · Website: Closed for a holiday")
+        self.assertContains(page, "Closed every year · Family · Website: a holiday")
         self.client.post(reverse("date-exception-delete", args=[entry.pk]))
         logged = DateException.history.order_by("history_id")
         self.assertEqual([(row.history_type, row.history_user, row.history_change_reason) for row in logged],
                          [("+", self.owner_user, "Set in the control app"), ("-", self.owner_user, "Removed in the control app")])
+
+    def test_the_reason_for_customers_is_only_the_reason(self):
+        page = self.client.get(reverse("scheduling-settings")).content.decode()
+        self.assertIn("Reason for customers</label>", page)
+        self.assertNotIn("Customer note", page)
+        # The finished sentence goes right under the field (app.js writes it).
+        after = page[page.index("Such as Christmas. The website writes the sentence."):]
+        self.assertLess(after.index("data-closed-sentence"), after.index("Add day"))
+        # The whole phrase, typed out of habit, is saved as the reason.
+        self.add(open_day(12), customer_note="Closed for New Year’s Day")
+        self.assertEqual(DateException.objects.get().customer_note, "New Year’s Day")
 
     def test_a_closure_under_way_and_a_yearly_one_stay_listed_and_can_change(self):
         today = timezone.localdate()
@@ -314,3 +325,15 @@ class DaysAlreadyOnTheListTests(TransactionTestCase):
         entry = found[D(2027, 11, 25)]
         self.assertEqual((entry.last_date, entry.repeats_yearly, entry.reason, entry.customer_note), (None, False, "Thanksgiving", ""))
         self.assertEqual(closed_days(D(2028, 11, 1), D(2028, 11, 30)), {})
+
+    def test_a_saved_note_keeps_only_its_reason(self):
+        latest = [key for key in MigrationExecutor(connection).loader.graph.leaf_nodes("scheduling")]
+        notes = ["Closed for Christmas", "closed for  the holidays", "Family wedding", "Closed for", "We are closed for July 4", ""]
+        try:
+            old = self.migrate("0012_closed_ranges_and_notes").get_model("scheduling", "DateException")
+            for n, note in enumerate(notes):
+                old.objects.create(date=D(2027, 3, 1 + n), kind="closed", customer_note=note)
+        finally:
+            MigrationExecutor(connection).migrate(latest)
+        self.assertEqual([entry.customer_note for entry in DateException.objects.order_by("date")],
+                         ["Christmas", "the holidays", "Family wedding", "", "We are closed for July 4", ""])

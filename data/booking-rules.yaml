@@ -7,7 +7,7 @@ meta:
   note: >-
     Launch values. Every scheduling rule is a setting (decision 0056). These values seed the
     settings in the database the first time they are read (app/scheduling/models.py); from then on
-    the live values are changed on the control app's Booking rules screen, with change
+    the live values are changed on the control app's More, Schedule screen, with change
     history, and editing this file does not change them. Update this file when a launch value
     changes, so a new database starts from it.
 

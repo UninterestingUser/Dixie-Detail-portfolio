@@ -373,6 +373,12 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    # Caddy reads its file only when it starts, and docker compose up doesn't
+    # see a change behind a bind mount. The file's hash, from
+    # ops/lib/stack.sh, makes a changed file a changed container, which up
+    # recreates (decision 0196).
+    labels:
+      dixie.caddyfile: "${CADDYFILE_HASH:-}"
     depends_on: [app, public]
     networks:
       backend: {}

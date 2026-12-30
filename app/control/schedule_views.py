@@ -427,7 +427,7 @@ def time_off_detail(request, pk):
 @require_safe
 def closed_date_detail(request, pk):
     """One closed day of the Closed days list, read-only: it changes on
-    Booking rules. date= is the day tapped, for a range or a yearly one."""
+    More, Schedule. date= is the day tapped, for a range or a yearly one."""
     closed = get_object_or_404(DateException, pk=pk, kind=DateException.Kind.CLOSED)
     day = parse_date(request.GET.get("date") or closed.date.isoformat())
     first, last = next(iter(closed.occurrences(day, day)), (closed.date, closed.last_date or closed.date))

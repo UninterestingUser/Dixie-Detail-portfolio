@@ -56,7 +56,7 @@ NOT_FROM_TODAY = {
 
 # Four taps, on purpose. Anything else this far away fails.
 FURTHER = {
-    "scheduling-change": "one settings change's jobs, behind the list of all that wait on Booking rules",
+    "scheduling-change": "one settings change's jobs, behind the list of all that wait on Schedule, under More",
     "site-review-delete": "the question before a review is deleted, on that review",
 }
 
@@ -116,6 +116,7 @@ class ThreeTapsTests(AlertsTestCase):
                 response = self.client.get(url, follow=True)
                 if response.status_code != 200 or "text/html" not in response.get("Content-Type", ""):
                     continue
+                self.assertNotIn("Booking rules", response.content.decode(), f"{url}: that page is Schedule, under More (decision 0197)")
                 last = urlsplit(response.redirect_chain[-1][0]).path if response.redirect_chain else urlsplit(url).path
                 for path in (urlsplit(url).path, last):
                     nearest.setdefault(resolve(path).url_name, (taps, url))

@@ -217,6 +217,7 @@ answers:
       prices:
       - class_id: number
         price: string
+        sale_name: null|string
         sale_price: null|string
         size: null|number
   vehicles/lookup:

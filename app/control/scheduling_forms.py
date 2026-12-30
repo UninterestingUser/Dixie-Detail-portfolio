@@ -1,6 +1,7 @@
 """Forms for the scheduling settings screen."""
 
 import datetime
+import re
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -263,11 +264,11 @@ class DateExceptionForm(forms.ModelForm):
             "repeats_yearly": forms.CheckboxInput(attrs={"class": "switch", "role": "switch"}),
             "kind": forms.RadioSelect,
         }
-        labels = {"last_date": "Last day", "repeats_yearly": "Repeat every year", "reason": "Private reason", "customer_note": "Customer note"}
+        labels = {"last_date": "Last day", "repeats_yearly": "Repeat every year", "reason": "Private reason", "customer_note": "Reason for customers"}
         help_texts = {
             "last_date": "Only for more than one day.",
             "reason": "Shown on Price & book, such as Thanksgiving.",
-            "customer_note": "On the website with the dates: “Closed for Christmas”.",
+            "customer_note": "Such as Christmas. The website writes the sentence.",
         }
 
     def __init__(self, *args, form_id="closed-day", **kwargs):
@@ -281,6 +282,10 @@ class DateExceptionForm(forms.ModelForm):
             self.fields[name].keep(self.initial.get(name))
         for field in self.fields.values():
             field.widget.attrs["form"] = form_id
+
+    def clean_customer_note(self):
+        """Only the reason, when the whole phrase is typed out of habit."""
+        return re.sub(r"^closed for(\s+|$)", "", self.cleaned_data["customer_note"], flags=re.IGNORECASE)
 
     def clean_date(self):
         """A new entry starts today or later. One already on the list keeps

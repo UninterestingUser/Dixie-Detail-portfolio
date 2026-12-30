@@ -53,6 +53,6 @@
 		}
 	}
 	handle {
-		respond 404
+		respond "Not found" 404
 	}
 }
