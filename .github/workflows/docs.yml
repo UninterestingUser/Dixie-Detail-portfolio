@@ -1,10 +1,9 @@
 name: Docs
 
+# Started by hand only (decision 0193): Actions, Docs, "Run workflow", or
+# gh workflow run docs.yml --ref <branch>
 on:
-  pull_request:
-    paths: ["docs/**", "data/**", "README.md", "CLAUDE.md", "llms.txt", ".env.example", "tools/check_docs.py", ".github/workflows/docs.yml"]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read

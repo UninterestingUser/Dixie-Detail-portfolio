@@ -70,7 +70,7 @@ This is a real system for a real business, built by its owner working with AI to
 - Production services on self-hosted hardware: Docker Compose under systemd, a reverse proxy with separate private and public entry points, a Cloudflare Tunnel and Tailscale.
 - Secrets without plaintext: Bitwarden Secrets Manager, a systemd-encrypted credential, and secrets handed to containers as in-memory files.
 - Backups that are proven: hourly dumps to an append-only backup server, nightly encrypted off-site copies with restic, and a weekly restore test into a scratch database.
-- Documentation as code for people and AI: structured Markdown and YAML, a docs check on every pull request, and an index for AI tools.
+- Documentation as code for people and AI: structured Markdown and YAML, a docs check run before every pull request, and an index for AI tools.
 - Directing AI agents on a real project: plans, task prompts, review, and a second-model cross-check.
 
 ## Documentation

@@ -76,7 +76,7 @@ The site shows the pricebook, the reviews, the website scheduling window and the
 
 ## Speed and accessibility targets
 
-Checked on every pull request that touches `site/` or `data/` by Lighthouse CI, on Lighthouse's phone emulation (a mid-range phone on a slow 4G connection), for the homepage, the services page, a city page, the questions, the booking page, the about, contact and reviews pages, and `/drive-by/`:
+Checked by Lighthouse CI, run on the workstation before every pull request that touches `site/` or `data/` ([decision 0193](../decisions/0193-github-tests-run-by-hand.md)), on Lighthouse's phone emulation (a mid-range phone on a slow 4G connection), for the homepage, the services page, a city page, the questions, the booking page, the about, contact and reviews pages, and `/drive-by/`:
 
 | Measure | Target |
 | --- | --- |

@@ -43,5 +43,8 @@ This repository holds the Dixie Detail business system. Read this file first, th
 
 ## Tests
 
-- Run `tools/run-tests.sh` before opening a pull request that touches `app/`; it must pass. It runs pytest in a container against a throwaway PostgreSQL 18 database, with Podman on the workstation, and GitHub Actions runs the same command on every pull request.
+- Nothing on GitHub tests a pull request by itself (decision 0193). Run the tests on the workstation before opening one, and say in it what ran and how it ended.
+- Run `tools/run-tests.sh` before opening a pull request that touches `app/`, `ops/`, `tools/` or `data/`; it must pass. It runs pytest in a container against a throwaway PostgreSQL 18 database, with Podman on the workstation.
+- Run the website's checks (`docs/guides/previewing-and-deploying-the-website.md`, "Run the checks") before opening a pull request that touches `site/` or `data/`; they must pass.
+- For a change in `ops/`, or in a script that tests it, also run the server scripts' tests on Ubuntu 26.04, which the workstation can't: `gh workflow run tests.yml --ref <branch> -f ops_only=true`.
 - Phase 1 conventions are in decisions 0045 to 0052: htmx pages, exact decimals for money, UTC storage with Eastern display, 10-digit phone numbers, change history, Baserow ids on imported records, and Django sign-in over Tailscale.

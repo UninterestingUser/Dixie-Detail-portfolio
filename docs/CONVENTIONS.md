@@ -4,7 +4,7 @@ summary: How every document and data file in this repository is written, labeled
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-04
+updated: 2026-12-29
 tags: [documentation, conventions, rag]
 related: [docs/README.md, docs/templates/doc-template.md, docs/templates/decision-template.md, tools/check_docs.py]
 ---
@@ -109,7 +109,7 @@ A pull request that changes behavior, a setting, a secret name, a server path or
 
 ## Checks
 
-`tools/check_docs.py` runs on every pull request through `.github/workflows/docs.yml`, and locally with `python3 tools/check_docs.py`. It checks:
+Run `python3 tools/check_docs.py` on the workstation before opening a pull request. The Docs workflow (`.github/workflows/docs.yml`) runs the same check on GitHub, only when started by hand ([decision 0193](decisions/0193-github-tests-run-by-hand.md)). It checks:
 
 - every docs file has a valid header block
 - every relative link points at a file that exists
