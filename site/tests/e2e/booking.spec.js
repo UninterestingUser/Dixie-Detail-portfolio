@@ -947,7 +947,7 @@ for (const [length, sale] of [["short", SALE], ["long", LONG_SALE]]) {
     await cont(page, 1).click();
     await page.locator('[data-service="Full Detail"]').click();
     // The quote draws the cards again, so measure once it is in, a card at a time.
-    await expect(page.locator("[data-estimate] .line", { hasText: sale.name })).toBeVisible();
+    await expect(page.locator("[data-estimate] .line", { hasText: sale.name })).toHaveCount(1); // hidden on a phone
     for (const card of [page.locator('[data-service="Full Detail"]'), page.locator(".tick", { hasText: "Seat Extraction" })]) {
       await expect(card.locator(".sale-name")).toHaveText(sale.name);
       const { name, was, saleName, now, edge } = await card.evaluate((node) => {
