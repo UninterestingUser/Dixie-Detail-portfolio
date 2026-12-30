@@ -43,8 +43,8 @@ This repository holds the Dixie Detail business system. Read this file first, th
 
 ## Tests
 
-- Nothing on GitHub tests a pull request by itself (decision 0193). Run the tests on the workstation before opening one, and say in it what ran and how it ended.
+- GitHub tests only two things by itself: Dependabot's pull requests, and the server scripts on Ubuntu 26.04 (decision 0194). A skipped Tests or Site check is not a pass. For everything else (decision 0193), run the tests on the workstation before opening a pull request, and say in it what ran and how it ended.
 - Run `tools/run-tests.sh` before opening a pull request that touches `app/`, `ops/`, `tools/` or `data/`; it must pass. It runs pytest in a container against a throwaway PostgreSQL 18 database, with Podman on the workstation.
 - Run the website's checks (`docs/guides/previewing-and-deploying-the-website.md`, "Run the checks") before opening a pull request that touches `site/` or `data/`; they must pass.
-- For a change in `ops/`, or in a script that tests it, also run the server scripts' tests on Ubuntu 26.04, which the workstation can't: `gh workflow run tests.yml --ref <branch> -f ops_only=true`.
+- The Server scripts check (`.github/workflows/ops.yml`) starts by itself on a pull request that changes `ops/`, `tools/`, `compose.yaml`, `site/workers/` or `docs/operations/`. It must pass before the merge.
 - Phase 1 conventions are in decisions 0045 to 0052: htmx pages, exact decimals for money, UTC storage with Eastern display, 10-digit phone numbers, change history, Baserow ids on imported records, and Django sign-in over Tailscale.

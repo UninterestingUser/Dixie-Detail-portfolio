@@ -16,7 +16,7 @@ related: [.github/workflows/tests.yml, .github/workflows/site.yml, .github/workf
 
 # 0193: GitHub runs the tests only when started by hand
 
-**Status:** accepted · **Date:** 2026-12-29 · **Area:** repository
+**Status:** superseded in part by [0194](0194-github-tests-dependabot-and-server-scripts-by-itself.md): Dependabot's pull requests and the server scripts are tested by themselves; the rest stands · **Date:** 2026-12-29 · **Area:** repository
 
 ## Context
 

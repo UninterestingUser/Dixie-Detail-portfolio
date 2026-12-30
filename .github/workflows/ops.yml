@@ -1,0 +1,39 @@
+name: Server scripts
+
+# The ops scripts on the servers' own release, which the workstation can't
+# test. Starts by itself on a pull request that changes anything these tests
+# read (decision 0194). By hand: Actions, Server scripts, "Run workflow", or
+# gh workflow run ops.yml --ref <branch>
+on:
+  pull_request:
+    # docs/operations/ because tools/test-deploy.sh checks the commands there.
+    paths: ["ops/**", "tools/**", "compose.yaml", "site/workers/**", "docs/operations/**", ".github/workflows/ops.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request cancels the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  ops-on-26-04:
+    # The ops scripts on the servers' release, Ubuntu 26.04, whose plain
+    # `timeout` is uutils coreutils (docs/operations/troubleshooting.md).
+    runs-on: ubuntu-26.04
+    # It takes about a minute. Without this, a stuck step waits 6 hours.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -q && sudo apt-get install -y -q git-filter-repo jq
+      # Shows which timeout this runner has, so a passing run is known to
+      # have exercised the uutils one.
+      - run: timeout --version | head -1; gnutimeout --version | head -1
+      # APCUPSD_PACKAGE_CHECK: tools/test-host-setup.sh also downloads this
+      # release's apcupsd package and checks that its shutdown hook switches
+      # the UPS off (decision 0128).
+      - run: tools/run-tests.sh --ops-only
+        env:
+          APCUPSD_PACKAGE_CHECK: "1"

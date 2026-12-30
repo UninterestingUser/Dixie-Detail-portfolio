@@ -9,7 +9,7 @@
 #     serves port 3551; the backup host is a network client that shuts down
 #     after 2 minutes; install.sh refuses a production host whose apcupsd
 #     package wouldn't switch the UPS off. With APCUPSD_PACKAGE_CHECK=1 (the
-#     Tests workflow's Ubuntu 26.04 job) it also downloads Ubuntu's apcupsd
+#     Server scripts workflow's job) it also downloads Ubuntu's apcupsd
 #     package and checks its shutdown hook;
 #   - the monitor account: key only, no sudo or docker group, a forced
 #     command in a root-owned authorized_keys; its report has every part;

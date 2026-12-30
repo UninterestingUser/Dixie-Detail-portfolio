@@ -4,7 +4,7 @@ summary: How the system's components are kept up to date - Dependabot's weekly p
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [maintenance, dependencies, dependabot, upgrades]
 related: [data/maintenance.yaml, .github/dependabot.yml, docs/decisions/0118-dependabot-and-a-maintenance-list.md, docs/decisions/0117-hardened-containers-and-the-database-without-gosu.md, docs/operations/deploying-changes.md, docs/operations/updating-the-kernel.md, docs/decisions/0121-ubuntu-26-04-gnu-timeout-and-node-24.md, docs/decisions/0122-dependabot-pull-requests-reviewed-and-merged-after-launch.md]
 ---
@@ -40,16 +40,16 @@ The list names the machines by role. The production host runs the stack; the bac
 - **Minor and patch updates** for each ecosystem come together in one pull request, such as "pip-minor-and-patch".
 - **A major update** of anything else comes as its own pull request, so it can be read on its own.
 - **Security updates** come as they're published, each on its own. They need Dependabot security updates switched on in the repository's settings (Code security).
-- **No tests start by themselves** ([decision 0193](../decisions/0193-github-tests-run-by-hand.md)). Before one is merged, run the tests on its branch: `tools/run-tests.sh` for all of them, and the website's checks when `site/` changes. Do it on the workstation, or with the Tests and Site workflows started by hand. For an update to the GitHub Actions themselves, start the workflows it changes: only a run on GitHub tests those.
+- **The tests start by themselves** on each one ([decision 0194](../decisions/0194-github-tests-dependabot-and-server-scripts-by-itself.md)): the Tests workflow on all of them, and Site, Server scripts or Docs when the update changes their files. An update to the GitHub Actions therefore runs every workflow it changes.
 
 ### Who reviews and merges Dependabot's pull requests
 
 The maintenance assistant reviews each Dependabot pull request as it opens: what changed upstream, whether it is a minor, patch, security or major update, and whether it touches anything beyond the dependency files (decision 0122).
 
-- **Since the launch** (2026-12-07; the owner confirmed it on 2026-12-08), the assistant may merge a Dependabot **minor, patch or security update** once **the tests for it have been run on its branch and passed**.
+- **Since the launch** (2026-12-07; the owner confirmed it on 2026-12-08), the assistant may merge a Dependabot **minor, patch or security update** once **every check that started on it has passed, Tests among them**.
 - **Always the owner's:** a **major update**, a pull request that **changes more than dependency files** (`app/requirements*.txt`, `site/package.json` and `site/package-lock.json`, the image tags in `compose.yaml` and the Dockerfiles, the actions' versions in the workflows), and **every deploy**. A merged update that changes the server waits for the owner's deploy.
 
-**The GitHub setting.** GitHub can refuse a merge until the checks pass: a branch protection rule or ruleset on `main` with "Require status checks to pass" (the `test`, `ops-on-26-04`, `site` and `check` jobs). On a private repository that needs a paid GitHub plan (Pro, Team or Enterprise); this account's plan refuses it, so `main` has no such rule. The setting would also need the workflows to start by themselves again. The rule above stands without it: the assistant merges only after it has read the result of every test run as passed. A pull request that shows no checks has not been tested, and is not merged until it has been.
+**The GitHub setting.** GitHub can refuse a merge until the checks pass: a branch protection rule or ruleset on `main` with "Require status checks to pass" (the `test`, `ops-on-26-04`, `site` and `check` jobs). On a private repository that needs a paid GitHub plan (Pro, Team or Enterprise); this account's plan refuses it, so `main` has no such rule. The setting would also need the workflows to start on every pull request again. The rule above stands without it: the assistant merges only after it has read every check as passed. A check that is skipped, canceled, pending or failed to start is not a pass, and a pull request without a passed Tests check is not merged.
 
 ### Updates that reach the server
 
