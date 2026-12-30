@@ -18,7 +18,7 @@
     "build:test": "node tests/build-for-tests.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "5.3.1",
+    "@fontsource-variable/archivo": "6.0.1",
     "astro": "7.5.3",
     "yaml": "2.9.1"
   },
