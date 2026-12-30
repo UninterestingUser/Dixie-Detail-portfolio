@@ -1,0 +1,18 @@
+{# The address control of a booking, as _vehicle_choice.html. #}
+{% with choice=form.addresses %}
+<div class="stack" id="address-choice"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <input type="hidden" name="address_for" value="{{ choice.key }}">
+  {% if choice.adding %}
+    <input type="hidden" name="address" value="new">
+    <span class="label">Address <span class="badge">New</span></span>
+    {% for error in form.address.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% for error in choice.form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% include "control/_address_fields.html" with place=choice.form more_open=choice.more_open %}
+    {% include "control/_on_record.html" with kind="address" matches=choice.matches note=choice.note oob=False %}
+    {% if choice.addresses %}<p>{% include "control/_choice_button.html" with name="address" value=choice.addresses.0.pk words="Their addresses" %}</p>{% endif %}
+  {% else %}
+    {% for error in form.address.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    {% include "control/_own_records.html" with name="address" label="Address" records=choice.addresses picked=choice.picked none=True blank="None" words="Add new address" %}
+  {% endif %}
+</div>
+{% endwith %}

@@ -180,16 +180,13 @@ class BookingTests(AvailabilityTestCase):
         self.assertNotContains(page, "isn't on")
         self.assertContains(page, 'value="08:00"')
 
-    def test_a_vehicle_not_on_the_customers_record_is_added_on_the_way(self):
+    def test_a_vehicle_not_on_the_customers_record_is_picked_and_marked_new(self):
         query = self.first_time_url(self.search(model="Highlander", size=3), open_day(7)).split("?", 1)[1]
         page = self.client.get(f"{reverse('appointment-new', args=[self.customer.pk])}?{query}")
-        self.assertContains(page, "The 2019 Toyota Highlander isn't on")
-        add_url = unescape(re.search(r'href="([^"]*/vehicles/new/[^"]*)"', page.content.decode()).group(1))
-        self.assertEqual(self.client.get(add_url).context["form"].initial["model"], "Highlander")
-        saved = self.client.post(add_url, {"year": 2019, "make": "Toyota", "model": "Highlander", "size_answer": "3", "color": "red", "active": "on"})
-        vehicle = self.customer.vehicles.get(model="Highlander")
-        self.assertIn(f"vehicle={vehicle.pk}", saved["Location"])
-        self.assertEqual(self.client.get(saved["Location"]).context["form"].initial["vehicle"], vehicle)
+        self.assertRegex(page.content.decode(), r'<strong>2019 Toyota Highlander</strong> <span class="badge">New</span>')
+        self.assertContains(page, 'name="vehicle-color"')
+        self.assertNotContains(page, "isn't on")
+        self.assertEqual(self.customer.vehicles.count(), 1)
 
 
 class OverrideTests(AvailabilityTestCase):

@@ -8,6 +8,7 @@ number and address is made up."""
 from django.urls import reverse
 
 from appointments.models import MatchFlag
+from control.fixtures import NEW_ADDRESS, NEW_VEHICLE
 from control.test_locations import LocationScreensTestCase
 from customers import matching
 from customers.models import Address, Customer, SecondContact
@@ -37,7 +38,7 @@ class Marks:
 class ScreenPaths(Marks, LocationScreensTestCase):
     def test_adding_and_editing_a_customer(self):
         self.clear()
-        self.client.post(reverse("customer-new"), {"first_name": "Robin", "last_name": "Sample", "mobile": "423-555-0150"})
+        self.client.post(reverse("customer-new"), {"first_name": "Robin", "last_name": "Sample", "mobile": "423-555-0150", **NEW_ADDRESS, **NEW_VEHICLE})
         self.assertMarked(Customer.objects.get(first_name="Robin"))
         self.clear()
         self.client.post(reverse("customer-edit", args=[self.customer.pk]),

@@ -1,5 +1,6 @@
 // Address suggestions wherever the control app types a customer's address:
-// the address screens (decision 0168), Price & book and New customer (0180),
+// the address screens (decision 0168), Price & book, New customer (0180) and
+// a booking (0198),
 // ported from the website's booking form (site/src/scripts/booking/places.js):
 // Google Places Autocomplete (New) through its web service, with the control
 // app's own browser key, US addresses only, biased to the service area, and
@@ -14,12 +15,14 @@
 (() => {
 let down = false;
 function setUp(form) {
-  const input = form.querySelector("#id_line1, #id_street");
+  const input = form.querySelector("#id_line1, #id_address-line1, #id_street");
   if (!input || input.dataset.placesOn) return;
   input.dataset.placesOn = "1";
-  const FIELDS = { line1: "#id_line1, #id_street", line2: "#id_line2", city: "#id_city", state: "#id_state", zip_code: "#id_zip_code, #id_zip" };
+  // New customer and a booking have other fields too, so theirs start with "address-".
+  const FIELDS = { line1: "#id_line1, #id_address-line1, #id_street", line2: "#id_line2, #id_address-line2", city: "#id_city, #id_address-city",
+    state: "#id_state, #id_address-state", zip_code: "#id_zip_code, #id_address-zip_code, #id_zip" };
   const status = form.querySelector("[data-places-status]");
-  const placeField = form.querySelector('input[name="place_id"]');
+  const placeField = form.querySelector('input[name="place_id"], input[name="address-place_id"]');
   const AUTOCOMPLETE = "https://places.googleapis.com/v1/places:autocomplete";
   // Calhoun, between Cleveland and Athens: the middle of the service area.
   const BIAS = { circle: { center: { latitude: 35.297, longitude: -84.749 }, radius: 50000 } };
@@ -149,7 +152,7 @@ function setUp(form) {
   // Changing the street, city, state or ZIP code after a pick makes it a
   // typed address again; the server checks this too.
   form.addEventListener("input", (event) => {
-    if (["id_line1", "id_street", "id_city", "id_state", "id_zip_code", "id_zip"].includes(event.target.id) && placeField && placeField.value) {
+    if (event.target.matches([FIELDS.line1, FIELDS.city, FIELDS.state, FIELDS.zip_code].join(", ")) && placeField && placeField.value) {
       placeField.value = "";
       say("");
     }

@@ -1,5 +1,5 @@
 {# The words of the vehicle and service folds, and the total by the button, as the live price swaps them in (htmx). #}
 {% load control %}
-<span class="fact" id="fact-car" hx-swap-oob="true"><strong>{{ live_facts.car }}</strong><span class="sub">{{ live_facts.car_words }}</span></span>
+<span class="fact" id="fact-car" hx-swap-oob="true"><strong>{{ live_facts.car }}</strong>{% if live_facts.car_new %} <span class="badge">New</span>{% endif %}<span class="sub">{{ live_facts.car_words }}</span></span>
 <span class="fact" id="fact-service" hx-swap-oob="true"><strong>{{ live_facts.service }}</strong><span class="sub">{{ live_facts.service_words }}</span></span>
 <span class="sum" id="booking-sum" hx-swap-oob="true">{% include "control/_booking_sum.html" %}</span>

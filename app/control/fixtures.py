@@ -24,6 +24,12 @@ class TailnetClient(Client):
         super().__init__(*args, headers={**TAILNET, **kwargs.pop("headers", {})}, **kwargs)
 
 
+# The address and vehicle New customer needs, with no lookup: placed by hand, and typed.
+NEW_ADDRESS = {"address-line1": "1 Invented Way", "address-city": "Athens", "address-state": "TN", "address-zip_code": "37303",
+               "address-by_hand": "on", "address-location": "35.44, -84.59"}
+NEW_VEHICLE = {"typed": "1", "year": "1979", "make": "Ford", "model": "Bronco"}
+
+
 def local(day, hour=8, minute=0):
     """A moment in Eastern time."""
     return timezone.make_aware(datetime.datetime.combine(day, datetime.time(hour, minute)))

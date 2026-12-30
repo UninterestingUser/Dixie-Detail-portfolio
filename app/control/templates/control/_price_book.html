@@ -5,14 +5,17 @@
       hx-get="{% url 'check-availability' %}" hx-trigger="change" hx-target="#availability" hx-push-url="true" hx-sync="this:replace"
       {% if suggestions %}data-places data-places-key="{{ places_key }}" data-places-pick="{% url 'address-place-new' %}" data-places-token="{{ csrf_token }}" data-places-send{% endif %}>
   {% if search.customer %}<input type="hidden" name="customer" value="{{ search.customer.pk }}">{% endif %}
-  {% if search.own_vehicle %}<input type="hidden" name="vehicle" value="{{ search.own_vehicle.pk }}">{% endif %}
   <div class="book-car stack">
-    {% if search.by_class %}
+    {% if search.customer %}<input type="hidden" name="vehicle_for" value="{{ search.params.vehicle }}">{% endif %}
+    {% if not search.adding_vehicle %}
+      {% include "control/_own_records.html" with name="vehicle" label="Vehicle" records=search.vehicles picked=search.own_vehicle words="Add new vehicle" %}
+    {% elif search.customer %}<input type="hidden" name="vehicle" value="new">{% endif %}
+    {% if search.asks_class %}
       <input type="hidden" name="by_class" value="1">
       {% if search.year %}<input type="hidden" name="year" value="{{ search.year }}">{% endif %}
       {% if search.make %}<input type="hidden" name="make" value="{{ search.make }}">{% endif %}
       {% if search.model %}<input type="hidden" name="model" value="{{ search.model }}">{% endif %}
-      {% if search.model %}<strong>{{ search.year|default_if_none:"" }} {{ search.make }} {{ search.model }}</strong>{% endif %}
+      {% if search.model and search.adding_vehicle %}<strong>{{ search.year|default_if_none:"" }} {{ search.make }} {{ search.model }}</strong>{% endif %}
       <div class="field">
         <label for="id_vehicle_class">Vehicle class</label>
         <select name="vehicle_class" id="id_vehicle_class">
@@ -20,10 +23,10 @@
           {% for vehicle_class in search.classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == search.found.vehicle_class.pk %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}
         </select>
       </div>
-    {% else %}
+    {% elif search.adding_vehicle %}
       {% include "control/_vehicle_picker.html" with picker=search.picker refresh=False %}
     {% endif %}
-    {% if search.asked %}
+    {% if search.asks_size %}
       <div class="field">
         <span class="label" id="size-label">{{ search.asked.text }}</span>
         <div class="chips" role="radiogroup" aria-labelledby="size-label">
@@ -32,10 +35,14 @@
       </div>
     {% endif %}
     <div class="card-head"><span class="sub">{% if search.vehicle_class %}{{ search.vehicle_class }}{% if search.size_variant %} · {{ search.size_variant.label }}{% endif %}{% elif search.custom %}{{ search.found.vehicle_class }}{% endif %}</span>
-      {% if search.by_class %}<a href="{{ here }}?year={% if search.customer %}&amp;customer={{ search.customer.pk }}{% endif %}">Pick from the lists</a>
-      {% else %}<a href="{{ here }}?by_class=1{% if search.customer %}&amp;customer={{ search.customer.pk }}{% endif %}">Not listed?</a>{% endif %}</div>
+      {% if not search.adding_vehicle %}
+      {% elif search.by_class %}<a href="{{ here }}?year={% if search.customer %}&amp;customer={{ search.customer.pk }}&amp;vehicle=new{% endif %}">Pick from the lists</a>
+      {% else %}<a href="{{ here }}?by_class=1{% if search.customer %}&amp;customer={{ search.customer.pk }}&amp;vehicle=new{% endif %}">Not listed?</a>{% endif %}</div>
+    {% if search.vehicle_matches %}{% include "control/_on_record.html" with kind="vehicle" matches=search.vehicle_matches %}{% endif %}
+    {% if search.adding_vehicle and search.vehicles %}<p>{% include "control/_choice_button.html" with name="vehicle" value=search.vehicles.0.pk words="Their vehicles" %}</p>{% endif %}
   </div>
 
+  {% if not search.services %}{# Kept while another vehicle is picked. #}{% for name, value in search.kept %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endif %}
   {% if search.services %}
   <div class="book-service field">
     <span class="label" id="service-label">Service</span>
@@ -74,23 +81,25 @@
   {% endif %}
 
   <div class="book-address">
+    {% if not search.customer %}
     <details class="fold"{% if search.address_open %} open{% endif %}>
       <summary>Address<span class="sub">{% if search.place %}{{ search.params.street }}{% if search.place_words %} · {{ search.place_words }}{% endif %}{% else %}For tax and drive{% endif %}</span></summary>
-      <div class="stack">
-        <div class="two">
-          <div class="field">
-            <label for="id_street">Street</label>
-            <input type="text" name="street" id="id_street" value="{{ search.params.street }}" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="id_zip">ZIP</label>
-            <input type="text" name="zip" id="id_zip" value="{{ search.params.zip }}" inputmode="numeric" maxlength="10">
-          </div>
-        </div>
-        <input type="hidden" name="place_id" value="{{ search.params.place_id }}">
-        <p class="help"{% if suggestions %} data-places-status aria-live="polite"{% endif %}>{% if search.place_words %}{{ search.place_words }}{% elif not suggestions %}Suggestions are unavailable. Type the address.{% endif %}</p>
-      </div>
+      <div class="stack">{% include "control/_street_boxes.html" %}</div>
     </details>
+    {% elif search.adding_address %}
+    <div class="stack">
+      <input type="hidden" name="address" value="new">
+      <span class="label">New address</span>
+      {% include "control/_street_boxes.html" %}
+      {% if search.address_matches %}{% include "control/_on_record.html" with kind="address" matches=search.address_matches %}{% endif %}
+      {% if search.addresses %}<p>{% include "control/_choice_button.html" with name="address" value=search.addresses.0.pk words="Their addresses" %}</p>{% endif %}
+    </div>
+    {% else %}
+    <div class="stack">
+      {% include "control/_own_records.html" with name="address" label="Address" records=search.addresses picked=search.own_address words="Add new address" %}
+      {% if search.place_words %}<p class="help">{{ search.place_words }}</p>{% endif %}
+    </div>
+    {% endif %}
     {% for error in search.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   </div>
 

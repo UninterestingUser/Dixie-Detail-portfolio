@@ -54,6 +54,8 @@ class JobChange:
     typed_total: Decimal | None = None
     # Measure the drive even when neither the time nor the address changed.
     measure_drive: bool = False
+    # Saves a new vehicle and address picked on Edit, with the job (decision 0198).
+    save_new: object = None
 
     broken: list = field(default_factory=list)
     moved: bool = False
@@ -132,6 +134,8 @@ def save(request, change, said):
 def write(change, old_inputs, new_day):
     """The job itself, its price, its payments' split and its change text."""
     job = change.appointment
+    if change.save_new is not None:
+        change.save_new()
     if change.pricing_off is not None:
         set_pricing_off(job, *change.pricing_off)
     # One entry in the job's log for the whole save (decision 0188).

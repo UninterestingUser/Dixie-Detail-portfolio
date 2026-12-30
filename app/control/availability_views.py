@@ -14,7 +14,7 @@ class or condition with no set price has no length either, so it goes to
 the booking screen, where the price and time are typed."""
 
 import datetime
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from decimal import Decimal
 
 from django.http import QueryDict
@@ -27,21 +27,22 @@ from django.views.decorators.http import require_safe
 
 from appointments import booking
 from billing.tax import tax_line
-from customers.models import Address, Customer
-from geo import census, http as geo_http, service_area
-from geo.verification import VerificationError, parse_location
+from customers.models import Customer
+from geo.verification import VerificationError
 from pricebook.models import PricebookVersion, Service
 from pricebook.pricing import BookedByQuote, NotPriced, PricingError, price_job
 from promotions import offers
 from publicapi import catalog
 from publicapi.http import ApiError
 from staff.authorization import user_is_manager
-from vehicles.models import SizeVariant, VehicleClass
+from vehicles.models import SizeVariant, Vehicle, VehicleClass
 
 from core import formats
 
+from .choices import NEW, PARTS, address_on_record, one, ranked, start_address, start_vehicle, vehicle_on_record, vehicles_of, with_id
 from .forms import condition_chips
-from .location_views import kept_place, places_context
+from .job_place import Place, place_for
+from .location_views import places_context
 from .open_days import day_batch, parse_day
 from .search import find_customers
 from .service_names import in_order, short_name
@@ -57,10 +58,6 @@ BOOK_KEYS = ("date", "time", "override", "service", "vehicle_class", "size_varia
 # default preselected.
 CREW_CHOICES = [(str(size), "1 person" if size == 1 else f"{size} people") for size, _ in Service._meta.get_field("default_crew_size").choices]
 CUSTOM = "Custom price"
-# The addresses looked up on this screen, kept in the session so the days
-# loaded later, and the next choice, need no second lookup.
-FOUND = "found_places"
-KEEP_FOUND = 5
 
 
 def booking_query(params):
@@ -96,77 +93,35 @@ def priced_services(vehicle_class, size_variant, version):
     return offered
 
 
-def find_place(street, zip_code, purpose):
-    """(latitude, longitude, county) for a typed street and ZIP code, with
-    the Census geocoder, or pasted coordinates (county ""); None without a
-    street. Raises VerificationError."""
-    if not street:
-        return None
-    try:
-        return (*parse_location(street), "")
-    except VerificationError:
-        pass
-    if not zip_code:
-        raise VerificationError("Add the ZIP code to find the address.")
-    try:
-        match = census.geocode(street, "", service_area.home_state(), zip_code)
-    except geo_http.FetchError as error:
-        raise VerificationError(f"The Census geocoder can't be reached, so {purpose}.") from error
-    if match is None:
-        raise VerificationError("Address not found. Check the street and ZIP, or leave it out.")
-    return float(match["latitude"]), float(match["longitude"]), match.get("county", "")
-
-
-@dataclass
-class Place:
-    """Where the job is: its point, for the drive between jobs, and an
-    address, for the tax (the customer's own, or one not saved)."""
-
-    point: tuple
-    address: Address
-
-
-def looked_up(session, street, zip_code, again):
-    """(latitude, longitude, county) of a typed street and ZIP code, looked
-    up once: the answer is kept in the session. again is a later batch of
-    days, which takes a failed lookup's answer too. Raises VerificationError."""
-    key = f"{street}|{zip_code}".casefold()
-    kept = session.get(FOUND, {})
-    found = kept.get(key)
-    if found is None or ("error" in found and not again):
-        try:
-            latitude, longitude, county = find_place(street, zip_code, purpose="the tax and the drive aren't counted")
-            found = {"point": [latitude, longitude], "county": county}
-        except VerificationError as error:
-            found = {"error": str(error)}
-        kept.pop(key, None)
-        session[FOUND] = dict(list({**kept, key: found}.items())[-KEEP_FOUND:])
-    if "error" in found:
-        raise VerificationError(found["error"])
-    return (*found["point"], found["county"])
-
-
 def customer_params(params, customer):
-    """The choices to start from for a customer: their newest current vehicle
-    and address, unless the screen already has its own."""
+    """The choices for a customer: the vehicle and address picked, or the ones
+    to start on (choices.py), as the search takes them."""
     params = params.copy()
-    if not any(key in params for key in ("year", "make", "model", "vehicle_class", "by_class")):
-        vehicle = customer.vehicles.filter(active=True).select_related("vehicle_class", "size_variant").order_by("-pk").first()
-        if vehicle is not None:
-            params["vehicle"] = str(vehicle.pk)
-            for key in ("year", "make", "model"):
-                params[key] = str(getattr(vehicle, key) or "")
-            if vehicle.size_variant is not None:
-                params["size"] = str(vehicle.size_variant.value)
-            alone = QueryDict(mutable=True)
-            alone.update({key: params.get(key, "") for key in ("year", "make", "model", "size")})
-            if vehicle.vehicle_class is not None and not as_recorded(Search(alone), vehicle):
-                # Not in the catalog's lists, or a class of its own: the class on its record.
-                params["by_class"], params["vehicle_class"] = "1", str(vehicle.vehicle_class_id)
-    if "street" not in params:
-        address = customer.addresses.filter(active=True).order_by("-pk").first()
-        if address is not None:
-            params["street"], params["zip"] = address.line1, address.zip_code
+    vehicle, address = start_vehicle(customer, params), start_address(customer, params)
+    drawn = params.get("vehicle_for")
+    if drawn is not None and drawn != str(getattr(vehicle, "pk", vehicle)):
+        # Another vehicle: the size and class were answered for the last one.
+        for key in ("size", "vehicle_class", "by_class", *(PARTS if vehicle == NEW else ())):
+            params.pop(key, None)
+    params["vehicle"], params["address"] = str(getattr(vehicle, "pk", vehicle)), str(getattr(address, "pk", address))
+    if address != NEW:
+        params["street"], params["zip"], params["place_id"] = address.line1, address.zip_code, ""
+    if vehicle == NEW:
+        return params
+    for key in PARTS:
+        params[key] = str(getattr(vehicle, key) or "")
+    params.pop("by_class", None)
+    if vehicle.size_variant is not None:
+        params["size"] = str(vehicle.size_variant.value)
+    alone = QueryDict(mutable=True)
+    alone.update({key: params.get(key, "") for key in (*PARTS, "size")})
+    search = Search(alone)
+    if vehicle.vehicle_class is not None and not as_recorded(search, vehicle):
+        # Not in the catalog's lists, or a class of its own: the class on its record.
+        params["by_class"], params["vehicle_class"] = "1", str(vehicle.vehicle_class_id)
+    elif vehicle.vehicle_class is None and search.found is None:
+        # No class on its record or in the catalog: picked here, for the price.
+        params["by_class"] = "1"
     return params
 
 
@@ -185,6 +140,8 @@ class Search:
         self.params, self.customer = params, customer
         self.session, self.again = session if session is not None else {}, again
         self.errors = []
+        self.vehicles = vehicles_of(customer) if customer else []
+        self.addresses = ranked(customer.addresses) if customer else []
         self.by_class = params.get("by_class") == "1"
         # The year, make and model dropdowns (vehicle_picker.py).
         self.picker = Picker(params.get("year"), params.get("make", ""), params.get("model", ""))
@@ -221,7 +178,11 @@ class Search:
             self.pick_service_details()
         # The crew picked, or None for the service's default.
         self.crew = number(params, "crew_size") if any(params.get("crew_size") == size for size, _ in CREW_CHOICES) else None
-        self.own_vehicle = self.customers_vehicle()
+        # The customer's record picked in each control, or None (choices.py).
+        self.own_vehicle = self.own_address = None
+        if customer is not None:
+            self.own_vehicle = with_id(self.vehicles, params.get("vehicle"))
+            self.own_address = with_id(self.addresses, params.get("address"))
         self.place = self.job = self.to_place = self.tax = None
         self.priced = {}
         self.promotion_row = offers.Row()
@@ -271,16 +232,6 @@ class Search:
         wanted = set(self.params.getlist("add_ons"))
         self.chosen_add_ons = [add_on for add_on in self.add_ons if str(add_on.pk) in wanted]
 
-    def customers_vehicle(self):
-        """The customer's own vehicle the choices are for, or None."""
-        if self.customer is None:
-            return None
-        current = self.customer.vehicles.filter(active=True).order_by("pk")
-        same = [vehicle for vehicle in current if (vehicle.year, vehicle.make.casefold(), vehicle.model.casefold())
-                == (self.year, self.make.casefold(), self.model.casefold())]
-        named = [vehicle for vehicle in same if vehicle.pk == number(self.params, "vehicle")]
-        return (named or [vehicle for vehicle in same if self.model] or [None])[0]
-
     @property
     def crew_shown(self):
         """The crew size the chips show: the one picked, or the service's default."""
@@ -292,26 +243,50 @@ class Search:
         street, zip_code = self.params.get("street", "").strip(), self.params.get("zip", "").strip()
         if not street:
             return
-        if self.customer is not None:
-            for address in self.customer.addresses.filter(active=True).order_by("-pk"):
-                if (address.line1.casefold(), address.zip_code) == (street.casefold(), zip_code):
-                    # As the booking prices and places it.
-                    self.place = Place(address.point, address)
-                    return
-        kept = kept_place(self.session, self.params.get("place_id"), line1=street, zip_code=zip_code)
-        if kept is not None:
-            address = Address(line1=kept["line1"], city=kept["city"], state=kept["state"], zip_code=kept["zip_code"], county=kept["county"],
-                              latitude=Decimal(kept["latitude"]), longitude=Decimal(kept["longitude"]))
-            self.place = Place((float(address.latitude), float(address.longitude)), address)
+        if self.own_address is not None:
+            # As the booking prices and places it.
+            self.place = Place(self.own_address.point, self.own_address)
             return
         try:
-            latitude, longitude, county = looked_up(self.session, street, zip_code, self.again)
+            self.place = place_for(self.session, street, zip_code, self.params.get("place_id"), self.again)
         except VerificationError as error:
             self.errors.append(str(error))
-            return
-        self.place = Place((latitude, longitude), Address(
-            line1=street, state=service_area.home_state(), county=county, zip_code=zip_code,
-            latitude=Decimal(str(latitude)), longitude=Decimal(str(longitude))))
+
+    @property
+    def adding_vehicle(self):
+        """Whether the lists show: with no customer, or for a new vehicle of theirs."""
+        return self.own_vehicle is None
+
+    @property
+    def adding_address(self):
+        return self.own_address is None
+
+    @property
+    def asks_class(self):
+        """Whether the class is picked here: by class, for a vehicle with none on its record."""
+        return self.by_class and (self.own_vehicle is None or self.own_vehicle.vehicle_class is None)
+
+    @property
+    def asks_size(self):
+        """Whether the size question shows: not for a vehicle with its size on record."""
+        return self.asked is not None and (self.own_vehicle is None or self.own_vehicle.size_variant is None)
+
+    @property
+    def kept(self):
+        """The service and its choices, kept while the vehicle isn't picked yet."""
+        return [(key, value) for key in ("service", "condition_level", "add_ons", "crew_size") for value in self.params.getlist(key) if value]
+
+    @property
+    def vehicle_matches(self):
+        """Their current vehicles the new one could be."""
+        return vehicle_on_record(self.customer, self.year, self.make, self.model) if self.customer and self.adding_vehicle and self.model else []
+
+    @property
+    def address_matches(self):
+        if not self.customer or not self.adding_address or self.place is None:
+            return []
+        found = address_on_record(self.customer, self.place.address)
+        return [found] if found else []
 
     def price(self):
         """The price in effect today, from the pricing engine, as the
@@ -319,7 +294,7 @@ class Search:
         two people; then the job as the availability check places it."""
         today = timezone.localdate()
         inputs = booking.JobInputs(self.service, self.vehicle_class, self.size_variant, self.level, self.chosen_add_ons, crew_size=self.crew,
-                                   customer=self.customer, vehicle=self.own_vehicle)
+                                   customer=self.customer, vehicle=self.own_vehicle or (Vehicle(customer=self.customer) if self.customer else None))
         # With the customer's own pricing and the promotion, as the booking takes them.
         try:
             self.promotion_row = inputs.pick_promotions(today, self.params.get("promotion", ""), self.params.get("promotion_auto", ""))
@@ -360,9 +335,8 @@ class Search:
 
     @property
     def address_open(self):
-        """Whether the address fold is open: while one is being typed. The
-        customer's own stays closed, with its words on the fold."""
-        return any(self.params.get(key, "").strip() for key in ("street", "zip")) and not (self.place is not None and self.place.address.pk)
+        """Whether the address fold is open: while one is being typed."""
+        return any(self.params.get(key, "").strip() for key in ("street", "zip"))
 
     # Where the screen goes next.
 
@@ -393,7 +367,9 @@ class Search:
         """The booking screen filled in: the customer's, or by way of picking one."""
         pairs = self.pairs() + list(extra.items())
         if self.customer is not None:
-            pairs += [("vehicle", self.own_vehicle.pk if self.own_vehicle else ""), ("address", self.place.address.pk or "" if self.place else "")]
+            pairs += [("vehicle", self.own_vehicle.pk if self.own_vehicle else NEW), ("address", self.own_address.pk if self.own_address else NEW)]
+            if self.adding_address:
+                pairs += [(key, self.params.get(key, "")) for key in ("street", "zip", "place_id")]
             where = reverse("appointment-new", args=[self.customer.pk])
         else:
             pairs += [(key, self.params.get(key, "")) for key in ("street", "zip", "place_id")] + [("back", self.params.urlencode())]
@@ -431,10 +407,6 @@ def check_availability(request):
     response = render(request, "control/_open_days.html" if more else whole, context)
     patch_vary_headers(response, ["HX-Request"])
     return response
-
-
-def one(model, params, key):
-    return model.objects.filter(pk=number(params, key)).first() if number(params, key) else None
 
 
 def job_words(params):

@@ -32,6 +32,10 @@
   <p class="muted">Pick the service to see the price.</p>
 {% endif %}
 {% if reference %}<p class="help reference">For reference, at condition level {{ reference.job.condition_level }}: {{ reference.job.total_before_tax|money }} before tax, {{ reference.stay.total_minutes|duration }} on site.</p>{% endif %}
-{% if live_facts %}{% include "control/_booking_facts.html" %}{% endif %}
+{% if live_facts %}{% include "control/_booking_facts.html" %}
+{% if form.vehicles.redraw %}{% include "control/_vehicle_choice.html" with oob=True %}
+{% elif form.vehicles.adding %}{% include "control/_on_record.html" with kind="vehicle" matches=form.vehicles.matches different=form.vehicles.different oob=True %}{% endif %}
+{% if form.addresses.redraw %}{% include "control/_address_choice.html" with oob=True %}
+{% elif form.addresses.adding %}{% include "control/_on_record.html" with kind="address" matches=form.addresses.matches note=form.addresses.note oob=True %}{% endif %}{% endif %}
 {% if swap_boxes %}{% include "control/_add_on_prices.html" with oob=True %}{% endif %}
 {% if alert_known %}{% include "control/_rules_alert.html" with oob=True %}{% endif %}

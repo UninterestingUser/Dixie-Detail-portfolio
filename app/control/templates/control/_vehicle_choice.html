@@ -1,0 +1,20 @@
+{# The vehicle control of a booking (choices.py, decision 0198): their current vehicles, or the boxes of a new one in the menu's place. form: an AppointmentForm. #}
+{% with choice=form.vehicles %}
+<div class="stack" id="vehicle-choice"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <input type="hidden" name="vehicle_for" value="{{ choice.key }}">
+  {% for error in form.vehicle.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+  {% if choice.adding %}
+    <input type="hidden" name="vehicle" value="new">
+    {% include "control/_new_vehicle.html" with new=choice.new %}
+    {% include "control/_on_record.html" with kind="vehicle" matches=choice.matches different=choice.different oob=False %}
+    {% for error in form.vehicle_class.errors %}<p class="error">{{ error }}</p>{% endfor %}
+    {% if choice.vehicles %}<p>{% include "control/_choice_button.html" with name="vehicle" value=choice.vehicles.0.pk words="Their vehicles" %}</p>{% endif %}
+  {% else %}
+    {% include "control/_own_records.html" with name="vehicle" label="Vehicle" records=choice.vehicles picked=choice.picked blank="Pick the vehicle" words="Add new vehicle" %}
+    <div class="two">
+      {% include "control/_field.html" with field=form.vehicle_class %}
+      {% include "control/_field.html" with field=form.size_variant %}
+    </div>
+  {% endif %}
+</div>
+{% endwith %}

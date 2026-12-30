@@ -4,7 +4,7 @@ summary: How to read the schedule's five views, book a job or a maintenance seri
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [guides, booking, appointments, schedule, maintenance, control-app]
 related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, docs/decisions/0180-one-screen-for-price-and-open-times.md, docs/decisions/0177-move-and-reprice.md, docs/decisions/0171-customer-pricing-rules.md, docs/decisions/0169-an-advance-reminder-for-jobs-booked-well-ahead.md, docs/decisions/0141-the-day-of-a-job.md, docs/guides/running-a-job-day.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, docs/reference/text-messages.md, docs/decisions/0106-add-ons-go-with-listed-services.md, docs/decisions/0107-default-staff-and-needs-you-for-decisions.md, docs/reference/control-app.md, docs/reference/pricing.md, docs/reference/scheduling-and-calendars.md, docs/guides/assigning-staff.md, docs/guides/finding-a-customer.md, docs/decisions/0069-booking-staffing-and-publishing-in-the-control-app.md, docs/decisions/0095-canceling-and-removing-jobs.md, docs/decisions/0096-booking-off-hours-inline-and-calendar-views.md, docs/decisions/0097-rules-alert-before-services-and-schedule-view-bar.md]
 ---
@@ -49,16 +49,16 @@ The **price** shows each line, the total before tax, the time on site for one pe
 
 A time opens **Customer**, with the day, the job and the price at the top. Type a name or phone number and tap the customer. The city of their newest current address follows each name, so you can tell two alike apart.
 
-For someone new, tap **New customer**. One form takes the name, mobile number, address and the vehicle's color; the vehicle is the one you priced. An address you already picked is filled in. Tap **Save, then book**. All three are saved together, or none if something needs fixing.
+For someone new, tap **New customer**. One form takes the name, mobile number, address and the vehicle's color, with company, source and notes under **More**; the vehicle is the one you priced. An address you already picked is filled in. Tap **Save, then book**. All three are saved together, or none if something needs fixing.
 
 If the mobile number is already on a record, that customer shows under it. Tap them to book for them instead.
 
-If the customer you picked doesn't have that vehicle on record, the booking says so, with a link to add it.
+If the customer you picked doesn't have that vehicle or address on record, the booking has it filled in and marked **New**. Type the vehicle's **Color**. Both are saved to the customer when you tap **Book**, and not before.
 
 ## Book a job
 
-1. Tap a time on **Price & book**, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book job** on their page: Price & book opens with their newest current vehicle and address, and a time goes straight to the booking. **Blank booking** there opens the booking form with nothing chosen.
-2. **At the top** are the customer, the vehicle and the service. Tap **Change** to change one. The vehicle's class and size come from its record; change them if they are wrong.
+1. Tap a time on **Price & book**, as above. Or find the customer (see [finding-a-customer.md](finding-a-customer.md)) and tap **Book job** on their page: Price & book opens with a menu of their vehicles and one of their addresses, each on the one with the most completed jobs, and a time goes straight to the booking. **Blank booking** there opens the booking form with the same two picked and no service.
+2. **At the top** are the customer, the vehicle and the service. Tap **Change** to change one. The vehicle's class and size come from its record; change them if they are wrong. For a vehicle or address they haven't used before, tap **Add new vehicle** or **Add new address**; it is saved with the job. "On record" means they already have it: tap **Use it**. If it's another one just like it, type its color or tick **A different vehicle**.
    - **Condition 3: Custom** has no set price: type your price before tax for the whole job, add-ons included, and pick the time **On site**, setup and breakdown included. The Level 2 price shows for reference, and your price is kept as the job's quote.
    - **Add-ons** each go only with some services (see [Add an add-on outside the rules](#add-an-add-on-outside-the-rules)).
    - **Crew** goes to the new service's default when you pick another service; change it only if you know otherwise.
@@ -147,7 +147,7 @@ Open the job and tap **Edit**.
 
 It is the booking form, with the vehicle and service at the top under **Change**.
 
-- **Vehicle, address or notes,** the vehicle's class and size, the crew, or everything at once: change them and tap **Save**. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking. A job listed after a scheduling settings change is marked rescheduled when you move it, here or with **Move**.
+- **Vehicle, address or notes,** picked from the same menus as when booking, or added new; the vehicle's class and size, the crew, or everything at once: change them and tap **Save**. A new date, time or address is checked against the scheduling rules, with the same alert and reason box as booking. A job listed after a scheduling settings change is marked rescheduled when you move it, here or with **Move**.
 - **What the job is priced from** (service, class, size, condition, add-ons or crew): the Price box shows the new price, with what was agreed kept as on [Reprice](#reprice-a-job). Give a reason, such as "Larger vehicle than booked", unless you only added or took off an add-on at its standard price, and tap **Save**. Completed and canceled jobs keep their prices.
 - **Texting the customer:** a new date, time, services or address texts the customer a change notice, if they agreed to texts. Tick **Don't text customer** first if you have already told them, or the change is only a correction. Notes and the vehicle never send a text.
 

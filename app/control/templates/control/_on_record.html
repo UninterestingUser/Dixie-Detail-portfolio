@@ -1,0 +1,6 @@
+{# The current records a new vehicle or address could be, each to use instead. kind: vehicle or address. #}
+<div class="stack" id="{{ kind }}-match" aria-live="polite"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% for record in matches %}<p class="notice">On record: {{ record }} {% include "control/_choice_button.html" with name=kind value=record.pk words="Use it" %}</p>{% endfor %}
+{% if matches and kind == "vehicle" and price_url %}<label><input type="checkbox" name="vehicle_another"{% if different %} checked{% endif %}> A different vehicle</label>{% endif %}
+{% if note %}<p class="help">{{ note }}</p>{% endif %}
+</div>

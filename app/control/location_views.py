@@ -61,6 +61,14 @@ def address_summary(address, rate=None):
     return ", ".join(parts)
 
 
+def say_address(request, address):
+    """After a save: how the address verified, its county, tax and area, and
+    a tax rate to check."""
+    messages.success(request, f"Saved {address}. {address_summary(address)}.")
+    if address.tax_needs_check:
+        messages.warning(request, f"Check the sales tax: {address.tax_note}")
+
+
 # Address suggestions (decision 0168): the browser asks Google's Places
 # Autocomplete (New) with the control app's own browser key, and a picked
 # suggestion's place ID and session token come here. The server looks the
@@ -183,9 +191,7 @@ def address_form(request, customer_pk=None, pk=None):
         if not form.errors:
             address._change_reason = reason
             address.save()
-            messages.success(request, f"Saved {address}. {address_summary(address)}.")
-            if address.tax_needs_check:
-                messages.warning(request, f"Check the sales tax: {address.tax_note}")
+            say_address(request, address)
             return customer_part(customer.pk, "details")
     context = {
         "form": form, "customer": customer, "address": address if address.pk else None,

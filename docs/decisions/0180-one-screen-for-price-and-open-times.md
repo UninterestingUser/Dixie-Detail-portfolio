@@ -15,7 +15,7 @@ related: [docs/decisions/0176-control-app-v2.md, docs/decisions/0177-move-and-re
 
 # 0180: One screen for price and open times, and a new customer saved in one form
 
-**Status:** accepted · **Date:** 2026-12-22 · **Area:** control-app
+**Status:** accepted, amended by [0198](0198-one-vehicle-and-address-control-and-a-whole-new-customer.md) · **Date:** 2026-12-22 · **Area:** control-app
 
 ## Context
 
