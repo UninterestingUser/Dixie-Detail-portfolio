@@ -168,6 +168,8 @@ class GiftCardReceipt:
     bought: list
     amount: str
     date: str
+    # What was paid over the card's amount, or empty.
+    tip: str = ""
     business: dict = field(default_factory=business)
 
 
@@ -175,7 +177,8 @@ def gift_card(sale):
     bought = ["Cash value gift card"]
     if sale.is_full_service:
         bought = [f"{sale.service} gift card", *(plain(add_on) for add_on in sale.add_ons.all()), sale.vehicle_type]
-    return GiftCardReceipt(bought, amount_words(sale.amount), formats.full_date(sale.gift_card.sold_at))
+    return GiftCardReceipt(bought, amount_words(sale.amount), formats.full_date(sale.gift_card.sold_at),
+                           amount_words(sale.gift_card.sale_tip) if sale.gift_card.sale_tip else "")
 
 
 # The email -------------------------------------------------------------------

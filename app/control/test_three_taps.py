@@ -42,6 +42,7 @@ NOT_FROM_TODAY = {
     "alerts-count": "the bell's count",
     "schedule-more": "more days of the schedule, on scrolling",
     "payment-offer": "the Tap to Pay offer, on Payment",
+    "gift-card-sale-split": "the card's part and the tip, on a gift card's Payment, as it is typed",
     "gift-card-sale-offer": "the same, on a gift card's Payment",
     "vehicle-picker": "the year, make and model menus",
     "quote-photo": "a photo on a quote request",

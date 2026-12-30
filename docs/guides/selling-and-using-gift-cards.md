@@ -28,11 +28,11 @@ A gift card is sold as a **Cash value**, a dollar balance the holder spends on o
 
 ## Taking the payment
 
-The payment screen takes the whole amount at once, with no tip:
+The payment screen takes the whole amount at once. Anything over it is recorded as a tip, and never goes on the card:
 
-- **Tap to Pay:** tap it here, take exactly the amount in Stripe's app, then tap **Match** when it shows.
+- **Tap to Pay:** tap it here, take the amount, plus any tip, in Stripe's app, then tap **Match** when it shows. It says how much is the tip.
 - **Text link** texts the buyer the payment link. It needs their number and text consent. Without them, tap **Copy link** and send it yourself, or show the **QR code**.
-- **Record:** Cash, Venmo, PayPal, Cash App or Bitcoin, with a reference if there is one, then **Record payment**. **Check** is the owner's only.
+- **Record:** Cash, Venmo, PayPal, Cash App or Bitcoin. Under **Received**, enter everything you were given; the split between the card and the tip shows under it. Add a reference if there is one, then tap **Record payment**. **Check** is the owner's only.
 
 The card and its code are made when it is paid. Until then the sale is under **Unpaid sales** on **More → Gift cards**: tap it to open it again, or **Delete** it, which closes its link. It keeps the price it was made at.
 

@@ -13,7 +13,8 @@
   makes the card and its code, in one transaction with the payment: one of
   the payment screen's methods by hand (Check for the owner only; never a
   trade or another gift card), the sale's pay link, or a Tap to Pay payment,
-  of exactly the amount, which brings Stripe's fee and net.
+  which brings Stripe's fee and net. It takes at least the whole amount;
+  anything over is the tip (decision 0201).
 - The code reads like DD-7KQ4-M9XP: eight random characters with no 0, O,
   1, I, L or U, so it can be read aloud or copied by hand. A code is found
   however it is typed: lower case, spaces, dashes, with or without "DD".
@@ -251,10 +252,12 @@ def start_sale(*, buyer=None, typed_buyer=("", "", ""), amount=None, work=None, 
     return sale
 
 
-def pay_sale(sale, *, method=None, charge=None, user=None, reference="", paid_at=None):
+def pay_sale(sale, *, method=None, charge=None, received=None, user=None, reference="", paid_at=None):
     """Take a sale's whole amount, by a method recorded by hand or a Stripe
-    payment (charge) of exactly it, and make the gift card and its code, in
-    one transaction. Returns the GiftCard."""
+    payment (charge), and make the gift card and its code, in one
+    transaction. received is what was given by hand, the amount by default;
+    anything over the amount, by hand or by card, is the tip. Returns the
+    GiftCard."""
     if (method is None) == (charge is None):
         raise PaymentError("Say how the buyer paid.")
     if method is not None:
@@ -272,13 +275,15 @@ def pay_sale(sale, *, method=None, charge=None, user=None, reference="", paid_at
             charge = StripeCharge.objects.select_for_update().get(pk=charge.pk)
             if not charge.is_open:
                 raise PaymentError("That Stripe payment is already used or set aside.")
-            if charge.amount != sale.amount:
-                raise PaymentError(f"That Stripe payment is {dollars(charge.amount)}, the card {dollars(sale.amount)}. "
-                                   "Make them the same amount.")
+            paid = charge.amount
             fields = {"sale_method": charge.method, "sale_reference": charge.charge_id, "sold_at": paid_at or charge.paid_at,
                       "processor_fee": charge.fee, "net_amount": charge.net}
         else:
+            paid = money(received) if received is not None else sale.amount
             fields = {"sale_method": method, "sale_reference": reference.strip()[:200], "sold_at": paid_at or timezone.now()}
+        if paid < sale.amount:
+            raise PaymentError(f"{dollars(paid)} is less than the card's {dollars(sale.amount)}. A gift card is paid for all at once.")
+        fields["sale_tip"] = paid - sale.amount
         for _ in range(5):
             code = new_code()
             if not GiftCard.objects.filter(code=code).exists():
@@ -306,6 +311,14 @@ def sell(*, amount, buyer, method=None, charge=None, user=None, recipient_name="
     """Sell a Cash value card already paid for, at once. Returns the GiftCard."""
     sale = start_sale(buyer=buyer, amount=amount or 0, user=user, recipient_name=recipient_name, notes=notes)
     return pay_sale(sale, method=method, charge=charge, user=user, reference=reference, paid_at=sold_at)
+
+
+def received_words(sale, received):
+    """"$50.00 for the card, $10.00 tip", as an amount is typed."""
+    if received < sale.amount:
+        return f"{dollars(sale.amount - received)} short of the card's {dollars(sale.amount)}"
+    tip = received - sale.amount
+    return f"{dollars(sale.amount)} for the card" + (f", {dollars(tip)} tip" if tip else "")
 
 
 def unpaid_sales():
@@ -542,6 +555,8 @@ class Entry:
 def history(card):
     """The sale, each use, each refund back onto the card and the void."""
     sold = f"Sold for {dollars(card.amount)} by {card.get_sale_method_display()}"
+    if card.sale_tip:
+        sold += f", with a {dollars(card.sale_tip)} tip"
     events = [(card.sold_at, 0, "sold", sold, card.amount, None)]
     for payment in card.payments.select_related("appointment__customer").order_by("paid_at"):
         job = payment.appointment

@@ -175,7 +175,7 @@ class PriceTests(WorkTestCase):
         page = self.client.get(response["Location"])
         for shown in ("$389.61", "$355.00 + $34.61 tax", "2019 Toyota RAV4", "Tap to Pay", "Text link", "QR code"):
             self.assertContains(page, shown)
-        self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "cash"})
+        self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "cash", "received": sale.amount})
         card = GiftCard.objects.get()
         page = self.client.get(reverse("gift-card", args=[card.pk]))
         for shown in (card.code, "Full Detail", card.vehicle_type, "2019 Toyota RAV4", "For Sam Sample"):
@@ -209,7 +209,7 @@ class NoBuyerTests(WorkTestCase):
             self.assertEqual(self.client.get(page).status_code, 200)
         self.client.post(reverse("gift-card-sale-text-link", args=[sale.pk]))
         self.assertFalse(Message.objects.exists())
-        self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "cash"})
+        self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "cash", "received": sale.amount})
         self.assertEqual(Customer.objects.count(), customers)
         return GiftCard.objects.get()
 
@@ -347,7 +347,7 @@ class PayTests(WorkTestCase):
         for method in gift_cards.SALE_METHODS:
             with self.subTest(method=method):
                 sale = self.start()
-                response = self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": method.value, "reference": "Note 5"})
+                response = self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": method.value, "received": "389.61", "reference": "Note 5"})
                 sale.refresh_from_db()
                 self.assertRedirects(response, reverse("gift-card", args=[sale.gift_card_id]))
                 self.assertEqual((sale.gift_card.sale_method, sale.gift_card.amount, sale.gift_card.sale_reference), (method, D("389.61"), "Note 5"))
@@ -355,7 +355,7 @@ class PayTests(WorkTestCase):
     def test_a_helper_takes_no_check(self):
         sale = self.start()
         self.client.force_login(self.helper_user)
-        self.assertEqual(self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "check"}).status_code, 400)
+        self.assertEqual(self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "check", "received": "389.61"}).status_code, 400)
         self.assertFalse(GiftCard.objects.exists())
 
     def test_an_unpaid_sale_is_in_no_total_and_cant_be_used(self):
@@ -448,18 +448,43 @@ class PayTests(WorkTestCase):
         self.assertIn(payments.pay_link(sale).code, message.body)
 
     @override_settings(PAYMENTS_LIVE=True)
-    def test_tap_to_pay_offers_exactly_the_amount(self):
-        sale = self.start()
-        self.client.post(reverse("gift-card-sale-tap-to-pay", args=[sale.pk]))
-        self.tapped("399.61")
-        offered = reverse("gift-card-sale-offer", args=[sale.pk])
-        self.assertNotContains(self.client.get(offered), "Match")
-        stored = self.tapped("389.61")
-        self.assertContains(self.client.get(offered), "$389.61")
-        self.client.post(reverse("gift-card-sale-match", args=[sale.pk, stored.pk]))
-        stored.refresh_from_db()
-        self.assertEqual(stored.gift_card, GiftCard.objects.get())
-        self.assertFalse(CardWait.objects.filter(ended_at__isnull=True).exists())
+    def test_tap_to_pay_offers_the_amount_or_more_with_the_rest_a_tip(self):
+        for taken, tip in (("389.61", "0.00"), ("400.00", "10.39")):
+            with self.subTest(taken=taken):
+                sale = self.start()
+                self.client.post(reverse("gift-card-sale-tap-to-pay", args=[sale.pk]))
+                self.tapped("389.60")
+                offered = reverse("gift-card-sale-offer", args=[sale.pk])
+                self.assertNotContains(self.client.get(offered), "Match")
+                stored = self.tapped(taken)
+                self.assertContains(self.client.get(offered), f"${taken}")
+                self.assertContains(self.client.get(offered), "$10.39 over is a tip", count=1 if tip != "0.00" else 0)
+                self.client.post(reverse("gift-card-sale-match", args=[sale.pk, stored.pk]))
+                stored.refresh_from_db()
+                self.assertEqual((stored.gift_card.amount, stored.gift_card.sale_tip, stored.gift_card.sale), (D("389.61"), D(tip), sale))
+                self.assertFalse(CardWait.objects.filter(ended_at__isnull=True).exists())
+
+    def test_more_received_by_hand_is_a_tip_and_never_on_the_card(self):
+        before = gift_cards.totals()
+        sale = gift_cards.start_sale(buyer=self.other_customer, amount=D("50.00"), user=self.owner_user)
+        split = reverse("gift-card-sale-split", args=[sale.pk])
+        for typed, shown in (("50", "$50.00 for the card"), ("60", "$50.00 for the card, $10.00 tip"), ("45", "$5.00 short of the card's $50.00"), ("x", "$50.00 short")):
+            self.assertIn(shown, self.client.get(split, {"received": typed}).content.decode())
+        self.assertContains(self.client.get(reverse("gift-card-sale", args=[sale.pk])), 'value="50.00"')
+        record = reverse("gift-card-sale-record", args=[sale.pk])
+        for refused in ("49.99", "", "-1"):
+            self.assertEqual(self.client.post(record, {"method": "venmo", "received": refused}).status_code, 400)
+        self.assertFalse(GiftCard.objects.exists())
+        page = self.client.post(record, {"method": "venmo", "received": "60.00"}, follow=True)
+        card = GiftCard.objects.get()
+        self.assertEqual((card.amount, card.sale_tip, card.balance, card.sale_received), (D("50.00"), D("10.00"), D("50.00"), D("60.00")))
+        self.assertContains(page, "$60.00 with a $10.00 tip")
+        after = gift_cards.totals()
+        self.assertEqual((after.sold - before.sold, after.outstanding - before.outstanding), (D("50.00"), D("50.00")))
+        self.assertContains(self.public.get(f"/pay/{payments.pay_link(sale).code}", follow=True), "<td>Tip</td><td>$10.00</td>", html=True)
+        gift_cards.void(card, self.owner_user, "Invented")
+        card.refresh_from_db()
+        self.assertEqual(card.void_balance, D("50.00"))
 
     def test_the_qr_code(self):
         self.assertContains(self.client.get(reverse("gift-card-sale-qr", args=[self.start().pk])), "$389.61")

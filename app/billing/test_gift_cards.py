@@ -97,8 +97,8 @@ class SaleTests(GiftCardsTestCase):
 
     def test_a_tap_to_pay_sale_takes_a_stripe_payment_of_the_same_amount_with_its_fee(self):
         stored = self.tap_to_pay(Decimal("100.00"))
-        with self.assertRaisesMessage(PaymentError, "the same amount"):
-            gift_cards.sell(amount=Decimal("90.00"), buyer=self.customer, charge=stored, user=self.owner_user)
+        with self.assertRaisesMessage(PaymentError, "less than the card's $110.00"):
+            gift_cards.sell(amount=Decimal("110.00"), buyer=self.customer, charge=stored, user=self.owner_user)
         card = gift_cards.sell(amount=Decimal("100.00"), buyer=self.customer, charge=stored, user=self.owner_user)
         stored.refresh_from_db()
         self.assertEqual(stored.gift_card, card)
@@ -129,7 +129,7 @@ class SaleTests(GiftCardsTestCase):
         sale = GiftCardSale.objects.get()
         self.assertRedirects(response, reverse("gift-card-sale", args=[sale.pk]))
         self.assertFalse(GiftCard.objects.exists())
-        response = self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "venmo", "reference": "Venmo note"})
+        response = self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "venmo", "received": "75.00", "reference": "Venmo note"})
         card = GiftCard.objects.get()
         self.assertRedirects(response, reverse("gift-card", args=[card.pk]))
         self.assertEqual((card.buyer.first_name, card.buyer.mobile, card.sale_method), ("Robin", "4235550177", PaymentMethod.VENMO))
