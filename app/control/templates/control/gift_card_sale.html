@@ -15,7 +15,8 @@
     <span class="sub">{{ sale.vehicle_type }}{% if sale.vehicle_words %} · {{ sale.vehicle_words }}{% endif %}</span>
     {% else %}<span class="sub">Cash value, tax included</span>{% endif %}
     {% if sale.recipient_name %}<span class="sub">For {{ sale.recipient_name }}</span>{% endif %}
-    <a class="due-job" href="{% url 'customer' sale.buyer.pk %}">{{ sale.buyer }}</a>
+    {% if sale.sold_by_way_of %}<span class="sub">Channel: {{ sale.sold_by_way_of }}</span>{% endif %}
+    {% if sale.buyer %}<a class="due-job" href="{% url 'customer' sale.buyer.pk %}">{{ sale.buyer }}</a>{% elif sale.bought_by or sale.buyer_phone %}<span class="sub">Bought by {{ sale.bought_by }}{% if sale.buyer_phone %} {{ sale.buyer_phone|phone }}{% endif %}</span>{% endif %}
   </section>
 
   <section aria-labelledby="card-heading">

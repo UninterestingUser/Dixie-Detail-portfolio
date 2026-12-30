@@ -363,8 +363,8 @@ def gift_card_payment_to_match(charge, sale, user, now=None):
     """A Tap to Pay payment, to whoever is waiting for it on a gift card sale (decision 0199)."""
     from billing import payments
 
-    return send(C.PAYMENT, title="Card payment to match", body=f"{sale.buyer.first_name}, gift card", url=payments.payment_screen(sale),
-                key=f"card:{charge.pk}:sale:{sale.pk}", users=[user], is_test=sale.buyer.is_test, now=now)
+    return send(C.PAYMENT, title="Card payment to match", body=", ".join(part for part in (sale.given_by, "gift card") if part), url=payments.payment_screen(sale),
+                key=f"card:{charge.pk}:sale:{sale.pk}", users=[user], is_test=sale.buyer is not None and sale.buyer.is_test, now=now)
 
 
 def queue_test(user, now=None):

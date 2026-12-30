@@ -16,7 +16,7 @@ related: [app/billing/gift_cards.py, app/billing/covers.py, app/billing/models.p
 
 # 0199: Gift cards sold for a service, and an unpaid sale that is not a card
 
-**Status:** accepted · **Date:** 2026-12-30 · **Area:** payments
+**Status:** accepted, amended by [0200](0200-a-gift-cards-buyer-is-optional.md) · **Date:** 2026-12-30 · **Area:** payments
 
 ## Context
 

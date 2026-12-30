@@ -15,11 +15,16 @@
   <div class="field{% if form.first_name.errors or form.last_name.errors %} has-error{% endif %}" role="group" aria-labelledby="buyer-label">
     <span class="label" id="buyer-label">Buyer first and last name</span>
     <div class="two">{{ form.first_name }}{{ form.last_name }}</div>
+    <p class="help">Optional.</p>
     {% for error in form.first_name.errors %}<p class="error">{{ error }}</p>{% endfor %}{% for error in form.last_name.errors %}<p class="error">{{ error }}</p>{% endfor %}
   </div>
   {% include "control/_field.html" with field=form.mobile %}
   {% endif %}
   {% include "control/_field.html" with field=form.recipient_name %}
+  <div class="stack sale-channel">
+    {% include "control/_chips_field.html" with field=form.channel %}
+    <div class="channel-other">{% include "control/_field.html" with field=form.channel_other %}</div>
+  </div>
   {% include "control/_gift_card_work.html" %}
   <details class="fold"{% if form.notes.value %} open{% endif %}>
     <summary>Notes</summary>
