@@ -4,7 +4,7 @@ summary: How to preview the website on the workstation against a fake API, run i
 audience: [owner, developer]
 visibility: internal
 status: current
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [website, cloudflare, deploy, preview, guide, phase-3]
 related: [docs/decisions/0160-launch-readiness.md, docs/operations/launch.md, docs/decisions/0116-worker-deploys-look-up-the-namespace.md, site/workers/offline-replay/deploy.sh, docs/decisions/0114-offline-requests-kept-whatever-they-hold.md, docs/decisions/0115-address-lookup-sessions-and-a-public-share.md, docs/reference/website-and-seo.md, docs/reference/booking-flow.md, docs/decisions/0105-the-website-on-cloudflare-pages.md, docs/reference/configuration.md, data/configuration.yaml, docs/reference/public-api.md]
 ---
@@ -36,7 +36,7 @@ Run these from `site/` before opening a pull request that touches `site/` or `da
 ```bash
 npm run build:test
 npm run check:prices      # no price is computed in the browser
-npm run test:unit         # the offline piece, the required settings, the fake API against the real API's shapes, and the font's characters (after a build)
+npm run test:unit         # the offline piece, the required settings, the fake API against the real API's shapes, the npm overrides, and the font's characters (after a build)
 npm run test:e2e          # the booking flow in a browser, against the fake API
 npm run test:lighthouse   # speed and accessibility on a phone
 ```

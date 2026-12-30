@@ -1,7 +1,7 @@
 meta:
   title: Maintenance list
   summary: Each component the system runs on, with its pinned version, where it is pinned, the upstream end-of-life date, who watches it, and how to update and test it.
-  updated: 2026-12-20
+  updated: 2026-12-30
   status: current
   explained_in: docs/architecture/keeping-components-current.md
   # end_of_life: a date is the upstream end of support for the pinned
@@ -16,7 +16,11 @@ meta:
   #     versions of PostgreSQL and Python, and the other components marked
   #     here. It also watches every end_of_life date in this list, whoever
   #     the component's watcher is;
-  #   owner - the two hosts' firmware.
+  #   owner - the two hosts' firmware;
+  #   the website's unit tests - the npm overrides (decision 0195).
+  # override: only on an npm override. The package it forces, and asked_by:
+  # every installed package that asks for it, with the range it asks for.
+  # site/tests/unit/overrides.test.mjs compares it with the lock file.
   # Grok Bot only recommends. The owner acts on every report, Dependabot's
   # and Grok Bot's, and nothing changes without the owner and a pull request.
   # The maintenance assistant reviews each Dependabot pull request as it
@@ -127,10 +131,27 @@ components:
   - name: css-what override (through Astro's svgo)
     pinned: "8.1.0"
     pinned_in: site/package.json (overrides) and site/package-lock.json
-    end_of_life: none; the override is temporary
-    watched_by: dependabot
-    update: Fixes Dependabot alerts #115 to #117 while svgo 4.1.0 still asks for css-what ^7. Remove the override and its "//" note once svgo depends on css-what ^8, then run npm install.
+    end_of_life: 2027-03-31 (a review date, not an upstream one; if the override is still there, check whether Astro or svgo has a way without it)
+    watched_by: the website's unit tests, which fail when what asked_by records changes, and grok-bot for the review date
+    override:
+      package: css-what
+      asked_by:
+        css-select: "^8.0.0"
+        svgo: "^7.0.0"
+    update: Fixes Dependabot alerts #115 to #117 while svgo 4.1.0 still asks for css-what ^7. When the unit test names it, remove the override and this entry, then run npm install and npm audit (decision 0195).
     test: npm ls css-what, npm audit, then the website's checks; the built dist/ should not change.
+
+  - name: css-select override (through Astro's svgo)
+    pinned: "7.0.0"
+    pinned_in: site/package.json (overrides) and site/package-lock.json
+    end_of_life: 2027-03-31 (a review date, not an upstream one; if the override is still there, check whether Astro or svgo has a way without it)
+    watched_by: the website's unit tests, which fail when what asked_by records changes, and grok-bot for the review date
+    override:
+      package: css-select
+      asked_by:
+        svgo: "^6.0.0"
+    update: Fixes Dependabot alerts #120 to #125, on domutils, while svgo 4.1.0 still asks for css-select ^6, which needs domutils 3. When the unit test names it, remove the override and this entry, then run npm install and npm audit (decision 0195).
+    test: npm ls css-select, npm audit, then the website's checks; the built dist/ should not change.
 
   - name: Offline replay Worker's compatibility date
     pinned: "2026-11-01"

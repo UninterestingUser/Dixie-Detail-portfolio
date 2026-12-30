@@ -42,6 +42,10 @@ The list names the machines by role. The production host runs the stack; the bac
 - **Security updates** come as they're published, each on its own. They need Dependabot security updates switched on in the repository's settings (Code security).
 - **The tests start by themselves** on each one ([decision 0194](../decisions/0194-github-tests-dependabot-and-server-scripts-by-itself.md)): the Tests workflow on all of them, and Site, Server scripts or Docs when the update changes their files. An update to the GitHub Actions therefore runs every workflow it changes.
 
+### Temporary npm overrides
+
+An npm override in `site/package.json` forces a fixed version of a package that something in Astro still asks for in an older one. Dependabot never says when an override is no longer needed, so the website's unit tests do ([decision 0195](../decisions/0195-npm-overrides-end-by-a-test.md)). Each override's entry in the maintenance list records, under `asked_by`, which packages ask for it and the range each one asks for. When an update changes that, the Site check on its pull request fails and names the override: remove it and its entry, then run `npm install` and `npm audit`. If the security alert comes back, keep the override and record the new range instead. Each entry also has a review date as its `end_of_life`, which Grok Bot watches with the others.
+
 ### Who reviews and merges Dependabot's pull requests
 
 The maintenance assistant reviews each Dependabot pull request as it opens: what changed upstream, whether it is a minor, patch, security or major update, and whether it touches anything beyond the dependency files (decision 0122).
