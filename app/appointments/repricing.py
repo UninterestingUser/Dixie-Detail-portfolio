@@ -74,6 +74,8 @@ class Repriced:
     needs_reason: bool = False
     # What changed, in the log's words, without the price and time.
     words: list = field(default_factory=list)
+    # The job, when a Full service gift card covers some of it.
+    covered_job: object = None
 
     @property
     def total_before_tax(self):
@@ -82,8 +84,16 @@ class Repriced:
 
     @property
     def job_total(self):
-        """The whole job before tax, with the lines that stay."""
-        return self.total_before_tax + sum((line.amount for line in self.kept), ZERO)
+        """The whole job before tax, with the lines that stay, and any a gift
+        card covers at the card's price."""
+        from billing import covers
+
+        quoted = self.total_before_tax
+        cover = covers.active_cover(self.covered_job) if self.covered_job is not None else None
+        if cover is not None:
+            lines = [covers.as_line(line) for line in self.lines]
+            quoted = sum((fields["amount"] for fields, _ in covers.laid(self.covered_job, lines, cover.gift_card, cover.before_tax)), ZERO)
+        return quoted + sum((line.amount for line in self.kept), ZERO)
 
     @property
     def one_person_service_hours(self):
@@ -127,8 +137,17 @@ def rule_ids(inputs, day):
 
 
 def booked_lines(appointment):
-    return list(appointment.lines.select_related(
+    """The job's lines. The ones a Full service gift card covers are as they
+    are without the card: a change is worked out on those, and the job is
+    covered again after (billing.covers, decision 0199)."""
+    from billing import covers
+
+    lines = list(appointment.lines.select_related(
         "service", "promotion", "customer_price_rule", "pricebook_version", "vehicle_class", "size_variant"))
+    cover = covers.active_cover(appointment)
+    if cover is None:
+        return lines
+    return covers.lines_without(cover) + [line for line in lines if line.kind not in QUOTED_KINDS]
 
 
 def main_line(lines):
@@ -333,6 +352,8 @@ def work_out(appointment, inputs, on=None, rediscount=False):
 
 class _Work:
     def __init__(self, appointment, inputs, on, rediscount):
+        from billing import covers
+
         from . import booking
 
         self.appointment, self.inputs = appointment, inputs
@@ -368,6 +389,17 @@ class _Work:
         had = {add_on.pk for add_on in old.add_ons} if old is not None else set()
         self.added = [add_on for add_on in inputs.add_ons if add_on.pk not in had]
         self.typed = {add_on.pk for add_on in self.added if add_on.pk in inputs.add_on_prices}
+        self.cover = covers.active_cover(appointment)
+
+    def check_covered(self, whole):
+        """What a gift card covers stays as it is until its payment is taken off."""
+        if self.cover is None:
+            return
+        on_job = {add_on.pk for add_on in self.old.add_ons} if self.old is not None else set()
+        card = {add_on.pk for add_on in self.cover.gift_card.add_ons.all()}
+        taken_off = (card & on_job) - {add_on.pk for add_on in self.inputs.add_ons}
+        if whole or taken_off or not (self.same_main and self.same_vehicle):
+            raise PricingError("A gift card covers this work. Take its payment off first.")
 
     def job(self):
         inputs = self.inputs
@@ -378,6 +410,7 @@ class _Work:
         if not self.same_main:
             pricing.check_bookable(inputs.service)
         whole = inputs.priced_by_hand and not (self.was_by_hand and self.same_main)
+        self.check_covered(whole)
         if not whole and not inputs.add_on_override:
             pricing.check_fit(self.current, inputs.service, self.added if self.same_main else inputs.add_ons)
         if whole:
@@ -393,6 +426,7 @@ class _Work:
             list(inputs.add_ons), [] if whole else self.promotions_of(lines), self.crew, lines, self.kept, stay,
             full_day=self.is_full_day(lines, stay), priced_by_hand=by_hand,
             needs_reason=not same_but_add_ons or bool(self.typed and not whole), words=self.words(whole),
+            covered_job=self.appointment if self.cover is not None else None,
         )
 
     # A price typed for the whole job ------------------------------------------

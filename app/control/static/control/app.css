@@ -475,6 +475,7 @@ dialog.popup:not([open]) { display: none; }
 .qr-code svg { width: 100%; height: auto; display: block; }
 .gift-card { text-align: center; padding: 24px 16px; }
 .gift-card .gift-code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: clamp(1.6rem, 8vw, 2.4rem); letter-spacing: 0.08em; font-weight: 700; margin: 8px 0; overflow-wrap: anywhere; }
+.gift-card .gift-work { font-size: 1.4rem; font-weight: 700; margin: 0 0 8px; }
 .gift-card .gift-amount { font-size: 2rem; font-weight: 700; margin: 0; }
 @media print {
   .top, .tabbar, .messages, .texts-mode, .no-print { display: none !important; }
@@ -554,8 +555,10 @@ main > .help { margin-bottom: 12px; }
 /* Payment: Gift card swaps the fields for its code; Trade adds the goods. */
 .due .button { margin-top: 12px; } .due-job { display: flex; align-items: center; justify-content: center; min-height: 44px; font-size: 0.9rem; }
 .pay-links { margin-top: 8px; } .pay-links form { margin: 0; display: grid; }
-.record-hand, .record-gift { margin-top: 14px; } .record-goods { margin-bottom: 14px; }
+.record-hand, .record-gift, .record > form + form { margin-top: 14px; } .record-goods { margin-bottom: 14px; }
 .record:not(:has(input[value="trade"]:checked)) .record-goods, .record:not(:has(input[value="gift_card"]:checked)) .record-gift, .record:has(input[value="gift_card"]:checked) .record-hand { display: none; }
+.record-gift:has(input[value="anyway"]:checked) .gift-dollars, .record-gift:not(:has(input[value="anyway"]:checked)) .gift-anyway { display: none; }
+.gift-fit th, .gift-fit td { text-align: left; padding-right: 10px; overflow-wrap: anywhere; } .lines .sale td { color: var(--red); font-weight: 700; border-top: 0; } .lines s { color: var(--muted); }
 .code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .record-gift .field + p { margin: 12px 0; }
 
 /* Schedule: views with their names, then the dates. */

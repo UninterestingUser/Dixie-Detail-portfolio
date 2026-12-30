@@ -159,7 +159,7 @@ class WhichApplyTests(PromotionsTestCase):
 class ScreenTests(PromotionsTestCase):
     def data_for(self, **changes):
         data = {"name": "Christmas Sale 20%", "starts_on": self.today, "ends_on": self.today + days(3), "kind": PERCENT, "value": "20",
-                "services": [self.full_detail.pk, self.seats.pk]}
+                "applies_to": "bookings", "services": [self.full_detail.pk, self.seats.pk]}
         return {**data, **changes}
 
     def add(self, **changes):

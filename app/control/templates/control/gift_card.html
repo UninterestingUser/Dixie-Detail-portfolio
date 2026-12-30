@@ -8,10 +8,12 @@
 {% for refund in stripe_refunds %}<p class="notice warn-notice">Refunded {{ refund.amount|money }} in Stripe. Void the card if the buyer got it back.</p>{% endfor %}
 <div class="card gift-card">
   <p><strong>{{ business.name }} gift card</strong></p>
-  <p class="gift-amount">{{ card.amount|money }}</p>
+  {% if card.is_full_service %}<p class="gift-work">{{ card.service }}{% for add_on in card.add_ons.all %}<br>{{ add_on }}{% endfor %}</p>
+  <p>{{ card.vehicle_type }}{% if card.vehicle_words %}<br>{{ card.vehicle_words }}{% endif %}</p>
+  {% else %}<p class="gift-amount">{{ card.amount|money }}</p>{% endif %}
   {% if card.recipient_name or card.recipient %}<p>For {{ card.recipient_name|default:card.recipient }}{% if card.buyer %}, from {{ card.buyer.first_name }}{% endif %}</p>{% endif %}
   <p class="gift-code">{{ card.code }}</p>
-  <p class="sub">Book at {{ business.website_name }} or call {{ business.phone }}, and give this code when you pay. It can be used across several visits. Sales tax is included.</p>
+  <p class="sub">Book at {{ business.website_name }} or call {{ business.phone }}, and give this code when you pay. {% if not card.is_full_service %}It can be used across several visits. {% endif %}Sales tax is included.</p>
   <p class="sub">{{ business.mailing }}</p>
 </div>
 <div class="two no-print card-buttons">
@@ -29,6 +31,20 @@
     {% if card.notes %}<span class="sub">{{ card.notes }}</span>{% endif %}
   </div>
 </section>
+
+{% if card.is_full_service %}
+<section aria-labelledby="covers-heading" class="no-print">
+  <div class="section-head"><h2 id="covers-heading">Covers</h2></div>
+  <div class="card">
+    <table class="lines">
+      {% for description, amount in card.shown_lines %}<tr><td>{{ description }}</td><td class="amount">{{ amount|money }}</td></tr>{% endfor %}
+      <tr><td>Sales tax ({{ card.tax_rate|percent }}%)</td><td class="amount">{{ card.sales_tax|money }}</td></tr>
+      <tr class="total"><td>Sold for</td><td class="amount">{{ card.amount|money }}</td></tr>
+    </table>
+    <span class="sub">{% if card.condition_level %}Condition {{ card.condition_level }} · {% endif %}{{ card.vehicle_type }}</span>
+  </div>
+</section>
+{% endif %}
 
 <section aria-labelledby="history-heading" class="no-print">
   <div class="section-head"><h2 id="history-heading">History</h2></div>

@@ -25,6 +25,20 @@
   </form>
 </div>
 <div>
+  {% if sales %}
+  <section aria-labelledby="unpaid-heading">
+    <div class="section-head"><h2 id="unpaid-heading">Unpaid sales</h2></div>
+    <ul class="group">
+      {% for sale in sales %}
+      <li class="card">
+        <div class="card-head"><a href="{% url 'gift-card-sale' sale.pk %}"><strong>{{ sale.buyer }}</strong></a><strong>{{ sale.amount|money }}</strong></div>
+        <span class="sub">{% if sale.is_full_service %}{{ sale.service }}, {{ sale.vehicle_type }}{% else %}Cash value{% endif %}{% if sale.recipient_name %}, for {{ sale.recipient_name }}{% endif %} · {{ sale.created_at|short_date }}</span>
+        <form method="post" action="{% url 'gift-card-sale-delete' sale.pk %}">{% csrf_token %}<button type="submit" class="danger" aria-label="Delete the sale to {{ sale.buyer }}, {{ sale.amount|money }}">Delete</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
   <nav class="chips list-filter" aria-label="Which cards">
     {% for value, label in states.items %}<a class="chip" href="{% url 'gift-cards' %}?state={{ value }}"{% if value == state %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
   </nav>
@@ -33,7 +47,7 @@
     {% for card in cards %}
     <li><a class="row" href="{% url 'gift-card' card.pk %}">
       <span class="card-head"><strong>{{ card.code }}</strong>{% if card.is_voided %}<span class="badge">Voided</span>{% else %}<strong>{{ card.balance|money }}</strong>{% endif %}</span>
-      <span class="sub">{{ card.buyer }}{% if card.recipient_name %}, for {{ card.recipient_name }}{% elif card.recipient %}, for {{ card.recipient }}{% endif %} · {{ card.amount|money }} sold {{ card.sold_at|short_date }}</span>
+      <span class="sub">{{ card.buyer }}{% if card.recipient_name %}, for {{ card.recipient_name }}{% elif card.recipient %}, for {{ card.recipient }}{% endif %}{% if card.is_full_service %} · {{ card.service }}{% endif %} · {{ card.amount|money }} sold {{ card.sold_at|short_date }}</span>
     </a></li>
     {% endfor %}
   </ul>

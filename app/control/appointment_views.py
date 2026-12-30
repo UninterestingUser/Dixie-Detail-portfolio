@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST, require_safe
 from appointments import booking, confirmation, day_of, repricing
 from appointments.models import Appointment, Recorded
 from billing import payments as billing_payments
-from billing.tax import tax_line, tax_line_for_appointment, with_typed_cent
+from billing.tax import job_tax_line, tax_line, tax_line_for_appointment, with_typed_cent
 from calendars import sync as calendar_sync
 from core.scheduling import time_on_site
 from customers.models import Customer
@@ -363,7 +363,9 @@ def level_prices(appointment, form):
 def live_tax(appointment, address, amount, day):
     """The tax on a live price, with the cent of a total typed after tax
     while the job's price is still the one it was typed for."""
-    return with_typed_cent(tax_line(address, amount, day), amount, appointment.typed_total if appointment else None)
+    if appointment is None:
+        return tax_line(address, amount, day)
+    return with_typed_cent(job_tax_line(appointment, amount, address, day), amount, appointment.typed_total)
 
 
 @require_POST
@@ -433,7 +435,7 @@ def appointment_price(request, customer_pk=None, pk=None):
 def appointment_context(appointment, user=None, **extra):
     choices = staff_choices(appointment)
     assigned = {assignment.staff_member_id: assignment for assignment in appointment.assignments.select_related("staff_member").order_by("pk")}
-    payments = list(appointment.payments.order_by("paid_at"))
+    payments = list(billing_payments.counted(appointment).order_by("paid_at"))
     total = appointment.total_before_tax
     tax = tax_line_for_appointment(appointment)
     balance = billing_payments.balance(appointment)

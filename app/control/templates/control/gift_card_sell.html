@@ -3,34 +3,28 @@
 {% block title %}Sell gift card{% endblock %}
 {% block head %}{% if buyer %}{% url 'customer' buyer.pk as customer_url %}{% include "control/_head.html" with title="Sell gift card" back=customer_url|add:"#pricing" back_label=buyer %}{% else %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Sell gift card" back=back back_label="Gift cards" %}{% endif %}{% endblock %}
 {% block content %}
-{# Selling a gift card (decision 0146): no sales tax at the sale, and nothing texted to anyone. #}
+{# Selling a gift card (decisions 0146 and 0199): who buys it, who it is for and what it is. Payment is the next screen, and nothing is texted to the recipient. #}
 <form method="post" class="stack" novalidate>
   {% csrf_token %}
   {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
   {{ form.buyer }}
+  {% if charge %}<input type="hidden" name="charge" value="{{ charge.pk }}">{% endif %}
   {% if buyer %}
   <p class="sub">Bought by <strong>{{ buyer }}</strong>{% if buyer.mobile %}, {{ buyer.mobile|phone }}{% endif %}</p>
   {% else %}
-  <div class="two">
-    {% include "control/_field.html" with field=form.first_name label="Buyer" %}
-    {% include "control/_field.html" with field=form.last_name label="Last name" %}
+  <div class="field{% if form.first_name.errors or form.last_name.errors %} has-error{% endif %}" role="group" aria-labelledby="buyer-label">
+    <span class="label" id="buyer-label">Buyer first and last name</span>
+    <div class="two">{{ form.first_name }}{{ form.last_name }}</div>
+    {% for error in form.first_name.errors %}<p class="error">{{ error }}</p>{% endfor %}{% for error in form.last_name.errors %}<p class="error">{{ error }}</p>{% endfor %}
   </div>
-  {% include "control/_field.html" with field=form.mobile label="Mobile" %}
+  {% include "control/_field.html" with field=form.mobile %}
   {% endif %}
-  <div class="two">
-    {% include "control/_field.html" with field=form.amount %}
-    {% include "control/_field.html" with field=form.recipient_name label="For" %}
-  </div>
-  {% include "control/_chips_field.html" with field=form.paid_by %}
-  <p class="help">{% if has_charges %}By card: pick its Tap to Pay payment.{% else %}By card: take it in Stripe's app first, without a tip.{% endif %}</p>
-  {% if not owner %}<p class="help">Check: the owner only.</p>{% endif %}
-  <details class="fold"{% if more_open %} open{% endif %}>
-    <summary>Reference, notes</summary>
-    <div class="stack">
-      {% include "control/_field.html" with field=form.reference %}
-      {% include "control/_field.html" with field=form.notes %}
-    </div>
+  {% include "control/_field.html" with field=form.recipient_name %}
+  {% include "control/_gift_card_work.html" %}
+  <details class="fold"{% if form.notes.value %} open{% endif %}>
+    <summary>Notes</summary>
+    <div class="stack">{% include "control/_field.html" with field=form.notes label="Notes" %}</div>
   </details>
-  <div class="actions"><button type="submit" class="primary">Sell gift card</button></div>
+  <div class="actions"><button type="submit" class="primary">Take payment</button></div>
 </form>
 {% endblock %}

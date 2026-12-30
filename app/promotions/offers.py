@@ -27,14 +27,20 @@ def as_it_was(promotion, moment):
     return then
 
 
-def active_at(moment=None):
-    """The promotions that apply by themselves at the moment, or now."""
+BOOKINGS, GIFT_CARDS = Promotion.AppliesTo.BOOKINGS, Promotion.AppliesTo.GIFT_CARDS
+
+
+def active_at(moment=None, applies_to=BOOKINGS):
+    """The promotions that apply by themselves at the moment, or now: to a
+    booking, or with GIFT_CARDS to a Full service gift card sale. One for
+    both is in either (decision 0199)."""
     day = timezone.localdate(moment)
     if moment is None:
         found = Promotion.objects.filter(starts_on__lte=day, ends_on__gte=day).prefetch_related("services")
     else:
         found = [then for promotion in Promotion.objects.all() if (then := as_it_was(promotion, moment)) is not None]
-    return [promotion for promotion in found if promotion.applies_by_itself and promotion.runs_on(day)]
+    return [promotion for promotion in found if promotion.applies_by_itself and promotion.runs_on(day)
+            and promotion.applies_to in (applies_to, Promotion.AppliesTo.BOTH)]
 
 
 def covering(promotions, services):

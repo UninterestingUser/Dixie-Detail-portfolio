@@ -16,24 +16,11 @@
       {% if search.make %}<input type="hidden" name="make" value="{{ search.make }}">{% endif %}
       {% if search.model %}<input type="hidden" name="model" value="{{ search.model }}">{% endif %}
       {% if search.model and search.adding_vehicle %}<strong>{{ search.year|default_if_none:"" }} {{ search.make }} {{ search.model }}</strong>{% endif %}
-      <div class="field">
-        <label for="id_vehicle_class">Vehicle class</label>
-        <select name="vehicle_class" id="id_vehicle_class">
-          <option value="">Pick the class</option>
-          {% for vehicle_class in search.classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == search.found.vehicle_class.pk %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}
-        </select>
-      </div>
+      {% include "control/_work_class.html" %}
     {% elif search.adding_vehicle %}
       {% include "control/_vehicle_picker.html" with picker=search.picker refresh=False %}
     {% endif %}
-    {% if search.asks_size %}
-      <div class="field">
-        <span class="label" id="size-label">{{ search.asked.text }}</span>
-        <div class="chips" role="radiogroup" aria-labelledby="size-label">
-          {% for choice in search.asked.choices %}<label class="chip"><input type="radio" name="size" id="size-{{ choice.size }}" value="{{ choice.size }}"{% if choice.size|stringformat:"s" == search.params.size %} checked{% endif %}>{{ choice.label }}</label>{% endfor %}
-        </div>
-      </div>
-    {% endif %}
+    {% include "control/_work_size.html" %}
     <div class="card-head"><span class="sub">{% if search.vehicle_class %}{{ search.vehicle_class }}{% if search.size_variant %} · {{ search.size_variant.label }}{% endif %}{% elif search.custom %}{{ search.found.vehicle_class }}{% endif %}</span>
       {% if not search.adding_vehicle %}
       {% elif search.by_class %}<a href="{{ here }}?year={% if search.customer %}&amp;customer={{ search.customer.pk }}&amp;vehicle=new{% endif %}">Pick from the lists</a>
@@ -44,32 +31,12 @@
 
   {% if not search.services %}{# Kept while another vehicle is picked. #}{% for name, value in search.kept %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}{% endif %}
   {% if search.services %}
-  <div class="book-service field">
-    <span class="label" id="service-label">Service</span>
-    <div class="chips" role="radiogroup" aria-labelledby="service-label">
-      {% for service in search.services %}<label class="chip"><input type="radio" name="service" id="service-{{ service.pk }}" value="{{ service.pk }}"{% if service == search.service %} checked{% endif %}>{{ service|short_service }}</label>{% endfor %}
-    </div>
-  </div>
+  <div class="book-service field">{% include "control/_work_service.html" %}</div>
   {% endif %}
 
   {% if search.service %}
   <div class="book-options">
-    {% if search.levels %}
-    <div class="field">
-      <span class="label" id="condition-label">Condition</span>
-      <div class="chips" role="radiogroup" aria-labelledby="condition-label">
-        {% for level, text in search.levels %}<label class="chip"><input type="radio" name="condition_level" id="condition-{{ level }}" value="{{ level }}"{% if level == search.level|stringformat:"s" %} checked{% endif %}>{{ text }}</label>{% endfor %}
-      </div>
-    </div>
-    {% endif %}
-    {% if search.add_ons %}
-    <div class="field">
-      <span class="label" id="add-ons-label">Add-ons</span>
-      <div class="chips" role="group" aria-labelledby="add-ons-label">
-        {% for add_on in search.add_ons %}<label class="chip"><input type="checkbox" name="add_ons" id="add-on-{{ add_on.pk }}" value="{{ add_on.pk }}"{% if add_on in search.chosen_add_ons %} checked{% endif %}>{{ add_on|short_service }}</label>{% endfor %}
-      </div>
-    </div>
-    {% endif %}
+    {% include "control/_work_options.html" %}
     <div class="field">
       <span class="label" id="crew-label">Crew</span>
       <div class="chips" role="radiogroup" aria-labelledby="crew-label" data-follows-service>

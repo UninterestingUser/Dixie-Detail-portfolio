@@ -1,5 +1,6 @@
 """Promotions (decision 0189), under More, Pricing, for managers: the named
-sales priced into every booking made while they run. Adding, editing or
+sales priced into every booking made while they run, every Full service
+gift card sold then, or both (decision 0199). Adding, editing or
 ending one never changes a booked job."""
 
 from django import forms
@@ -41,11 +42,11 @@ def state(promotion, today):
 class PromotionForm(forms.ModelForm):
     class Meta:
         model = Promotion
-        fields = ["name", "starts_on", "ends_on", "kind", "value", "services"]
-        labels = {"name": "Name", "starts_on": "First day", "ends_on": "Last day", "kind": "Type", "value": "Amount"}
+        fields = ["name", "starts_on", "ends_on", "kind", "value", "applies_to", "services"]
+        labels = {"name": "Name", "starts_on": "First day", "ends_on": "Last day", "kind": "Type", "value": "Amount", "applies_to": "Applies to"}
         help_texts = {"name": "Customers see it.", "value": "Dollars come off once a job.", "services": ""}
         widgets = {
-            "kind": forms.RadioSelect, "services": forms.CheckboxSelectMultiple,
+            "kind": forms.RadioSelect, "applies_to": forms.RadioSelect, "services": forms.CheckboxSelectMultiple,
             "starts_on": forms.DateInput(attrs={"type": "date"}), "ends_on": forms.DateInput(attrs={"type": "date"}),
             "value": forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01"}),
         }

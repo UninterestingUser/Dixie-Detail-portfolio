@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from appointments.models import Appointment, AppointmentLine
 from appointments.repricing import DISCOUNTS, QUOTED_KINDS, booked_lines, booked_percent, discounts_given, is_typed, main_line, priced_when
+from billing.tax import active_cover
 from pricebook.models import PricedLine
 from pricebook.pricing import Discount, best_discounts, priced_units
 from promotions.models import Promotion
@@ -55,6 +56,8 @@ class Command(BaseCommand):
                 raise CommandError(f"No promotion is named {options['promotion']!r}.")
             if promotion.kind not in Promotion.SALES:
                 raise CommandError(f"{promotion} isn't a percent or dollar promotion.")
+            if promotion.applies_to == Promotion.AppliesTo.GIFT_CARDS:
+                raise CommandError(f"{promotion} is for gift cards only.")
         elif options["apply"]:
             raise CommandError("--apply needs --promotion.")
         jobs = Appointment.objects.filter(
@@ -84,6 +87,8 @@ class Command(BaseCommand):
         was = f"{', '.join(f'{line.amount:,.2f}' for line in matching)} of {total - sum(line.amount for line in matching):,.2f}"
         if promotion is None:
             return was, False
+        if active_cover(job) is not None:
+            return f"{was}: a gift card covers it", False
         if len(matching) != 1:
             return f"{was}: more than one such adjustment", False
         line = matching[0]

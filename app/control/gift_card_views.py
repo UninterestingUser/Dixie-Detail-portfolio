@@ -1,14 +1,14 @@
-"""Gift cards in the control app (decision 0146).
+"""Gift cards in the control app (decisions 0146 and 0199).
 
 - Account, Gift cards: the total outstanding (a liability), the cards by
   state, and finding one by its code.
-- Selling: the amount, the buyer (a customer, or a name and mobile number),
-  an optional recipient and how the buyer paid: a method by hand or a Tap to
-  Pay payment of the same amount. The card screen shows the code, the amount
-  and the business's details, to show, copy or print. Nothing is texted to
-  the recipient, who hasn't consented.
-- Redeeming: "Gift card" on a job's payment screen takes a code, shows its
-  balance and applies up to it.
+- Selling is in gift_card_sale_views; unpaid sales are listed here. The card
+  screen shows the code, what the card is for and the business's details, to
+  show, copy or print. Nothing is texted to the recipient, who hasn't
+  consented.
+- Using one: "Gift card" on a job's payment screen takes a code, shows its
+  balance, or what a Full service card covers beside what the job is, and
+  uses it.
 - Voiding: a manager's only, with a reason.
 
 A code is posted, never put in an address, so it stays out of the logs.
@@ -24,14 +24,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST, require_safe
 
 from billing import gift_cards, payments
-from billing.methods import OWNER_ONLY_METHODS, PaymentMethod
+from billing.methods import PaymentMethod
 from billing.models import GiftCard, StripeCharge
-from core.fields import normalize_phone
-from customers.models import Customer
 from staff.authorization import user_is_manager
 
-from .forms import PhoneInput
-from .payment_views import MONEY, context_for, job_of, screen
+from .payment_views import context_for, job_of, screen
 
 STATES = {"open": "Open", "used": "Used", "voided": "Voided", "": "All"}
 
@@ -41,47 +38,6 @@ def business():
     facts = yaml.safe_load((settings.DATA_DIR / "business.yaml").read_text())
     return {"name": facts["trading_name"], "phone": facts["phone"]["number"], "website": facts["website"],
             "website_name": facts["website"].removeprefix("https://").removesuffix("/"), "mailing": facts["mailing_address"]}
-
-
-class SellForm(forms.Form):
-    amount = forms.DecimalField(label="Amount", help_text="Tax included.",
-                                **{**MONEY, "min_value": gift_cards.SMALLEST, "max_value": gift_cards.LARGEST})
-    buyer = forms.ModelChoiceField(queryset=Customer.objects.all(), required=False, widget=forms.HiddenInput)
-    first_name = forms.CharField(label="Buyer's first name", required=False, max_length=100)
-    last_name = forms.CharField(label="Buyer's last name", required=False, max_length=100)
-    mobile = forms.CharField(label="Buyer's mobile", required=False, max_length=30, widget=PhoneInput(),
-                             help_text="A number on record is that customer.")
-    recipient_name = forms.CharField(label="Recipient", required=False, max_length=150,
-                                     help_text="Optional. They aren't texted.")
-    paid_by = forms.ChoiceField(label="Paid by", widget=forms.RadioSelect)
-    reference = forms.CharField(label="Reference", required=False, max_length=200,
-                                help_text="Check number or payment note.")
-    notes = forms.CharField(label="Notes", required=False, widget=forms.Textarea(attrs={"rows": 2}))
-
-    def __init__(self, *args, owner=False, charges=(), **kwargs):
-        super().__init__(*args, **kwargs)
-        choices = [(method.value, method.label) for method in gift_cards.SALE_METHODS
-                   if owner or method not in OWNER_ONLY_METHODS]
-        self.charges = {str(charge.pk): charge for charge in charges}
-        choices += [(f"stripe:{pk}", charge_label(charge)) for pk, charge in self.charges.items()]
-        self.fields["paid_by"].choices = choices
-
-    def clean_mobile(self):
-        return normalize_phone(self.cleaned_data["mobile"])
-
-    def clean(self):
-        data = super().clean()
-        if not data.get("buyer") and not (data.get("first_name", "").strip() and data.get("mobile")):
-            raise forms.ValidationError("Give the buyer's first name and mobile number.")
-        return data
-
-
-def charge_label(charge):
-    from django.utils import timezone
-
-    when = timezone.localtime(charge.paid_at)
-    label = f"Tap to Pay: {payments.dollars(charge.amount)} at {when:%-I:%M %p}, {when:%b %-d}"
-    return label + (f", {charge.card_label}" if charge.card_label else "")
 
 
 class VoidForm(forms.Form):
@@ -106,7 +62,7 @@ def gift_card_list(request):
     state = request.GET.get("state", "open")
     state = state if state in STATES else "open"
     return render(request, "control/gift_cards.html", {
-        "totals": gift_cards.totals(), "cards": gift_cards.cards(state), "state": state, "states": STATES,
+        "totals": gift_cards.totals(), "cards": gift_cards.cards(state), "sales": gift_cards.unpaid_sales(), "state": state, "states": STATES,
     })
 
 
@@ -117,48 +73,6 @@ def gift_card_find(request):
         messages.error(request, "No gift card has that code. Check it letter by letter.")
         return redirect("gift-cards")
     return redirect("gift-card", pk=card.pk)
-
-
-# Selling ------------------------------------------------------------------------
-
-
-def sell(request):
-    owner = user_is_manager(request.user)
-    charges = list(gift_cards.sale_charges())
-    initial = {}
-    buyer = None
-    if request.GET.get("buyer", "").isdigit():
-        buyer = Customer.objects.filter(pk=request.GET["buyer"]).first()
-        initial["buyer"] = buyer.pk if buyer else None
-    if request.GET.get("charge", "").isdigit():
-        picked = next((charge for charge in charges if charge.pk == int(request.GET["charge"])), None)
-        if picked:
-            initial.update(paid_by=f"stripe:{picked.pk}", amount=picked.amount)
-    form = SellForm(request.POST or None, owner=owner, charges=charges, initial=initial)
-    if request.method == "POST":
-        if form.is_valid():
-            data = form.cleaned_data
-            buyer = data["buyer"]
-            paid_by = data["paid_by"]
-            charge = form.charges.get(paid_by.removeprefix("stripe:")) if paid_by.startswith("stripe:") else None
-            try:
-                with_buyer, made = gift_cards.buyer_for(customer=buyer, first_name=data["first_name"],
-                                                        last_name=data["last_name"], mobile=data["mobile"])
-                card = gift_cards.sell(amount=data["amount"], buyer=with_buyer, method=None if charge else paid_by,
-                                       charge=charge, user=request.user, recipient_name=data["recipient_name"],
-                                       reference=data["reference"], notes=data["notes"])
-            except payments.PaymentError as error:
-                form.add_error(None, str(error))
-            else:
-                note = " A new customer record was made for the buyer." if made else ""
-                messages.success(request, f"Sold gift card {card.code} for {payments.dollars(card.amount)}.{note}")
-                return redirect("gift-card", pk=card.pk)
-        buyer = form.cleaned_data.get("buyer") or buyer
-    # Closed, the fold hides nothing: it is open with a note filled in or a problem.
-    more_open = any(form.errors.get(name) or form[name].value() for name in ("reference", "notes"))
-    return render(request, "control/gift_card_sell.html", {"form": form, "buyer": buyer, "more_open": more_open, "owner": owner,
-                                                           "has_charges": bool(charges)},
-                  status=400 if request.method == "POST" else 200)
 
 
 # One card -----------------------------------------------------------------------
@@ -203,10 +117,22 @@ def amounts(card, job):
     return {"gift_card_most": most, "gift_card_rest": owed - most}
 
 
+def card_context(request, job, card, *, how="", reason="", error=""):
+    """The payment screen with the card looked up. A Full service card not
+    used yet shows what it covers beside what the job is (decision 0199)."""
+    context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
+    context.update(gift_card=card, gift_card_code=card.code, gift_card_error=error, how=how, gift_card_reason=reason, **amounts(card, job))
+    if gift_cards.is_whole(card) and context["bill"].balance > 0:
+        fit = gift_cards.fit(job, card)
+        left, refused = gift_cards.preview(job, card)
+        context.update(fit=fit, cover_left=left, cover_refused=refused, fit_refused=bool(fit.matches and refused))
+    return context
+
+
 @require_POST
 def payment_gift_card(request, pk):
     """"Gift card" on the payment screen: look up the code and show its
-    balance, then apply up to it."""
+    balance or what it covers, then use it (billing.gift_cards.use)."""
     job = job_of(pk)
     code = request.POST.get("code", "")
     card = gift_cards.find(code)
@@ -217,18 +143,15 @@ def payment_gift_card(request, pk):
         # htmx draws only an answer that is OK.
         return render(request, "control/payments.html", context, status=200 if request.headers.get("HX-Request") else 400)
     if request.POST.get("apply") == "yes" and not request.POST.get("check"):
+        how, reason = request.POST.get("how", ""), request.POST.get("reason", "")
         try:
-            payment = gift_cards.redeem(job, card, request.POST.get("amount") or None, user=request.user)
+            payment = gift_cards.use(job, card, how=how, reason=reason, amount=request.POST.get("amount") or None, user=request.user)
         except (payments.PaymentError, ArithmeticError, ValueError) as error:
             message = str(error) if isinstance(error, payments.PaymentError) else "Enter the amount in dollars and cents."
-            context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
-            context.update(gift_card=card, gift_card_code=card.code, gift_card_error=message, **amounts(card, job))
-            return render(request, "control/payments.html", context, status=400)
+            return render(request, "control/payments.html", card_context(request, job, card, how=how, reason=reason, error=message), status=400)
         job.refresh_from_db()
         card.refresh_from_db()
         messages.success(request, f"Took {payments.dollars(payment.amount)} from {card.code}. {payments.dollars(card.balance)} left."
                          + (" The job is paid in full." if job.paid_at else f" {payments.dollars(payments.balance(job))} still owed."))
         return redirect(screen(job))
-    context = context_for(request, job, method=PaymentMethod.GIFT_CARD.value)
-    context.update(gift_card=card, gift_card_code=card.code, **amounts(card, job))
-    return render(request, "control/payments.html", context)
+    return render(request, "control/payments.html", card_context(request, job, card))

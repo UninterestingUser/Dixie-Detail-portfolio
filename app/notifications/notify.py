@@ -359,6 +359,14 @@ def payment_to_match(charge, job, user, now=None):
                 url=payments.payment_screen(job), key=f"card:{charge.pk}:{job.pk}", users=[user], is_test=job.is_test, now=now)
 
 
+def gift_card_payment_to_match(charge, sale, user, now=None):
+    """A Tap to Pay payment, to whoever is waiting for it on a gift card sale (decision 0199)."""
+    from billing import payments
+
+    return send(C.PAYMENT, title="Card payment to match", body=f"{sale.buyer.first_name}, gift card", url=payments.payment_screen(sale),
+                key=f"card:{charge.pk}:sale:{sale.pk}", users=[user], is_test=sale.buyer.is_test, now=now)
+
+
 def queue_test(user, now=None):
     """A test push to every device the person turned on."""
     return send(C.TEST, title="Test notification", body="Notifications work on this device.", url=reverse("notifications"),

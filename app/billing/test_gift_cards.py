@@ -20,7 +20,7 @@ from notifications.models import Log, Pending
 
 from . import gift_cards, payments
 from .methods import PaymentMethod
-from .models import GiftCard, Payment, Refund, StripeCharge
+from .models import GiftCard, GiftCardSale, PayLink, Payment, Refund, StripeCharge
 from .payments import CODE_ALPHABET, PaymentError
 from .test_payments import LIVE, PaymentsTestCase, cents
 from .testing import charge, event, post_event
@@ -123,8 +123,12 @@ class SaleTests(GiftCardsTestCase):
 
     def test_the_sell_screen_sells_to_a_new_buyer_and_shows_the_card(self):
         response = self.client.post(reverse("gift-card-sell"), {
-            "amount": "75.00", "first_name": "Robin", "last_name": "Sample", "mobile": "(423) 555-0177",
-            "recipient_name": "Sam Sample", "paid_by": "venmo", "reference": "Venmo note"})
+            "kind": "cash_value", "amount": "75.00", "first_name": "Robin", "last_name": "Sample", "mobile": "(423) 555-0177",
+            "recipient_name": "Sam Sample"})
+        sale = GiftCardSale.objects.get()
+        self.assertRedirects(response, reverse("gift-card-sale", args=[sale.pk]))
+        self.assertFalse(GiftCard.objects.exists())
+        response = self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "venmo", "reference": "Venmo note"})
         card = GiftCard.objects.get()
         self.assertRedirects(response, reverse("gift-card", args=[card.pk]))
         self.assertEqual((card.buyer.first_name, card.buyer.mobile, card.sale_method), ("Robin", "4235550177", PaymentMethod.VENMO))
@@ -137,9 +141,12 @@ class SaleTests(GiftCardsTestCase):
         stored = self.tap_to_pay(Decimal("80.00"))
         page = self.client.get(reverse("gift-card-sell"), {"buyer": self.customer.pk, "charge": stored.pk})
         self.assertContains(page, "Bought by <strong>Pat Example</strong>")
-        self.assertContains(page, "Tap to Pay: $80.00")
+        self.assertContains(page, 'value="80.00"')
         response = self.client.post(f"{reverse('gift-card-sell')}?buyer={self.customer.pk}",
-                                    {"amount": "80.00", "buyer": self.customer.pk, "paid_by": f"stripe:{stored.pk}"})
+                                    {"kind": "cash_value", "amount": "80.00", "buyer": self.customer.pk, "charge": stored.pk})
+        sale = GiftCardSale.objects.get()
+        self.assertContains(self.client.get(response["Location"]), "Unmatched Stripe payments")
+        response = self.client.post(reverse("gift-card-sale-match", args=[sale.pk, stored.pk]))
         card = GiftCard.objects.get()
         self.assertRedirects(response, reverse("gift-card", args=[card.pk]))
         self.assertEqual((card.buyer, card.sale_reference), (self.customer, stored.charge_id))
@@ -147,7 +154,9 @@ class SaleTests(GiftCardsTestCase):
 
     def test_a_helper_isnt_offered_check(self):
         self.client.force_login(self.helper_user)
-        page = self.client.get(reverse("gift-card-sell"))
+        sale = gift_cards.start_sale(buyer=self.customer, amount=Decimal("50.00"), user=self.helper_user)
+        page = self.client.get(reverse("gift-card-sale", args=[sale.pk]))
+        self.assertContains(page, 'value="cash"')
         self.assertNotContains(page, 'value="check"')
         self.assertNotContains(page, 'value="trade"')
 
@@ -362,16 +371,19 @@ class CleanupTests(GiftCardsTestCase):
         Log.objects.create(user=self.owner_user, category=Pending.Category.PAYMENT, title="Card payment", url=url + "payments/",
                            outcome=Log.Outcome.SENT, at=now)
         Log.objects.create(category=Pending.Category.BOOKING, title="New appointment (test)", outcome=Log.Outcome.NOT_SENT, at=now)
+        # A sale the test customer never paid for, and a real one, which stays.
+        unpaid = gift_cards.start_sale(buyer=self.customer, amount=Decimal("30.00"))
         # Real records, which stay.
         real = Customer.objects.create(first_name="Rhea", last_name="Example", mobile="4235550177")
         real_card = self.sell("25.00", buyer=real)
+        real_sale = gift_cards.start_sale(buyer=real, amount=Decimal("35.00"))
         real_log = Log.objects.create(user=self.owner_user, category=Pending.Category.BOOKING, title="New appointment",
                                       url=reverse("customer", args=[real.pk]), outcome=Log.Outcome.SENT, at=now)
         dropped_in = Message.objects.count()
 
         dry = self.run_cleanup("--dry-run")
         self.assertIn("Would delete: Deleted 1 test customer(s), 2 appointment(s)", dry)
-        self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s)", dry)
+        self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s) and 1 unpaid gift card sale(s)", dry)
         self.assertEqual(Payment.objects.count(), 3)
         self.assertEqual(Message.objects.count(), dropped_in)
         # The launch check's count: test records only, though a real
@@ -386,7 +398,7 @@ class CleanupTests(GiftCardsTestCase):
 
         done = self.run_cleanup()
         self.assertIn("Deleted 1 test customer(s), 2 appointment(s)", done)
-        self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s)", done)
+        self.assertIn("2 text(s) and 3 push notification(s); 3 payment(s) with 1 refund(s) and 2 Stripe charge(s); 2 gift card(s) and 1 unpaid gift card sale(s)", done)
         self.assertNotIn("Kept", done)
         self.assertEqual(list(Customer.objects.all()), [real])
         self.assertFalse(Appointment.objects.exists())
@@ -394,6 +406,8 @@ class CleanupTests(GiftCardsTestCase):
         self.assertFalse(Refund.objects.exists())
         self.assertFalse(StripeCharge.objects.exists())
         self.assertEqual(list(GiftCard.objects.all()), [real_card])
+        self.assertEqual(set(gift_cards.unpaid_sales()), {real_sale})
+        self.assertFalse(PayLink.objects.filter(gift_card_sale_id=unpaid.pk).exists())
         self.assertEqual(set(GiftCard.history.values_list("id", flat=True)), {real_card.pk})
         self.assertFalse(Message.objects.exists())
         self.assertFalse(Pending.objects.exists())

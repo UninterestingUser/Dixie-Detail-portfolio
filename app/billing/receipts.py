@@ -51,7 +51,7 @@ def business():
 
 def exists(job):
     """Whether the job has a receipt: a payment recorded here, not imported."""
-    return job.payments.filter(import_key__isnull=True).exists()
+    return payments.counted(job).filter(import_key__isnull=True).exists()
 
 
 def receipt_url(link):
@@ -131,7 +131,7 @@ def build(job):
     bill = payments.bill(job)
     tax = tax_line_for_appointment(job)
     canceled = job.status == Appointment.Status.CANCELED
-    made = list(job.payments.select_related("stripe_charge").order_by("paid_at", "pk"))
+    made = list(payments.counted(job).select_related("stripe_charge").order_by("paid_at", "pk"))
     address, vehicle = job.service_address, job.vehicle
     where = tax.jurisdiction.name if tax and tax.jurisdiction else ""
     return Receipt(
@@ -152,12 +152,30 @@ def build(job):
         tip=Row("Tip", bill.tips) if bill.tips > 0 else None,
         refunds=[
             Row(f"Refunded {formats.full_date(refund.refunded_at)}", -refund.amount)
-            for refund in Refund.objects.filter(payment__appointment=job).order_by("refunded_at", "pk")
+            for refund in Refund.objects.filter(payment__appointment=job, payment__cover__released_at__isnull=True).order_by("refunded_at", "pk")
         ],
         # Nothing is owed on a canceled job, whatever was left to pay.
         balance=Row("Balance due", payments.ZERO if canceled else bill.balance),
         canceled=canceled,
     )
+
+
+@dataclass(frozen=True)
+class GiftCardReceipt:
+    """What a gift card's buyer sees at its pay link once it is paid. The
+    code isn't here: the page has no field for it."""
+
+    bought: list
+    amount: str
+    date: str
+    business: dict = field(default_factory=business)
+
+
+def gift_card(sale):
+    bought = ["Cash value gift card"]
+    if sale.is_full_service:
+        bought = [f"{sale.service} gift card", *(plain(add_on) for add_on in sale.add_ons.all()), sale.vehicle_type]
+    return GiftCardReceipt(bought, amount_words(sale.amount), formats.full_date(sale.gift_card.sold_at))
 
 
 # The email -------------------------------------------------------------------
@@ -198,12 +216,13 @@ def email_bodies(receipt, url):
 # The text --------------------------------------------------------------------
 
 
-def text_refused(job):
-    """Why the receipt can't be texted, in a few words, or ""."""
+def text_refused(thing):
+    """Why a text can't go to a job's customer or a gift card's buyer, in a
+    few words, or ""."""
     from customers.models import Consent
     from messaging.models import OptOut
 
-    customer = job.customer
+    customer = thing.buyer if payments.is_sale(thing) else thing.customer
     if not customer.mobile:
         return "No mobile number"
     stopped = OptOut.objects.filter(phone=customer.mobile, active=True).first()
@@ -217,7 +236,7 @@ def text_details(job):
     included, and {date} the day of the last payment."""
     from messaging import placeholders, templates
 
-    made = list(job.payments.order_by("paid_at", "pk"))
+    made = list(payments.counted(job).order_by("paid_at", "pk"))
     return {
         **placeholders.vehicle_details(templates.job_vehicles(job)),
         "price": placeholders.price(sum((payment.received for payment in made), payments.ZERO)),

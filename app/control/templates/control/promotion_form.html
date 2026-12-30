@@ -13,6 +13,7 @@
   </div>
   {% include "control/_chips_field.html" with field=form.kind %}
   {% include "control/_field.html" with field=form.value %}
+  {% include "control/_chips_field.html" with field=form.applies_to %}
   <fieldset class="stack{% if form.services.errors %} has-error{% endif %}">
     <legend class="label">Services</legend>
     {% for heading, chips in form.service_groups %}{% if chips %}

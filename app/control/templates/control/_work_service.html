@@ -1,0 +1,5 @@
+{% load control %}{# The service chips, on Price & book and Sell gift card. #}
+    <span class="label" id="service-label">Service</span>
+    <div class="chips" role="radiogroup" aria-labelledby="service-label">
+      {% for service in search.services %}<label class="chip"><input type="radio" name="service" id="service-{{ service.pk }}" value="{{ service.pk }}"{% if service == search.service %} checked{% endif %}>{{ service|short_service }}</label>{% endfor %}
+    </div>

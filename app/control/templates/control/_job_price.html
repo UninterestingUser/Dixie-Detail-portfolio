@@ -2,7 +2,7 @@
 <div class="section-head only-wide"><h2 id="price-heading">Price</h2></div>
 <div class="card">
   <table class="lines">
-    {% for line in lines %}<tr><td>{{ line.description }}{% if line.reason %}<span class="sub">{{ line.reason }}</span>{% endif %}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
+    {% for line in lines %}<tr><td>{{ line.description }}{% if line.reason %}<span class="sub">{{ line.reason }}</span>{% endif %}{% if line.covered %}<span class="sub">Gift card</span>{% endif %}</td><td class="amount">{{ line.amount|money }}</td></tr>{% endfor %}
     {% if lines|length > 1 or not tax %}<tr class="total"><td>Total before tax</td><td class="amount">{{ total|money }}</td></tr>{% endif %}
     {% if tax %}{% include "control/_tax_rows.html" %}{% endif %}
     {% for payment in payments %}<tr><td>{{ payment.get_method_display }}, {{ payment.paid_at|short_date }}{% if payment.tip or payment.reference %}<span class="sub">{% if payment.tip %}Tip {{ payment.tip|money }}{% endif %}{% if payment.tip and payment.reference %} · {% endif %}{{ payment.reference }}</span>{% endif %}</td><td class="amount">−{{ payment.amount|money }}</td></tr>{% endfor %}

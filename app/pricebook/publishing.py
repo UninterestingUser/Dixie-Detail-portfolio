@@ -174,6 +174,8 @@ def vehicle_class_and_size(vehicle):
 
 def _reprice(appointment, version):
     lines = [line for line in appointment.lines.all() if line.kind in PRICED_KINDS]
+    if any(line.covered for line in lines):
+        return None  # A gift card pays for it at the card's own price (decision 0199).
     main = next((line for line in lines if line.kind == PricedLine.Kind.SERVICE and line.service), None)
     if main is None or main.vehicle_class is None:
         return None  # Nothing priced from the pricebook, such as a custom job.

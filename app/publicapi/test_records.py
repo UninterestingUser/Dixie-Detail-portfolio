@@ -6,7 +6,8 @@ priced from or that are for one of their addresses, vehicles, addresses and
 consents; their texts, queued and sent;
 the pushes about them; the payments on their jobs with refunds and Stripe
 charges; the gift cards they bought, with the Stripe charge a card was sold
-by; and the change history of each. Real records are never touched: only a
+by; the gift card sales they never paid for, with their pay links; and the
+change history of each. Real records are never touched: only a
 record marked test, or one belonging to a test customer, is deleted. A
 gift card a test customer bought that paid for a real customer's job is
 kept, and so is its buyer. A test customer something else still refers to
@@ -23,7 +24,7 @@ from django.urls import reverse
 from appointments import booking
 from appointments.models import Appointment
 from customers.models import Address, Customer
-from billing.models import GiftCard, Payment, Refund, StripeCharge
+from billing.models import GiftCard, GiftCardSale, Payment, Refund, StripeCharge
 from messaging.models import Message
 from notifications.models import Log, Pending
 from vehicles.models import Vehicle
@@ -49,6 +50,7 @@ class Deleted:
     refunds: int = 0
     stripe_charges: int = 0
     gift_cards: int = 0
+    gift_card_sales: int = 0
     kept: list = field(default_factory=list)
 
     def __str__(self):
@@ -57,7 +59,8 @@ class Deleted:
             f"{self.quote_requests} quote request(s) with {self.photos} photo(s), {self.time_requests} offline request(s) "
             f"and {self.second_vehicle_requests} second vehicle request(s), with {self.quotes} quote(s); "
             f"{self.texts} text(s) and {self.pushes} push notification(s); {self.payments} payment(s) with "
-            f"{self.refunds} refund(s) and {self.stripe_charges} Stripe charge(s); {self.gift_cards} gift card(s)"
+            f"{self.refunds} refund(s) and {self.stripe_charges} Stripe charge(s); {self.gift_cards} gift card(s) "
+            f"and {self.gift_card_sales} unpaid gift card sale(s)"
         )
         return text + "".join(f"\nKept: {reason}" for reason in self.kept)
 
@@ -146,7 +149,8 @@ def delete(customers=None, dry_run=False):
     card_ids = list(cards.values_list("pk", flat=True))
     deleted.stripe_charges = charges.delete()[1].get(StripeCharge._meta.label, 0)
     deleted.refunds = refunds.delete()[0]
-    deleted.payments = payments.delete()[0]
+    deleted.payments = payments.delete()[1].get(Payment._meta.label, 0)
+    deleted.gift_card_sales = GiftCardSale.objects.filter(buyer_id__in=ids, gift_card__isnull=True).delete()[1].get(GiftCardSale._meta.label, 0)
     # Jobs next: removing one keeps any quote a request still refers to.
     for appointment in list(appointments):
         try:

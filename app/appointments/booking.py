@@ -180,7 +180,7 @@ def inputs_from_appointment(appointment):
             hand_minutes=hand_minutes,
             **whose(appointment),
         )
-    lines = list(appointment.lines.select_related("service", "vehicle_class", "size_variant", "promotion"))
+    lines = booked_lines(appointment)
     main = main_line(lines)
     if main is None or main.vehicle_class is None:
         return None
@@ -496,6 +496,8 @@ def reprice(appointment, inputs, reason="", version=None, on=None, rediscount=Fa
     taking off an add-on at its standard price needs none. on is the job's new
     date when it is moving too. Returns what the job became, or None with a
     version."""
+    from billing import covers
+
     if appointment.status != Appointment.Status.BOOKED:
         raise BookingError("Only a booked job can be re-priced.")
     reason, on = reason.strip(), on or local_date(appointment.scheduled_start)
@@ -511,6 +513,7 @@ def reprice(appointment, inputs, reason="", version=None, on=None, rediscount=Fa
                             priced_by_hand=job.priced_by_hand)
     _replace_quoted_lines(appointment, quote)
     appointment.quote = quote
+    covers.repriced(appointment)
     appointment.crew_size = quote.crew_size
     appointment.setup_minutes = quote.setup_minutes
     appointment.service_minutes = quote.service_minutes
@@ -637,6 +640,9 @@ def set_final_price(appointment, final_price, reason):
         raise BookingError("A canceled job has no final price.")
     if final_price < 0:
         raise BookingError("The final price cannot be below zero.")
+    covered = sum((line.amount for line in appointment.lines.all() if line.covered), ZERO)
+    if final_price < covered:
+        raise BookingError(f"A gift card covers ${covered:,.2f} of this price. Take its payment off first.")
     appointment.lines.filter(kind=PricedLine.Kind.ADJUSTMENT, description=ADJUSTMENT_DESCRIPTION).delete()
     difference = final_price - appointment.total_before_tax
     if difference:

@@ -4,7 +4,7 @@ summary: How each payment method is taken and recorded, the payment screen, Stri
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [payments, stripe, billing]
 related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, app/billing/receipts.py, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/decisions/0146-selling-and-redeeming-gift-cards.md, docs/guides/selling-and-using-gift-cards.md, app/billing/gift_cards.py, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, app/billing/payments.py, docs/decisions/0110-one-website-list-of-payment-methods.md, docs/reference/bookkeeping-gnucash.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0009-bitcoin-later-phase.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0054-gift-cards-and-vouchers.md, docs/architecture/data-model.md]
 ---
@@ -135,23 +135,35 @@ The accounts are in [bookkeeping-gnucash.md](bookkeeping-gnucash.md). Helpers' n
 
 ## Gift cards and vouchers
 
-A gift card is sold as a dollar balance, with sales tax included in that amount. The balance is money owed until it is used, and it can be spent across several jobs ([decision 0054](../decisions/0054-gift-cards-and-vouchers.md)). Selling, redeeming and voiding cards is built (Phase 4, Step 6, [decision 0146](../decisions/0146-selling-and-redeeming-gift-cards.md)); how to do each is in [../guides/selling-and-using-gift-cards.md](../guides/selling-and-using-gift-cards.md).
+A gift card is sold for a **cash value**, a dollar balance that can be spent across several jobs, or for a **full service**, which pays for that service once ([decision 0054](../decisions/0054-gift-cards-and-vouchers.md), [decision 0146](../decisions/0146-selling-and-redeeming-gift-cards.md), [decision 0199](../decisions/0199-gift-cards-for-a-service.md)). Sales tax is included in the amount either way. The amount is money owed until the card is used. How to do each is in [../guides/selling-and-using-gift-cards.md](../guides/selling-and-using-gift-cards.md).
 
 ### Selling a gift card
 
-- **The amount** is from $5.00 to $2,000.00, sales tax included. No sales tax is charged at the sale: the tax is charged when the card is used on a job.
-- **The buyer** is a customer on record, or a first name and mobile number. A number already on record is that customer; any other makes a new customer record, with no text consent.
-- **The recipient** is optional, a name only. Nothing is texted to the recipient, who hasn't consented, or to the buyer.
-- **The payment** is cash, Venmo, PayPal, Cash App to the $cashtag, Bitcoin, check (owner only), or a card by Tap to Pay: the Tap to Pay payment, of exactly the card's amount with no tip, is picked from the last two days' unmatched Stripe payments, and brings Stripe's fee and net. A card is never sold for a trade or with a pay link.
-- **The code** reads like DD-7KQ4-M9XP, eight random characters with no 0, O, 1, I, L or U. It is found however it is typed. The card screen shows the code, the amount, the recipient and the business's details, to show, copy or print.
+- **The buyer** is a customer on record, or a first name and phone number. A number already on record is that customer; any other makes a new customer record, with no text consent.
+- **The recipient** is optional, a name only. Nothing is texted to the recipient, who hasn't consented.
+- **Cash value** takes an amount from $5.00 to $2,000.00.
+- **Full service** takes the vehicle, by year, make and model or by its type, then the service, the condition and the add-ons. The amount is worked out, never typed: today's price, less a promotion that includes gift cards, with no customer pricing rule, plus sales tax at the highest rate on file for the service area. A class or condition with no set price is sold as Cash value.
+- **An unpaid sale is not a gift card.** It has no code, can't be used and is in no total. It keeps the price it was made at, even when a promotion ends. **More → Gift cards** lists unpaid sales, to open again or delete.
+- **The payment** is the next screen, for the whole amount with no tip: Tap to Pay, of exactly the amount and confirmed with one tap; the sale's pay link, texted or as a QR code; or cash, Venmo, PayPal, Cash App to the $cashtag, Bitcoin or check (owner only). A card is never sold for a trade or another card. The gift card and its code are made with the payment. Texting the link needs the buyer's number and text consent, as on a job; it also shows on the screen, to send by hand.
+- **No sales tax is recorded at the sale.** It is charged when the card is used on a job.
+- **The code** reads like DD-7KQ4-M9XP, eight random characters with no 0, O, 1, I, L or U. It is found however it is typed. The card screen shows what goes on the certificate: the code, the amount or the service and add-ons, the vehicle type, the vehicle if one was given, and the recipient. The code is never in an address, a log or the buyer's paid page.
 
 ### Paying with a gift card
 
-- **Gift card,** a method under **Record**, takes the code. **Check balance** shows what is left on the card and records nothing. **Record payment** takes up to the card's balance and the job's balance, or less when you say so, as a gift-card payment.
-- **A card never goes below zero:** when the balance does not cover the bill, the rest is paid another way, as a second payment. What is left on the card is spent on a later job.
-- **A card pays no tip,** since its use posts to income and sales tax only.
+- **Gift card,** a method under **Record**, takes the code. **Check balance** shows what is left on the card, or what a Full service card covers beside what the job is, and records nothing.
+- **A card never goes below zero,** and pays no tip, since its use posts to income and sales tax only.
 - **A wrong code** says only that no card has that code. A used-up or voided card says so and takes nothing.
-- **A refund of a gift-card payment** goes back onto the card.
+
+**Cash value.** **Record payment** takes up to the card's balance and the job's balance, or less when you say so. When the balance doesn't cover the bill, the rest is paid another way. What is left on the card is spent on a later job. A refund goes back onto the card.
+
+**Full service.** When the job has the card's service, class and size, the card pays for that service, its condition and its add-ons in full, whatever they cost now:
+
+- **The covered lines and their tax come to exactly the card's amount,** at the job's own rate. A card sold at $355.00 plus 9.75% tax, $389.61, used where the rate is 9.25%, shows $356.62 plus $32.99 tax. A promotion or customer discount on those lines comes off.
+- **Everything else is paid another way:** another add-on, or what a higher condition costs over the card's.
+- **When it doesn't match,** use its dollar value like a Cash value card, or, for a manager, **Cover it anyway**, with a reason in the job's log.
+- **When earlier payments leave less owed than the card's amount,** or the address has no tax rate on file, the screen says so and nothing changes.
+- **The code works once.** Taking the payment off, or refunding it in full, puts the job's lines back to their earlier prices and makes the code work again. There is no part refund.
+- **Reprice leaves the covered lines alone.**
 
 ### Gift card history, the total outstanding and voids
 

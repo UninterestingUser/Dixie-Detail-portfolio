@@ -7,7 +7,7 @@ area: payments
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-11-27
+updated: 2026-12-30
 supersedes: []
 superseded_by: []
 related: [app/billing/payments.py, app/billing/webhooks.py, app/control/payment_views.py, app/control/action_items.py, app/notifications/notify.py, docs/reference/payments.md, docs/guides/taking-payments.md, docs/operations/setting-up-stripe.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0140-push-notifications-in-the-control-app.md]
@@ -15,7 +15,7 @@ related: [app/billing/payments.py, app/billing/webhooks.py, app/control/payment_
 
 # 0145: Matching Tap to Pay payments, and payments before the launch
 
-**Status:** accepted · **Date:** 2026-11-27 · **Area:** payments
+**Status:** accepted, amended by [0199](0199-gift-cards-for-a-service.md) · **Date:** 2026-11-27 · **Area:** payments
 
 ## Context
 

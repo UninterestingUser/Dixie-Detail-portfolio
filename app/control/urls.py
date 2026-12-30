@@ -3,7 +3,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from . import (
-    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_views, location_views, move_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, promotion_views, record_switches, reprice_views, request_views, review_views,
+    approval_views, appointment_views, availability_views, calendar_views, catalog_views, consent_views, day_of_views, gift_card_sale_views, gift_card_views, location_views, move_views, notification_views, payment_views, quo_views, price_rule_views, price_views, pricebook_views, promotion_views, record_switches, reprice_views, request_views, review_views,
     schedule_views, site_review_views, scheduling_views, sign_in_views, staff_views, tab_views, text_views, today_views, vehicle_picker, views,
 )
 
@@ -99,7 +99,15 @@ urlpatterns = [
     # Gift cards (decision 0146).
     path("gift-cards/", gift_card_views.gift_card_list, name="gift-cards"),
     path("gift-cards/find/", gift_card_views.gift_card_find, name="gift-card-find"),
-    path("gift-cards/sell/", gift_card_views.sell, name="gift-card-sell"),
+    path("gift-cards/sell/", gift_card_sale_views.sell, name="gift-card-sell"),
+    path("gift-cards/sales/<int:pk>/", gift_card_sale_views.sale, name="gift-card-sale"),
+    path("gift-cards/sales/<int:pk>/record/", gift_card_sale_views.record, name="gift-card-sale-record"),
+    path("gift-cards/sales/<int:pk>/tap-to-pay/", gift_card_sale_views.tap_to_pay, name="gift-card-sale-tap-to-pay"),
+    path("gift-cards/sales/<int:pk>/offer/", gift_card_sale_views.offer, name="gift-card-sale-offer"),
+    path("gift-cards/sales/<int:pk>/match/<int:charge_pk>/", gift_card_sale_views.match, name="gift-card-sale-match"),
+    path("gift-cards/sales/<int:pk>/text-link/", gift_card_sale_views.text_link, name="gift-card-sale-text-link"),
+    path("gift-cards/sales/<int:pk>/qr/", gift_card_sale_views.qr, name="gift-card-sale-qr"),
+    path("gift-cards/sales/<int:pk>/delete/", gift_card_sale_views.delete, name="gift-card-sale-delete"),
     path("gift-cards/<int:pk>/", gift_card_views.gift_card, name="gift-card"),
     path("gift-cards/<int:pk>/void/", gift_card_views.gift_card_void, name="gift-card-void"),
     path("payments/<int:payment_pk>/refund/", payment_views.payment_refund, name="payment-refund"),

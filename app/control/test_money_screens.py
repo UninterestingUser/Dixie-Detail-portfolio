@@ -73,7 +73,7 @@ class MoneyTests(AlertsTestCase):
         self.assertIsNone(card.voided_at)
 
     def test_a_problem_with_a_folded_field_opens_the_fold(self):
-        data = {"first_name": "Jo", "mobile": "4235550177", "amount": "50", "paid_by": "cash", "notes": "x"}
+        data = {"first_name": "Jo", "mobile": "4235550177", "amount": "50", "kind": "cash_value", "notes": "x"}
         self.assertContains(self.client.get(reverse("gift-card-sell")), '<details class="fold">')
         self.assertContains(self.client.post(reverse("gift-card-sell"), {**data, "amount": ""}), '<details class="fold" open>', status_code=400)
 

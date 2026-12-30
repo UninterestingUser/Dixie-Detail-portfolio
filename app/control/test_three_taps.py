@@ -42,6 +42,7 @@ NOT_FROM_TODAY = {
     "alerts-count": "the bell's count",
     "schedule-more": "more days of the schedule, on scrolling",
     "payment-offer": "the Tap to Pay offer, on Payment",
+    "gift-card-sale-offer": "the same, on a gift card's Payment",
     "vehicle-picker": "the year, make and model menus",
     "quote-photo": "a photo on a quote request",
     "payment-split": "how an amount splits, on Payment, as it is typed",
@@ -86,6 +87,7 @@ class ThreeTapsTests(AlertsTestCase):
             reference="S-INVENT", web_quote=web, customer=self.customer, service_address=self.address, vehicle=self.vehicle,
             same_day_appointment=job, start=job.scheduled_start + datetime.timedelta(hours=4))
         gift_cards.sell(amount=Decimal("50.00"), method=PaymentMethod.CASH, buyer=self.customer, user=self.owner_user)
+        gift_cards.start_sale(buyer=self.customer, amount=Decimal("50.00"), user=self.owner_user)
         # Part paid, so the job has a receipt to send.
         payments.record(job, PaymentMethod.CASH, Decimal("5.00"), user=self.owner_user)
         CustomerPriceRule.objects.create(customer=self.customer, name="Invented", kind=CustomerPriceRule.Kind.PERCENT_OFF, value=10, all_vehicles=True)

@@ -4,7 +4,7 @@ summary: "How to get paid at the job in the control app: the payment screen, Tap
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [guides, payments, stripe, tap-to-pay, control-app]
 related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, docs/decisions/0170-payments-recorded-by-amount-received.md, docs/reference/payments.md, docs/guides/selling-and-using-gift-cards.md, docs/decisions/0144-recording-payments-and-stripe-pay-links.md, docs/decisions/0145-matching-tap-to-pay-payments.md, docs/guides/running-a-job-day.md, docs/reference/control-app.md, docs/reference/bookkeeping-gnucash.md]
 ---
@@ -41,7 +41,7 @@ Under **Record**, tap the method and type what you **Received**: everything the 
 
 ## Gift card
 
-Under **Record**, tap **Gift card**, type the card's code and tap **Record payment**. Tap **Check balance** first to see what is left on it. The card pays up to its balance; take the rest another way. Selling cards and the rest are in [selling-and-using-gift-cards.md](selling-and-using-gift-cards.md).
+Under **Record**, tap **Gift card**, type the card's code and tap **Record payment**. Tap **Check balance** first to see what is left on it. The card pays up to its balance; take the rest another way. A Full service card pays for its service in full. Selling cards and the rest are in [selling-and-using-gift-cards.md](selling-and-using-gift-cards.md).
 
 ## Paid two ways, or in parts
 

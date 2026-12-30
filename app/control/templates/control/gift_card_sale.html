@@ -1,0 +1,72 @@
+{% extends "control/base.html" %}
+{% load control static %}
+{% block title %}Payment · Gift card{% endblock %}
+{% block head %}{% url 'gift-cards' as back %}{% include "control/_head.html" with title="Payment" back=back back_label="Gift cards" %}{% endblock %}
+{% block content %}
+{# Paying for a gift card (decision 0199), laid out as a job's payment screen: the whole amount at once, with no tip. The card and its code are made when it is paid. #}
+<div class="cols">
+<div>
+  <section class="card due">
+    <span class="sub">Gift card</span>
+    <span class="big">{{ sale.amount|money }}</span>
+    {% if sale.is_full_service %}
+    <span class="sub">{{ sale.before_tax|money }} + {{ sale.sales_tax|money }} tax</span>
+    <span class="sub">{{ sale.service }}{% for add_on in sale.add_ons.all %}, {{ add_on }}{% endfor %}{% if sale.condition_level %}, condition {{ sale.condition_level }}{% endif %}</span>
+    <span class="sub">{{ sale.vehicle_type }}{% if sale.vehicle_words %} · {{ sale.vehicle_words }}{% endif %}</span>
+    {% else %}<span class="sub">Cash value, tax included</span>{% endif %}
+    {% if sale.recipient_name %}<span class="sub">For {{ sale.recipient_name }}</span>{% endif %}
+    <a class="due-job" href="{% url 'customer' sale.buyer.pk %}">{{ sale.buyer }}</a>
+  </section>
+
+  <section aria-labelledby="card-heading">
+    <div class="section-head"><h2 id="card-heading">Card</h2></div>
+    {% include "control/_payment_offer.html" %}
+    {% if not wait %}
+    <form method="post" action="{% url 'gift-card-sale-tap-to-pay' sale.pk %}">{% csrf_token %}<button type="submit" class="wide-button"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#contactless"/></svg>Tap to Pay</button></form>
+    <p class="help">Take it in Stripe's app, without a tip.</p>
+    {% endif %}
+    <div class="two pay-links">
+      <form method="post" action="{% url 'gift-card-sale-text-link' sale.pk %}">{% csrf_token %}<button type="submit"{% if text_refused %} disabled aria-describedby="text-refused"{% endif %}><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#link"/></svg>Text link</button></form>
+      <a class="button" href="{% url 'gift-card-sale-qr' sale.pk %}"><svg aria-hidden="true"><use href="{% static 'control/icons/nav-icons.svg' %}#qr_code"/></svg>QR code</a>
+    </div>
+    {% if text_refused %}<p class="help" id="text-refused">{{ text_refused }}</p>{% endif %}
+    <p class="help">{{ pay_url }}</p>
+    <button type="button" data-copy="{{ pay_url }}">Copy link</button>
+  </section>
+
+  {% if charges %}
+  <section aria-labelledby="unmatched-heading">
+    <div class="section-head"><h2 id="unmatched-heading">Unmatched Stripe payments</h2></div>
+    <ul class="group">
+      {% for charge in charges %}
+      <li class="card">
+        <strong>{{ charge.amount|money }} at {{ charge.paid_at|local_time }}, {{ charge.paid_at|date:"M j" }}</strong>
+        <span class="sub">{{ charge.get_kind_display }}{% if charge.card_label %} · {{ charge.card_label }}{% endif %}</span>
+        <form method="post" action="{% url 'gift-card-sale-match' sale.pk charge.pk %}">{% csrf_token %}<button type="submit">Match</button></form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+
+<section class="record" aria-labelledby="record-heading">
+  <div class="section-head"><h2 id="record-heading">Record</h2></div>
+  <form method="post" action="{% url 'gift-card-sale-record' sale.pk %}" novalidate>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="chips" role="radiogroup" aria-label="Method">
+      {% for method in methods %}<label class="chip"><input type="radio" name="method" value="{{ method.value }}"{% if method.picked %} checked{% endif %}>{{ method.label }}</label>{% endfor %}
+    </div>
+    {% for error in form.method.errors %}<p class="error" role="alert">{{ error }}</p>{% endfor %}
+    <div class="record-hand">
+      {% include "control/_field.html" with field=form.reference %}
+      <p class="help">The whole {{ sale.amount|money }}, with no tip.</p>
+      {% if not owner %}<p class="help">Check: the owner only.</p>{% endif %}
+      <div class="actions"><button type="submit" class="primary">Record payment</button></div>
+    </div>
+  </form>
+  <form method="post" action="{% url 'gift-card-sale-delete' sale.pk %}">{% csrf_token %}<button type="submit" class="danger">Delete sale</button></form>
+</section>
+</div>
+{% endblock %}

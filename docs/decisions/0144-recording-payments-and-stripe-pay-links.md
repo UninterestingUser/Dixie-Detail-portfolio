@@ -7,7 +7,7 @@ area: payments
 status: accepted
 audience: [owner, staff, developer]
 visibility: internal
-updated: 2026-12-27
+updated: 2026-12-30
 supersedes: []
 superseded_by: []
 related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, app/billing/payments.py, app/billing/stripe.py, app/billing/webhooks.py, app/billing/models.py, app/publicapi/pay.py, app/control/payment_views.py, caddy/Caddyfile, app/core/middleware.py, data/message-templates.yaml, docs/reference/payments.md, docs/reference/bookkeeping-gnucash.md, docs/reference/public-api.md, docs/operations/setting-up-stripe.md, docs/decisions/0008-stripe-and-manual-payments.md, docs/decisions/0038-two-doors-access-model.md, docs/decisions/0053-check-and-trade-owner-only.md, docs/decisions/0141-the-day-of-a-job.md, docs/decisions/0143-one-formatter-per-placeholder.md]
@@ -15,7 +15,7 @@ related: [docs/decisions/0190-receipts-sent-by-hand-from-one-page.md, app/billin
 
 # 0144: Recording payments, short Stripe pay links, receipts and refunds
 
-**Status:** superseded in part by [0190](0190-receipts-sent-by-hand-from-one-page.md): receipts are sent by hand, and a paid job's link opens its receipt; the rest stands · **Date:** 2026-11-27 · **Area:** payments
+**Status:** superseded in part by [0190](0190-receipts-sent-by-hand-from-one-page.md): receipts are sent by hand, and a paid job's link opens its receipt; amended by [0199](0199-gift-cards-for-a-service.md): a link can be for a gift card sale; the rest stands · **Date:** 2026-11-27 · **Area:** payments
 
 ## Context
 

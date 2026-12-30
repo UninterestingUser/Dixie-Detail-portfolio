@@ -27,7 +27,7 @@ def customer_part(pk, part):
 def job_rows(customer):
     """Every job, newest first, with its price and what was paid."""
     jobs = customer.appointments.select_related("vehicle").prefetch_related(
-        "lines", Prefetch("payments", queryset=Payment.objects.order_by("paid_at"))
+        "lines", Prefetch("payments", queryset=Payment.objects.filter(cover__released_at__isnull=True).order_by("paid_at"))
     )
     rows = []
     for job in jobs:

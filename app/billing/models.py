@@ -117,11 +117,62 @@ class GiftCardBalanceError(Exception):
     """Raised when a payment would take a gift card below zero."""
 
 
-class GiftCard(models.Model):
+class SoldWork(models.Model):
+    """What a gift card is sold for (decision 0199), the same on an unpaid
+    sale and on its card. A Cash value card is dollars alone. A Full service
+    card is also for one service in one class and size, with a condition and
+    add-ons, and keeps how its price was made up: the lines, their total
+    before tax, and the tax at the highest rate on file that day."""
+
+    class Kind(models.TextChoices):
+        CASH_VALUE = "cash_value", "Cash value"
+        FULL_SERVICE = "full_service", "Full service"
+
+    kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.CASH_VALUE, db_default=Kind.CASH_VALUE)
+    service = models.ForeignKey("pricebook.Service", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    vehicle_class = models.ForeignKey("vehicles.VehicleClass", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    size_variant = models.ForeignKey("vehicles.SizeVariant", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    condition_level = models.PositiveSmallIntegerField(null=True, blank=True)
+    add_ons = models.ManyToManyField("pricebook.Service", blank=True, related_name="+")
+    # The vehicle in words, when it was given by year, make and model.
+    vehicle_words = models.CharField(max_length=200, blank=True, db_default="")
+    # [{"kind", "description", "amount"}], amounts as text.
+    price_lines = models.JSONField(default=list, blank=True, db_default=[])
+    before_tax = MoneyField(null=True, blank=True)
+    sales_tax = MoneyField(null=True, blank=True)
+    tax_rate = PercentField(null=True, blank=True)
+    promotions = models.ManyToManyField("promotions.Promotion", blank=True, related_name="+")
+
+    # The fields copied from a sale onto its card; the two lists of links are set after.
+    WORK_FIELDS = ("kind", "service", "vehicle_class", "size_variant", "condition_level", "vehicle_words", "price_lines",
+                   "before_tax", "sales_tax", "tax_rate")
+
+    class Meta:
+        abstract = True
+
+    @property
+    def is_full_service(self):
+        return self.kind == self.Kind.FULL_SERVICE
+
+    @property
+    def vehicle_type(self):
+        """"Large, three rows"."""
+        if self.vehicle_class is None:
+            return ""
+        return f"{self.vehicle_class}, {self.size_variant.label}" if self.size_variant else str(self.vehicle_class)
+
+    @property
+    def shown_lines(self):
+        """[(description, amount)] of how the price was made up."""
+        return [(line["description"], Decimal(line["amount"])) for line in self.price_lines]
+
+
+class GiftCard(SoldWork):
     """A gift card sold as a dollar balance, sales tax included (decision 0054).
 
     The balance is money owed until it is used, and can be spent across several
-    jobs. Each use is a gift-card payment on a job; the balance is the amount
+    jobs; a Full service card, still whole, can pay for the work it was sold
+    for instead (GiftCardCover). Each use is a gift-card payment on a job; the balance is the amount
     sold less those payments, plus any refund of one, which goes back onto the
     card, and never goes below zero. The rules are in billing.gift_cards
     (decision 0146).
@@ -186,6 +237,10 @@ class GiftCard(models.Model):
                 name="gift_card_void_has_reason",
             ),
             models.CheckConstraint(condition=~Q(sale_method="gift_card"), name="gift_card_not_sold_by_gift_card"),
+            models.CheckConstraint(
+                condition=~Q(kind="full_service") | Q(service__isnull=False, vehicle_class__isnull=False),
+                name="gift_card_full_service_has_service",
+            ),
         ]
 
     def __str__(self):
@@ -210,6 +265,39 @@ class GiftCard(models.Model):
     @property
     def is_voided(self):
         return self.voided_at is not None
+
+
+class GiftCardSale(SoldWork):
+    """A gift card being sold (decision 0199). It is a record of its own, not
+    a gift card: the card and its code are made when the sale is paid, so
+    nothing that reads gift cards can count one nobody paid for. The price is
+    the one it was made at. A paid sale stays for its pay link's page."""
+
+    amount = MoneyField(help_text="What the buyer pays, sales tax included.")
+    buyer = models.ForeignKey("customers.Customer", on_delete=models.PROTECT, related_name="gift_card_sales")
+    recipient_name = models.CharField(max_length=150, blank=True)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # Empty while the sale is unpaid.
+    gift_card = models.OneToOneField(GiftCard, on_delete=models.CASCADE, null=True, blank=True, related_name="sale")
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="gift_card_sale_amount_positive"),
+            models.CheckConstraint(
+                condition=~Q(kind="full_service") | Q(service__isnull=False, vehicle_class__isnull=False),
+                name="gift_card_sale_full_service_has_service",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Gift card sale {self.pk}"
+
+    @property
+    def is_paid(self):
+        return self.gift_card_id is not None
 
 
 class Payment(models.Model):
@@ -304,6 +392,41 @@ class Payment(models.Model):
         return bool(self.stripe_charge_id)
 
 
+class GiftCardCover(models.Model):
+    """A Full service card paying for the work it was sold for (decision
+    0199, billing.covers). The job's covered lines (AppointmentLine.covered)
+    then come to before_tax, and before_tax and sales_tax to exactly the
+    card's amount. What the lines were is kept, to put back when the payment
+    is taken off or refunded in full: released_at is set then, and the
+    payment, if it stays with its refund, no longer counts toward the job."""
+
+    payment = models.OneToOneField(Payment, on_delete=models.CASCADE, related_name="cover")
+    appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="gift_card_covers")
+    gift_card = models.ForeignKey(GiftCard, on_delete=models.PROTECT, related_name="covers")
+    before_tax = MoneyField()
+    sales_tax = MoneyField()
+    # The job's priced lines as they are without the card, and what came off
+    # its on-site adjustments (billing.covers).
+    lines_before = models.JSONField()
+    adjustments_before = models.JSONField(default=list)
+    typed_total_before = MoneyField(null=True, blank=True)
+    # "Cover it anyway": a manager's reason when the job isn't what the card was sold for.
+    override_reason = models.CharField(max_length=300, blank=True)
+    made_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    made_at = models.DateTimeField(default=timezone.now)
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["made_at", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["appointment"], condition=Q(released_at__isnull=True), name="one_gift_card_cover_per_job"),
+            models.UniqueConstraint(fields=["gift_card"], condition=Q(released_at__isnull=True), name="gift_card_covers_one_job"),
+        ]
+
+    def __str__(self):
+        return f"Gift card {self.gift_card_id} on job {self.appointment_id}"
+
+
 class SplitChange(models.Model):
     """A payment's split worked out again after its job's total changed
     (billing.payments.resplit, decision 0170): the split before and after,
@@ -379,14 +502,20 @@ class PaymentSettings(models.Model):
         return cls.objects.get_or_create(pk=1)[0]
 
 
-class PayLink(models.Model):
-    """A job's short payment link, https://api.dixiedetail.com/pay/<code>
-    (decision 0144), and with the same code its receipt, /receipt/<code>
-    (decision 0190). The code is random and unguessable, one per job, and
-    never expires: opening it makes a Stripe Checkout session for the job's
-    balance then, and reuses one made shortly before for the same amount."""
+# A pay link, or a wait for Tap to Pay, is for a job or a gift card sale.
+ONE_THING_TO_PAY = Q(appointment__isnull=False, gift_card_sale__isnull=True) | Q(appointment__isnull=True, gift_card_sale__isnull=False)
 
-    appointment = models.OneToOneField("appointments.Appointment", on_delete=models.CASCADE, related_name="pay_link")
+
+class PayLink(models.Model):
+    """The short payment link of a job or of a gift card sale, exactly one
+    (decision 0199), https://api.dixiedetail.com/pay/<code> (decision 0144),
+    and with the same code its receipt, /receipt/<code> (decision 0190). The
+    code is random and unguessable, one for each, and never expires: opening
+    it makes a Stripe Checkout session for what is owed then, and reuses one
+    made shortly before for the same amount."""
+
+    appointment = models.OneToOneField("appointments.Appointment", on_delete=models.CASCADE, related_name="pay_link", null=True, blank=True)
+    gift_card_sale = models.OneToOneField(GiftCardSale, on_delete=models.CASCADE, related_name="pay_link", null=True, blank=True)
     code = models.CharField(max_length=8, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
     # The last Checkout session made for it.
@@ -397,6 +526,9 @@ class PayLink(models.Model):
     # When the customer last came back from Checkout with a balance still
     # showing: a Stripe event should follow (payments.stripe_problem).
     returned_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=ONE_THING_TO_PAY, name="pay_link_for_a_job_or_a_sale")]
 
     def __str__(self):
         return f"Pay link {self.code}"
@@ -468,10 +600,12 @@ class StripeCharge(models.Model):
 class CardWait(models.Model):
     """A job waiting for a Tap to Pay payment: chosen "Card by Tap to Pay",
     it is offered the next card-present payment of at least its balance
-    within 2 hours (decision 0145). Nothing is matched until someone
+    within 2 hours (decision 0145). Or a gift card sale waiting for one of
+    exactly its amount (decision 0199). Nothing is matched until someone
     confirms."""
 
-    appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="card_waits")
+    appointment = models.ForeignKey("appointments.Appointment", on_delete=models.CASCADE, related_name="card_waits", null=True, blank=True)
+    gift_card_sale = models.ForeignKey(GiftCardSale, on_delete=models.CASCADE, related_name="card_waits", null=True, blank=True)
     started_at = models.DateTimeField()
     started_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     # The balance when it started; a payment of at least this is offered.
@@ -483,6 +617,7 @@ class CardWait(models.Model):
 
     class Meta:
         ordering = ["-started_at"]
+        constraints = [models.CheckConstraint(condition=ONE_THING_TO_PAY, name="card_wait_for_a_job_or_a_sale")]
 
     def __str__(self):
-        return f"Waiting for Tap to Pay on {self.appointment_id}"
+        return f"Waiting for Tap to Pay on {self.appointment or self.gift_card_sale}"

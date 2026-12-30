@@ -4,14 +4,14 @@ summary: How a manager adds, edits and ends a promotion, what customers and staf
 audience: [owner, staff]
 visibility: internal
 status: current
-updated: 2026-12-27
+updated: 2026-12-30
 tags: [guides, promotions, pricing, control-app]
 related: [docs/decisions/0189-promotions-apply-by-the-day-a-price-is-set.md, docs/reference/pricing.md, docs/reference/control-app.md, docs/reference/booking-flow.md, docs/guides/booking-a-job.md, app/promotions/management/commands/adjustments_to_promotion.py]
 ---
 
 # Running a promotion
 
-A promotion is a named sale, such as "Christmas Sale 20%". It is priced into every booking made while it runs, on the website and in the control app ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)). Only managers can add or change one.
+A promotion is a named sale, such as "Christmas Sale 20%". It is priced into every booking made while it runs, on the website and in the control app ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md)), into Full service gift cards, or both ([decision 0199](../decisions/0199-gift-cards-for-a-service.md)). Only managers can add or change one.
 
 ## Add a promotion
 
@@ -20,7 +20,8 @@ Tap **More**, then **Promotions**, then **Add promotion**.
 1. **Name:** customers see it on the estimate and the receipt.
 2. **First day** and **Last day:** both count, from midnight to midnight Eastern.
 3. **Type** and **Amount:** a percent, or dollars. Dollars come off once for each job, not once for each service.
-4. **Services:** pick each one on sale, under Main, Add-ons and Maintenance. None is picked to start. A maintenance plan gets the discount only when you pick it here, and only on the first visit of a series.
+4. **Applies to:** **New bookings**, **Gift cards** or **Both**. Gift cards means Full service cards sold while it runs; a Cash value card never gets one.
+5. **Services:** pick each one on sale, under Main, Add-ons and Maintenance. None is picked to start. A maintenance plan gets the discount only when you pick it here, and only on the first visit of a series.
 
 Tap **Save**. There is nothing else to turn on: it starts and ends on its own, on the website too.
 

@@ -1,0 +1,9 @@
+{# The size question, on Price & book and Sell gift card. #}
+    {% if search.asks_size %}
+      <div class="field">
+        <span class="label" id="size-label">{{ search.asked.text }}</span>
+        <div class="chips" role="radiogroup" aria-labelledby="size-label">
+          {% for choice in search.asked.choices %}<label class="chip"><input type="radio" name="size" id="size-{{ choice.size }}" value="{{ choice.size }}"{% if choice.size|stringformat:"s" == search.params.size %} checked{% endif %}>{{ choice.label }}</label>{% endfor %}
+        </div>
+      </div>
+    {% endif %}

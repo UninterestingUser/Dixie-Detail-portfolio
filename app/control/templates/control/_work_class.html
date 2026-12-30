@@ -1,0 +1,8 @@
+{# The vehicle class, on Price & book and Sell gift card. #}
+      <div class="field">
+        <label for="id_vehicle_class">Vehicle class</label>
+        <select name="vehicle_class" id="id_vehicle_class">
+          <option value="">Pick the class</option>
+          {% for vehicle_class in search.classes %}<option value="{{ vehicle_class.pk }}"{% if vehicle_class.pk == search.found.vehicle_class.pk %} selected{% endif %}>{{ vehicle_class }}</option>{% endfor %}
+        </select>
+      </div>
