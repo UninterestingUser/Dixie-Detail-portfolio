@@ -26,8 +26,9 @@
     "@lhci/cli": "0.18.0",
     "@playwright/test": "1.66.1"
   },
-  "//": "overrides: css-what 8.1.0 fixes Dependabot alerts #115-#117 (svgo 4.1.0, through Astro, still asks for css-what ^7). Remove it once svgo depends on css-what ^8.",
+  "//": "overrides: each is temporary. Why, and when it ends, is in data/maintenance.yaml; tests/unit/overrides.test.mjs fails when one is no longer needed (decision 0195).",
   "overrides": {
+    "css-select": "7.0.0",
     "css-what": "8.1.0"
   }
 }

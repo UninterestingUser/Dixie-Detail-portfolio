@@ -204,4 +204,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0192](0192-closed-days-as-ranges-with-a-note-on-the-website.md) | 2026-12-29 | scheduling | Closed days as ranges and yearly repeats, with a note on the website | accepted |
 | [0193](0193-github-tests-run-by-hand.md) | 2026-12-29 | repository | GitHub runs the tests only when started by hand | superseded in part by [0194](0194-github-tests-dependabot-and-server-scripts-by-itself.md) |
 | [0194](0194-github-tests-dependabot-and-server-scripts-by-itself.md) | 2026-12-30 | repository | GitHub tests Dependabot's pull requests and the server scripts by itself | accepted |
+| [0195](0195-npm-overrides-end-by-a-test.md) | 2026-12-30 | website | A test ends a temporary npm override | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |
