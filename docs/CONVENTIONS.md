@@ -109,7 +109,7 @@ A pull request that changes behavior, a setting, a secret name, a server path or
 
 ## Checks
 
-Run `python3 tools/check_docs.py` on the workstation before opening a pull request. The Docs workflow (`.github/workflows/docs.yml`) runs the same check on GitHub, only when started by hand ([decision 0193](decisions/0193-github-tests-run-by-hand.md)). It checks:
+Run `python3 tools/check_docs.py` on the workstation before opening a pull request. The Docs workflow (`.github/workflows/docs.yml`) runs the same check on GitHub when started by hand, and by itself only when that file changes ([decision 0194](decisions/0194-github-tests-dependabot-and-server-scripts-by-itself.md)). It checks:
 
 - every docs file has a valid header block
 - every relative link points at a file that exists

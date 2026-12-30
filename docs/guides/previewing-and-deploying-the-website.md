@@ -31,7 +31,7 @@ To see the real prices, build against the real API with the server running: `API
 
 ## Run the checks
 
-Run these from `site/` before opening a pull request that touches `site/` or `data/`. Nothing on GitHub runs them by itself; the Site workflow (`.github/workflows/site.yml`) runs the same checks when started by hand ([decision 0193](../decisions/0193-github-tests-run-by-hand.md)):
+Run these from `site/` before opening a pull request that touches `site/` or `data/`. The Site workflow (`.github/workflows/site.yml`) runs the same checks by itself on Dependabot's pull requests only, and on any branch when started by hand ([decision 0194](../decisions/0194-github-tests-dependabot-and-server-scripts-by-itself.md)):
 
 ```bash
 npm run build:test

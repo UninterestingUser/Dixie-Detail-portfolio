@@ -25,7 +25,7 @@
 #
 # Usage, from anywhere in the repository:  tools/run-tests.sh [pytest arguments]
 #   tools/run-tests.sh --ops-only   runs only the ops-script tests, with no
-#   container engine (the Tests workflow runs them on Ubuntu 26.04, the
+#   container engine (the Server scripts workflow runs them on Ubuntu 26.04, the
 #   server's release).
 # Uses Podman, or Docker where Podman is not installed. CONTAINER_ENGINE=docker
 # forces one.

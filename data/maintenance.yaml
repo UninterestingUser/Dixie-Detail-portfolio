@@ -38,7 +38,7 @@ meta:
 components:
   - name: Ubuntu Server release
     pinned: Ubuntu 26.04.1 LTS (Resolute Raccoon) on both hosts
-    pinned_in: each host; the Tests workflow's ops-on-26-04 job, started by hand, runs the ops-script tests on the same release
+    pinned_in: each host; the Server scripts workflow's ops-on-26-04 job runs the ops-script tests on the same release
     end_of_life: 2031-05 (end of standard support, from Canonical's list of releases and kernel lifecycle table)
     watched_by: grok-bot
     update: Point releases (26.04.2 and later) come with apt. The next release is planned work; run tools/test-timeout.sh and tools/run-tests.sh --ops-only on it first, and move the ops-on-26-04 job in the same pull request.
@@ -201,7 +201,7 @@ components:
     pinned_in: apt on both hosts; the production host has the USB cable and serves the backup host (ops/ups/)
     end_of_life: none published; the last upstream release is 3.14.14, from 2016
     watched_by: grok-bot
-    update: apt, with the other updates; after a change in ops/ups/, run sudo ops/ups/install.sh production or backup-host. A new release must still ship /usr/lib/systemd/system-shutdown/apcupsd_shutdown, which switches the UPS off after the shutdown; install.sh and the Tests workflow on 26.04 check it.
+    update: apt, with the other updates; after a change in ops/ups/, run sudo ops/ups/install.sh production or backup-host. A new release must still ship /usr/lib/systemd/system-shutdown/apcupsd_shutdown, which switches the UPS off after the shutdown; install.sh and the Server scripts workflow on 26.04 check it.
     test: apcaccess status shows STATUS ONLINE and the shutdown levels on the production host, and apcaccess status PRODUCTION_HOST_ADDRESS:3551 does on the backup host.
 
   - name: Production host firmware

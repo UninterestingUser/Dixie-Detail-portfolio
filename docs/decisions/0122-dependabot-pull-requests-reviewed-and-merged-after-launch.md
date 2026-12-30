@@ -15,7 +15,7 @@ related: [docs/decisions/0118-dependabot-and-a-maintenance-list.md, docs/archite
 
 # 0122: The maintenance assistant reviews every Dependabot pull request, and after launch may merge minor, patch and security updates whose checks have all passed
 
-**Status:** superseded in part by [0193](0193-github-tests-run-by-hand.md): the tests are run by hand before a merge; the rest stands · **Date:** 2026-11-22 · **Area:** infrastructure
+**Status:** superseded in part by [0193](0193-github-tests-run-by-hand.md) and [0194](0194-github-tests-dependabot-and-server-scripts-by-itself.md): which checks run, and what counts as passed; the rest stands · **Date:** 2026-11-22 · **Area:** infrastructure
 
 ## Context
 

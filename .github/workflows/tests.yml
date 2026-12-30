@@ -1,27 +1,28 @@
 name: Tests
 
-# Started by hand only (decision 0193): Actions, Tests, "Run workflow", or
+# Starts by itself only on Dependabot's pull requests (decision 0194). On any
+# other the job shows as skipped, which is not a pass: the workstation runs
+# these tests. By hand: Actions, Tests, "Run workflow", or
 # gh workflow run tests.yml --ref <branch>
-# For a change in ops/, add -f ops_only=true: the Ubuntu 26.04 job alone,
-# without the long app tests, which the workstation runs.
 on:
+  pull_request:
   workflow_dispatch:
-    inputs:
-      ops_only:
-        description: Only the server scripts, on Ubuntu 26.04
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    if: ${{ !inputs.ops_only }}
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'dependabot[bot]'
     # Everything in tools/run-tests.sh: the ops-script tests, the check that
     # the control app's screens lost no working part, then the app's tests in the production image under Podman, which is on this runner
     # image. The app tests don't depend on the runner's release; the ops
-    # scripts are also tested on the servers' release in the next job.
+    # scripts are also tested on the servers' release by ops.yml.
     runs-on: ubuntu-24.04
     # It takes 13 to 18 minutes. Without this, a stuck step waits 6 hours.
     timeout-minutes: 30
@@ -31,20 +32,3 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q git-filter-repo
       # The same command as on the workstation.
       - run: tools/run-tests.sh
-
-  ops-on-26-04:
-    # The ops scripts on the servers' release, Ubuntu 26.04, whose plain
-    # `timeout` is uutils coreutils (docs/operations/troubleshooting.md).
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7
-      - run: sudo apt-get update -q && sudo apt-get install -y -q git-filter-repo jq
-      # Shows which timeout this runner has, so a passing run is known to
-      # have exercised the uutils one.
-      - run: timeout --version | head -1; gnutimeout --version | head -1
-      # APCUPSD_PACKAGE_CHECK: tools/test-host-setup.sh also downloads this
-      # release's apcupsd package and checks that its shutdown hook switches
-      # the UPS off (decision 0128).
-      - run: tools/run-tests.sh --ops-only
-        env:
-          APCUPSD_PACKAGE_CHECK: "1"

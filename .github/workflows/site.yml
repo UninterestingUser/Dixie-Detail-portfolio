@@ -5,19 +5,31 @@ name: Site
 # the browser, the offline piece's unit tests, the booking flow in a browser,
 # and Lighthouse's speed and accessibility targets on a phone.
 #
-# Started by hand only (decision 0193): Actions, Site, "Run workflow", or
+# Starts by itself only on Dependabot's pull requests (decision 0194). On any
+# other the job shows as skipped, which is not a pass: the workstation runs
+# these checks. By hand: Actions, Site, "Run workflow", or
 # gh workflow run site.yml --ref <branch>
 on:
+  pull_request:
+    paths: ["site/**", "data/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   site:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'dependabot[bot]'
     # Pinned, so a change of ubuntu-latest never changes the browser tests
     # unseen. The site runs on Cloudflare, not on the servers.
     runs-on: ubuntu-24.04
+    # It takes 6 to 9 minutes. Without this, a stuck step waits 6 hours.
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: site
