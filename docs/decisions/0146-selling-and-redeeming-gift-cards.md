@@ -15,7 +15,7 @@ related: [app/billing/gift_cards.py, app/billing/models.py, app/control/gift_car
 
 # 0146: Selling, redeeming and voiding gift cards
 
-**Status:** accepted, amended by [0199](0199-gift-cards-for-a-service.md) · **Date:** 2026-11-29 · **Area:** payments
+**Status:** accepted, amended by [0199](0199-gift-cards-for-a-service.md) and [0200](0200-a-gift-cards-buyer-is-optional.md) · **Date:** 2026-11-29 · **Area:** payments
 
 ## Context
 

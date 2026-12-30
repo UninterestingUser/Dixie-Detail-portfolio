@@ -558,6 +558,7 @@ main > .help { margin-bottom: 12px; }
 .record-hand, .record-gift, .record > form + form { margin-top: 14px; } .record-goods { margin-bottom: 14px; }
 .record:not(:has(input[value="trade"]:checked)) .record-goods, .record:not(:has(input[value="gift_card"]:checked)) .record-gift, .record:has(input[value="gift_card"]:checked) .record-hand { display: none; }
 .record-gift:has(input[value="anyway"]:checked) .gift-dollars, .record-gift:not(:has(input[value="anyway"]:checked)) .gift-anyway { display: none; }
+.sale-channel:not(:has(input[value="other"]:checked)) .channel-other { display: none; }
 .gift-fit th, .gift-fit td { text-align: left; padding-right: 10px; overflow-wrap: anywhere; } .lines .sale td { color: var(--red); font-weight: 700; border-top: 0; } .lines s { color: var(--muted); }
 .code-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .record-gift .field + p { margin: 12px 0; }
 

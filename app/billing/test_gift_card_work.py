@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from appointments import booking
 from appointments.models import Appointment
-from control.fixtures import local, open_day
+from control.fixtures import chips, local, open_day
 from control.test_promotions import PromotionsTestCase
 from control.availability_views import priced_services
 from customers.models import Address, Consent, Customer
@@ -193,6 +193,72 @@ class PriceTests(WorkTestCase):
             self.assertIn(shown, page)
         response = self.client.post(reverse("gift-card-sell"), {"buyer": self.customer.pk, "amount": "50"})
         self.assertContains(response, "Pick the type of sale.", status_code=400)
+
+
+class NoBuyerTests(WorkTestCase):
+    """The buyer's name and number and the recipient are optional (decision 0200)."""
+
+    def sold(self, **typed):
+        """The card, sold through the screens."""
+        customers = Customer.objects.count()
+        response = self.client.post(reverse("gift-card-sell"), {"kind": "cash_value", "amount": "50.00", **typed})
+        self.assertEqual(response.status_code, 302, response.content.decode()[-2000:])
+        sale = GiftCardSale.objects.get()
+        self.assertIsNone(sale.buyer)
+        for page in (response["Location"], reverse("gift-cards"), reverse("gift-card-sale-qr", args=[sale.pk])):
+            self.assertEqual(self.client.get(page).status_code, 200)
+        self.client.post(reverse("gift-card-sale-text-link", args=[sale.pk]))
+        self.assertFalse(Message.objects.exists())
+        self.client.post(reverse("gift-card-sale-record", args=[sale.pk]), {"method": "cash"})
+        self.assertEqual(Customer.objects.count(), customers)
+        return GiftCard.objects.get()
+
+    def test_nothing_known_of_the_buyer(self):
+        card = self.sold()
+        self.assertEqual((card.buyer, card.bought_by, card.recipient_name), (None, "", ""))
+        self.assertContains(self.client.get(reverse("gift-card", args=[card.pk])), card.code)
+        self.assertContains(self.client.get(reverse("gift-cards")), "No buyer name")
+        self.use(self.job_at(self.near), card)
+        self.assertEqual(card.balance, D("0.00"))
+
+    def test_a_name_with_no_number_stays_on_the_card(self):
+        card = self.sold(first_name="Robin", last_name="Sample", recipient_name="Sam Sample")
+        page = self.client.get(reverse("gift-card", args=[card.pk]))
+        self.assertContains(page, "For Sam Sample, from Robin")
+        self.assertContains(page, "to Robin Sample")
+
+    def test_a_number_with_no_name_stays_on_the_card(self):
+        card = self.sold(mobile="(423) 555-0166")
+        self.assertEqual(card.buyer_phone, "4235550166")
+        self.assertContains(self.client.get(reverse("gift-card", args=[card.pk])), "(423) 555-0166")
+
+    def test_the_channel_is_kept_on_the_card(self):
+        page = self.client.get(reverse("gift-card-sell"))
+        self.assertEqual([text for _, text, _ in chips(page, "channel")], ["Phone", "Email", "In person", "Other"])
+        for typed, shown in (({"channel": "other", "channel_other": "Facebook Messenger"}, "Facebook Messenger"),
+                             ({"channel": "other"}, "Other"), ({"channel": "in_person", "channel_other": "Left over"}, "In person"), ({}, "")):
+            with self.subTest(typed=typed), transaction.atomic():
+                card = self.sold(first_name="Robin", **typed)
+                self.assertEqual(card.sold_by_way_of, shown)
+                page = self.client.get(reverse("gift-card", args=[card.pk]))
+                self.assertContains(page, f"Channel: {shown}", count=1 if shown else 0)
+                transaction.set_rollback(True)
+
+    def test_a_number_on_record_is_still_that_customer(self):
+        self.client.post(reverse("gift-card-sell"), {"kind": "cash_value", "amount": "50.00", "mobile": "4235550122"})
+        self.assertEqual(GiftCardSale.objects.get().buyer, self.other_customer)
+
+    @override_settings(PAYMENTS_LIVE=True)
+    def test_paying_by_link_or_tap_to_pay(self):
+        sale = gift_cards.start_sale(amount=D("50.00"))
+        code = payments.pay_link(sale).code
+        self.assertIn("checkout.stripe.com", self.public.get(f"/pay/{code}")["Location"])
+        self.client.post(reverse("gift-card-sale-tap-to-pay", args=[sale.pk]))
+        self.tapped("50.00")
+        self.assertContains(self.client.get(reverse("gift-card-sale-offer", args=[sale.pk])), "$50.00")
+        self.paid_link(code, "50.00")
+        self.assertIsNone(GiftCard.objects.get().buyer)
+        self.assertContains(self.public.get(f"/pay/{code}", follow=True), "Paid in full")
 
 
 class PromotionTests(WorkTestCase):

@@ -97,18 +97,22 @@ def find(typed):
 
 def buyer_for(*, customer=None, first_name="", last_name="", mobile=""):
     """The buyer: the customer given, or the one on record with that mobile
-    number, or a new customer. Returns (customer, made)."""
+    number, or a new customer, which takes a first name and a number. With
+    less there is no record to make: (None, False), and the sale keeps what
+    was typed (decision 0200). Returns (customer, made)."""
     from customers.matching import find_match
     from customers.models import Customer
 
     if customer is not None:
         return customer, False
     first_name, last_name = first_name.strip(), last_name.strip()
-    if not first_name or not mobile:
-        raise PaymentError("Give the buyer's first name and mobile number, or pick a customer.")
+    if not mobile:
+        return None, False
     found, _ = find_match(mobile, first_name=first_name, last_name=last_name)
     if found is not None:
         return found, False
+    if not first_name:
+        return None, False
     made = Customer.objects.create(first_name=first_name[:100], last_name=last_name[:100], mobile=mobile,
                                    source="Bought a gift card")
     return made, True
@@ -210,9 +214,11 @@ def price_work(service, vehicle_class, size_variant=None, condition_level=None, 
     return Work(job, plain.total_before_tax, tax_at(rate, job.total_before_tax), rate.combined_rate, row)
 
 
-def start_sale(*, buyer, amount=None, work=None, vehicle_words="", user=None, recipient_name="", notes=""):
+def start_sale(*, buyer=None, typed_buyer=("", "", ""), amount=None, work=None, vehicle_words="", user=None, recipient_name="", notes="",
+               channel="", channel_other=""):
     """A sale to be paid for: Cash value with an amount, or Full service with
-    priced work. The price stays the one it is made at."""
+    priced work. The price stays the one it is made at. Without a customer,
+    typed_buyer is what is known: (first name, last name, number)."""
     if (amount is None) == (work is None):
         raise PaymentError("Pick the type of sale.")
     if work is None:
@@ -230,6 +236,10 @@ def start_sale(*, buyer, amount=None, work=None, vehicle_words="", user=None, re
             "price_lines": [{"kind": line.kind, "description": line.description, "amount": str(line.amount)} for line in job.lines],
             "before_tax": work.before_tax, "sales_tax": work.tax, "tax_rate": work.tax_rate,
         }
+    fields.update(channel=channel, channel_other=channel_other.strip()[:100] if channel == GiftCard.Channel.OTHER else "")
+    if buyer is None:
+        first_name, last_name, phone = typed_buyer
+        fields.update(buyer_first_name=first_name.strip()[:100], buyer_last_name=last_name.strip()[:100], buyer_phone=phone)
     with transaction.atomic():
         sale = GiftCardSale.objects.create(buyer=buyer, recipient_name=recipient_name.strip()[:150], notes=notes.strip(),
                                            created_by=user, **fields)

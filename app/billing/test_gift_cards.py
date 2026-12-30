@@ -78,8 +78,9 @@ class SaleTests(GiftCardsTestCase):
         self.assertEqual((new.first_name, new.mobile), ("Robin", "4235550188"))
         # Buying a card records no text consent.
         self.assertFalse(Consent.objects.filter(customer=new).exists())
-        with self.assertRaisesMessage(PaymentError, "first name and mobile"):
-            gift_cards.buyer_for(first_name="Robin", mobile="")
+        # Too little for a record: the sale keeps what was typed.
+        for typed in ({"first_name": "Robin"}, {"mobile": "4235550166"}, {}):
+            self.assertEqual(gift_cards.buyer_for(**typed), (None, False))
 
     def test_check_is_the_owners_only_and_a_trade_or_gift_card_isnt_taken(self):
         with self.assertRaisesMessage(PaymentError, "Only the owner"):

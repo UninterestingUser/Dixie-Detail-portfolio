@@ -12,7 +12,7 @@ from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 from billing.methods import PaymentMethod
-from core.fields import MoneyField, PercentField
+from core.fields import MoneyField, PercentField, PhoneField
 
 
 class TaxJurisdiction(models.Model):
@@ -128,6 +128,12 @@ class SoldWork(models.Model):
         CASH_VALUE = "cash_value", "Cash value"
         FULL_SERVICE = "full_service", "Full service"
 
+    class Channel(models.TextChoices):
+        PHONE = "phone", "Phone"
+        EMAIL = "email", "Email"
+        IN_PERSON = "in_person", "In person"
+        OTHER = "other", "Other"
+
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.CASH_VALUE, db_default=Kind.CASH_VALUE)
     service = models.ForeignKey("pricebook.Service", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     vehicle_class = models.ForeignKey("vehicles.VehicleClass", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
@@ -143,12 +149,38 @@ class SoldWork(models.Model):
     tax_rate = PercentField(null=True, blank=True)
     promotions = models.ManyToManyField("promotions.Promotion", blank=True, related_name="+")
 
+    # A buyer with no customer record, as typed: any of it can be missing
+    # (decision 0200). Empty when buyer is set.
+    buyer_first_name = models.CharField(max_length=100, blank=True, db_default="")
+    buyer_last_name = models.CharField(max_length=100, blank=True, db_default="")
+    buyer_phone = PhoneField(blank=True, default="", db_default="")
+    # Where the conversation and the sale happened (decision 0200). Empty when
+    # nobody said; channel_other is the words for Other.
+    channel = models.CharField(max_length=12, choices=Channel.choices, blank=True, db_default="")
+    channel_other = models.CharField(max_length=100, blank=True, db_default="")
+
     # The fields copied from a sale onto its card; the two lists of links are set after.
     WORK_FIELDS = ("kind", "service", "vehicle_class", "size_variant", "condition_level", "vehicle_words", "price_lines",
-                   "before_tax", "sales_tax", "tax_rate")
+                   "before_tax", "sales_tax", "tax_rate", "buyer_first_name", "buyer_last_name", "buyer_phone",
+                   "channel", "channel_other")
 
     class Meta:
         abstract = True
+
+    @property
+    def bought_by(self):
+        """The buyer in words: the customer, or the name typed, or empty."""
+        return str(self.buyer) if self.buyer else f"{self.buyer_first_name} {self.buyer_last_name}".strip()
+
+    @property
+    def sold_by_way_of(self):
+        """The channel in words, such as "Email" or the words typed for Other, or empty."""
+        return self.channel_other or self.get_channel_display()
+
+    @property
+    def given_by(self):
+        """The buyer's first name, for the card and a notification, or empty."""
+        return self.buyer.first_name if self.buyer else self.buyer_first_name
 
     @property
     def is_full_service(self):
@@ -181,7 +213,7 @@ class GiftCard(SoldWork):
     code = models.CharField(max_length=40, unique=True)
     amount = MoneyField(help_text="The balance when sold, sales tax included.")
     buyer = models.ForeignKey(
-        "customers.Customer", on_delete=models.PROTECT, related_name="gift_cards_bought"
+        "customers.Customer", on_delete=models.PROTECT, null=True, blank=True, related_name="gift_cards_bought"
     )
     # A recipient who is not yet a customer is named here until they book.
     recipient = models.ForeignKey(
@@ -274,7 +306,7 @@ class GiftCardSale(SoldWork):
     the one it was made at. A paid sale stays for its pay link's page."""
 
     amount = MoneyField(help_text="What the buyer pays, sales tax included.")
-    buyer = models.ForeignKey("customers.Customer", on_delete=models.PROTECT, related_name="gift_card_sales")
+    buyer = models.ForeignKey("customers.Customer", on_delete=models.PROTECT, null=True, blank=True, related_name="gift_card_sales")
     recipient_name = models.CharField(max_length=150, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(default=timezone.now)

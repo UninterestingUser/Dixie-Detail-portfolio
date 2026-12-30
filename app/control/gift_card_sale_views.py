@@ -1,7 +1,7 @@
 """Selling a gift card (decisions 0146 and 0199): the form, then its payment.
 
-- The form asks for the buyer (a customer, or a name and phone number), an
-  optional recipient and the type of sale. Cash value takes the amount. Full
+- The form asks for the buyer (a customer, or a name and phone number) and
+  the recipient, all optional (decision 0200), the channel the sale came by, and the type of sale. Cash value takes the amount. Full
   service takes the vehicle, by its model or its type, the service, the
   condition and the add-ons with Price & book's code, and shows the price
   the server works out; it is never typed.
@@ -37,8 +37,10 @@ class SellForm(forms.Form):
     first_name = forms.CharField(required=False, max_length=100, widget=forms.TextInput(attrs={"aria-label": "Buyer first name", "placeholder": "First"}))
     last_name = forms.CharField(required=False, max_length=100, widget=forms.TextInput(attrs={"aria-label": "Buyer last name", "placeholder": "Last"}))
     mobile = forms.CharField(label="Buyer phone number", required=False, max_length=30, widget=PhoneInput(),
-                             help_text="A number on record is that customer.")
+                             help_text="Optional. A number on record is that customer.")
     recipient_name = forms.CharField(label="For", required=False, max_length=150, help_text="The recipient, if any. They aren't texted.")
+    channel = forms.ChoiceField(label="Channel", required=False, choices=GiftCard.Channel.choices, widget=forms.RadioSelect)
+    channel_other = forms.CharField(label="Where", required=False, max_length=100, help_text="Such as Facebook Messenger.")
     kind = forms.ChoiceField(label="Type of sale", choices=[(FULL, "Full service"), (CASH, "Cash value")], widget=forms.RadioSelect,
                              error_messages={"required": "Pick the type of sale."})
     amount = forms.DecimalField(label="Amount", required=False, help_text="Tax included.",
@@ -50,8 +52,6 @@ class SellForm(forms.Form):
 
     def clean(self):
         data = super().clean()
-        if not data.get("buyer") and not self.errors.get("mobile") and not (data.get("first_name", "").strip() and data.get("mobile")):
-            raise forms.ValidationError("Give the buyer's first name and phone number.")
         if data.get("kind") == FULL:
             # Not on the screen, and never read: the price is worked out.
             self.errors.pop("amount", None)
@@ -134,7 +134,8 @@ def sell(request):
 def start(request, form, search):
     """The sale the form asks for, or None with the problem on the form."""
     data = form.cleaned_data
-    fields = {"user": request.user, "recipient_name": data["recipient_name"], "notes": data["notes"]}
+    fields = {"user": request.user, "recipient_name": data["recipient_name"], "notes": data["notes"],
+              "channel": data["channel"], "channel_other": data["channel_other"]}
     if data["kind"] == FULL:
         if search.custom:
             form.add_error(None, "No set price. Use Cash value instead.")
@@ -150,7 +151,7 @@ def start(request, form, search):
         fields["amount"] = data["amount"]
     try:
         buyer, made = gift_cards.buyer_for(customer=data["buyer"], first_name=data["first_name"], last_name=data["last_name"], mobile=data["mobile"])
-        sale = gift_cards.start_sale(buyer=buyer, **fields)
+        sale = gift_cards.start_sale(buyer=buyer, typed_buyer=(data["first_name"], data["last_name"], data["mobile"]), **fields)
     except payments.PaymentError as error:
         form.add_error(None, str(error))
         return None

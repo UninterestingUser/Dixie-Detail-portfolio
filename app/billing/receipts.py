@@ -223,7 +223,7 @@ def text_refused(thing):
     from messaging.models import OptOut
 
     customer = thing.buyer if payments.is_sale(thing) else thing.customer
-    if not customer.mobile:
+    if customer is None or not customer.mobile:
         return "No mobile number"
     stopped = OptOut.objects.filter(phone=customer.mobile, active=True).first()
     if stopped:

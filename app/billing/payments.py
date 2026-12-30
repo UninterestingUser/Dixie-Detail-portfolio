@@ -781,7 +781,7 @@ def text_pay_link(thing, user):
     owed, customer = owed_on(thing), thing.buyer if is_sale(thing) else thing.customer
     if owed <= 0:
         raise PaymentError(nothing_owed(thing))
-    if not customer.mobile:
+    if customer is None or not customer.mobile:
         raise PaymentError("No mobile number on record. Show the QR code instead.")
     details = {
         **placeholders.vehicle_details([] if is_sale(thing) else templates.job_vehicles(thing)),
@@ -816,7 +816,7 @@ def checkout_details(link, thing, owed):
             "name": f"Gift card: {thing.service}" if thing.is_full_service else f"Gift card, {dollars(owed)}",
             "description": "Dixie Detail. Sales tax included.",
             "reference": f"G-{thing.pk}", "about": f"Dixie Detail gift card sale G-{thing.pk}",
-            "metadata": {"pay_code": link.code, "gift_card_sale": f"G-{thing.pk}"}, "email": thing.buyer.email,
+            "metadata": {"pay_code": link.code, "gift_card_sale": f"G-{thing.pk}"}, "email": thing.buyer.email if thing.buyer else "",
         }
     reference = job_reference(thing)
     return {
