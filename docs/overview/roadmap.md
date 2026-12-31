@@ -4,7 +4,7 @@ summary: The eight build phases, what each delivers, the test that ends it, and 
 audience: [owner, staff, developer]
 visibility: internal
 status: current
-updated: 2026-12-29
+updated: 2026-12-30
 tags: [roadmap, phases, status]
 related: [docs/decisions/0151-business-number-ported-before-the-re-registration.md, docs/decisions/0136-the-reminder-and-the-review-request.md, docs/decisions/0133-texting-through-quo.md, data/phases.yaml, docs/operations/phase-0-foundations-runbook.md, docs/operations/phase-1-core-data-runbook.md, docs/operations/phase-2-vehicle-catalog-runbook.md, docs/operations/phase-3-scheduling-and-website-runbook.md, docs/operations/phase-4-texts-alerts-and-payments-runbook.md, docs/operations/phase-5-launch-runbook.md, docs/decisions/README.md]
 ---
@@ -118,7 +118,7 @@ Built in Phase 6, Step 2 ([decision 0189](../decisions/0189-promotions-apply-by-
 
 ## Receipts, in Phase 6
 
-Built in Phase 6, Step 3 ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)): one receipt page for each job, which is also its invoice, sent by hand from the job by text, email or QR code. Nothing goes by itself, and a paid job's pay link opens its receipt. The steps are in [../guides/taking-payments.md](../guides/taking-payments.md#send-the-receipt).
+Built in Phase 6, Step 3 ([decision 0190](../decisions/0190-receipts-sent-by-hand-from-one-page.md)): one receipt page for each job, which is also its invoice, sent by hand from the job by text, email or QR code. Nothing goes by itself, and a paid job's pay link opens its receipt. The steps are in [../guides/taking-payments.md](../guides/taking-payments.md#send-the-receipt). Since [decision 0203](../decisions/0203-receipts-emailed-through-gmail.md) the control app can email the receipt itself, laid out as an invoice, once the owner connects Gmail.
 
 ## Closed days, in Phase 6
 

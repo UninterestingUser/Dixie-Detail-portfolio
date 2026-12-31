@@ -1,5 +1,6 @@
-"""Email links in the control app (decision 0190). The app sends no email: a
-link opens a message already filled in, and the person sends it.
+"""Email links in the control app (decision 0190): a link opens a message
+already filled in, and the person sends it. The one email the app sends
+itself is a receipt, once Gmail is connected (billing.gmail, decision 0203).
 
 - On a phone, a mailto: link, which opens the phone's mail app.
 - On a computer, Gmail's compose screen in a new tab, in the account named

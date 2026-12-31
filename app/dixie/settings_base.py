@@ -111,6 +111,12 @@ if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+", QUO_ANDR
 GMAIL_ACCOUNT = os.environ.get("GMAIL_ACCOUNT", "").strip()
 if GMAIL_ACCOUNT and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", GMAIL_ACCOUNT):
     raise ValueError("GMAIL_ACCOUNT must be an email address, such as owner@example.com")
+# Receipts emailed through the Gmail API (decision 0203): the OAuth client's
+# ID, not secret, and its two secrets, which only production settings read.
+# Without all three, Email opens Gmail with the plain text instead.
+GOOGLE_OAUTH_CLIENT_ID = os.environ.get("GOOGLE_OAUTH_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = ""
+GMAIL_SEND_REFRESH_TOKEN = ""
 # The Google review link the review request gives (decision 0136). Not
 # secret; the business profile's link, also in data/business.yaml.
 GOOGLE_REVIEW_URL = os.environ.get("GOOGLE_REVIEW_URL", "").strip() or "https://g.page/r/CZe2__zuD68oEBM/review"

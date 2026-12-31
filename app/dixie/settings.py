@@ -62,6 +62,11 @@ VAPID_PRIVATE_KEY = read_optional_secret("VAPID_PRIVATE_KEY_FILE")
 # webhook is refused.
 STRIPE_SECRET_KEY = read_optional_secret("STRIPE_SECRET_KEY_FILE")
 STRIPE_WEBHOOK_SECRET = read_optional_secret("STRIPE_WEBHOOK_SECRET_FILE")
+# The Google OAuth client's secret and the refresh token that can only send
+# email (decision 0203), both in the control app's service only. Empty until
+# the Bitwarden secrets exist: Email then opens Gmail filled in.
+GOOGLE_OAUTH_CLIENT_SECRET = read_optional_secret("GOOGLE_OAUTH_CLIENT_SECRET_FILE")
+GMAIL_SEND_REFRESH_TOKEN = read_optional_secret("GMAIL_SEND_REFRESH_TOKEN_FILE")
 DEBUG = False
 # "localhost" is for the container's own health check.
 ALLOWED_HOSTS = [

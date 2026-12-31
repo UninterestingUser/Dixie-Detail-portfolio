@@ -1,0 +1,39 @@
+{# The receipt email (decision 0203), from the same Receipt as the page: keep the two in step. Email programs need tables and inline styles; the style block is for dark mode only, which can't be inline. No picture, web font or anything else fetched. #}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>{{ subject }}</title>
+<style>
+:root { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+.p { background: #151922 !important; color: #e8ebf1 !important; }
+.m { color: #a8b0bf !important; }
+.l { border-color: #2c3342 !important; }
+.b { background: #a9c7f5 !important; color: #10141c !important; }
+}
+</style>
+</head>
+<body class="p" style="margin:0;padding:0;background:#ffffff;color:#1d2330">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="p" style="background:#ffffff;color:#1d2330"><tr><td align="center" style="padding:24px 16px">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;font:16px/1.45 Arial,Helvetica,sans-serif;text-align:left"><tr><td>
+<p style="margin:0;font-size:24px;font-weight:bold">{{ receipt.business.name }}</p>
+<p class="m" style="margin:0;font-size:14px;color:#5b6475">{{ receipt.business.mailing }}<br>{{ receipt.business.phone }}</p>
+<p style="margin:20px 0">{{ thanks }}</p>
+<p style="margin:0;font-weight:bold">Invoice {{ receipt.number }}</p>
+<p style="margin:0">{{ receipt.date }}</p>
+<p style="margin:12px 0 0">{{ receipt.customer }}{% if receipt.place %}<br>{{ receipt.place }}{% endif %}{% if receipt.vehicle %}<br>{{ receipt.vehicle }}{% endif %}</p>
+<h2 style="margin:24px 0 4px;font-size:17px">Services</h2>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font:16px/1.45 Arial,Helvetica,sans-serif">
+{% for row in services %}{% include "billing/_receipt_email_row.html" %}{% endfor %}{% include "billing/_receipt_email_row.html" with row=receipt.total weight="bold" %}</table>
+<h2 style="margin:24px 0 4px;font-size:17px">Payments</h2>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font:16px/1.45 Arial,Helvetica,sans-serif">
+{% for row in paid %}{% include "billing/_receipt_email_row.html" %}{% endfor %}</table>
+<p style="margin:20px 0;font-size:20px;font-weight:bold">{{ receipt.closing }}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="b" style="background:#002d65;border-radius:10px"><a class="b" href="{{ url }}" target="_blank" style="display:inline-block;padding:13px 22px;border-radius:10px;background:#002d65;color:#ffffff;font:bold 16px Arial,Helvetica,sans-serif;text-decoration:none">View receipt</a></td></tr></table>
+</td></tr></table>
+</td></tr></table>
+</body>
+</html>

@@ -90,6 +90,10 @@ stack_write_secrets() {
 	# payment page; without the webhook secret, every webhook is refused.
 	_stack_put app/stripe_secret_key             STRIPE_SECRET_KEY            "$APP_UID" bws_get_optional || return
 	_stack_put app/stripe_webhook_secret         STRIPE_WEBHOOK_SECRET        "$APP_UID" bws_get_optional || return
+	# Receipts emailed through Gmail (decision 0203): without both, Email
+	# opens Gmail filled in, and the app sends nothing.
+	_stack_put app/google_oauth_client_secret    GOOGLE_OAUTH_CLIENT_SECRET   "$APP_UID" bws_get_optional || return
+	_stack_put app/gmail_send_refresh_token      GMAIL_SEND_REFRESH_TOKEN     "$APP_UID" bws_get_optional || return
 }
 
 # stack_write_health_credential

@@ -54,7 +54,7 @@ Tips never count toward the balance and are never taxed. Anything received over 
 No receipt goes by itself. On the job, under **Price**, tap **Send receipt** and pick one:
 
 - **Text** texts the customer a link to their receipt. It is off, with the reason, for a customer with no mobile number or no text consent.
-- **Email** opens an email already filled in: your mail app on the phone, Gmail on a computer. Check the address, or type one, and send it.
+- **Email** shows the receipt as the customer will get it. Check the address in **To**, or type one, and tap **Send**. It goes from support@dixiedetail.com, and the job's **Log** says who it went to. If it can't be sent, the screen says why. If your mail app or Gmail opens instead, sending from the app isn't connected yet: check the address there and send it.
 - **QR code** shows the link full screen, for a customer next to you to scan.
 - **View receipt** opens it, as the customer sees it. **Save as PDF** on it makes a file to keep or attach.
 

@@ -114,6 +114,11 @@ services:
       QUO_ANDROID_PACKAGE: ${QUO_ANDROID_PACKAGE:-}
       # The Gmail account the Email buttons open on a computer (decision 0190).
       GMAIL_ACCOUNT: ${GMAIL_ACCOUNT:-}
+      # Receipts emailed through Gmail (decision 0203): the OAuth client's
+      # ID, not secret, and two secret files only this service has.
+      GOOGLE_OAUTH_CLIENT_ID: ${GOOGLE_OAUTH_CLIENT_ID:-}
+      GOOGLE_OAUTH_CLIENT_SECRET_FILE: /run/secrets/google_oauth_client_secret
+      GMAIL_SEND_REFRESH_TOKEN_FILE: /run/secrets/gmail_send_refresh_token
       GOOGLE_REVIEW_URL: ${GOOGLE_REVIEW_URL:-}
       # Customer contacts in Quo (decision 0174): shown on Admin and the
       # customer page; the calendar worker pushes them.
@@ -147,6 +152,10 @@ services:
         target: offline_requests_signing_key
       - source: app_cloudflare_pages_deploy_hook
         target: cloudflare_pages_deploy_hook
+      - source: app_google_oauth_client_secret
+        target: google_oauth_client_secret
+      - source: app_gmail_send_refresh_token
+        target: gmail_send_refresh_token
     depends_on:
       db:
         condition: service_healthy
@@ -219,7 +228,8 @@ services:
       TEXTS_QUIET_END: ${TEXTS_QUIET_END:-}
       QUO_FROM_NUMBER: ${QUO_FROM_NUMBER:-}
     # The same secret files as the app, less the website's deploy hook, which
-    # only publishing a pricebook in the control app uses, plus Quo's
+    # only publishing a pricebook in the control app uses, and the two that
+    # email receipts, which only the control app sends, plus Quo's
     # webhook secret and Stripe's two secrets, which only this service uses.
     secrets:
       - source: app_django_secret_key
@@ -438,6 +448,10 @@ secrets:
     file: /run/dixie-stack/secrets/app/stripe_secret_key
   app_stripe_webhook_secret:
     file: /run/dixie-stack/secrets/app/stripe_webhook_secret
+  app_google_oauth_client_secret:
+    file: /run/dixie-stack/secrets/app/google_oauth_client_secret
+  app_gmail_send_refresh_token:
+    file: /run/dixie-stack/secrets/app/gmail_send_refresh_token
   tunnel_cloudflared_token:
     file: /run/dixie-stack/secrets/tunnel/cloudflared_token
 
