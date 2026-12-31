@@ -51,7 +51,7 @@ Each is followed by the booking reference. With the box ticked, the confirmation
 
 ## Sale prices
 
-While a promotion runs, a service or add-on it covers takes two lines on its card in step 2: its name with the regular price crossed out at the right, then the promotion's name with the sale price under the regular one ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md), [decision 0197](../decisions/0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md)). A long name wraps; a price never does. Screen readers hear "Regular price" and "Sale price".
+While a promotion runs, a service or add-on it covers takes two lines on its card in step 2: its name with the regular price crossed out at the right, then, at the right, "SALE:" and the promotion's name beside the sale price ([decision 0189](../decisions/0189-promotions-apply-by-the-day-a-price-is-set.md), [decision 0197](../decisions/0197-two-line-sale-prices-a-closed-day-sentence-and-schedule-under-more.md), [decision 0204](../decisions/0204-sale-and-its-name-at-the-right.md)). It never wraps: when the whole name doesn't fit, only "SALE" shows. Screen readers hear "Regular price" and "Sale price".
 
 - **Both prices and the name are the server's.** The page asks for them with `GET services` as it opens; the browser never works one out. Nothing about a sale is built into the page.
 - **Sales start and end at midnight Eastern** with no rebuild: the page asks again after the time the server gives. If the answer doesn't come, the regular prices show, and the estimate card still has the right total.

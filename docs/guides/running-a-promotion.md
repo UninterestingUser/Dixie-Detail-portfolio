@@ -37,7 +37,7 @@ Tap it in the list. The list has three parts: **Active**, **Upcoming** and **End
 
 ## What customers see
 
-On the booking page, a service or add-on on sale takes two lines: its name with the regular price crossed out, then the promotion's name with the sale price. Customers see the name, so keep it short; a long one wraps. The estimate shows the promotion by name, with what it takes off. The "from" prices on the other pages stay regular.
+On the booking page, a service or add-on on sale takes two lines: its name with the regular price crossed out, then "SALE:" and the promotion's name beside the sale price. Keep the name short: when it doesn't fit on the line, as on a phone, customers see only "SALE" there. The estimate shows the promotion by name, with what it takes off. The "from" prices on the other pages stay regular.
 
 If a customer also has their own pricing, each service gets whichever takes off more, never both.
 

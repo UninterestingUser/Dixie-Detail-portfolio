@@ -165,8 +165,13 @@ const steps = ["Vehicle", "Service", "Condition", "Location", "Date", "Details",
   .choice { text-align: left; display: flex; flex-direction: column; gap: 5px; padding: 14px 16px; border-radius: 12px; border: 2px solid #dddfe3; background: var(--white); cursor: pointer; font-size: 16px; width: 100%; }
   .choice[aria-pressed="true"], .choice.on { border-color: var(--red); background: var(--red-tint); }
   .choice .top, .tick .top { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; width: 100%; }
-  /* A sale's name wraps beside its price; a price never does. */
-  .sale-name { min-width: 0; overflow-wrap: anywhere; font-size: 15px; font-weight: 700; color: var(--red); }
+  /* "SALE: its name", against the sale price and close under the heading.
+     One line, always: a name that doesn't fit beside "SALE" goes to a second
+     line, which is cut off, so "SALE" is left. Screen readers still read it.
+     The width of 0, grown to fit, keeps a long name from widening the card. */
+  .sale-name { flex: 1 1 auto; width: 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; height: 1.3em; line-height: 1.3; overflow: hidden; white-space: nowrap; font-size: 15px; font-weight: 700; color: var(--red); }
+  .top:has(+ [data-sale-line]), .top[data-sale-line] { line-height: 1.2; }
+  .choice .top[data-sale-line], .tick .top[data-sale-line] { gap: 8px; margin-top: -6px; }
   .choice .name { font-size: 17px; font-weight: 800; }
   .choice .price { font-size: 19px; font-weight: 800; color: var(--navy); white-space: nowrap; flex-shrink: 0; }
   .choice .was, .tick .was { font-weight: 400; font-size: 0.85em; color: var(--muted); }
