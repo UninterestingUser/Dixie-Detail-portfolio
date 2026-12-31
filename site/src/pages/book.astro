@@ -171,10 +171,11 @@ const steps = ["Vehicle", "Service", "Condition", "Location", "Date", "Details",
      The width of 0, grown to fit, keeps a long name from widening the card. */
   .sale-name { flex: 1 1 auto; width: 0; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; height: 1.3em; line-height: 1.3; overflow: hidden; white-space: nowrap; font-size: 15px; font-weight: 700; color: var(--red); }
   .top:has(+ [data-sale-line]), .top[data-sale-line] { line-height: 1.2; }
-  .choice .top[data-sale-line], .tick .top[data-sale-line] { gap: 8px; margin-top: -6px; }
+  .choice .top[data-sale-line], .tick .top[data-sale-line] { gap: 14px; margin-top: -6px; }
   .choice .name { font-size: 17px; font-weight: 800; }
   .choice .price { font-size: 19px; font-weight: 800; color: var(--navy); white-space: nowrap; flex-shrink: 0; }
-  .choice .was, .tick .was { font-weight: 400; font-size: 0.85em; color: var(--muted); }
+  /* The regular price on sale: as big and bold as any other, gray and crossed out. */
+  .choice .was, .tick .was { color: var(--muted); }
   .choice .sale, .tick .sale { color: var(--red); }
   .choice .desc { font-size: 15px; line-height: 1.45; color: var(--text); }
   .choice.photo img { width: 100%; height: 110px; object-fit: contain; }
