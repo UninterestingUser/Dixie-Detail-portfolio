@@ -974,13 +974,18 @@ for (const [length, sale] of [["short", SALE], ["long", LONG_SALE]]) {
       expect(now.lines).toBe(1);
       // At the right, against the price, on one line: all of it, or "SALE" alone.
       const last = length === "short" ? rest : word;
-      expect(now.left - last.right).toBeGreaterThan(4);
-      expect(now.left - last.right).toBeLessThan(24); // an add-on has "+ " between
+      expect(now.left - last.right).toBeGreaterThan(12);
+      expect(now.left - last.right).toBeLessThan(32); // an add-on has "+ " between
       expect(saleName.lines).toBe(1);
       expect(word.bottom).toBeLessThanOrEqual(line.bottom + 1);
       if (length === "short") expect(Math.abs(rest.top - word.top)).toBeLessThan(1);
       else expect(rest.top).toBeGreaterThanOrEqual(line.bottom - 1); // out of view
       await expect(card.locator("[data-was]")).toHaveCSS("text-decoration-line", "line-through");
+      // As big and bold as a regular price that isn't on sale, but gray.
+      const type = (locator) => locator.evaluate((node) => { const { fontSize, fontWeight } = getComputedStyle(node); return `${fontSize} ${fontWeight}`; });
+      const regular = (await card.getAttribute("data-service")) ? page.locator('[data-service="Exterior Only"] .price') : page.locator(".tick", { hasText: "Carpet Extraction" }).locator(".add-on-price");
+      expect(await type(card.locator("[data-was]"))).toBe(await type(regular));
+      expect(await card.locator("[data-was]").evaluate((node) => getComputedStyle(node).color)).not.toBe(await regular.evaluate((node) => getComputedStyle(node).color));
       await expect(card.locator("[data-sale]")).toHaveCSS("color", "rgb(204, 0, 0)");
       expect(Number(await card.locator("[data-sale]").evaluate((node) => getComputedStyle(node).fontWeight))).toBeGreaterThanOrEqual(700);
       await expect(card).toContainText(/Regular price \$\d+.*Sale price \$\d+/);
