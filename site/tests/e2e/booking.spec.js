@@ -941,7 +941,7 @@ test("on sale, a service and an add-on show both prices from the server, and the
 const LONG_SALE = { ...SALE, name: "Invented Grand Reopening Weekend Sale for Every Neighbor in the Five Counties We Serve All Season" };
 
 for (const [length, sale] of [["short", SALE], ["long", LONG_SALE]]) {
-  test(`on sale, a card takes two lines, with the prices lined up, for a ${length} sale name @phone`, async ({ page, request }) => {
+  test(`on sale, a card takes two lines, the sale beside its price at the right, for a ${length} sale name @phone`, async ({ page, request }) => {
     await fake(request, { sale });
     await pickVehicle(page, 2019, "Toyota", "RAV4");
     await cont(page, 1).click();
@@ -949,8 +949,8 @@ for (const [length, sale] of [["short", SALE], ["long", LONG_SALE]]) {
     // The quote draws the cards again, so measure once it is in, a card at a time.
     await expect(page.locator("[data-estimate] .line", { hasText: sale.name })).toHaveCount(1); // hidden on a phone
     for (const card of [page.locator('[data-service="Full Detail"]'), page.locator(".tick", { hasText: "Seat Extraction" })]) {
-      await expect(card.locator(".sale-name")).toHaveText(sale.name);
-      const { name, was, saleName, now, edge } = await card.evaluate((node) => {
+      await expect(card.locator(".sale-name")).toHaveText(`SALE: ${sale.name}`); // read out whole, even when cut off
+      const { name, was, saleName, now, edge, word, rest, line } = await card.evaluate((node) => {
         // The visible words: "Regular price" and "Sale price" are for screen readers.
         const box = (selector) => {
           const range = document.createRange();
@@ -958,17 +958,28 @@ for (const [length, sale] of [["short", SALE], ["long", LONG_SALE]]) {
           const { left, right, top, bottom } = range.getBoundingClientRect();
           return { left, right, top, bottom, lines: new Set([...range.getClientRects()].map((rect) => Math.round(rect.bottom))).size };
         };
-        return { name: box(".name"), was: box("[data-was]"), saleName: box(".sale-name"), now: box("[data-sale]"), edge: node.getBoundingClientRect().right };
+        const rect = (selector) => { const { left, right, top, bottom } = node.querySelector(selector).getBoundingClientRect(); return { left, right, top, bottom }; };
+        return { name: box(".name"), was: box("[data-was]"), saleName: box(".sale-name"), now: box("[data-sale]"), edge: node.getBoundingClientRect().right,
+          word: rect(".sale-name span"), rest: rect(".sale-name span + span"), line: rect(".sale-name") };
       });
       expect(Math.abs(was.right - now.right)).toBeLessThan(1.5);
-      expect(Math.abs(saleName.left - name.left)).toBeLessThan(1.5);
       expect(name.right).toBeLessThan(was.left);
-      expect(saleName.right).toBeLessThan(now.left);
-      expect(now.top).toBeGreaterThanOrEqual(was.bottom - 1);
+      // Close under the heading, without touching it.
+      expect(now.top - was.bottom).toBeGreaterThan(-4);
+      expect(now.top - was.bottom).toBeLessThan(3);
       expect(now.right).toBeLessThanOrEqual(edge);
+      // A long name never makes the page wider than the screen.
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      expect(edge).toBeLessThanOrEqual(page.viewportSize().width);
       expect(now.lines).toBe(1);
-      if (length === "short") expect(saleName.lines).toBe(1);
-      else expect(saleName.lines).toBeGreaterThan(1);
+      // At the right, against the price, on one line: all of it, or "SALE" alone.
+      const last = length === "short" ? rest : word;
+      expect(now.left - last.right).toBeGreaterThan(4);
+      expect(now.left - last.right).toBeLessThan(24); // an add-on has "+ " between
+      expect(saleName.lines).toBe(1);
+      expect(word.bottom).toBeLessThanOrEqual(line.bottom + 1);
+      if (length === "short") expect(Math.abs(rest.top - word.top)).toBeLessThan(1);
+      else expect(rest.top).toBeGreaterThanOrEqual(line.bottom - 1); // out of view
       await expect(card.locator("[data-was]")).toHaveCSS("text-decoration-line", "line-through");
       await expect(card.locator("[data-sale]")).toHaveCSS("color", "rgb(204, 0, 0)");
       expect(Number(await card.locator("[data-sale]").evaluate((node) => getComputedStyle(node).fontWeight))).toBeGreaterThanOrEqual(700);
@@ -992,7 +1003,7 @@ test("a server that sends no sale name yet still shows both prices", async ({ pa
   });
   await pickVehicle(page, 2019, "Toyota", "RAV4");
   await cont(page, 1).click();
-  await expect(page.locator('[data-service="Full Detail"] [data-sale-line]')).toHaveText("SaleSale price $200");
+  await expect(page.locator('[data-service="Full Detail"] [data-sale-line]')).toHaveText("SALESale price $200");
 });
 
 test("a sale that ends while the page is open goes away without a reload", async ({ page, request }) => {

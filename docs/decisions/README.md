@@ -213,4 +213,5 @@ Records 0001 to 0028 were first kept as rows in a single table (`docs/decisions.
 | [0201](0201-a-tip-with-a-gift-card.md) | 2026-12-30 | payments | A tip with a gift card sale | accepted |
 | [0202](0202-text-as-a-gift-card-channel.md) | 2026-12-30 | payments | Text is a gift card sale's channel | accepted |
 | [0203](0203-receipts-emailed-through-gmail.md) | 2026-12-30 | payments | The control app emails receipts, through the owner's Gmail | accepted |
+| [0204](0204-sale-and-its-name-at-the-right.md) | 2026-12-30 | website | SALE and the sale's name, at the right beside the sale price | accepted |
 | [0111](0111-portfolio-from-an-allowlist.md) | 2026-11-21 | repository | The public portfolio copy is built from an include list, without operations docs or restricted files | accepted |

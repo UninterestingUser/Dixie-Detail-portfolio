@@ -16,7 +16,7 @@ related: [site/src/scripts/booking/main.js, site/src/lib/closures.js, site/src/c
 
 # 0197: Two-line sale prices, a sentence for closed days, and Schedule under More
 
-**Status:** accepted · **Date:** 2026-12-30 · **Area:** website
+**Status:** accepted; amended by [0204](0204-sale-and-its-name-at-the-right.md) · **Date:** 2026-12-30 · **Area:** website
 
 ## Context
 

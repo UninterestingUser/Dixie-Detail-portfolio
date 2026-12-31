@@ -205,8 +205,8 @@ async function loadSales() {
 }
 
 // The lines at the top of a service's or an add-on's card: its name and its
-// price; on sale, the regular price crossed out, and under it the sale's
-// name and price (decision 0197). plus: "+ " before an add-on's prices. The
+// price; on sale, the regular price crossed out, and under it "SALE:", the
+// sale's name and its price, at the right (decisions 0197 and 0204). plus: "+ " before an add-on's prices. The
 // offline form's totals are regular prices.
 function priceLines(service, tag, priceClass, plus = "") {
   const c = vehicleClass();
@@ -216,8 +216,9 @@ function priceLines(service, tag, priceClass, plus = "") {
   return [
     line(h("s", { class: "was", "data-was": "" }, hidden("Regular price "), dollars(cell.price))),
     h("span", { class: "top", "data-sale-line": "" },
+      // Two parts, so a name too long for the line leaves "SALE" (book.astro).
       // A server deployed before it sent the name gives none.
-      h("span", { class: "sale-name" }, cell.sale_name || "Sale"),
+      h("span", { class: "sale-name" }, h("span", {}, "SALE"), cell.sale_name && h("span", {}, `: ${cell.sale_name}`)),
       h(tag, { class: priceClass }, plus, hidden("Sale price "), h("span", { class: "sale", "data-sale": "" }, dollars(cell.sale_price)))),
   ];
 }
